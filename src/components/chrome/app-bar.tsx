@@ -1,7 +1,8 @@
-import { usePathname, useRouter } from 'expo-router';
+import { useGlobalSearchParams, usePathname, useRouter } from 'expo-router';
+import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import React from 'react';
-import { AccessibilityInfo, BackHandler, Pressable, ScrollView, Text, View } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import { AccessibilityInfo, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, IconButton, type IconName } from '@/components/ui/icon';
@@ -67,55 +68,62 @@ function MenuButton() {
 
 // --- Bottom navigation (prototype `.bn`) ------------------------------------
 
-const NAV_ITEMS: { route: string; label: string; icon: IconName }[] = [
-  { route: '/', label: 'Library', icon: 'library' },
-  { route: '/history', label: 'History', icon: 'time-outline' },
-  { route: '/import', label: 'Import', icon: 'add' },
-  { route: '/settings', label: 'Settings', icon: 'settings-outline' },
-];
+const NAV_ITEMS: Record<string, { label: string; icon: IconName }> = {
+  index: { label: 'Library', icon: 'library' },
+  history: { label: 'History', icon: 'time-outline' },
+  import: { label: 'Import', icon: 'add' },
+  '(preferences)': { label: 'Settings', icon: 'settings-outline' },
+};
 
-export function BottomNav() {
-  const pathname = usePathname();
-  const router = useRouter();
-  const insets = useSafeAreaInsets();
+function NavButton({ label, icon, selected, onPress }: {
+  label: string; icon: IconName; selected: boolean; onPress(): void;
+}) {
   const { accent } = useAppTheme();
+  const active = useSharedValue(selected ? 1 : 0);
+  const scale = useSharedValue(1);
+  React.useEffect(() => {
+    active.set(withTiming(selected ? 1 : 0, { duration: 160 }));
+  }, [active, selected]);
 
-  const active =
-    pathname === '/' || pathname === '/index'
-      ? '/'
-      : pathname.startsWith('/settings')
-        ? '/settings'
-        : pathname;
-
+  const pillStyle = useAnimatedStyle(() => ({
+    opacity: active.get(), transform: [{ scaleX: 0.78 + 0.22 * active.get() }],
+  }));
+  const pressStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
   return (
-    <View
-      className="bg-surface border-t border-line pt-2.5"
-      style={{ paddingBottom: Math.max(insets.bottom, 8) + 6 }}>
-      <View className="flex-row">
-        {NAV_ITEMS.map((item) => {
-          const on = active === item.route;
-          return (
-            <Pressable
-              key={item.route}
-              accessibilityRole="button"
-              accessibilityLabel={item.label}
-              accessibilityState={{ selected: on }}
-              onPress={() => router.navigate(item.route as never)}
-              className={`flex-1 items-center ${pressFeedback}`}>
-              <View
-                className="px-5 py-1 rounded-2xl mb-0.5"
-                style={on ? { backgroundColor: accent.acb } : undefined}>
-                <Icon name={item.icon} size={22} tone={on ? contrastText(accent.acb) : 'muted'} />
-              </View>
-              <Text
-                className={`font-ui text-[12px] ${on ? '' : 'text-mu'}`}
-                style={on ? { color: accent.hex } : undefined}>
-                {item.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+    <Pressable accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected }}
+      onPress={onPress} onPressIn={() => {
+        scale.set(withSequence(withTiming(0.93, { duration: 85 }),
+          withDelay(240, withTiming(0.87, { duration: 160 }))));
+      }}
+      onPressOut={() => { scale.set(withSpring(1, { damping: 16, stiffness: 280 })); }}
+      className="flex-1 min-h-12 items-center justify-center">
+      <Animated.View style={[{ alignItems: 'center' }, pressStyle]} pointerEvents="none">
+        <View className="px-5 py-1 mb-0.5 items-center justify-center">
+          <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: 18, backgroundColor: accent.acb }, pillStyle]} />
+          <Icon name={icon} size={22} tone={selected ? contrastText(accent.acb) : 'muted'} />
+        </View>
+        <Text className={`font-ui text-[12px] ${selected ? '' : 'text-mu'}`}
+          style={selected ? { color: accent.hex, fontWeight: '600' } : undefined}>{label}</Text>
+      </Animated.View>
+    </Pressable>
+  );
+}
+
+export function BottomNav({ state, navigateToTab, emitter, insets }: BottomTabBarProps) {
+  const { get } = useSettings();
+  const { from } = useGlobalSearchParams<{ from?: string }>();
+  if (get(SettingKeys.deviceNavMode) === 'side' || from === 'reader') return null;
+  return (
+    <View className="bg-surface border-t border-line pt-2 flex-row"
+      style={{ paddingLeft: insets.left, paddingRight: insets.right, paddingBottom: Math.max(insets.bottom, 8) + 4 }}>
+      {state.routes.map((route, index) => {
+        const item = NAV_ITEMS[route.name];
+        const selected = state.index === index;
+        return <NavButton key={route.key} {...item} selected={selected} onPress={() => {
+          const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+          if (!selected && !event.defaultPrevented) navigateToTab(route.key);
+        }} />;
+      })}
     </View>
   );
 }
@@ -289,33 +297,14 @@ function SideDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
 
 // --- Screen wrapper -----------------------------------------------------------
 
-/**
- * Standard screen chrome: top safe-area padding, optional bottom tab bar.
- * Screens render their own AppBar and content inside.
- *
- * The root fades in on mount so every screen's native slide transition is
- * softened by a slight cross-fade. Reanimated disables the fade when the
- * system Reduce Motion setting is on.
- */
-export function Screen({
-  children,
-  showNav = true,
-}: {
-  children: React.ReactNode;
-  /** Reader hides the nav (prototype behavior). */
-  showNav?: boolean;
-}) {
+/** Tab scenes reserve bottom space through the shared navigator. */
+export function Screen({ children, showNav = true }: { children: React.ReactNode; showNav?: boolean }) {
   const insets = useSafeAreaInsets();
   const { get } = useSettings();
-  const navMode = get(SettingKeys.deviceNavMode);
-
   return (
-    <Animated.View
-      className="flex-1 bg-bg"
-      entering={FadeIn.duration(220)}
-      style={{ paddingLeft: insets.left, paddingRight: insets.right, paddingBottom: !showNav || navMode === 'side' ? insets.bottom : 0 }}>
-      <View style={{ flex: 1, paddingTop: insets.top }}>{children}</View>
-      {showNav && navMode === 'bottom' && <BottomNav />}
-    </Animated.View>
+    <View className="flex-1 bg-bg" style={{ paddingTop: insets.top, paddingLeft: insets.left,
+      paddingRight: insets.right, paddingBottom: !showNav || get(SettingKeys.deviceNavMode) === 'side' ? insets.bottom : 0 }}>
+      {children}
+    </View>
   );
 }

@@ -6,6 +6,13 @@ Tracks implementation status against `offline-reader-dev-plan.md`. Update this f
 
 ---
 
+## Main navigation and library covers (2026-11-29)
+
+- Library, History, Import and Settings share one stationary bottom bar. Pages mount on their first visit and retain their state. Tab changes cross-fade, and Back follows the visited tabs after closing any open settings detail.
+- Cover art fills each thumbnail by default. Settings → Library → Cover fit also offers Show full cover. The library view sheet and Library settings both offer a Book type label control. Progress badges have a separate preference. Existing badge choices apply until the reader changes them.
+- Android's file picker passes the selected content URI directly to the importer, which stages it in the book directory. This avoids a second full-file copy and a picker-cache read failure observed in Expo Go.
+- Verified on Android with two EPUBs. The bottom bar kept the same bounds on all four tabs, Back restored a History search, and leaving settings opened from a book returned to the reader. A wide test cover filled the frame at its top and bottom edges. Its progress remained visible with the book type hidden in both grid and list views.
+
 ## Reading style and passage selection (2026-11-29)
 
 - Aa groups flow, brightness, theme, size, alignment and margins on a compact panel. Typography adds per-book typeface and weight. Layout and Page colors retain the detailed controls. Reset Book Styling stays at the bottom left.

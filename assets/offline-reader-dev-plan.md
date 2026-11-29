@@ -656,7 +656,7 @@ documentDirectory/books/{documentId}/
 
 1. **Pick the right image.** In order: EPUB 3 `cover-image` property; EPUB 2 `<meta name="cover">` (the value is a manifest id, so resolve it through the manifest rather than treating it as a path); a manifest image whose id or href contains "cover"; the `guide` reference of type `cover`; the first image of the first spine page (if that page is an SVG wrapper, use its `<image>` href). Skip SVG and fall back to the generated cover.
 2. **Normalize once at import.** Detect the type from magic bytes (never the extension), decode it, read the intrinsic width and height, downscale so the long edge is at most 1200 px, re-encode as JPEG (PNG if it has transparency) with `expo-image-manipulator`, save with the correct extension, and store `cover_width` and `cover_height` (4.8).
-3. **Show the whole image.** Library frames are 2:3 and sized from the card width (`aspectRatio: 2/3`), never from the image's pixel size. If the cover's ratio is within about 8% of 2:3, fill the frame (`contentFit="cover"`). Otherwise (square art, wide banners, logos) use `contentFit="contain"`, centered over a blurred, dimmed copy of the same image, so all of the artwork is visible with no cropping or stretching. A device-local setting `device.coverFit` (`'full'` by default, or `'crop'`) lets users always crop-fill instead.
+3. **Fit library covers to their frames.** Grid cards and list thumbnails use a 2:3 frame. Fill frame is the default and crops the edges of wider or taller artwork proportionally. Show full cover centers the whole image over a blurred backdrop. The device remembers the choice in `device.coverFit`.
 4. **Use `expo-image`** for caching and `contentFit`, with the generated gradient cover as the fallback when no usable image exists.
 5. **Rows and history** use the same cover component (small 2:3 frame, same rule).
 
@@ -851,9 +851,9 @@ Settings are a hub of categories, each opening its own page (reference: `sirum-u
 - Default sort, sort direction, and filters (sort applies in fixed mode; filters apply in both modes)
 
 **Layout**
-- Navigation layout: bottom bar or side drawer
+- Choose a persistent bottom bar or a side drawer. Library, History, Import and Settings load on first visit. Back closes a settings detail before returning through visited tabs.
 - Default library layout: 2 or 3 columns (view mode and grid size are also set from the library filter sheet)
-- Show or hide format and progress badges, and title and author
+- Show or hide the book type label independently of reading progress. Title and author visibility is also configurable in the grid.
 
 **Import**
 - Import method: scan device or manual import
@@ -876,7 +876,8 @@ All settings live in the `settings` table so they sync. Write only values the us
 | `device.theme` | `'system'`, `'dark'`, `'light'`, `'sepia'` | Device-local |
 | `device.accent` | `'green'`, `'purple'`, `'blue'` | Device-local |
 | `device.appFont` | `'system'`, `'serif'`, `'humanist'`, `'mono'` | Device-local |
-| `device.showBadges`, `device.showDetails` | `true`, `false` | Device-local |
+| `device.showFormatBadge`, `device.showProgressBadge` | `true`, `false` | Device-local. Each inherits the previous `device.showBadges` choice until explicitly set. |
+| `device.showDetails` | `true`, `false` | Device-local |
 | `device.coverFit` | `'full'`, `'crop'` | Device-local (5.2.1) |
 | `device.searchHistory` | JSON array of up to 10 strings | Device-local (5.6.1) |
 | `device.readerBrightness` | number 20 to 100 | Device-local (5.6.1) |

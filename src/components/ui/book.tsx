@@ -10,10 +10,6 @@ import { useSettings } from '@/features/settings/SettingsProvider';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { pressFeedback } from './press-feedback';
 
-/** Cover frame ratio (2:3). Art within ±8% of this fills the frame; anything else is shown whole. */
-const FRAME_RATIO = 2 / 3;
-const FRAME_RATIO_TOLERANCE = 0.08;
-
 // Curated luxury book cover palette for titles without cover art
 const COVER_PALETTES: [string, string][] = [
   ['#1e293b', '#0f172a'], // Deep Slate / Midnight
@@ -42,8 +38,6 @@ export function BookCover({
   title,
   author,
   coverUri,
-  coverWidth,
-  coverHeight,
   width = '100%',
   height,
   radius = 0,
@@ -52,25 +46,16 @@ export function BookCover({
   title: string;
   author?: string | null;
   coverUri?: string | null;
-  coverWidth?: number | null;
-  coverHeight?: number | null;
   width?: DimensionValue;
   height?: DimensionValue;
   radius?: number;
   compact?: boolean;
 }) {
-  const [imageError, setImageError] = useState(false);
+  const [failedUri, setFailedUri] = useState<string | null>(null);
   const [color1, color2] = coverPalette(title);
   const { get } = useSettings();
-  const showImage = !!coverUri && !imageError;
-
-  // Fill the frame only when the user forces it, or when the art is already
-  // close to the 2:3 frame. Unknown or unusually-shaped art is shown whole
-  // (contentFit="contain") over a blurred, dimmed copy of itself.
-  const ratio = coverWidth && coverHeight ? coverWidth / coverHeight : null;
-  const nearFrame =
-    ratio != null && Math.abs(ratio - FRAME_RATIO) / FRAME_RATIO <= FRAME_RATIO_TOLERANCE;
-  const fill = get(SettingKeys.deviceCoverFit) === 'crop' || nearFrame;
+  const showImage = !!coverUri && coverUri !== failedUri;
+  const fill = get(SettingKeys.deviceCoverFit) === 'crop';
 
   return (
     <View
@@ -104,8 +89,9 @@ export function BookCover({
               borderRadius: radius,
             }}
             contentFit={fill ? 'cover' : 'contain'}
+            recyclingKey={coverUri}
             cachePolicy="memory-disk"
-            onError={() => setImageError(true)}
+            onError={() => setFailedUri(coverUri)}
           />
           {/* Subtle book spine shadow on the left */}
           <LinearGradient
@@ -160,19 +146,20 @@ export function BookCover({
   );
 }
 
-export function BookBadges({ book, showBadges }: { book: LibraryDocument; showBadges: boolean }) {
+function BookBadges({ book }: { book: LibraryDocument }) {
+  const { get } = useSettings();
   const isLocal = book.local_uri != null;
   const p = pct(book);
 
   return (
     <View style={styles.badgeContainer} pointerEvents="none">
-      {showBadges && (
+      {get(SettingKeys.deviceShowFormatBadge) && (
         <View style={styles.badgePill}>
           <Text style={styles.badgeFormatText}>{book.format.toUpperCase()}</Text>
         </View>
       )}
 
-      {showBadges && p > 0 && (
+      {get(SettingKeys.deviceShowProgressBadge) && p > 0 && (
         <View style={[styles.badgePill, styles.badgeProgressPill]}>
           <Text style={styles.badgeProgressText}>{p}%</Text>
         </View>
@@ -191,13 +178,12 @@ export function BookBadges({ book, showBadges }: { book: LibraryDocument; showBa
 interface CardProps {
   book: LibraryDocument;
   gridSize: 2 | 3 | 4;
-  showBadges: boolean;
   showDetails: boolean;
   onPress: (book: LibraryDocument) => void;
   onLongPress?: (book: LibraryDocument) => void;
 }
 
-export function BookCard({ book, gridSize, showBadges, showDetails, onPress, onLongPress }: CardProps) {
+export function BookCard({ book, gridSize, showDetails, onPress, onLongPress }: CardProps) {
   const overlay = gridSize >= 3;
   const p = pct(book);
   const { isDark, accent } = useAppTheme();
@@ -226,12 +212,10 @@ export function BookCard({ book, gridSize, showBadges, showDetails, onPress, onL
           title={book.title}
           author={book.author}
           coverUri={book.cover_uri}
-          coverWidth={book.cover_width}
-          coverHeight={book.cover_height}
           radius={overlay ? 10 : 0}
           compact={overlay}
         />
-        <BookBadges book={book} showBadges={showBadges} />
+        <BookBadges book={book} />
 
         {/* Compact overlay details (3x3 or 4x4) */}
         {overlay && showDetails && (
@@ -280,6 +264,7 @@ export function BookRow({ book, position, onPress, onLongPress }: {
   onPress: (book: LibraryDocument) => void;
   onLongPress?: (book: LibraryDocument) => void;
 }) {
+  const { get } = useSettings();
   const p = pct(book);
   const timestamp = Date.parse((position ? book.last_read_at : book.created_at) ?? '');
   const date = Number.isFinite(timestamp)
@@ -307,7 +292,7 @@ export function BookRow({ book, position, onPress, onLongPress }: {
         <Text className="font-ui text-mu text-[12px] mt-1">{position ? 'Last read' : 'Added'} {date}</Text>
         {book.local_uri == null && <Text className="font-ui text-mu text-xs">Not on this device</Text>}
         <View className="mt-2 flex-row items-center gap-2">
-          <Text className="font-ui text-mu text-[11px] font-semibold">{book.format.toUpperCase()}</Text>
+          {get(SettingKeys.deviceShowFormatBadge) && <Text className="font-ui text-mu text-[11px] font-semibold">{book.format.toUpperCase()}</Text>}
           <View className="h-1 flex-1 max-w-[100px] overflow-hidden rounded-full bg-surface-2">
             <View className="h-full rounded-full bg-accent" style={{ width: `${p}%` }} />
           </View>
@@ -315,7 +300,6 @@ export function BookRow({ book, position, onPress, onLongPress }: {
         </View>
       </View>
       <BookCover key={book.cover_uri} title={book.title} author={book.author} coverUri={book.cover_uri}
-        coverWidth={book.cover_width} coverHeight={book.cover_height}
         width={64} height={96} radius={6} compact />
     </Pressable>
   );

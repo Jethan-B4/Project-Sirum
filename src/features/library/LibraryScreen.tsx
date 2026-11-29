@@ -1,6 +1,6 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useCallback, useMemo, useState } from 'react';
-import { FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import React, { useCallback, useDeferredValue, useMemo, useState } from 'react';
+import { ActivityIndicator, FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppBar, Screen, useChrome } from '@/components/chrome/app-bar';
@@ -50,7 +50,6 @@ export default function LibraryScreen() {
   const viewMode = get(SettingKeys.deviceViewMode);
   const gridSize = Math.min(get(SettingKeys.deviceGridSize), Math.max(2, Math.floor(contentWidth / (78 * fontScale)))) as 2 | 3 | 4;
   const cardWidth = Math.max(0, (contentWidth - 24 - 12 * (gridSize - 1)) / gridSize);
-  const showBadges = get(SettingKeys.deviceShowBadges);
   const showDetails = get(SettingKeys.deviceShowDetails);
   const orderMode = get(SettingKeys.libraryOrderMode);
   const sort = get(SettingKeys.librarySort);
@@ -58,11 +57,14 @@ export default function LibraryScreen() {
   const filters = get(SettingKeys.libraryFilters);
   const onboardingSeen = get(SettingKeys.deviceOnboardingSeen);
 
-  const [tab, setTab] = useState<'all' | DocumentFormat>('all');
+  const [tab, setTab] = useState<'all' | DocumentFormat>(() =>
+    FORMATS.includes(params.tab as DocumentFormat) ? params.tab as DocumentFormat : 'all');
   const [search, setSearch] = useState('');
+  const searchTerm = useDeferredValue(search.trim());
   const [findOpen, setFindOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [books, setBooks] = useState<LibraryDocument[]>([]);
+  const [loadState, setLoadState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [formatCounts, setFormatCounts] = useState<Record<string, number>>({});
   const [orderPrompt, setOrderPrompt] = useState(false);
   const [orderPromptDismissed, setOrderPromptDismissed] = useState(false);
@@ -93,7 +95,7 @@ export default function LibraryScreen() {
 
     const [list, counts] = await Promise.all([
       formats?.length === 0 ? [] : documents.list({
-        search: search.trim() || undefined,
+        search: searchTerm || undefined,
         orderMode,
         sort,
         sortDirection,
@@ -105,17 +107,21 @@ export default function LibraryScreen() {
     if (!active()) return;
     setBooks(list);
     setFormatCounts(counts);
+    setLoadState('ready');
 
     // Ask-once library order prompt (plan 5.9): two or more books, no stored choice.
     if (counts.all >= 2 && !has(SettingKeys.libraryOrderMode) && !orderPromptDismissed && onboardingSeen) {
       setOrderPrompt(true);
     }
-  }, [tab, search, orderMode, sort, sortDirection, filters, has, orderPromptDismissed, onboardingSeen]);
+  }, [tab, searchTerm, orderMode, sort, sortDirection, filters, has, orderPromptDismissed, onboardingSeen]);
 
   useFocusEffect(
     useCallback(() => {
       let focused = true;
-      load(() => focused).catch((e) => logger.error('Library load failed', e));
+      load(() => focused).catch(e => {
+        logger.error('Library load failed', e);
+        if (focused) setLoadState('failed');
+      });
       return () => { focused = false; };
     }, [load])
   );
@@ -212,7 +218,7 @@ export default function LibraryScreen() {
   ) : (
     <AppBar
       title={navMode === 'side' ? 'My Books' : 'Library'}
-      count={books.length}
+      count={loadState === 'ready' ? books.length : undefined}
       leading={navMode === 'side' ? 'menu' : 'none'}
       actions={[
         { icon: 'search', label: 'Search', onPress: () => setFindOpen(true) },
@@ -253,7 +259,11 @@ export default function LibraryScreen() {
       {header}
       {tabs}
 
-      {books.length === 0 ? (
+      {loadState === 'loading' ? (
+        <View className="flex-1 justify-center"><ActivityIndicator accessibilityLabel="Loading library" color={accent.hex} /></View>
+      ) : loadState === 'failed' && !books.length ? (
+        <Text className="font-ui text-mu text-center mt-10">Could not load your library.</Text>
+      ) : books.length === 0 ? (
         <ScrollView contentContainerStyle={styles.emptyContainer}>
           <View style={styles.emptyIconCircle}>
             <Icon name="book" size={36} tone="accent" />
@@ -273,7 +283,7 @@ export default function LibraryScreen() {
             <View style={styles.emptyActionsRow}>
               <Pressable
                 className={pressFeedback} style={styles.emptyPrimaryButton}
-                onPress={() => router.push('/import' as never)}>
+                onPress={() => router.navigate('/import')}>
                 <Icon name="add" size={18} tone="onAccent" />
                 <Text style={[styles.emptyPrimaryButtonText, { color: contrastText(accent.hex) }]}>Import Books</Text>
               </Pressable>
@@ -306,7 +316,6 @@ export default function LibraryScreen() {
               <BookCard
                 book={item}
                 gridSize={gridSize}
-                showBadges={showBadges}
                 showDetails={showDetails}
                 onPress={openBook}
                 onLongPress={requestDelete}
@@ -628,6 +637,11 @@ function FilterSheet({
           await set(SettingKeys.deviceViewMode, 'grid');
         }}
       />
+
+      <SectionLabel>Book type label</SectionLabel>
+      <SegmentedControl options={[[true, 'Show'], [false, 'Hide']]}
+        value={get(SettingKeys.deviceShowFormatBadge)}
+        onChange={value => set(SettingKeys.deviceShowFormatBadge, value)} />
 
       <SectionLabel>
         Sort Order{sortDisabled ? ' (Disabled while Recently Opened is active)' : ''}

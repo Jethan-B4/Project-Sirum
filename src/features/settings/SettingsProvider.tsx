@@ -4,6 +4,7 @@ import { settings } from '@/db/repositories';
 import {
   parseSetting,
   SettingDefaults,
+  SettingKeys,
   type SettingKey,
   type SettingValues,
 } from '@/lib/settingsKeys';
@@ -65,6 +66,10 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     const bag = out as unknown as Record<string, unknown>;
     for (const key of Object.keys(SettingDefaults) as SettingKey[]) {
       bag[key] = parseSetting(key, raw[key]) ?? SettingDefaults[key];
+    }
+    // Existing installations can have one explicit choice for both cover badges.
+    for (const key of [SettingKeys.deviceShowFormatBadge, SettingKeys.deviceShowProgressBadge] as const) {
+      if (raw[key] === undefined) out[key] = out[SettingKeys.deviceShowBadges];
     }
     return out;
   }, [raw]);

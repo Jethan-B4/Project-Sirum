@@ -34,6 +34,8 @@ export const SettingKeys = {
   deviceAccent: 'device.accent',
   deviceAppFont: 'device.appFont',
   deviceShowBadges: 'device.showBadges',
+  deviceShowFormatBadge: 'device.showFormatBadge',
+  deviceShowProgressBadge: 'device.showProgressBadge',
   deviceShowDetails: 'device.showDetails',
   deviceCoverFit: 'device.coverFit',
   deviceSearchHistory: 'device.searchHistory',
@@ -137,6 +139,8 @@ export interface SettingValues {
   [SettingKeys.deviceAccent]: AccentChoice;
   [SettingKeys.deviceAppFont]: AppFontChoice;
   [SettingKeys.deviceShowBadges]: boolean;
+  [SettingKeys.deviceShowFormatBadge]: boolean;
+  [SettingKeys.deviceShowProgressBadge]: boolean;
   [SettingKeys.deviceShowDetails]: boolean;
   [SettingKeys.deviceCoverFit]: CoverFit;
   [SettingKeys.deviceSearchHistory]: string[];
@@ -184,8 +188,10 @@ export const SettingDefaults: SettingValues = {
   [SettingKeys.deviceAccent]: 'green',
   [SettingKeys.deviceAppFont]: 'system',
   [SettingKeys.deviceShowBadges]: true,
+  [SettingKeys.deviceShowFormatBadge]: true,
+  [SettingKeys.deviceShowProgressBadge]: true,
   [SettingKeys.deviceShowDetails]: true,
-  [SettingKeys.deviceCoverFit]: 'full',
+  [SettingKeys.deviceCoverFit]: 'crop',
   [SettingKeys.deviceSearchHistory]: [],
   [SettingKeys.deviceReaderBrightness]: 100,
   [SettingKeys.deviceOnboardingSeen]: false,

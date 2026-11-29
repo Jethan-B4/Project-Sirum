@@ -21,7 +21,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppBar, Screen, useChrome } from '@/components/chrome/app-bar';
 import { Section, SegmentedControl, PrimaryButton } from '@/components/ui/controls';
 import { useSettings } from '@/features/settings/SettingsProvider';
-import { importDocument, type ImportResult, type PickedFile } from './importer';
+import type { ImportResult, PickedFile } from './importer';
 import { SettingKeys, type ImportMethod } from '@/lib/settingsKeys';
 
 const SCAN_URI_KEY = 'sirum.scanFolderUri';
@@ -150,7 +150,7 @@ export default function ImportScreen() {
   }
 
   async function revokeAccess() {
-    await perform('Updating folder access�', async () => {
+    await perform('Updating folder access…', async () => {
       await AsyncStorage.removeItem(SCAN_URI_KEY);
       setScanUri(null);
       setScan(null);
@@ -159,7 +159,7 @@ export default function ImportScreen() {
   }
 
   async function runScan() {
-    await perform('Scanning folder�', async () => {
+    await perform('Scanning folder…', async () => {
       let folder = scanUri;
       if (!folder) {
         const result = await FileSystem.StorageAccessFramework.requestDirectoryPermissionsAsync();
@@ -177,10 +177,11 @@ export default function ImportScreen() {
   }
 
   async function importFiles(files: PickedFile[]) {
+    const { importDocument } = await import('./importer');
     const items: RunItem[] = [];
     setRun(null);
     for (const [index, file] of files.entries()) {
-      setActivity('Importing ' + (index + 1) + ' of ' + files.length + ' � ' + file.name);
+      setActivity('Importing ' + (index + 1) + ' of ' + files.length + ' · ' + file.name);
       try {
         const result = await importDocument(file);
         items.push({
@@ -211,7 +212,7 @@ export default function ImportScreen() {
   }
 
   async function pickFiles() {
-    await perform('Choosing files�', async () => {
+    await perform('Choosing files…', async () => {
       const res = await DocumentPicker.getDocumentAsync({
         type: [
           'text/plain',
@@ -221,7 +222,9 @@ export default function ImportScreen() {
           'application/zip',
           '*/*',
         ],
-        copyToCacheDirectory: true,
+        // Android grants access to the selected content URI. The importer already
+        // copies it into the book directory before hashing or parsing it.
+        copyToCacheDirectory: Platform.OS !== 'android',
         multiple: true,
       });
       if (!res.canceled) await importFiles(res.assets);
@@ -373,7 +376,7 @@ export default function ImportScreen() {
                 label="Add to library"
                 disabled={busy || !selected.length}
                 onPress={() =>
-                  perform('Importing books�', () =>
+                  perform('Importing books…', () =>
                     importFiles(selected.map((file) => ({ uri: file.path, name: file.name }))),
                   )
                 }
@@ -384,7 +387,7 @@ export default function ImportScreen() {
           <>
             <Text className="font-ui text-tx text-base font-semibold">Import results</Text>
             <Text className="font-ui text-mu text-sm my-2">
-              {counts.added} imported � {counts.duplicate} duplicates � {counts.skipped} skipped �{' '}
+              {counts.added} imported · {counts.duplicate} duplicates · {counts.skipped} skipped ·{' '}
               {counts.failed} failed
             </Text>
             <FlatList
@@ -427,7 +430,7 @@ export default function ImportScreen() {
                 <PrimaryButton
                   label="Retry failed"
                   disabled={busy}
-                  onPress={() => perform('Retrying files�', () => importFiles(failedItems))}
+                  onPress={() => perform('Retrying files…', () => importFiles(failedItems))}
                 />
               )}
               <PrimaryButton label="Copy report" ghost onPress={copyReport} />

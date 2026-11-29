@@ -49,15 +49,22 @@ export default function LibrarySettings() {
         />
       </Section>
       <Section
-        title="Format and progress badges"
-        description="The format label and progress percent on covers.">
+        title="Book type label"
+        description="Show EPUB, TXT or PDF on library entries.">
+        <SegmentedControl options={[[true, 'Show'], [false, 'Hide']]}
+          value={get(SettingKeys.deviceShowFormatBadge)}
+          onChange={v => set(SettingKeys.deviceShowFormatBadge, v)} />
+      </Section>
+      <Section
+        title="Progress badge"
+        description="Show the percentage read on library covers.">
         <SegmentedControl
           options={[
             [true, 'Show'],
             [false, 'Hide'],
           ]}
-          value={get(SettingKeys.deviceShowBadges)}
-          onChange={(v) => set(SettingKeys.deviceShowBadges, v)}
+          value={get(SettingKeys.deviceShowProgressBadge)}
+          onChange={(v) => set(SettingKeys.deviceShowProgressBadge, v)}
         />
       </Section>
       <Section
