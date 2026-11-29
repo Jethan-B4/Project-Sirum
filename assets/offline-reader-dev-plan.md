@@ -721,20 +721,20 @@ The local reader prototype and Android reference captures are in `local/`. See t
 - Give the opening cover a full viewport in either orientation. Contain the artwork and fill the surrounding space with a dimmed, blurred copy. The first chapter or contents begins after the cover. Use the EPUB's own headings in the passage and its navigation label in the footer.
 - Reader settings persist edge taps, the Next chapter button and transition style and speed. Fade and Slide follow a horizontal drag, hold at the finger position, and settle or cancel on release. None and system Reduce Motion turn on release. Only a completed turn updates reading progress.
 - Opening Settings from a book carries the reader context through its categories. Back returns through the settings stack to the same book. The Library, History, Import and Settings bar stays available on the ordinary app settings route.
-- Aa, More and Contents accept touches within their panels. An exposed passage remains available for scrolling, page turns and links.
+- Tap outside Aa, More or Contents to close it. The reader keeps its position while the panel is open.
 - **Aa** and **More** open below the toolbar at its trailing edge. Keep the display title and close action visible, group settings into Text, Colors and Layout, and allow the controls to scroll on short screens.
 - In scrolled flow, a horizontal swipe across the passage opens the next chapter when swiping left and the previous chapter when swiping right. Open the destination at its start, preserve the existing progress-saving behavior, and stop at the first and last chapters. Keep the scrubber, links, and display controls independently interactive.
-- **Contents panel** (opens from the right, three tabs): **Contents** (chapter list from `document_chapters`, current chapter highlighted, tap to jump), **Annotations** (highlights and notes), and **Bookmarks** (chapter and percent, tap to jump).
-- **Text selection and annotations:** Keep native selectable passage text and its platform actions; add a compact reader toolbar for Select All (current chapter), Copy, Share, online Search, and More/device-app actions. Tapping saved text reopens its actions. The toolbar offers pastel highlight colors, an X to remove a saved highlight, underline, and a note field. Persist notes only with a colored highlight, keep offsets in normalized UTF-16 book text, and show the full excerpt, chapter, color, and separately labeled note in Annotations.
-- **Display popup** (from Aa):
+- **Contents panel** (opens from the right, three tabs): **Contents** (chapter list from `document_chapters`, current chapter highlighted, tap to jump), **Annotations** (highlights and notes), and **Bookmarks** (chapter and percent, tap to jump). Tapping the already-active tab icon reveals a collapsible search field and sort chips for that tab (Contents: Ascending/Descending chapter order; Annotations and Bookmarks: Oldest/Newest, oldest first); tapping it again hides them. The panel has no close button — tap the dimmed backdrop or swipe the panel right to close it. Closing or switching tabs resets the tools.
+- **Text selection and annotations:** Long-press a passage or choose Select passage from the reader menu. Adjust range lets the reader tap the first and last words across paragraphs. Copy, Share, Search and Read aloud use the resulting range. Tapping saved text reopens its actions. The toolbar offers pastel colors, a fill or colored underline, a note field, and Save. More includes Select all and Remove highlight for saved annotations. Persist notes only with a colored highlight, keep offsets in normalized UTF-16 book text, and show the full excerpt, chapter, color, and separately labeled note in Annotations.
+- **Display popup** (from Aa). A dimmed backdrop surrounds the quick controls. Reset Book Styling sits in the bottom-left footer and clears the current book's overrides.
   - **Flow:** Auto, Paged, or Scrolled. Paged moves by a viewport with a line of overlap. When edge taps are enabled, the left and right thirds turn backward and forward in the current flow. When disabled, taps toggle controls and swipes still turn. Auto selects paged flow at widths of 700 logical pixels or more.
   - Single-chapter books, including TXT, use viewport turns in either flow.
   - **First-line indent:** Off by default. Aa and Reader settings offer one to four em spaces. The reader applies the indent at the start of a body paragraph and preserves canonical offsets, heading layout and list markers.
   - **Brightness:** `expo-brightness` or a dimming overlay, stored as `device.readerBrightness`; restore the system value on exit.
   - **Theme:** swatches (white, dark gray, black, sepia) plus custom background and text colors.
-  - **Text size** (percent), **text align** (left or justify), and **margin** (percent of width), each with minus and plus controls.
-  - **Line height** uses the same 1.2× to 2.2× slider in Aa and Reader settings. Aa saves the change to the selected scope and restores the current passage after text reflows.
-  - These write `reader.style`, or the per-book override when "This book only" is chosen. Add that switch to the popup (the prototype omits it). `reader.style` gains `flow` and `align`, and `size` and `mar` become percentages instead of pixels.
+  - Text size and side margins have step controls. Select left or justified alignment using the adjacent line icons.
+  - Typography offers per-book typeface, weight and line height. Line height ranges from 1.2× to 2.2× in Aa and Reader settings.
+  - Aa updates the per-book style. Reader settings control the default for all books. Brightness is device-wide within the reader, and the progress bar preference applies across books.
 - **In-book search:** the search icon opens a full-screen search. An empty query lists recent searches (device-local `device.searchHistory`, last 10, with a clear action). Typing shows live results (chapter title and a snippet with the match highlighted), and tapping a result jumps to that chapter and offset. Scan the normalized chapter files one at a time, yielding between chapters, with a result cap (for example 200). Add an FTS index only if scanning is too slow. Voice input is out of scope for v1.
 - **Bookmarks:** add from the menu; store `char_offset`, `chapter_index`, `chapter_char_offset`, and a short snippet (5.11).
 
@@ -837,7 +837,7 @@ Settings are a hub of categories, each opening its own page (reference: `sirum-u
 
 **Reading display:** font family, font weight, font size, line height, margins, background color, and text color, with presets (Dark, Light, Sepia). These are style only and never change character offsets, so positions, bookmarks, and highlights stay valid.
 - **Default for all books:** stored as one synced setting, `reader.style` (JSON).
-- **Per-book override:** inside a book, the display sheet (Aa) has an "All books / This book only" switch. A book override is stored as a synced setting `reader.book.<documentId>` holding only the changed fields, so no schema change is needed (the key stays under the 100-character limit). The style shown is `{ ...reader.style, ...override }`. "Reset this book" writes an empty object. Purge a book's override row locally when the book is deleted.
+- **Per-book override.** Aa changes the open book's style. Reader settings provide defaults for all books. The synced setting `reader.book.<documentId>` holds changed fields, and the reader displays `{ ...reader.style, ...override }`. Reset Book Styling writes an empty override. Purge the book's override row locally when deleting the book.
 - Changing the default later does not touch fields a book has overridden.
 
 **Reader**
@@ -891,8 +891,8 @@ Keys that start with `device.` are device-local: a phone and a tablet may want d
 - Bookmark: store `char_offset`, `chapter_index`, `chapter_char_offset`, and a snippet.
 - Highlight: store global start/end offsets and `chapter_index`; render by splitting chunk text into styled spans. Shows the highlighted text by slicing the local normalized text.
 - Text selection: use native long-press selection affordances; offer current-chapter Select All, Copy, Share, online Search, and a More menu for external/device-app actions. Keep links, reader gestures, and stored normalized offsets intact.
-- Highlight styling: save the chosen color and optional underline with the existing highlight record; the X deletes the highlight rather than saving a colorless row.
-- Notes attach to a colored highlight or bookmark. Keep the selection toolbar close to the passage without truncating its excerpt; the Annotations view labels the exact highlighted excerpt and optional note separately and offers note editing and deletion.
+- New annotations start with the last color and style saved on a new selection, initially yellow fill. Underline draws a line in the chosen color. Save commits the style and optional note together. Editing or removing a saved annotation leaves the new-selection defaults intact.
+- Keep the toolbar close to the passage with a passage preview and an Adjust range action. Annotations labels the passage and optional note separately and offers note editing and deletion.
 - Because offsets are against normalized text, they stay stable across font changes. A bookmark list can group by chapter using the chapter title.
 
 ### 5.12 Accessibility and UX details

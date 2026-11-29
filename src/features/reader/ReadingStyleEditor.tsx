@@ -21,12 +21,12 @@ export const STYLE_PRESETS: readonly (readonly [string, string, string])[] = [
 export const BG_SWATCHES = ['#121212', '#1e1e1e', '#0f1b2d', '#fafafa', '#f4ecd8', '#ffffff'];
 export const TX_SWATCHES = ['#e6e6e6', '#1a1a1a', '#4a3a22', '#ffd9a0', '#cfe4ff', '#d7ffd9'];
 
-const FAMILIES: readonly (readonly ['serif' | 'sans' | 'mono', string])[] = [
+export const FAMILIES: readonly (readonly ['serif' | 'sans' | 'mono', string])[] = [
   ['serif', 'Serif'],
   ['sans', 'Sans'],
   ['mono', 'Mono'],
 ];
-const WEIGHTS: readonly (readonly [400 | 500 | 700, string])[] = [
+export const WEIGHTS: readonly (readonly [400 | 500 | 700, string])[] = [
   [400, 'Regular'],
   [500, 'Medium'],
   [700, 'Bold'],

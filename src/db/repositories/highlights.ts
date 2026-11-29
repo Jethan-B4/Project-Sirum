@@ -28,29 +28,38 @@ export const highlights = {
     );
   },
 
-  async create(input: Pick<HighlightRow, 'document_id' | 'start_offset' | 'end_offset' | 'chapter_index' | 'color' | 'note'>): Promise<string> {
+  async create(input: Pick<HighlightRow, 'document_id' | 'start_offset' | 'end_offset' | 'chapter_index' | 'color' | 'note'>): Promise<HighlightRow> {
     if (!input.color?.trim() || input.color === 'u:') {
       throw new Error('Highlights require a color.');
     }
     const db = await getDb();
     const now = new Date().toISOString();
     const id = uuid();
-    await db.runAsync(
+    const row = await db.getFirstAsync<HighlightRow>(
       `INSERT INTO highlights (
         id, document_id, start_offset, end_offset, chapter_index, color, note,
         created_at, updated_at, deleted_at, dirty, server_updated_at, sync_error
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, 1, NULL, NULL)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, 1, NULL, NULL) RETURNING *`,
       [id, input.document_id, input.start_offset, input.end_offset, input.chapter_index,
         input.color, input.note, now, now]
     );
-    return id;
+    if (!row) throw new Error('Highlight could not be created.');
+    return row;
   },
 
-  async update(id: string, patch: Partial<Pick<HighlightRow, 'color' | 'note'>>): Promise<void> {
+  async update(id: string, patch: Partial<Pick<HighlightRow, 'color' | 'note'>> & {
+    range?: { start: number; end: number };
+  }): Promise<HighlightRow> {
     const db = await getDb();
     const now = new Date().toISOString();
     const setClauses = ['updated_at = ?', 'dirty = 1'];
-    const params: (string | null)[] = [now];
+    const params: (string | number | null)[] = [now];
+    if (patch.range) {
+      const { start, end } = patch.range;
+      if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end <= start) throw new Error('Invalid highlight range.');
+      setClauses.push('start_offset = ?', 'end_offset = ?');
+      params.push(start, end);
+    }
     if ('color' in patch) {
       if (!patch.color?.trim() || patch.color === 'u:') {
         throw new Error('Highlights require a color.');
@@ -63,7 +72,10 @@ export const highlights = {
       params.push(patch.note ?? null);
     }
     params.push(id);
-    await db.runAsync(`UPDATE highlights SET ${setClauses.join(', ')} WHERE id = ?`, params);
+    const row = await db.getFirstAsync<HighlightRow>(
+      `UPDATE highlights SET ${setClauses.join(', ')} WHERE id = ? AND deleted_at IS NULL RETURNING *`, params);
+    if (!row) throw new Error('Highlight no longer exists.');
+    return row;
   },
 
   async softDelete(id: string): Promise<void> {

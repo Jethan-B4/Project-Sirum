@@ -1,36 +1,48 @@
 export type HighlightStyle = { color: string | null; underline: boolean };
 export type SelectionAnchor = { x: number; y: number };
+export type RangeEdge = 'start' | 'end';
+export const DRAFT_HIGHLIGHT_ID = 'selection-preview';
+type TextRange = { start: number; end: number };
+
+export function moveRangeEdge(range: TextRange, edge: RangeEdge, word: TextRange): TextRange {
+  return edge === 'start'
+    ? { start: word.start, end: Math.max(word.end, range.end) }
+    : { start: Math.min(range.start, word.start), end: word.end };
+}
+
+/** Source positions remain UTF-16 offsets, including across newlines and surrogate pairs. */
+export function passageTokens(text: string) {
+  return text.matchAll(/\s+|\p{Script=Han}|(?:(?!\p{Script=Han})[\p{L}\p{M}\p{N}_])+|[^\s]/gu);
+}
 
 export function characterRangeAt(text: string, offset: number): { start: number; end: number } | null {
-  const points = Array.from(text);
-  let cursor = 0;
-  for (const point of points) {
-    const end = cursor + point.length;
-    if (offset < end) return { start: cursor, end };
-    cursor = end;
-  }
-  return null;
+  let start = Math.max(0, offset);
+  if (start >= text.length) return null;
+  const unit = text.charCodeAt(start);
+  if (unit >= 0xdc00 && unit <= 0xdfff && start > 0 && text.codePointAt(start - 1)! > 0xffff) start--;
+  return { start, end: start + (text.codePointAt(start)! > 0xffff ? 2 : 1) };
 }
 
 export function wordRangeAt(text: string, offset: number): { start: number; end: number } | null {
   const isWord = (value: string) => /[\p{L}\p{M}\p{N}_]/u.test(value);
-  const points = Array.from(text);
-  const starts: number[] = [];
-  let cursor = 0;
-  for (const point of points) {
-    starts.push(cursor);
-    cursor += point.length;
+  const hit = characterRangeAt(text, offset);
+  if (!hit || !isWord(text.slice(hit.start, hit.end))) return null;
+  let { start, end } = hit;
+  while (start > 0) {
+    const previous = characterRangeAt(text, start - 1)!;
+    if (!isWord(text.slice(previous.start, start))) break;
+    start = previous.start;
   }
-  const at = Math.max(0, Math.min(text.length, offset));
-  let index = starts.findIndex((start, i) => at < start + points[i].length);
-  if (index < 0) index = points.length;
-  if (index >= points.length || !isWord(points[index])) return null;
-  let endIndex = index + 1;
-  while (index > 0 && isWord(points[index - 1])) index--;
-  while (endIndex < points.length && isWord(points[endIndex])) endIndex++;
-  return { start: starts[index], end: starts[endIndex] ?? text.length };
+  while (end < text.length) {
+    const next = characterRangeAt(text, end)!;
+    if (!isWord(text.slice(end, next.end))) break;
+    end = next.end;
+  }
+  return { start, end };
 }
 
+export function encodeHighlightStyle(style: { color: string; underline: boolean }): string;
+export function encodeHighlightStyle(style: HighlightStyle): string | null;
 export function encodeHighlightStyle({ color, underline }: HighlightStyle): string | null {
   if (!color) return null;
   return underline ? `u:${color}` : color;
@@ -39,4 +51,11 @@ export function encodeHighlightStyle({ color, underline }: HighlightStyle): stri
 export function decodeHighlightStyle(value: string | null): HighlightStyle {
   if (value?.startsWith('u:')) return { color: value.slice(2) || null, underline: true };
   return { color: value, underline: false };
+}
+
+/** Older annotations can have a note or an underline with no stored pigment. */
+export function selectionStyle(value: string | null, activeStyle: string) {
+  const active = decodeHighlightStyle(activeStyle);
+  const saved = value == null ? active : decodeHighlightStyle(value);
+  return { color: saved.color || active.color || '#f4e88b', underline: saved.underline };
 }

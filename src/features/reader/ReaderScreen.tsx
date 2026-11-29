@@ -51,7 +51,7 @@ import { DisplayPopup } from './DisplayPopup';
 import { readingFontFamily, BASE_FONT_SIZE } from './ReadingStyleEditor';
 import { resumePosition } from './resume';
 import { ReaderSelectionPopup, type SelectionAction } from './ReaderSelectionPopup';
-import { characterRangeAt, decodeHighlightStyle, encodeHighlightStyle, wordRangeAt, type SelectionAnchor } from './textSelection';
+import { characterRangeAt, DRAFT_HIGHLIGHT_ID, encodeHighlightStyle, moveRangeEdge, selectionStyle, wordRangeAt, type RangeEdge, type SelectionAnchor } from './textSelection';
 import { SearchOverlay } from './SearchOverlay';
 import type { ReaderChapter, SearchResult } from './types';
 import type { BookmarkRow } from '@/db/repositories/bookmarks';
@@ -79,9 +79,10 @@ type ReaderSelection = {
   anchor: SelectionAnchor;
   text: string;
   highlightId?: string;
-  color: string | null;
+  color: string;
   underline: boolean;
   note: string;
+  picking?: RangeEdge;
 };
 
 export default function ReaderScreen() {
@@ -106,6 +107,7 @@ function BookReader({ id }: { id: string }) {
   const percentageMode = get(SettingKeys.readerPercentageMode);
   const brightnessSetting = get(SettingKeys.deviceReaderBrightness);
   const searchHistory = get(SettingKeys.deviceSearchHistory);
+  const activeHighlightStyle = get(SettingKeys.readerHighlightStyle);
 
   const [doc, setDoc] = useState<DocumentRow | null>(null);
   const [chs, setChs] = useState<ReaderChapter[]>([]);
@@ -147,6 +149,8 @@ function BookReader({ id }: { id: string }) {
   const [bms, setBms] = useState<BookmarkRow[]>([]);
   const [hls, setHls] = useState<HighlightRow[]>([]);
   const [selection, setSelection] = useState<ReaderSelection | null>(null);
+  const annotationWrite = useRef(false);
+  const [savingAnnotation, setSavingAnnotation] = useState(false);
   const [pmDismissed, setPmDismissed] = useState(false);
 
   // Reading style: synced default + optional per-book override (changed fields only).
@@ -160,10 +164,14 @@ function BookReader({ id }: { id: string }) {
     [getJson]
   );
   const bookKey = id ? readerBookKey(id) : '';
-  const bookOverride = useMemo(
+  const storedBookOverride = useMemo(
     () => (id ? normalizeStylePatch(getJson<Partial<ReadingStyle>>(bookKey)) : undefined),
     [getJson, id, bookKey]
   );
+  // Show edits immediately and serialize their writes, including a reset after a rapid series of taps.
+  const [pendingBookStyle, setPendingBookStyle] = useState<{ value?: Partial<ReadingStyle> } | null>(null);
+  const styleWrites = useRef(Promise.resolve());
+  const bookOverride = pendingBookStyle ? pendingBookStyle.value : storedBookOverride;
   const hasOverride = !!bookOverride && Object.keys(bookOverride).length > 0;
   const style: ReadingStyle = { ...defaultStyle, ...(bookOverride ?? {}) };
 
@@ -198,8 +206,9 @@ function BookReader({ id }: { id: string }) {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const [d, rows, saved] = await Promise.all([
+      const [d, rows, saved, bm, hl] = await Promise.all([
         documents.getById(id), chaptersRepo.list(id), progressRepo.get(id),
+        bookmarksRepo.list(id).catch(() => []), highlightsRepo.list(id).catch(() => []),
       ]);
       if (cancelled) return;
       if (!d) throw new Error('Book could not be found.');
@@ -209,9 +218,9 @@ function BookReader({ id }: { id: string }) {
       setActiveChapter({ index, page: null });
       setChs(rows);
       setDoc(d);
+      setBms(bm);
+      setHls(hl);
       setReady(true);
-      const [bm, hl] = await Promise.all([bookmarksRepo.list(id).catch(() => []), highlightsRepo.list(id).catch(() => [])]);
-      if (!cancelled) { setBms(bm); setHls(hl); }
     })().catch((e) => { if (!cancelled) setLoadError(String(e)); });
     return () => { cancelled = true; };
   }, [id]);
@@ -440,62 +449,63 @@ function BookReader({ id }: { id: string }) {
     [doc, toast]
   );
 
-  const deleteHighlight = useCallback(async (hid: string) => {
-    await highlightsRepo.softDelete(hid).catch(() => {});
-    if (doc) setHls(await highlightsRepo.list(doc.id).catch(() => []));
-    haptics.warning();
-    toast('Highlight removed', {
-      label: 'Undo',
-      onPress: async () => {
-        await highlightsRepo.restore(hid).catch(() => {});
-        if (doc) setHls(await highlightsRepo.list(doc.id).catch(() => []));
-        haptics.success();
-      },
-    }, 5000);
-  }, [doc, toast]);
-
   const updateHighlightNote = useCallback(async (hid: string, note: string) => {
     try {
-      await highlightsRepo.update(hid, { note: note.trim() || null });
-      if (doc) setHls(await highlightsRepo.list(doc.id));
+      const stored = note.trim() || null;
+      const saved = await highlightsRepo.update(hid, { note: stored });
+      setHls(rows => rows.map(row => row.id === hid ? saved : row));
+      return true;
     } catch {
       toast('Note could not be saved');
+      return false;
     }
-  }, [doc, toast]);
+  }, [toast]);
 
-  const removeSelectionHighlight = useCallback(async (hid: string) => {
+  const deleteHighlight = useCallback(async (hid: string) => {
+    if (annotationWrite.current) return;
+    annotationWrite.current = true;
+    setSavingAnnotation(true);
     try {
       await highlightsRepo.softDelete(hid);
-      if (doc) setHls(await highlightsRepo.list(doc.id));
-      setSelection(null);
+      setHls(rows => rows.filter(row => row.id !== hid));
+      setSelection(current => current?.highlightId === hid ? null : current);
       haptics.warning();
       toast('Highlight removed', {
         label: 'Undo',
         onPress: async () => {
-          await highlightsRepo.restore(hid).catch(() => {});
-          if (doc) setHls(await highlightsRepo.list(doc.id));
-          haptics.success();
+          try {
+            await highlightsRepo.restore(hid);
+            if (doc) setHls(await highlightsRepo.list(doc.id));
+            haptics.success();
+          } catch { toast('Highlight could not be restored'); }
         },
       }, 5000);
     } catch {
       toast('Highlight could not be removed');
+    } finally {
+      annotationWrite.current = false;
+      setSavingAnnotation(false);
     }
   }, [doc, toast]);
 
-  const saveSelection = useCallback(async (color: string | null, underline: boolean, note: string) => {
-    if (!doc || !selection) return;
-    if (!color) {
-      if (note.trim()) toast('Choose a highlight color before saving a note');
+  const saveSelection = useCallback(async (note: string) => {
+    if (!doc || !selection || annotationWrite.current) return;
+    if (hls.some(h => h.id !== selection.highlightId && h.chapter_index === selection.chapterIndex &&
+      h.start_offset === selection.startOffset && h.end_offset === selection.endOffset)) {
+      toast('This passage already has a highlight');
       return;
     }
-    const storedColor = encodeHighlightStyle({ color, underline });
+    annotationWrite.current = true;
+    setSavingAnnotation(true);
+    const storedColor = encodeHighlightStyle(selection);
     const storedNote = note.trim() || null;
     try {
-      let id = selection.highlightId;
-      if (id) {
-        await highlightsRepo.update(id, { color: storedColor, note: storedNote });
+      let saved: HighlightRow;
+      if (selection.highlightId) {
+        saved = await highlightsRepo.update(selection.highlightId, { color: storedColor, note: storedNote,
+          range: { start: selection.startOffset, end: selection.endOffset } });
       } else {
-        id = await highlightsRepo.create({
+        saved = await highlightsRepo.create({
           document_id: doc.id,
           start_offset: selection.startOffset,
           end_offset: selection.endOffset,
@@ -503,49 +513,54 @@ function BookReader({ id }: { id: string }) {
           color: storedColor,
           note: storedNote,
         });
+        if (storedColor !== activeHighlightStyle) {
+          await set(SettingKeys.readerHighlightStyle, storedColor)
+            .catch(() => toast('Highlight saved. The default style could not be updated.'));
+        }
       }
-      setHls(await highlightsRepo.list(doc.id));
-      setSelection(current => current ? { ...current, highlightId: id, color, underline, note: storedNote ?? '' } : current);
+      setHls(rows => [...rows.filter(row => row.id !== saved.id), saved].sort((a, b) => a.start_offset - b.start_offset));
+      setSelection(null);
     } catch {
       toast('Highlight could not be saved');
+    } finally {
+      annotationWrite.current = false;
+      setSavingAnnotation(false);
     }
-  }, [doc, selection, toast]);
+  }, [activeHighlightStyle, doc, hls, selection, set, toast]);
 
   // --- Display popup ---------------------------------------------------------------
-  const applyStyle = useCallback(
-    (patch: Partial<ReadingStyle>) => {
-      if (id) setJson(bookKey, { ...(bookOverride ?? {}), ...patch });
-    },
-    [id, bookKey, bookOverride, setJson]
-  );
-
-  const resetBook = useCallback(async () => {
-    if (id) await remove(bookKey);
-  }, [id, bookKey, remove]);
+  function writeBookStyle(value?: Partial<ReadingStyle>) {
+    if (!id) return;
+    const edit = { value };
+    setPendingBookStyle(edit);
+    styleWrites.current = styleWrites.current.then(() => value ? setJson(bookKey, value) : remove(bookKey))
+      .catch(() => toast('Book styling could not be saved'))
+      .then(() => setPendingBookStyle(current => current === edit ? null : current));
+  }
+  const applyStyle = (patch: Partial<ReadingStyle>) => writeBookStyle({ ...bookOverride, ...patch });
+  const resetBook = () => writeBookStyle();
 
   const setBrightness = useCallback(
     (v: number) => {
-      void set(SettingKeys.deviceReaderBrightness, v);
-      Brightness.setBrightnessAsync(v / 100).catch(() => {});
+      void set(SettingKeys.deviceReaderBrightness, v).catch(() => toast('Brightness could not be saved'));
     },
-    [set]
+    [set, toast]
   );
 
-  // Apply the stored app brightness on mount; restore the previous value on exit.
+  const originalBrightness = useRef<Promise<number> | null>(null);
   useEffect(() => {
-    let prev = 1;
+    const original = Brightness.getBrightnessAsync();
+    originalBrightness.current = original;
+    return () => { void original.then(value => Brightness.setBrightnessAsync(value)).catch(() => {}); };
+  }, []);
+  useEffect(() => {
     let cancelled = false;
-    Brightness.getBrightnessAsync()
-      .then((b) => {
-        prev = b;
+    originalBrightness.current
+      ?.then(() => {
         if (!cancelled) return Brightness.setBrightnessAsync(brightnessSetting / 100);
       })
       .catch(() => {});
-    return () => {
-      cancelled = true;
-      Brightness.setBrightnessAsync(prev).catch(() => {});
-    };
-    // Only re-apply when the stored preference changes while mounted.
+    return () => { cancelled = true; };
   }, [brightnessSetting]);
 
   // --- Search history ---------------------------------------------------------------
@@ -607,47 +622,54 @@ function BookReader({ id }: { id: string }) {
   // Edge taps can step by viewport. Horizontal drags always target an adjacent chapter.
   const turnByViewport = !screenReader && (chs.length === 1 || style.flow === 'paged' || (style.flow === 'auto' && winWidth >= 700));
   function hideReaderControls() { setOverlay('none'); setControlsVisible(false); }
-  const openTextSelection = useCallback((page: LoadedChapter, offset: number, anchor: SelectionAnchor, highlightId?: string) => {
+  const openTextSelection = useCallback((page: LoadedChapter, offset: number, anchor: SelectionAnchor, highlightId?: string, picking?: RangeEdge) => {
     if (page.index !== chIdx) return;
     const chapter = chs[page.index];
     if (!chapter) return;
     const absoluteOffset = chapter.start_offset + Math.max(0, Math.min(page.text.length, offset));
-    const existing = (highlightId ? hls.find(highlight => highlight.id === highlightId) : undefined) ??
-      hls.find(highlight => highlight.chapter_index === page.index &&
+    const existing = picking ? undefined : (highlightId ? hls.find(highlight => highlight.id === highlightId) : undefined) ??
+      hls.findLast(highlight => highlight.chapter_index === page.index &&
         highlight.start_offset <= absoluteOffset && highlight.end_offset > absoluteOffset);
     const range = existing
       ? { start: existing.start_offset - chapter.start_offset, end: existing.end_offset - chapter.start_offset }
       : wordRangeAt(page.text, offset) ?? characterRangeAt(page.text, offset);
     if (!range) return;
-    const savedStyle = decodeHighlightStyle(existing?.color ?? null);
     setSelection({
       chapterIndex: page.index,
       startOffset: chapter.start_offset + range.start,
       endOffset: chapter.start_offset + range.end,
       anchor,
+      picking,
       text: page.text.slice(range.start, range.end),
       highlightId: existing?.id,
-      color: savedStyle.color,
-      underline: savedStyle.underline,
+      ...selectionStyle(existing?.color ?? null, activeHighlightStyle),
       note: existing?.note ?? '',
     });
     setControlsVisible(false);
     setOverlay('none');
-  }, [chIdx, chs, hls]);
+  }, [activeHighlightStyle, chIdx, chs, hls]);
 
   const selectAllCurrentChapter = useCallback(() => {
     if (!ch || activeText == null || !activeText.length) return;
-    setSelection({
-      chapterIndex: chIdx,
+    setSelection(current => current ? { ...current,
       startOffset: ch.start_offset,
       endOffset: ch.start_offset + activeText.length,
-      anchor: selection?.anchor ?? { x: winWidth / 2, y: insets.top + 16 },
       text: activeText,
-      color: null,
-      underline: false,
-      note: '',
+      picking: undefined,
+    } : null);
+  }, [activeText, ch]);
+
+  const pickRangeWord = useCallback((start: number, end: number, anchor: SelectionAnchor) => {
+    if (!ch || !activeText) return;
+    setSelection(current => {
+      if (!current?.picking) return current;
+      const range = moveRangeEdge({ start: current.startOffset, end: current.endOffset }, current.picking,
+        { start: ch.start_offset + start, end: ch.start_offset + end });
+      return { ...current, anchor, startOffset: range.start, endOffset: range.end,
+        text: activeText.slice(range.start - ch.start_offset, range.end - ch.start_offset),
+        picking: current.picking === 'start' ? 'end' : undefined };
     });
-  }, [activeText, ch, chIdx, insets.top, selection?.anchor, winWidth]);
+  }, [activeText, ch]);
 
   const performSelectionAction = useCallback(async (action: SelectionAction) => {
     const text = selection?.text;
@@ -668,7 +690,6 @@ function BookReader({ id }: { id: string }) {
       const destinations: Record<Exclude<SelectionAction, 'copy' | 'share' | 'apps'>, string> = {
         search: `https://www.google.com/search?q=${query}`,
         ask: `https://gemini.google.com/app?prompt=${query}`,
-        read: `https://translate.google.com/?sl=auto&tl=en&text=${query}&op=translate`,
         reddit: `https://www.reddit.com/search/?q=${query}`,
         dictionary: `https://www.google.com/search?q=${encodeURIComponent(`define ${text.trim()}`)}`,
       };
@@ -679,17 +700,32 @@ function BookReader({ id }: { id: string }) {
     }
   }, [selection, toast]);
 
+  const highlightsByChapter = useMemo(() => {
+    type Mark = Pick<HighlightRow, 'id' | 'start_offset' | 'end_offset' | 'color' | 'note'>;
+    const groups = new Map<number, Mark[]>();
+    function add(index: number, mark: Mark) {
+      const base = chs[index]?.start_offset ?? 0;
+      const items = groups.get(index) ?? [];
+      items.push({ ...mark, start_offset: mark.start_offset - base, end_offset: mark.end_offset - base });
+      groups.set(index, items);
+    }
+    for (const h of hls) if (h.id !== selection?.highlightId) add(h.chapter_index, h);
+    if (selection) {
+      add(selection.chapterIndex, { id: DRAFT_HIGHLIGHT_ID, start_offset: selection.startOffset,
+        end_offset: selection.endOffset, color: encodeHighlightStyle(selection), note: selection.note });
+      groups.get(selection.chapterIndex)?.sort((a, b) => a.start_offset - b.start_offset);
+    }
+    return groups;
+  }, [chs, hls, selection]);
+
   function passageProps(page: LoadedChapter) {
     const cover = page.index === 0 && (!!doc?.cover_uri || (page.nav?.images?.length === 1 && !page.text.trim()));
     return { safeTop: cover ? 0 : insets.top, safeBottom: cover ? 0 : insets.bottom, style, coverUri: doc?.cover_uri, bookTitle: doc?.title ?? '', viewportHeight, margin: marginH,
       mediaDir: doc?.text_dir, fallbackTitle: doc?.format === 'epub' ? undefined : chs[page.index]?.title,
       startPadding: cover ? 0 : screenReader ? Math.max(0, toolbarHeight - insets.top) + 4 : 4,
-      endPadding: (screenReader ? progressHeight + 4 : insets.bottom + 6) - (cover ? 0 : insets.bottom),
-      highlights: hls.filter(highlight => highlight.chapter_index === page.index).map(highlight => ({
-        ...highlight,
-        start_offset: highlight.start_offset - (chs[page.index]?.start_offset ?? 0),
-        end_offset: highlight.end_offset - (chs[page.index]?.start_offset ?? 0),
-      })),
+      endPadding: (screenReader ? progressHeight + 4 : insets.bottom + 6) - (cover ? 0 : insets.bottom) + (selection?.picking ? 116 : 0),
+      highlights: highlightsByChapter.get(page.index),
+      onPickRange: page.index === chIdx && selection?.picking ? pickRangeWord : undefined,
       onSelectText: page.index === chIdx ? (offset: number, anchor: SelectionAnchor) => openTextSelection(page, offset, anchor) : undefined,
       onSelectHighlight: page.index === chIdx ? (highlightId: string, anchor: SelectionAnchor) => {
         const highlight = hls.find(item => item.id === highlightId);
@@ -771,15 +807,21 @@ function BookReader({ id }: { id: string }) {
             {(
               [
                 ['bookmark', 'Add bookmark'],
+                ['create-outline', 'Select passage'],
                 ['list', 'Contents'],
                 ['settings-outline', 'Settings'],
               ] as const
             ).map(([icon, label]) => (
               <Pressable
                 key={label}
+                disabled={icon === 'create-outline' && !activeText?.length}
                 onPress={() => {
                   setOverlay(icon === 'list' ? 'panel' : 'none');
                   if (icon === 'bookmark') void addBookmark();
+                  if (icon === 'create-outline' && loaded && ch && activeText?.length) {
+                    const offset = Math.max(0, Math.min(activeText.length - 1, lastOffset.current - ch.start_offset));
+                    openTextSelection(loaded, offset, { x: winWidth / 2, y: toolbarHeight }, undefined, 'start');
+                  }
                   if (icon === 'settings-outline') router.push({ pathname: '/settings', params: { from: 'reader' } });
                 }}
                 className={`flex-row items-center gap-3 px-5 py-3.5 ${pressFeedback}`}>
@@ -813,9 +855,7 @@ function BookReader({ id }: { id: string }) {
                 style.headingAlign, style.headingUnderline].join('/')}
                 {...passageProps(loaded!)} page={loaded!} initialOffset={() => Math.max(0, Math.min(ch.char_count, lastOffset.current - ch.start_offset))}
                 onMove={offset => recordPosition(chIdx, offset)} onLink={followLink}
-                onToggleControls={canTapReader
-                  ? () => { setOverlay('none'); setControlsVisible(overlay !== 'none' ? false : !controlsVisible); }
-                  : undefined}
+                onToggleControls={canTapReader ? () => setControlsVisible(value => !value) : undefined}
                 onScrollStart={hideReaderControls} paged={turnByViewport} edgeTaps={!screenReader && get(SettingKeys.readerEdgeTaps)}
                 onPageTurn={step => { haptics.impact(); setDirection(step); hideReaderControls(); animatePage(); }}
                 prepareChapter={prepareChapter}
@@ -878,34 +918,18 @@ function BookReader({ id }: { id: string }) {
           onUpdateHighlightNote={updateHighlightNote}
         />
 
-        <ReaderSelectionPopup
-          key={selection ? `${selection.chapterIndex}:${selection.startOffset}:${selection.endOffset}` : 'closed'}
-          visible={!!selection}
-          text={selection?.text ?? ''}
-          anchor={selection?.anchor ?? { x: 0, y: 0 }}
-          color={selection?.color ?? null}
-          underline={selection?.underline ?? false}
-          note={selection?.note ?? ''}
-          onClose={() => setSelection(null)}
+        {selection && <ReaderSelectionPopup
+          {...selection}
+          busy={savingAnnotation}
+          onClose={() => { if (!annotationWrite.current) setSelection(null); }}
           onSelectAll={selectAllCurrentChapter}
+          onPickEdge={picking => setSelection(current => current ? { ...current, picking } : current)}
           onAction={performSelectionAction}
-          onColor={color => {
-            if (!selection) return;
-            if (!color) {
-              if (selection.highlightId) void removeSelectionHighlight(selection.highlightId);
-              return;
-            }
-            void saveSelection(color, selection.underline, selection.note);
-          }}
-          onUnderline={() => {
-            if (!selection) return;
-            const underline = !selection.underline;
-            setSelection(current => current ? { ...current, underline } : current);
-            if (selection.color) void saveSelection(selection.color, underline, selection.note);
-          }}
-          onNoteChange={note => setSelection(current => current ? { ...current, note } : current)}
-          onSaveNote={() => { if (selection) void saveSelection(selection.color, selection.underline, selection.note); }}
-        />
+          onRemove={selection.highlightId ? () => void deleteHighlight(selection.highlightId!) : undefined}
+          onColor={color => setSelection(current => current ? { ...current, color } : current)}
+          onUnderline={() => setSelection(current => current ? { ...current, underline: !current.underline } : current)}
+          onSave={saveSelection}
+        />}
 
         {/* Aa display popup (flow, brightness, theme, size, align, margin) */}
         <DisplayPopup
@@ -968,6 +992,7 @@ function BookReader({ id }: { id: string }) {
       {/* Ask-once: progress display mode (plan 5.8) */}
       <ReaderOverlay visible={pmPrompt} onClose={() => setPmDismissed(true)}>
         <View className="flex-1 items-center justify-center bg-black/60 px-6">
+          <Pressable accessibilityRole="button" accessibilityLabel="Dismiss progress options" className="absolute inset-0" onPress={() => setPmDismissed(true)} />
           <View className="bg-surface rounded-[20px] p-5 w-full max-w-[340px]">
             <Text className="font-ui text-tx text-lg font-semibold">How should reading progress be shown?</Text>
             <Text className="font-ui text-mu mt-2">

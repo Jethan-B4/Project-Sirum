@@ -14,14 +14,16 @@ import type { BookLink, ChapterNavigation } from '@/formats/types';
 import type { HeadingAlignment, HeadingUnderline } from '@/lib/settingsKeys';
 import { type Chunk, findChunkForOffset, paragraphRows } from '@/text/chunk';
 import type { HighlightRow } from '@/db/repositories/highlights';
-import { decodeHighlightStyle } from './textSelection';
+import { decodeHighlightStyle, DRAFT_HIGHLIGHT_ID, passageTokens } from './textSelection';
 import type { SelectionAnchor } from './textSelection';
 import { contrastText } from '@/lib/color';
+import { Icon } from '@/components/ui/icon';
 
 const OVERSCAN = 3;
 type Line = { offset: number; y: number; x?: number; width?: number; length?: number };
 type TextFrame = { top?: number; lines?: Line[] };
 type Frame = TextFrame & { rows?: Map<number, TextFrame> };
+type PickRange = (start: number, end: number, anchor: SelectionAnchor) => void;
 
 function passageLine(frame: Frame, target: number, byOffset: boolean) {
   if (frame.top == null) return;
@@ -41,32 +43,49 @@ function passageLine(frame: Frame, target: number, byOffset: boolean) {
   if (line) return { offset: line.offset, y: top + line.y };
 }
 
-const LinkedText = React.memo(function LinkedText({ chunk, linkText, links, styles, highlights, textStyle, color, onLink, onSelectHighlight, underlineOverride }: {
+const LinkedText = React.memo(function LinkedText({ chunk, linkText, links, styles, highlights, textStyle, color, onLink, onSelectHighlight, onPickRange, underlineOverride }: {
   styles: ChapterNavigation['styles']; textStyle: TextStyle;
   chunk: Chunk; linkText: string; links: BookLink[];
   underlineOverride?: boolean;
   highlights?: Pick<HighlightRow, 'id' | 'start_offset' | 'end_offset' | 'color' | 'note'>[];
   color: string; onLink(href: string, label: string): void;
+  onPickRange?: PickRange;
   onSelectHighlight?: (id: string, anchor: SelectionAnchor) => void;
 }) {
   const text = chunk.text.replace(/\n$/, '');
   const end = chunk.startOffset + text.length;
   const spans = styles ? linksInRange(styles, chunk.startOffset, end) : [];
+  function words(from: number, to: number) {
+    const slice = text.slice(from, to);
+    if (!onPickRange) return slice;
+    return Array.from(passageTokens(slice), match => {
+      const token = match[0];
+      if (!token.trim()) return token;
+      const start = chunk.startOffset + from + match.index;
+      return <Text key={start} onPress={event => {
+        event.stopPropagation();
+        onPickRange(start, start + token.length, { x: event.nativeEvent.pageX, y: event.nativeEvent.pageY });
+      }}>{token}</Text>;
+    });
+  }
   function styledText(from: number, to: number) {
     const annotations = highlights?.filter(highlight =>
       highlight.start_offset < chunk.startOffset + to && highlight.end_offset > chunk.startOffset + from) ?? [];
-    if (!spans.length && !annotations.length && underlineOverride !== true) return text.slice(from, to);
+    if (!spans.length && !annotations.length && underlineOverride !== true) return words(from, to);
     const nodes: React.ReactNode[] = [];
+    const draft = annotations.find(item => item.id === DRAFT_HIGHLIGHT_ID);
     let cursor = from;
     while (cursor < to) {
       const absolute = chunk.startOffset + cursor;
       const span = spans.find(item => item.start <= absolute && item.end > absolute);
-      const highlight = annotations.findLast(item => item.start_offset <= absolute && item.end_offset > absolute);
+      const highlight = draft && draft.start_offset <= absolute && draft.end_offset > absolute ? draft :
+        annotations.findLast(item => item.start_offset <= absolute && item.end_offset > absolute);
       const nextSpan = spans.find(item => item.start > absolute);
       const nextHighlight = annotations.find(item => item.start_offset > absolute);
       const stop = Math.min(to,
         span ? span.end - chunk.startOffset : nextSpan ? nextSpan.start - chunk.startOffset : to,
-        highlight ? highlight.end_offset - chunk.startOffset : nextHighlight ? nextHighlight.start_offset - chunk.startOffset : to);
+        highlight ? highlight.end_offset - chunk.startOffset : to,
+        nextHighlight ? nextHighlight.start_offset - chunk.startOffset : to);
       if (stop <= cursor) break;
       const { bold, italic, underline, strike, scale, smallCaps } = span?.style ?? {};
       const fontSize = textStyle.fontSize ?? 17;
@@ -80,15 +99,17 @@ const LinkedText = React.memo(function LinkedText({ chunk, linkText, links, styl
         ...(italic && { fontStyle: 'italic' }),
         ...(smallCaps && { fontVariant: ['small-caps'] }),
         ...(decorationLine && { textDecorationLine: decorationLine as TextStyle['textDecorationLine'] }),
-        ...(highlight?.note && { textDecorationStyle: 'dotted' }),
+        ...(highlight?.note && !annotationStyle?.underline && { textDecorationStyle: 'dotted' }),
         ...(scale && scale !== 1 ? { fontSize: fontSize * scale, lineHeight: Math.round((textStyle.lineHeight ?? fontSize) * scale) } : {}),
-        ...(annotationStyle?.color && { backgroundColor: annotationStyle.color, color: contrastText(annotationStyle.color) }),
+        ...(annotationStyle?.color && (annotationStyle.underline
+          ? { textDecorationColor: annotationStyle.color }
+          : { backgroundColor: annotationStyle.color, color: contrastText(annotationStyle.color) })),
       };
       nodes.push(<Text key={`${cursor}-${stop}`} style={style}
-        onPress={highlight && onSelectHighlight ? event => {
+        onPress={!onPickRange && highlight && onSelectHighlight ? event => {
           event.stopPropagation();
           onSelectHighlight(highlight.id, { x: event.nativeEvent.pageX, y: event.nativeEvent.pageY });
-        } : undefined}>{text.slice(cursor, stop)}</Text>);
+        } : undefined}>{words(cursor, stop)}</Text>);
       cursor = stop;
     }
     return nodes;
@@ -99,7 +120,7 @@ const LinkedText = React.memo(function LinkedText({ chunk, linkText, links, styl
     const from = Math.max(0, link.start - chunk.startOffset);
     const to = Math.min(end, link.end) - chunk.startOffset;
     if (cursor < from) parts.push(styledText(cursor, from));
-    parts.push(<Text key={link.start} accessibilityRole="link" onPress={(event) => {
+    parts.push(<Text key={link.start} accessibilityRole={onPickRange ? undefined : 'link'} onPress={onPickRange ? undefined : (event) => {
       event.stopPropagation();
       onLink(link.href, linkText.slice(link.start, link.end));
     }}
@@ -109,11 +130,12 @@ const LinkedText = React.memo(function LinkedText({ chunk, linkText, links, styl
   return <>{parts}{styledText(cursor, text.length)}</>;
 });
 
-function PassageText({ part, linkText, styles, links, highlights, textStyle, color, onLink, onLines, onSelectText, onSelectHighlight, heading, underlineOverride, indent = 0 }: {
+function PassageText({ part, linkText, styles, links, highlights, textStyle, color, onLink, onLines, onSelectText, onSelectHighlight, onPickRange, heading, underlineOverride, indent = 0 }: {
   part: Chunk; linkText: string; styles: ChapterNavigation['styles']; links: BookLink[]; textStyle: TextStyle;
   highlights?: Pick<HighlightRow, 'id' | 'start_offset' | 'end_offset' | 'color' | 'note'>[];
   color: string; onLink(href: string, label: string): void; onLines(lines: Line[]): void;
   onSelectText?: (offset: number, anchor: SelectionAnchor) => void;
+  onPickRange?: PickRange;
   onSelectHighlight?: (id: string, anchor: SelectionAnchor) => void;
   heading?: boolean;
   underlineOverride?: boolean;
@@ -123,15 +145,14 @@ function PassageText({ part, linkText, styles, links, highlights, textStyle, col
   const prefix = '\u2003'.repeat(indent);
   const scale = styles ? linksInRange(styles, part.startOffset, part.startOffset + part.text.length)
     .reduce((largest, span) => Math.max(largest, span.style.scale ?? 1), 1) : 1;
-  return (
+  const passage = (
     <Text
       accessibilityRole={heading ? 'header' : undefined}
       style={[textStyle, { flexGrow: 1, flexShrink: 1 }, scale > 1 && { lineHeight: Math.ceil((textStyle.lineHeight ?? 17) * scale) }]}
-      selectable
-      onLongPress={onSelectText ? (event: GestureResponderEvent) => {
+      selectable={!onSelectText && !onPickRange}
+      onLongPress={onSelectText && !onPickRange ? (event: GestureResponderEvent) => {
         const { locationX, locationY } = event.nativeEvent;
-        const line = linesRef.current.reduce<Line | undefined>((best, row) =>
-          Math.abs(row.y - locationY) < Math.abs((best?.y ?? Infinity) - locationY) ? row : best, undefined);
+        const line = linesRef.current.findLast(row => row.y <= locationY) ?? linesRef.current[0];
         if (!line) return;
         const width = line.width ?? 1;
         const length = line.length ?? 1;
@@ -155,13 +176,31 @@ function PassageText({ part, linkText, styles, links, highlights, textStyle, col
     >
       {prefix}<LinkedText chunk={part} linkText={linkText} links={links} styles={styles} highlights={highlights}
         textStyle={textStyle} color={color} onLink={onLink} onSelectHighlight={onSelectHighlight}
-        underlineOverride={underlineOverride} />
+        underlineOverride={underlineOverride} onPickRange={onPickRange} />
     </Text>
   );
+  const notes = highlights?.filter(h => h.note && h.start_offset >= part.startOffset &&
+    h.start_offset < part.startOffset + part.text.length);
+  if (!notes?.length || !onSelectHighlight) return passage;
+  return <View style={{ flexGrow: 1, flexShrink: 1 }}>
+    {passage}
+    <View className="flex-row flex-wrap gap-1">
+      {notes.map(h => {
+        const pigment = decodeHighlightStyle(h.color).color ?? '#f4e88b';
+        return <Pressable key={h.id} disabled={!!onPickRange || h.id === DRAFT_HIGHLIGHT_ID}
+          accessibilityRole="button" accessibilityLabel={'Open note: ' + h.note} hitSlop={4}
+          onPress={event => onSelectHighlight(h.id, { x: event.nativeEvent.pageX, y: event.nativeEvent.pageY })}
+          className="h-7 w-7 items-center justify-center rounded-full" style={{ backgroundColor: pigment }}>
+          <Icon name="chatbox-ellipses-outline" size={15} tone={contrastText(pigment)} />
+        </Pressable>;
+      })}
+    </View>
+  </View>;
 }
 
 /** Keep a few native text blocks around the visible passage, in source order. */
 type ChapterProps = {
+  onPickRange?: PickRange;
   chunks: Chunk[];
   linkText: string;
   links: BookLink[];
@@ -219,6 +258,7 @@ export function ChunkedChapter(props: ChapterProps) {
     publisherStyles,
     highlights,
     onSelectText,
+    onPickRange,
     onSelectHighlight,
     paragraphs,
     mediaDir,
@@ -263,6 +303,7 @@ export function ChunkedChapter(props: ChapterProps) {
   const seeking = useRef(initialOffset > 0);
   const moving = useRef(false);
   const scrollY = useRef(0);
+  const [visibleSlots, setVisibleSlots] = useState({ first: target, last: target + 1 });
   const lastReported = useRef<number | undefined>(undefined);
   // A null destination crosses a chapter boundary; undefined means layout is not ready.
   function nextScrollY(step: Direction) {
@@ -284,7 +325,7 @@ export function ChunkedChapter(props: ChapterProps) {
     if (y === null) onChapterSwipe?.(step, step < 0);
     else if (y !== undefined) { onPageTurn?.(step); scrollToPage(y); }
   }
-  const swipe = useSwipeTurn(width, !!onChapterSwipe,
+  const swipe = useSwipeTurn(width, !!onChapterSwipe && !!onToggleControls,
     step => prepareChapter?.(step, step < 0) ?? null,
     step => onChapterSwipe?.(step, step < 0), onScrollStart);
   const tap = useTapGesture({
@@ -365,6 +406,7 @@ export function ChunkedChapter(props: ChapterProps) {
     if (seeking.current || !chunks.length || !slots.current.size) return;
     const visible = slotAt(y + 1);
     const bottom = slotAt(y + event.layoutMeasurement.height);
+    if (visible !== visibleSlots.first || bottom !== visibleSlots.last) setVisibleSlots({ first: visible, last: bottom });
     if (virtual && ((visible <= start + 1 && start > 0) || (bottom >= end - 2 && end < chunks.length))) {
       const next = { start: Math.max(0, visible - OVERSCAN), end: Math.min(chunks.length, bottom + OVERSCAN + 1) };
       if (next.start !== start || next.end !== end) {
@@ -387,7 +429,9 @@ export function ChunkedChapter(props: ChapterProps) {
     }
   }
 
-  const Scroller = onToggleControls ? GestureScrollView : ScrollView;
+  // Keep the current passage mounted while an overlay temporarily disables reader taps.
+  const interactivePassage = !!onSelectText || !!onToggleControls;
+  const Scroller = interactivePassage ? GestureScrollView : ScrollView;
   const content = (
     <Scroller
       ref={scroll}
@@ -433,6 +477,7 @@ export function ChunkedChapter(props: ChapterProps) {
         };
         if (!mounted) return <View key={index} collapsable={false} onLayout={onLayout}
           style={{ height: range.heights.get(index) ?? estimates[index] }} />;
+        const pickWord = index >= visibleSlots.first - 1 && index <= visibleSlots.last + 1 ? onPickRange : undefined;
         const illustration = chunk.image;
         if (illustration && mediaDir) {
           const fullCover = chunk.chunkIndex === 0 && coverHeight;
@@ -474,11 +519,11 @@ export function ChunkedChapter(props: ChapterProps) {
                   {depth > 0 && <Text style={[textStyle, { minWidth: font * 1.3, marginEnd: font * 0.3, textAlign: 'right' }]}>
                     {row.first ? block.marker : undefined}
                   </Text>}
-                  <PassageText part={row} linkText={linkText} indent={row.first && !block?.heading && !block?.marker && align !== 'center' && align !== 'right' && row.text.trim() ? indent : 0} heading={block?.heading} underlineOverride={underlineOverride} styles={publisherStyles} links={links} highlights={highlights} textStyle={align ? { ...textStyle, textAlign: align } : textStyle} color={linkColor} onLink={handleLink} onSelectText={onSelectText} onSelectHighlight={handleSelectHighlight}
+                  <PassageText part={row} linkText={linkText} indent={row.first && !block?.heading && !block?.marker && align !== 'center' && align !== 'right' && row.text.trim() ? indent : 0} heading={block?.heading} underlineOverride={underlineOverride} styles={publisherStyles} links={links} highlights={highlights} textStyle={align ? { ...textStyle, textAlign: align } : textStyle} color={linkColor} onLink={handleLink} onSelectText={onSelectText} onPickRange={pickWord} onSelectHighlight={handleSelectHighlight}
                     onLines={(lines) => updateRow(chunk.chunkIndex, row.startOffset, { lines })} />
                 </View>
               );
-            }) : <PassageText part={chunk} linkText={linkText} styles={publisherStyles} links={links} highlights={highlights} textStyle={textStyle} color={linkColor} onLink={handleLink} onSelectText={onSelectText} onSelectHighlight={handleSelectHighlight}
+            }) : <PassageText part={chunk} linkText={linkText} styles={publisherStyles} links={links} highlights={highlights} textStyle={textStyle} color={linkColor} onLink={handleLink} onSelectText={onSelectText} onPickRange={pickWord} onSelectHighlight={handleSelectHighlight}
               onLines={(lines) => updateFrame(chunk.chunkIndex, { lines })} />}
           </View>
         );
@@ -486,7 +531,7 @@ export function ChunkedChapter(props: ChapterProps) {
       {footer}
     </Scroller>
   );
-  if (!onToggleControls) return content;
+  if (!interactivePassage) return content;
   return (
     <GestureDetector gesture={readerGestures} touchAction="pan-y">
       <View accessible={false} style={{ flex: 1, overflow: 'hidden' }}>

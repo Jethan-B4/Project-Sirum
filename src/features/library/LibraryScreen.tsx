@@ -333,6 +333,7 @@ export default function LibraryScreen() {
         animationType="fade"
         onRequestClose={() => setBookToDelete(null)}>
         <View style={styles.modalOverlay}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Cancel removal" style={StyleSheet.absoluteFill} onPress={() => setBookToDelete(null)} />
           <View
             style={[
               styles.modalBox,

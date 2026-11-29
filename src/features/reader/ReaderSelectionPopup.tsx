@@ -1,134 +1,144 @@
 import React, { useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/ui/icon';
 import { pressFeedback } from '@/components/ui/press-feedback';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { contrastText } from '@/lib/color';
 import { ReaderOverlay } from './ReaderOverlay';
-import type { SelectionAnchor } from './textSelection';
+import type { RangeEdge, SelectionAnchor } from './textSelection';
+import { usePassageSpeech } from './usePassageSpeech';
 
-export const HIGHLIGHT_COLORS = [null, '#f4e88b', '#c8ef9b', '#70d5b1', '#83c4ed', '#ef8e91', '#c2a0ef'] as const;
-export type SelectionAction = 'copy' | 'share' | 'search' | 'ask' | 'read' | 'reddit' | 'dictionary' | 'apps';
+const COLORS = [
+  ['Yellow', '#f4e88b'], ['Green', '#c8ef9b'], ['Mint', '#70d5b1'],
+  ['Blue', '#83c4ed'], ['Pink', '#ef8e91'], ['Purple', '#c2a0ef'],
+] as const;
+export type SelectionAction = 'copy' | 'share' | 'search' | 'ask' | 'reddit' | 'dictionary' | 'apps';
 
 export function ReaderSelectionPopup({
-  visible,
-  text,
-  anchor,
-  color,
-  underline,
-  note,
-  onClose,
-  onSelectAll,
-  onAction,
-  onColor,
-  onUnderline,
-  onNoteChange,
-  onSaveNote,
+  text, anchor, color, underline, note, picking, busy, onClose, onSelectAll, onAction, onColor, onUnderline, onPickEdge, onRemove, onSave,
 }: {
-  visible: boolean;
   text: string;
   anchor: SelectionAnchor;
-  color: string | null;
+  color: string;
   underline: boolean;
   note: string;
+  busy: boolean;
   onClose(): void;
   onSelectAll(): void;
   onAction(action: SelectionAction): void;
-  onColor(color: string | null): void;
+  onColor(color: string): void;
   onUnderline(): void;
-  onNoteChange(note: string): void;
-  onSaveNote(): void;
+  picking?: RangeEdge;
+  onPickEdge(edge?: RangeEdge): void;
+  onRemove?: () => void;
+  onSave(note: string): void;
 }) {
   const insets = useSafeAreaInsets();
-  const { accent } = useAppTheme();
-  const { height } = useWindowDimensions();
+  const { accent, colors } = useAppTheme();
+  const { height, width } = useWindowDimensions();
   const [more, setMore] = useState(false);
-  const [popupHeight, setPopupHeight] = useState(Math.min(height * 0.62, 420));
-  const maxTop = Math.max(insets.top + 8, height - insets.bottom - popupHeight - 8);
-  const fitsBelow = height - insets.bottom - anchor.y - 12 >= popupHeight;
-  const top = Math.max(insets.top + 8, Math.min(fitsBelow ? anchor.y + 12 : anchor.y - popupHeight - 12, maxTop));
+  const [draftNote, setDraftNote] = useState(note);
+  const speech = usePassageSpeech(text);
+  const [popupHeight, setPopupHeight] = useState(160);
+  const [availableHeight, setAvailableHeight] = useState(height);
+  const bottom = availableHeight - insets.bottom - 8;
+  const minTop = insets.top + 8;
+  const fitsBelow = anchor.y + 10 + popupHeight <= bottom;
+  const top = Math.max(minTop, Math.min(fitsBelow ? anchor.y + 10 : anchor.y - popupHeight - 10, bottom - popupHeight));
+  const popupWidth = Math.min(more ? 210 : 350, width - insets.left - insets.right - 16);
+  const left = Math.max(insets.left + 8, Math.min(anchor.x - popupWidth / 2, width - insets.right - 8 - popupWidth));
 
-  return (
-    <ReaderOverlay inline visible={visible} onClose={onClose}>
-      <View pointerEvents="box-none" className="flex-1">
-        <Pressable accessibilityRole="button" accessibilityLabel="Dismiss selection actions" onPress={onClose}
-          className="absolute inset-0" />
-        <View onLayout={event => setPopupHeight(event.nativeEvent.layout.height)}
-          className="absolute self-center w-full max-w-[520px] overflow-hidden rounded-xl border border-line bg-surface-2 shadow-lg"
-          style={{ top, left: 12, right: 12 }}>
-          <ScrollView style={{ maxHeight: Math.min(180, Math.max(96, height * 0.24)) }}
-            contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 10, paddingBottom: 4 }}>
-            <Text className="font-ui text-tx text-[14px]">{text}</Text>
-          </ScrollView>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ alignItems: 'center', paddingHorizontal: 8, paddingTop: 6 }}>
-            <Action label="Select All" icon="list-outline" onPress={onSelectAll} />
-            <Action label="Copy" icon="copy-outline" onPress={() => onAction('copy')} />
-            <Action label="Share" icon="share-outline" onPress={() => onAction('share')} />
-            <Action label="Search" icon="search-outline" onPress={() => onAction('search')} />
-            <Action label="More" icon="ellipsis-vertical" onPress={() => setMore(value => !value)} />
-          </ScrollView>
-          {more && (
-            <View className="flex-row flex-wrap border-t border-line px-2 py-1">
-              <MoreAction label="Ask Gemini" onPress={() => onAction('ask')} />
-              <MoreAction label="Read aloud" onPress={() => onAction('read')} />
-              <MoreAction label="Reddit search" onPress={() => onAction('reddit')} />
-              <MoreAction label="English / dictionary" onPress={() => onAction('dictionary')} />
-              <MoreAction label="More apps" onPress={() => onAction('apps')} />
-            </View>
-          )}
-          <View className="flex-row items-center border-t border-line">
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 10 }}>
-              {HIGHLIGHT_COLORS.map((swatch, index) => {
-                const selected = color === swatch;
-                return (
-                  <Pressable key={swatch ?? 'none'} accessibilityRole="button"
-                    accessibilityLabel={swatch ? `Highlight color ${index}` : 'Remove highlight'}
-                    accessibilityState={{ selected }} onPress={() => onColor(swatch)}
-                    className={`h-8 w-8 items-center justify-center rounded-full ${pressFeedback}`}
-                    style={{ borderWidth: selected ? 2 : 1, borderColor: selected ? accent.hex : 'rgba(127,127,127,0.5)' }}>
-                    <View className="h-6 w-6 rounded-full items-center justify-center"
-                      style={{ backgroundColor: swatch ?? 'transparent', borderWidth: swatch ? 0 : 1, borderStyle: 'dashed', borderColor: '#888' }}>
-                      {!swatch && <Icon name="close" size={14} tone="muted" />}
-                    </View>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-            <Pressable accessibilityRole="button" accessibilityLabel="Toggle underline"
-              accessibilityState={{ selected: underline }} onPress={onUnderline}
-              className={`h-12 px-4 items-center justify-center border-l border-line ${pressFeedback}`}>
-              <Text className="font-ui text-[20px] font-semibold" style={{ color: underline ? accent.hex : undefined }}>U̲</Text>
-            </Pressable>
-          </View>
-          <View className="flex-row items-center border-t border-line px-4 py-2">
-            <TextInput value={note} onChangeText={onNoteChange} placeholder="Tap to add a note"
-              placeholderTextColor="#a0a0a0" multiline returnKeyType="done" style={{ maxHeight: 72 }}
-              className="font-ui text-tx flex-1 text-[15px] py-1" accessibilityLabel="Highlight note" />
-            <Pressable accessibilityRole="button" accessibilityLabel="Save note" onPress={onSaveNote}
-              className={`ml-2 rounded-lg px-3 py-2 ${pressFeedback}`} style={{ backgroundColor: accent.hexStrong }}>
-              <Text className="font-ui text-[13px] font-semibold" style={{ color: contrastText(accent.hexStrong) }}>Save</Text>
-            </Pressable>
-          </View>
+  if (picking) return <ReaderOverlay inline visible onClose={() => onPickEdge()}>
+    <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { justifyContent: 'flex-end', paddingBottom: insets.bottom + 6,
+      paddingLeft: insets.left + 8, paddingRight: insets.right + 8 }]}>
+      <View className="self-center max-w-[380px] rounded-xl border border-line bg-surface-2 px-3">
+        <Text accessibilityLiveRegion="polite" className="font-ui text-tx text-center text-[14px] pt-2">
+          {picking === 'start' ? 'Tap the first word of the passage' : 'Tap the last word of the passage'}
+        </Text>
+        <View className="flex-row">
+          <Action label="Start" selected={picking === 'start'} onPress={() => onPickEdge('start')} />
+          <Action label="End" selected={picking === 'end'} onPress={() => onPickEdge('end')} />
+          <Action label="Done" onPress={() => onPickEdge()} />
         </View>
       </View>
+    </View>
+  </ReaderOverlay>;
+
+  return (
+    <ReaderOverlay inline visible onClose={onClose}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <View className="flex-1" onLayout={e => setAvailableHeight(e.nativeEvent.layout.height)}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Dismiss selection actions" onPress={onClose}
+            style={StyleSheet.absoluteFill} />
+          <View accessibilityViewIsModal pointerEvents={busy ? 'none' : 'auto'}
+            onLayout={e => setPopupHeight(e.nativeEvent.layout.height)}
+            className="absolute overflow-hidden rounded-xl border border-line bg-surface-2 shadow-lg"
+            style={{ top, left, width: popupWidth, maxHeight: Math.max(1, bottom - minTop) }}>
+            <ScrollView keyboardShouldPersistTaps="handled" bounces={false}>
+              {more ? <View className="px-2 py-1">
+                <Action label="Select all" onPress={() => { setMore(false); onSelectAll(); }} />
+                <Action label="Ask Gemini" onPress={() => onAction('ask')} />
+                <Action label={speech.speaking ? 'Stop reading' : 'Read aloud'} onPress={speech.toggle} />
+                <Action label="Reddit search" onPress={() => onAction('reddit')} />
+                <Action label="Dictionary" onPress={() => onAction('dictionary')} />
+                <Action label="More apps" onPress={() => onAction('apps')} />
+                {onRemove && <Action label="Remove highlight" onPress={onRemove} />}
+                <Action label="Back" onPress={() => setMore(false)} />
+              </View> : <>
+              <Pressable accessibilityRole="button" accessibilityLabel="Adjust selected passage"
+                onPress={() => onPickEdge('end')} className={`min-h-9 flex-row items-center gap-2 px-3 border-b border-line ${pressFeedback}`}>
+                <Text numberOfLines={1} className="flex-1 font-ui text-mu text-[13px]">{text.length <= 120 ? text : text.slice(0, 120) + '…'}</Text>
+                <Text className="font-ui text-[12px] font-semibold" style={{ color: accent.hex }}>Adjust range</Text>
+              </Pressable>
+              <View className="flex-row items-center px-1">
+                <Action label="Copy" onPress={() => onAction('copy')} />
+                <Action label="Share" onPress={() => onAction('share')} />
+                <Action label="Search" onPress={() => onAction('search')} />
+                <Pressable accessibilityRole="button" accessibilityLabel="More selection actions" aria-expanded={more}
+                  className={`min-h-11 px-3 justify-center ${pressFeedback}`} onPress={() => setMore(value => !value)}>
+                  <Icon name="ellipsis-vertical" size={20} tone="muted" />
+                </Pressable>
+              </View>
+              <View className="flex-row items-center border-t border-line px-1">
+                <ScrollView horizontal accessibilityRole="radiogroup" accessibilityLabel="Highlight color" keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ flexGrow: 1, justifyContent: 'space-around' }}>
+                  {COLORS.map(([name, swatch]) => (
+                    <Pressable key={swatch} accessibilityRole="radio" accessibilityLabel={name + ' highlight'}
+                      aria-checked={color === swatch} onPress={() => onColor(swatch)}
+                      className={`h-11 w-11 items-center justify-center ${pressFeedback}`}>
+                      <View className="h-6 w-6 items-center justify-center rounded-full" style={{ backgroundColor: swatch }}>
+                        {color === swatch && <Icon name="checkmark" size={16} tone={contrastText(swatch)} />}
+                      </View>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+                <Pressable accessibilityRole="switch" accessibilityLabel="Underline" aria-checked={underline}
+                  onPress={onUnderline} className={`h-11 w-11 items-center justify-center border-l border-line ${underline ? 'bg-bg' : ''} ${pressFeedback}`}>
+                  <Text className="font-ui text-[18px] font-semibold" style={{ color: underline ? colors.tx : colors.mu,
+                    textDecorationLine: 'underline', textDecorationColor: underline ? color : colors.mu }}>U</Text>
+                </Pressable>
+              </View>
+              <View className="flex-row items-center border-t border-line px-3">
+                <TextInput value={draftNote} onChangeText={setDraftNote} accessibilityLabel="Highlight note" placeholder="Tap to add a note"
+                  placeholderTextColor={colors.mu} multiline style={{ maxHeight: 76 }} className="min-h-11 flex-1 font-ui text-tx text-[14px] py-2" />
+                <Pressable accessibilityRole="button" accessibilityLabel="Save highlight" disabled={busy}
+                  className={`ml-2 min-h-11 justify-center px-2 ${pressFeedback}`} onPress={() => onSave(draftNote)}>
+                  <Text className="font-ui font-semibold text-[14px]" style={{ color: accent.hex }}>{busy ? 'Saving…' : 'Save'}</Text>
+                </Pressable>
+              </View>
+              </>}
+            </ScrollView>
+          </View>
+        </View>
+      </KeyboardAvoidingView>
     </ReaderOverlay>
   );
 }
 
-function Action({ label, icon, onPress }: { label: string; icon: React.ComponentProps<typeof Icon>['name']; onPress(): void }) {
-  return (
-    <Pressable accessibilityRole="button" onPress={onPress} className={`min-w-[66px] items-center justify-center gap-1 px-2 py-2 ${pressFeedback}`}>
-      <Icon name={icon} size={19} tone="default" />
-      <Text className="font-ui text-tx text-[11px]">{label}</Text>
-    </Pressable>
-  );
-}
-
-function MoreAction({ label, onPress }: { label: string; onPress(): void }) {
-  return (
-    <Pressable accessibilityRole="button" onPress={onPress} className={`rounded-lg px-3 py-2 ${pressFeedback}`}>
-      <Text className="font-ui text-tx text-[13px]">{label}</Text>
-    </Pressable>
-  );
+function Action({ label, onPress, selected }: { label: string; onPress(): void; selected?: boolean }) {
+  return <Pressable accessibilityRole="button" aria-selected={selected} onPress={onPress}
+    className={`min-h-11 grow items-center justify-center px-2 ${pressFeedback}`}>
+    <Text className={`font-ui text-[13px] ${selected ? 'text-accent font-semibold' : 'text-tx'}`}>{label}</Text>
+  </Pressable>;
 }

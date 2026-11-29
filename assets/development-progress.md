@@ -2,7 +2,34 @@
 
 Tracks implementation status against `offline-reader-dev-plan.md`. Update this file as milestones complete.
 
-**Last updated:** 2026-11-27
+**Last updated:** 2026-11-29
+
+---
+
+## Reading style and passage selection (2026-11-29)
+
+- Aa groups flow, brightness, theme, size, alignment and margins on a compact panel. Typography adds per-book typeface and weight. Layout and Page colors retain the detailed controls. Reset Book Styling stays at the bottom left.
+- Tap the ends of a passage to select across paragraphs. The passage previews edits before Save. Notes stay in the popup while adjusting the selection. Saved notes have a tappable marker in the reader.
+- The Annotations tab groups the chapter, excerpt and note in virtualized rows. It caches excerpts by annotation and range. Saving an edit returns the changed SQLite row directly. Read aloud in More uses the device speech engine and has a stop action.
+- Verified on an Android emulator with an imported TXT book. A two-paragraph underline and note reopened from the page and appeared in Annotations. Changing the saved mark to a different color and fill preserved the original defaults for the next selection. Changes to text size, theme and typography applied in the reader, and Reset Book Styling restored its original appearance.
+
+## Reader annotations and panel gestures (2026-11-29)
+
+- Save commits the selection's color, fill or underline style, and optional note together. The first selection uses yellow fill. Saving a new annotation sets the style for the next selection across books. Editing, dismissing or deleting an existing annotation preserves that preference.
+- Underline draws a line in the selected color and keeps the passage's foreground and background. The compact popup shows a checked swatch and the selected text. Adjust range allows exact endpoint selection on the page. More contains Select all, additional actions and removal for saved highlights.
+- Opening and closing the popup keeps the chapter scroll view mounted. The reader menus close on an outside tap. Swipe the contents panel right, the navigation drawer left, or the library and history sheet handles down to dismiss them.
+- SQLite checks covered saving an underline without choosing a color, a double tap on Save, changing the default on creation, and keeping it after an edit. A mobile-sized browser fixture exercised the popup, backdrop hit targets and contents gestures.
+
+## Contents panel search, filter & sort (2026-11-28)
+
+- The Contents panel (Contents / Annotations / Bookmarks) gained a collapsible tools row that stays hidden until the user taps the **already-active tab icon**; tapping it again hides the row. Tapping a different tab switches lists and clears the query/sort.
+- **Contents:** live title search plus sort chips — Ascending / Descending chapter order (position-based, not alphabetical). The list stays virtualized (`FlatList`) and the current-chapter highlight and initial scroll position follow the filtered order.
+- **Annotations:** searches highlight snippets, notes and chapter titles; sort chips — Oldest / Newest (`created_at`), oldest first by default.
+- **Bookmarks:** searches labels, snippets and chapter titles; sort chips — Oldest / Newest, oldest first by default.
+- The panel no longer has a close button: a dimmed backdrop (`rgba(0,0,0,0.45)`) covers the book area and tapping it dismisses the panel; any jump also closes it. Hardware back still works via `ReaderOverlay`.
+- Each tab has its own placeholder and sort labels; "no matches" states distinguish an empty collection from an empty filter result. Closing the panel (backdrop tap or any jump) resets the tools.
+- Sort chips use the adaptive `contrastText` foreground on the accent fill, matching the rest of the UI.
+- Validation: `npx tsc --noEmit` and `npx expo lint` clean. On-device check of the toggle gesture pending.
 
 ---
 
@@ -54,10 +81,10 @@ Legend: ✅ done · 🟢 advanced / nearly done · 🟡 partial · ⬜ not start
 
 ## Reader text selection, highlights and notes (2026-11-25)
 
-- Long-pressing selectable passage text opens a reader-themed toolbar while retaining the platform's native selection affordances; tapping a saved highlight reopens its actions. The toolbar offers current-chapter Select All, Copy, OS Share, online Search and More/device-app actions.
-- Colored highlights (and optional underline) persist in the existing highlight color field; the X removes a saved highlight, and colorless selections/notes are never persisted as highlights. Saved styling renders in the passage, with a dotted underline for note-bearing text.
+- Long-pressing passage text opens the reader toolbar. Tapping a saved highlight reopens its actions. The toolbar offers current-chapter Select All, Copy, OS Share, online Search and More/device-app actions.
+- Filled highlights and colored underlines persist in the existing highlight color field. More contains the removal action. Filled highlights with notes retain their dotted note indicator.
 - The selection toolbar stays near the touched passage and displays the full excerpt in a scrollable preview. The Annotations tab labels the excerpt and note separately, includes the chapter and color, and provides note editing/deletion without overlapping the passage text.
-- Added `expo-clipboard` at the SDK 58-compatible version for Copy. Regression tests cover Unicode word selection and highlight-style encoding. Physical-device verification of native selection handles, toolbar coexistence, and share targets remains open.
+- Added `expo-clipboard` at the SDK 58-compatible version for Copy. Regression tests cover Unicode word selection and highlight-style encoding.
 
 ## Reader links, responsiveness and touch feedback (2026-11-25)
 
@@ -398,7 +425,7 @@ The screens, layout, and interactions from `sirum-ui-prototype.html` are impleme
 
 1. **Page boundaries.** Profile viewport turns in heavily illustrated chapters. Exact line-aligned pagination and physical-device frame measurements remain open.
 2. **PDF importer** — `react-native-webview` + pdf.js spike per plan 5.4. Keep the WebView offline, local-asset only, and unable to reach the book directory.
-3. **Native text-selection verification** — verify selection handles, custom popup coexistence, copy/share targets, and text hit-testing on Android and iOS.
+3. **Physical-device selection checks.** Verify word hit-testing, scrolling during range selection, and copy/share targets on Android and iOS hardware.
 4. **Reactive reads** — repository change notifications so library updates without focus reloads (plan 4.6).
 5. **Large-book device profiling** check restore, chapter transitions, search jumps, peak memory and long flings on Android and iOS, including a 500+ page EPUB and a single-chapter TXT.
 6. **Remove from library.** ✅ Confirmed removal with undo is implemented; local files remain available through the undo window (plan 5.9).

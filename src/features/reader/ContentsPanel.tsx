@@ -1,18 +1,24 @@
 import { ReaderOverlay } from './ReaderOverlay';
-import React, { useEffect, useState } from 'react';
-import { FlatList, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { contrastText } from '@/lib/color';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { pressFeedback } from '@/components/ui/press-feedback';
+import { useDismissSwipe } from '@/components/ui/useDismissSwipe';
 import type { BookmarkRow } from '@/db/repositories/bookmarks';
 import type { HighlightRow } from '@/db/repositories/highlights';
 import type { ReaderChapter } from './types';
 import { decodeHighlightStyle } from './textSelection';
 
+function snippetKey(h: HighlightRow) {
+  return h.id + '/' + h.start_offset + '/' + h.end_offset;
+}
+
 type Tab = 'toc' | 'ann' | 'bm';
+type SortKey = 'asc' | 'desc';
 
 const TABS: readonly (readonly [Tab, IconName, string])[] = [
   ['toc', 'list', 'Contents'],
@@ -51,18 +57,38 @@ export function ContentsPanel({
   onJumpOffset(offset: number): void;
   onDeleteBookmark(id: string): void;
   onDeleteHighlight(id: string): void;
-  onUpdateHighlightNote(id: string, note: string): void;
+  onUpdateHighlightNote(id: string, note: string): Promise<boolean>;
 }) {
   const insets = useSafeAreaInsets();
-  const { accent } = useAppTheme();
+  const { accent, colors } = useAppTheme();
   const { fontScale } = useWindowDimensions();
   const rowHeight = Math.max(52, Math.ceil(42 * fontScale + 12));
   const [tab, setTab] = useState<Tab>('toc');
   const [menuId, setMenuId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [noteDraft, setNoteDraft] = useState('');
+  // Collapsible search/filter/sort tools — toggled by tapping the active tab icon.
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [sort, setSort] = useState<SortKey>('asc');
+
+  // All tabs default to ascending order (chapter position / oldest first).
+  function resetTools() {
+    setQuery('');
+    setSort('asc');
+    setToolsOpen(false);
+    setEditingId(null);
+    setMenuId(null);
+  }
+  // Close also resets the tools so the panel reopens clean.
+  const close = () => {
+    resetTools();
+    onClose();
+  };
+  const swipe = useDismissSwipe('right', close);
 
   const [snippets, setSnippets] = useState<Record<string, string>>({});
+  const snippetCache = useRef<Record<string, string>>({});
   useEffect(() => {
     if (!visible || tab !== 'ann') return;
     let cancelled = false;
@@ -70,6 +96,11 @@ export function ContentsPanel({
       const next: Record<string, string> = {};
       const grouped = new Map<number, HighlightRow[]>();
       for (const highlight of highlights) {
+        const key = snippetKey(highlight);
+        if (key in snippetCache.current) {
+          next[key] = snippetCache.current[key];
+          continue;
+        }
         const group = grouped.get(highlight.chapter_index) ?? [];
         group.push(highlight);
         grouped.set(highlight.chapter_index, group);
@@ -78,14 +109,16 @@ export function ContentsPanel({
         if (cancelled) return;
         const row = chapters[index];
         if (!row) continue;
-        const text = await readChapter(row.chapter_index).catch(() => '');
+        const text = await readChapter(row.chapter_index).catch(() => null);
+        if (cancelled) return;
+        if (text == null) continue;
         for (const highlight of group) {
           const start = Math.max(0, highlight.start_offset - row.start_offset);
           const end = Math.max(start, highlight.end_offset - row.start_offset);
-          next[highlight.id] = text.slice(start, end).trim();
+          next[snippetKey(highlight)] = text.slice(start, end).trim();
         }
       }
-      if (!cancelled) setSnippets(next);
+      if (!cancelled) { snippetCache.current = next; setSnippets(next); }
     })();
     return () => { cancelled = true; };
   }, [chapters, highlights, readChapter, tab, visible]);
@@ -98,16 +131,60 @@ export function ContentsPanel({
       ? b.chapter_char_offset / chapters[b.chapter_index].char_count
       : undefined;
 
+  // --- Search / sort tools -------------------------------------------------
+  const q = query.trim().toLowerCase();
+  const matches = (...parts: (string | null | undefined)[]) =>
+    !q || parts.some((p) => p?.toLowerCase().includes(q));
+
+  const SORT_LABELS: Record<Tab, readonly [SortKey, string][]> = {
+    toc: [['asc', 'Ascending'], ['desc', 'Descending']],
+    ann: [['asc', 'Oldest'], ['desc', 'Newest']],
+    bm: [['asc', 'Oldest'], ['desc', 'Newest']],
+  };
+  const SEARCH_PLACEHOLDER: Record<Tab, string> = {
+    toc: 'Search chapters…',
+    ann: 'Search highlights & notes…',
+    bm: 'Search bookmarks…',
+  };
+
+  const byDate = (a: { created_at: string }, b: { created_at: string }) =>
+    a.created_at.localeCompare(b.created_at);
+
+  const tocItems = chapters
+    .map((ch, index) => ({ ch, index }))
+    .filter(({ ch }) => matches(ch.title))
+    .sort((a, b) => (sort === 'desc' ? b.index - a.index : a.index - b.index));
+  const tocInitial =
+    q || sort === 'desc'
+      ? 0
+      : Math.max(0, tocItems.findIndex((t) => t.index === currentIndex));
+
+  const annItems = highlights
+    .filter((h) =>
+      matches(snippets[snippetKey(h)], h.note, chapterTitle(h.chapter_index)),
+    )
+    .sort((a, b) => (sort === 'desc' ? byDate(b, a) : byDate(a, b)));
+
+  const bmItems = bookmarks
+    .filter((b) => matches(b.label, b.snippet, chapterTitle(b.chapter_index)))
+    .sort((a, b) => (sort === 'desc' ? byDate(b, a) : byDate(a, b)));
+
   return (
-    <ReaderOverlay inline visible={visible} onClose={onClose}>
-      <View pointerEvents="box-none" className="flex-1 flex-row justify-end">
-        <View
+    <ReaderOverlay inline visible={visible} onClose={close}>
+      <View pointerEvents="box-none" className="flex-1">
+        {/* Dimmed backdrop: tap the uncovered book area to dismiss. */}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Close contents"
+          onPress={close}
+          style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.45)' }]}
+        />
+        <View pointerEvents="box-none" className="flex-1 flex-row justify-end">
+        <View {...swipe}
           className="bg-surface h-full"
           style={{ width: '78%', maxWidth: 340, paddingTop: insets.top, paddingRight: insets.right, paddingBottom: insets.bottom }}>
           {/* Tab bar */}
           <View className="flex-row border-b border-line pt-3">
-            <Pressable accessibilityRole="button" accessibilityLabel="Close contents" onPress={onClose}
-              className={`items-center justify-center px-3 ${pressFeedback}`}><Icon name="close" size={20} /></Pressable>
             {TABS.map(([key, icon, label]) => {
               const on = tab === key;
               return (
@@ -116,7 +193,13 @@ export function ContentsPanel({
                   accessibilityRole="button"
                   accessibilityLabel={label}
                   accessibilityState={{ selected: on }}
-                  onPress={() => setTab(key)}
+                  onPress={() => {
+                    if (on) setToolsOpen((v) => !v);
+                    else {
+                      setTab(key);
+                      resetTools();
+                    }
+                  }}
                   className={`flex-1 items-center pb-2 border-b-[3px] ${pressFeedback}`}
                   style={{ borderBottomColor: on ? accent.hex : 'transparent' }}>
                   <Icon name={icon} size={20} tone={on ? 'default' : 'muted'} />
@@ -125,18 +208,74 @@ export function ContentsPanel({
             })}
           </View>
 
+          {/* Collapsible search / sort tools (tap the active tab icon to toggle) */}
+          {toolsOpen && (
+            <View className="border-b border-line px-4 py-2.5 gap-2">
+              <View className="flex-row items-center rounded-lg border border-line bg-bg px-3">
+                <Icon name="search" size={16} tone="muted" />
+                <TextInput
+                  value={query}
+                  onChangeText={setQuery}
+                  placeholder={SEARCH_PLACEHOLDER[tab]}
+                  placeholderTextColor={colors.mu}
+                  autoCorrect={false}
+                  autoCapitalize="none"
+                  className="flex-1 font-ui text-tx text-[14px] py-2 px-2"
+                />
+                {!!query && (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Clear search"
+                    onPress={() => setQuery('')}
+                    className={`p-1 ${pressFeedback}`}>
+                    <Icon name="close-circle" size={16} tone="muted" />
+                  </Pressable>
+                )}
+              </View>
+              <View className="flex-row gap-1.5">
+                {SORT_LABELS[tab].map(([key, label]) => {
+                  const on = sort === key;
+                  return (
+                    <Pressable
+                      key={key}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: on }}
+                      onPress={() => setSort(key)}
+                      className={`rounded-full border px-3 py-1 ${pressFeedback}`}
+                      style={{
+                        borderColor: on ? accent.hex : colors.ln,
+                        backgroundColor: on ? accent.hexStrong : 'transparent',
+                      }}>
+                      <Text
+                        className="font-ui text-[12px] font-semibold"
+                        style={{ color: on ? contrastText(accent.hexStrong) : colors.mu }}>
+                        {label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          )}
+
           {tab === 'toc' ? (
-            <FlatList data={chapters}
-              initialScrollIndex={chapters.length ? currentIndex : undefined}
+            <FlatList
+              key="chapters"
+              keyboardShouldPersistTaps="handled"
+              data={tocItems}
+              initialScrollIndex={tocInitial}
               getItemLayout={(_, index) => ({ length: rowHeight, offset: rowHeight * index, index })}
-              keyExtractor={(ch) => String(ch.chapter_index)}
-              renderItem={({ item: ch, index: i }) => {
+              keyExtractor={(item) => String(item.ch.chapter_index)}
+              ListEmptyComponent={
+                <Text className="font-ui text-mu px-6 py-8">No matching chapters.</Text>
+              }
+              renderItem={({ item: { ch, index: i } }) => {
                 const on = i === currentIndex;
                 return (
                   <Pressable
                     key={ch.chapter_index}
                     onPress={() => {
-                      onClose();
+                      close();
                       onJumpChapter(i);
                     }}
                     className={`px-6 justify-center ${pressFeedback}`}
@@ -150,78 +289,58 @@ export function ContentsPanel({
                   </Pressable>
                 );
               }} />
-          ) : (
-          <ScrollView contentContainerStyle={{ paddingVertical: 8 }}>
-            {tab === 'ann' &&
-              (highlights.length === 0 ? (
-                <Text className="font-ui text-mu px-6 py-8">
-                  No highlights or notes yet.
-                </Text>
-              ) : (
-                highlights.map((h) => {
-                  const snippet = snippets[h.id];
-                  const color = decodeHighlightStyle(h.color).color;
+          ) : tab === 'ann' ? (
+            <FlatList
+              key="annotations"
+              data={annItems}
+              keyExtractor={item => item.id}
+              keyboardShouldPersistTaps="handled"
+              ListEmptyComponent={<Text className="font-ui text-mu px-6 py-8">
+                {highlights.length ? 'No matching annotations.' : 'No highlights or notes yet.'}
+              </Text>}
+              renderItem={({ item: h }) => {
+                  const snippet = snippets[snippetKey(h)];
+                  const { color, underline } = decodeHighlightStyle(h.color);
                   return (
-                    <View key={h.id} className="px-6 py-3.5 border-b border-line">
-                      <View className="flex-row items-start gap-2">
-                        <Pressable
-                          accessibilityRole="button"
-                          accessibilityLabel="Open highlighted passage"
-                          className={`flex-1 flex-row items-start gap-3 ${pressFeedback}`}
-                          onPress={() => {
-                            onClose();
-                            onJumpOffset(h.start_offset);
-                          }}>
-                          <View className="mt-1 h-5 w-5 rounded-full border border-line"
-                            style={{ backgroundColor: color ?? 'transparent' }}>
-                            {!color && <Icon name="color-fill" size={15} tone="muted" />}
-                          </View>
-                          <View className="flex-1 min-w-0">
-                            <Text className="font-ui text-mu text-[11px] font-semibold tracking-wider">
-                              HIGHLIGHTED TEXT
-                            </Text>
-                            <Text numberOfLines={5} className="font-ui text-tx text-[14px] mt-1">
-                              {snippet || 'Selected text unavailable'}
-                            </Text>
-                            {!!h.note && (
-                              <View className="mt-2 border-l-2 border-line pl-2">
-                                <Text className="font-ui text-mu text-[11px] font-semibold tracking-wider">YOUR NOTE</Text>
-                                <Text numberOfLines={4} className="font-ui text-tx text-[14px] mt-1">{h.note}</Text>
-                              </View>
-                            )}
-                            <Text className="font-ui text-mu text-[12px] mt-2">
-                              {chapterTitle(h.chapter_index)}
-                            </Text>
-                          </View>
+                    <View className="px-4 pb-3 border-b border-line">
+                      <View className="flex-row items-center min-h-11 gap-2">
+                        <View className="h-4 w-4 rounded-full border border-line" style={{ backgroundColor: color ?? colors.mu }} />
+                        <Text numberOfLines={2} className="flex-1 font-ui text-tx text-[13px] font-semibold">
+                          {chapterTitle(h.chapter_index)}
+                        </Text>
+                        <Pressable accessibilityRole="button" accessibilityLabel="Highlight options" aria-expanded={menuId === h.id}
+                          onPress={() => setMenuId(menuId === h.id ? null : h.id)}
+                          className={`h-11 w-11 items-center justify-center ${pressFeedback}`}>
+                          <Icon name="ellipsis-vertical" size={18} tone="muted" />
                         </Pressable>
-                        <View>
-                          <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel="Highlight options"
-                            accessibilityState={{ expanded: menuId === h.id }}
-                            onPress={() => setMenuId(menuId === h.id ? null : h.id)}
-                            className={`p-1 ${pressFeedback}`}>
-                            <Icon name="ellipsis-vertical" size={18} tone="muted" />
-                          </Pressable>
-                          {menuId === h.id && (
-                            <View className="absolute top-9 right-0 z-10 rounded-lg border border-line bg-surface px-2 py-1 shadow">
-                              <Pressable accessibilityRole="button" onPress={() => {
-                                setNoteDraft(h.note ?? '');
-                                setEditingId(h.id);
-                                setMenuId(null);
-                              }} className={`px-3 py-2 ${pressFeedback}`}>
-                                <Text className="font-ui text-tx text-[13px]">{h.note ? 'Edit note' : 'Add note'}</Text>
-                              </Pressable>
-                              <Pressable accessibilityRole="button" onPress={() => {
-                                onDeleteHighlight(h.id);
-                                setMenuId(null);
-                              }} className={`px-3 py-2 ${pressFeedback}`}>
-                                <Text className="font-ui text-tx text-[13px]">Delete highlight</Text>
-                              </Pressable>
-                            </View>
-                          )}
-                        </View>
                       </View>
+                      <Pressable accessibilityRole="button" accessibilityLabel={(underline ? 'Open underlined passage' : 'Open highlighted passage') + ' in ' + chapterTitle(h.chapter_index)}
+                        onPress={() => { close(); onJumpOffset(h.start_offset); }} className={pressFeedback}>
+                        <Text numberOfLines={10} className="text-tx font-serif text-[16px] leading-[21px]">
+                          {snippet || 'Selected passage'}
+                        </Text>
+                        {!!h.note && <View className="mt-3 border-l-2 pl-2" style={{ borderLeftColor: color ?? colors.ln }}>
+                          <Text className="font-ui text-mu text-[11px] tracking-wide">YOUR NOTE</Text>
+                          <Text numberOfLines={5} className="font-ui text-tx text-[14px] mt-1">{h.note}</Text>
+                        </View>}
+                      </Pressable>
+                      {menuId === h.id && (
+                        <View className="mt-2 flex-row flex-wrap justify-end rounded-lg border border-line">
+                          <Pressable accessibilityRole="button" onPress={() => {
+                            setNoteDraft(h.note ?? '');
+                            setEditingId(h.id);
+                            setMenuId(null);
+                          }} className={`px-3 py-2 ${pressFeedback}`}>
+                            <Text className="font-ui text-tx text-[13px]">{h.note ? 'Edit note' : 'Add note'}</Text>
+                          </Pressable>
+                          <Pressable accessibilityRole="button" onPress={() => {
+                            onDeleteHighlight(h.id);
+                            setMenuId(null);
+                          }} className={`px-3 py-2 ${pressFeedback}`}>
+                            <Text className="font-ui text-tx text-[13px]">Delete highlight</Text>
+                          </Pressable>
+                        </View>
+                      )}
                       {editingId === h.id && (
                         <View className="mt-2">
                           <TextInput value={noteDraft} onChangeText={setNoteDraft} multiline
@@ -230,9 +349,10 @@ export function ContentsPanel({
                             <Pressable accessibilityRole="button" onPress={() => setEditingId(null)} className={`px-2 py-1 ${pressFeedback}`}>
                               <Text className="font-ui text-mu text-[13px]">Cancel</Text>
                             </Pressable>
-                            <Pressable accessibilityRole="button" onPress={() => {
-                              onUpdateHighlightNote(h.id, noteDraft.trim());
-                              setEditingId(null);
+                            <Pressable accessibilityRole="button" onPress={async () => {
+                              if (await onUpdateHighlightNote(h.id, noteDraft)) {
+                                setEditingId(current => current === h.id ? null : current);
+                              }
                             }} className={`px-2 py-1 ${pressFeedback}`}>
                               <Text className="font-ui text-[13px]" style={{ color: accent.hex }}>Save note</Text>
                             </Pressable>
@@ -241,23 +361,24 @@ export function ContentsPanel({
                       )}
                     </View>
                   );
-                })
-              ))}
-
-            {tab === 'bm' &&
-              (bookmarks.length === 0 ? (
+              }} />
+          ) : (
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingVertical: 8 }}>
+            {bookmarks.length === 0 ? (
                 <Text className="font-ui text-mu px-6 py-8">
                   No bookmarks yet. Use the menu, then Add bookmark.
                 </Text>
+              ) : bmItems.length === 0 ? (
+                <Text className="font-ui text-mu px-6 py-8">No matching bookmarks.</Text>
               ) : (
-                bookmarks.map((b) => {
+                bmItems.map((b) => {
                   const frac = bookmarkFraction(b);
                   return (
                     <View key={b.id} className="flex-row items-center">
                       <Pressable
                         className={`flex-1 px-6 py-3.5 ${pressFeedback}`}
                         onPress={() => {
-                          onClose();
+                          close();
                           onJumpChapter(b.chapter_index, frac);
                         }}>
                         <Text numberOfLines={1} className="font-ui text-tx text-[15px]">
@@ -277,8 +398,9 @@ export function ContentsPanel({
                     </View>
                   );
                 })
-              ))}
+              )}
           </ScrollView>)}
+        </View>
         </View>
       </View>
     </ReaderOverlay>

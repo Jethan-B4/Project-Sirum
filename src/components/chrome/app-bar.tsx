@@ -1,6 +1,6 @@
 import { usePathname, useRouter } from 'expo-router';
 import React from 'react';
-import { AccessibilityInfo, Pressable, ScrollView, Text, View } from 'react-native';
+import { AccessibilityInfo, BackHandler, Pressable, ScrollView, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -10,6 +10,7 @@ import { SettingKeys } from '@/lib/settingsKeys';
 import { contrastText } from '@/lib/color';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { pressFeedback } from '@/components/ui/press-feedback';
+import { useDismissSwipe } from '@/components/ui/useDismissSwipe';
 
 /** Top app bar (prototype `.bar`): optional leading control, title + count pill, actions. */
 export function AppBar({
@@ -218,6 +219,12 @@ function SideDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { accent } = useAppTheme();
+  const swipe = useDismissSwipe('left', onClose);
+  React.useEffect(() => {
+    if (!open) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { onClose(); return true; });
+    return () => sub.remove();
+  }, [open, onClose]);
 
   if (!open) return null;
 
@@ -259,8 +266,8 @@ function SideDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
 
   return (
     <View className="absolute inset-0 z-20">
-      <Pressable className="absolute inset-0 bg-black/55" onPress={onClose} />
-      <View
+      <Pressable accessibilityRole="button" accessibilityLabel="Close navigation" className="absolute inset-0 bg-black/55" onPress={onClose} />
+      <View {...swipe}
         className="absolute top-0 bottom-0 left-0 w-[78%] max-w-[320px] bg-surface"
         style={{ paddingTop: insets.top }}>
         <ScrollView>

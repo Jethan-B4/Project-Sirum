@@ -5,7 +5,8 @@ import { resumePosition } from '../src/features/reader/resume.ts';
 import { bookSliderDestination, chapterTurnDestination, displayPercent, progressLabel } from '../src/text/position.ts';
 import { searchBook } from '../src/features/reader/searchBook.ts';
 import { createChapterCache } from '../src/features/reader/chapterCache.ts';
-import { characterRangeAt, decodeHighlightStyle, encodeHighlightStyle, wordRangeAt } from '../src/features/reader/textSelection.ts';
+import { characterRangeAt, decodeHighlightStyle, encodeHighlightStyle, moveRangeEdge, passageTokens, selectionStyle, wordRangeAt } from '../src/features/reader/textSelection.ts';
+import { SettingDefaults, SettingKeys } from '../src/lib/settingsKeys.ts';
 import {
   ArchiveRejectedError,
   assertArchiveCompressedSize,
@@ -64,6 +65,31 @@ test('reader selection resolves Unicode words and preserves highlight color plus
     { color: '#70d5b1', underline: true });
   assert.equal(encodeHighlightStyle({ color: null, underline: true }), null);
   assert.equal(encodeHighlightStyle({ color: null, underline: false }), null);
+});
+
+test('a first underline can be saved without picking a swatch, and edits open with their own style', () => {
+  const initial = SettingDefaults[SettingKeys.readerHighlightStyle];
+  const draft = selectionStyle(null, initial);
+  assert.deepEqual(draft, { color: '#f4e88b', underline: false });
+  const active = encodeHighlightStyle({ ...draft, underline: true });
+  assert.equal(active, 'u:#f4e88b');
+  assert.deepEqual(selectionStyle('#83c4ed', active), { color: '#83c4ed', underline: false });
+  assert.deepEqual(selectionStyle('u:', '#83c4ed'), { color: '#83c4ed', underline: true });
+  assert.deepEqual(selectionStyle(null, active), { color: '#f4e88b', underline: true });
+});
+
+test('tapped range endpoints retain exact chapter offsets across paragraphs and repeated words', () => {
+  const chapter = '梨 🍐 pears.\n\nTwo pears, cafe\u0301.';
+  const tokens = [...passageTokens(chapter)];
+  assert.equal(tokens.map(m => m[0]).join(''), chapter);
+  const bounds = token => ({ start: token.index, end: token.index + token[0].length });
+  const start = bounds(tokens.find(m => m[0] === '🍐'));
+  const end = bounds(tokens.findLast(m => m[0] === 'pears'));
+  const range = moveRangeEdge(start, 'end', end);
+  assert.equal(chapter.slice(range.start, range.end), '🍐 pears.\n\nTwo pears');
+  const last = bounds(tokens.find(m => m[0] === 'cafe\u0301'));
+  assert.deepEqual(moveRangeEdge(range, 'start', last), last);
+  assert.deepEqual(moveRangeEdge(last, 'end', start), start);
 });
 
 test('dismissing distant previews releases their chapters, while a committed jump keeps its neighbors', async () => {
