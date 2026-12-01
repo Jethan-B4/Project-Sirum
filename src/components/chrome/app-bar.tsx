@@ -12,6 +12,7 @@ import { contrastText } from '@/lib/color';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { pressFeedback } from '@/components/ui/press-feedback';
 import { useDismissSwipe } from '@/components/ui/useDismissSwipe';
+import { SirumWordmark } from '@/components/ui/sirum-art';
 
 /** Top app bar (prototype `.bar`): optional leading control, title + count pill, actions. */
 export function AppBar({
@@ -279,7 +280,7 @@ function SideDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
         className="absolute top-0 bottom-0 left-0 w-[78%] max-w-[320px] bg-surface"
         style={{ paddingTop: insets.top }}>
         <ScrollView>
-          <Text className="font-ui text-tx text-[22px] font-semibold px-5 pt-5 pb-4">Sirum</Text>
+          <View className="px-2 pt-4 pb-3"><SirumWordmark /></View>
           {item('library', 'My books', () => go('/'), onLibrary)}
           <Text className="font-ui text-mu text-sm px-5 pt-4 pb-1">Formats</Text>
           {(['epub', 'txt', 'pdf'] as const).map((f) =>

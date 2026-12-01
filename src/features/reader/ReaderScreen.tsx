@@ -35,6 +35,7 @@ import { linkedPassage, resolveBookLink } from '@/text/links';
 import { contrastText, linkColor } from '@/lib/color';
 import { chunkChapter } from '@/text/chunk';
 import { useAppTheme } from '@/theme/ThemeProvider';
+import { SirumIllustration } from '@/components/ui/sirum-art';
 import { ThemePalettes } from '@/theme/palette';
 import {
   bookPercent,
@@ -111,7 +112,7 @@ function BookReader({ id }: { id: string }) {
 
   const [doc, setDoc] = useState<DocumentRow | null>(null);
   const [chs, setChs] = useState<ReaderChapter[]>([]);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<{ message: string; storage?: boolean } | null>(null);
   const [overlay, setOverlay] = useState<Overlay>('none');
   const [toolbarHeight, setToolbarHeight] = useState(54);
   const [progressHeight, setProgressHeight] = useState(54);
@@ -178,6 +179,7 @@ function BookReader({ id }: { id: string }) {
   const [navigationRevision, setNavigationRevision] = useState(0);
   const [ready, setReady] = useState(false);
   const activeText = loaded?.index === chIdx ? loaded.text : null;
+  const missingLocalFile = ready && !!doc && (!doc.local_uri || !doc.text_dir);
   const nav = loaded?.index === chIdx ? loaded.nav : null;
   const sources = useMemo(() => chs.map((row) => row.source_href), [chs]);
   const ch = chs[chIdx];
@@ -221,7 +223,7 @@ function BookReader({ id }: { id: string }) {
       setBms(bm);
       setHls(hl);
       setReady(true);
-    })().catch((e) => { if (!cancelled) setLoadError(String(e)); });
+    })().catch((e) => { if (!cancelled) setLoadError({ message: String(e) }); });
     return () => { cancelled = true; };
   }, [id]);
 
@@ -256,17 +258,17 @@ function BookReader({ id }: { id: string }) {
   }, [chs.length, chIdx, loaded, chapterCache, loadChapter]);
 
   useEffect(() => {
-    if (!ch || loaded?.index === chIdx) return;
+    if (missingLocalFile || !ch || loaded?.index === chIdx) return;
     let cancelled = false;
     loadChapter(chIdx).then((page) => {
       if (!cancelled) {
         setActiveChapter(current => current.index === page.index ? { ...current, page } : current);
       }
     }).catch(() => {
-      if (!cancelled) setLoadError('This chapter could not be read from device storage.');
+      if (!cancelled) setLoadError({ message: 'This chapter could not be read from device storage.', storage: true });
     });
     return () => { cancelled = true; };
-  }, [ch, chIdx, loaded?.index, loadChapter]);
+  }, [ch, chIdx, loaded?.index, loadChapter, missingLocalFile]);
 
   const readForSearch = useCallback((index: number) =>
     loaded?.index === index ? Promise.resolve(loaded.text) : readChapter(index),
@@ -589,7 +591,7 @@ function BookReader({ id }: { id: string }) {
   const fontFamily = readingFontFamily(style.fam);
   const fontSize = BASE_FONT_SIZE * (style.size / 100);
   const marginH = (winWidth * style.mar) / 100 + Math.max(insets.left, insets.right);
-  const showControls = controlsVisible || screenReader || !!loadError;
+  const showControls = controlsVisible || screenReader || !!loadError || missingLocalFile;
   const canTapReader = overlay === 'none' && !selection && !linkPopup && !supplementVisible;
   const transition = get(SettingKeys.readerTransition);
   const duration = reducedMotion || transition === 'none' ? 0
@@ -832,9 +834,15 @@ function BookReader({ id }: { id: string }) {
           </View>
         </ReaderOptionsPopup>
 
-        {loadError ? (
+        {missingLocalFile || loadError?.storage ? (
+          <View className="flex-1 bg-bg gap-3 items-center justify-center px-8">
+            <SirumIllustration name="missing" />
+            <Text className="font-ui text-tx text-center text-lg font-semibold">Book file unavailable</Text>
+            <Text className="font-ui text-mu text-center">{loadError?.message ?? `“${doc?.title}” is in your library. Its file is missing from this device.`}</Text>
+          </View>
+        ) : loadError ? (
           <View className="flex-1 items-center justify-center px-8">
-            <Text className="font-ui text-mu text-center">{loadError}</Text>
+            <Text className="font-ui text-mu text-center">{loadError.message}</Text>
           </View>
         ) : ready && chs.length === 0 ? (
           <View className="flex-1 items-center justify-center px-8">

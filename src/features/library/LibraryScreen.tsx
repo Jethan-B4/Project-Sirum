@@ -1,10 +1,12 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useDeferredValue, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppBar, Screen, useChrome } from '@/components/chrome/app-bar';
 import { BookCard, BookRow } from '@/components/ui/book';
+import { SirumIllustration, SirumLogo } from '@/components/ui/sirum-art';
+import { BookListPlaceholder } from './BookListPlaceholder';
 import { Icon, IconButton } from '@/components/ui/icon';
 import { pressFeedback } from '@/components/ui/press-feedback';
 import { Chip, SectionLabel, SegmentedControl } from '@/components/ui/controls';
@@ -128,14 +130,10 @@ export default function LibraryScreen() {
 
   const openBook = useCallback(
     async (book: LibraryDocument) => {
-      if (book.local_uri == null) {
-        toast(`Import “${book.title}” to continue reading`);
-        return;
-      }
-      documents.touchOpened(book.id).catch(() => {});
+      if (book.local_uri) documents.touchOpened(book.id).catch(() => {});
       router.push(`/reader/${book.id}` as never);
     },
-    [router, toast]
+    [router]
   );
 
   const chooseOrder = useCallback(
@@ -156,6 +154,8 @@ export default function LibraryScreen() {
       setOrderPrompt(true);
     }
   }, [books.length, has, orderPromptDismissed, set]);
+
+  const filtered = !!(searchTerm || filters.status?.length || filters.formats?.length || tab !== 'all');
 
   const requestDelete = useCallback((book: LibraryDocument) => {
     haptics.select();
@@ -260,23 +260,21 @@ export default function LibraryScreen() {
       {tabs}
 
       {loadState === 'loading' ? (
-        <View className="flex-1 justify-center"><ActivityIndicator accessibilityLabel="Loading library" color={accent.hex} /></View>
+        <BookListPlaceholder columns={viewMode === 'grid' ? gridSize : undefined} />
       ) : loadState === 'failed' && !books.length ? (
         <Text className="font-ui text-mu text-center mt-10">Could not load your library.</Text>
       ) : books.length === 0 ? (
         <ScrollView contentContainerStyle={styles.emptyContainer}>
-          <View style={styles.emptyIconCircle}>
-            <Icon name="book" size={36} tone="accent" />
-          </View>
+          <View style={{ marginBottom: 16 }}><SirumIllustration name={filtered ? 'search' : 'library'} /></View>
           <Text style={styles.emptyTitle}>
-            {search || filters.status?.length || filters.formats?.length || tab !== 'all'
+            {filtered
               ? 'No matching books found'
               : 'Your library is empty'}
           </Text>
           <Text style={styles.emptySubtitle}>
-            {search || filters.status?.length || filters.formats?.length || tab !== 'all'
+            {filtered
               ? 'Try adjusting your search terms or clearing filters.'
-              : 'Import EPUB or TXT books to start reading offline with synchronized progress.'}
+              : 'Import an EPUB or TXT book to start reading offline.'}
           </Text>
 
           {!search && !(filters.status?.length || filters.formats?.length) && tab === 'all' && (
@@ -410,9 +408,7 @@ export default function LibraryScreen() {
               },
             ]}>
             <View style={{ alignItems: 'center', marginBottom: 16 }}>
-              <View style={[styles.modalIconBox, { width: 56, height: 56, borderRadius: 28, backgroundColor: accent.hex }]}>
-                <Icon name="book" size={28} tone={contrastText(accent.hex)} />
-              </View>
+              <SirumLogo />
               <Text style={[styles.modalTitle, { fontSize: 21, fontWeight: '800', marginTop: 12, textAlign: 'center', color: isDark ? '#ffffff' : '#111111' }]}>
                 Welcome to Sirum
               </Text>
@@ -423,29 +419,25 @@ export default function LibraryScreen() {
 
             <View style={{ gap: 14, marginVertical: 8 }}>
               <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
-                <View style={[styles.modalIconBox, { width: 32, height: 32, borderRadius: 8, backgroundColor: isDark ? '#262630' : '#eef2ff' }]}>
-                  <Icon name="cloud-offline-outline" size={17} tone={accent.hex} />
-                </View>
+                <SirumIllustration name="offline" size={52} />
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontSize: 14, fontWeight: '700', color: isDark ? '#f4f4f6' : '#18181b' }}>
                     100% Offline by Default
                   </Text>
                   <Text style={{ fontSize: 12.5, lineHeight: 17, color: isDark ? '#92929e' : '#5e5e68', marginTop: 2 }}>
-                    Your books, chapters, and annotations are stored directly on your device. No internet required to read.
+                    Import EPUB and TXT books and read offline. Your books and annotations stay on this device.
                   </Text>
                 </View>
               </View>
 
               <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
-                <View style={[styles.modalIconBox, { width: 32, height: 32, borderRadius: 8, backgroundColor: isDark ? '#262630' : '#eef2ff' }]}>
-                  <Icon name="person-outline" size={17} tone={accent.hex} />
-                </View>
+                <SirumIllustration name="sync" size={52} />
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontSize: 14, fontWeight: '700', color: isDark ? '#f4f4f6' : '#18181b' }}>
-                    Sign-In is Optional
+                    No account needed
                   </Text>
                   <Text style={{ fontSize: 12.5, lineHeight: 17, color: isDark ? '#92929e' : '#5e5e68', marginTop: 2 }}>
-                    You never need an account. Sign-in is available only if you choose to sync bookmarks across multiple devices.
+                    You can read and take notes without signing in. Optional sync is planned for a future release.
                   </Text>
                 </View>
               </View>
@@ -792,15 +784,6 @@ const createStyles = ({ colors, accent }: AppTheme) => StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 32,
     paddingBottom: 40,
-  },
-  emptyIconCircle: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: colors.sf2,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 16,
   },
   emptyTitle: {
     fontSize: 18,

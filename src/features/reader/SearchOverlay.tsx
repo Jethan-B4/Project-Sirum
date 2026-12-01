@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { Icon } from '@/components/ui/icon';
+import { SirumIllustration } from '@/components/ui/sirum-art';
 import { pressFeedback } from '@/components/ui/press-feedback';
 import type { ReaderChapter, SearchResult } from './types';
 
@@ -127,7 +128,10 @@ export function SearchOverlay({
             )}
           </ScrollView>
         ) : results.length === 0 ? (
-          <Text className="font-ui text-mu px-6 py-8">{status || 'No matches in this book.'}</Text>
+          <View className="items-center gap-3 px-6 py-8">
+            {!status && <SirumIllustration name="search" />}
+            <Text className="font-ui text-mu">{status || 'No matches in this book.'}</Text>
+          </View>
         ) : (
           <FlatList
             ListFooterComponent={

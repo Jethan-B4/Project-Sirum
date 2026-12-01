@@ -1,5 +1,4 @@
 import React from 'react';
-import { Text } from 'react-native';
 
 import { Section, PrimaryButton } from '@/components/ui/controls';
 import { useAuth } from '@/auth/session';
@@ -20,17 +19,14 @@ export default function SyncSettings() {
         title="Account"
         description={
           email
-            ? `Signed in as ${email}. Progress, bookmarks, highlights, notes and settings sync across your devices. Book files stay on each device.`
-            : 'You are not signed in. Reading works fully offline. Sign in with Google to sync progress, bookmarks and settings. Only metadata syncs; book files stay on this device.'
+            ? `Signed in as ${email}. Reading progress and annotations are stored on this device.`
+            : 'You can read offline without an account. Optional sync is planned for a future release.'
         }>
         {email ? (
           <PrimaryButton label="Sign out" ghost onPress={() => signOut()} />
         ) : (
           <PrimaryButton label="Sign in with Google" disabled />
         )}
-        <Text className="font-ui text-mu text-[13px] mt-2">
-          Sync status: {session ? 'signed in' : 'local only'} · last sync —
-        </Text>
       </Section>
     </SettingsPage>
   );

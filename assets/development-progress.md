@@ -2,9 +2,15 @@
 
 Tracks implementation status against `offline-reader-dev-plan.md`. Update this file as milestones complete.
 
-**Last updated:** 2026-11-29
+**Last updated:** 2026-12-01
 
 ---
+
+## Sirum image assets (2026-11-30)
+
+- The approved emblem supplies the app icon, Android adaptive and themed icon, iOS light and dark icons, web favicon and native splash. The native splash stays visible until the themed navigation is laid out.
+- The drawer uses a theme-aware wordmark. Onboarding, empty library and history, unsuccessful searches and books missing their local file use the supplied illustrations alongside live text. Loading uses code-rendered placeholders. Books without cover art keep their title-based gradient.
+- On December 1, an Android x86_64 emulator showed the launcher icon, light and dark cold-start splash screens, onboarding and empty-library artwork in both themes, and the dark empty-history screen. The release-mode QA APK measured 24,800,467 bytes. The production package size and iOS device appearance still need verification.
 
 ## Main navigation and library covers (2026-11-29)
 

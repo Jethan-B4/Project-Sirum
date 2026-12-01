@@ -1,10 +1,10 @@
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
+import { View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
 import '../../global.css';
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { ChromeProvider } from '@/components/chrome/app-bar';
 import { getDb } from '@/db/client';
 import { AuthProvider } from '@/auth/session';
@@ -13,20 +13,20 @@ import { AppThemeProvider, useAppTheme } from '@/theme/ThemeProvider';
 import { logger } from '@/lib/logger';
 
 void SplashScreen.preventAutoHideAsync();
+SplashScreen.setOptions({ fade: true, duration: 180 });
 
 function RootNavigation() {
   const { colors } = useAppTheme();
   const { ready } = useSettings();
   const reducedMotion = useReducedMotion();
   if (!ready) return null;
-  return <>
-    <AnimatedSplashOverlay />
+  return <View style={{ flex: 1, backgroundColor: colors.bg }} onLayout={() => { void SplashScreen.hideAsync(); }}>
     <Stack screenOptions={{ headerShown: false, animation: reducedMotion ? 'none' : 'default',
       contentStyle: { backgroundColor: colors.bg } }}>
       <Stack.Screen name="(main)" />
       <Stack.Screen name="reader/[id]" options={{ animation: reducedMotion ? 'none' : 'slide_from_bottom', animationDuration: 260 }} />
     </Stack>
-  </>;
+  </View>;
 }
 
 export default function RootLayout() {

@@ -8,8 +8,8 @@ export default function AboutSettings() {
   const version = Constants.expoConfig?.version ?? '1.0.0';
   return (
     <SettingsPage title="About">
-      <Section title="Sirum" description={`Offline-first reader for EPUB, TXT and PDF. Version ${version}.`} />
-      <Section title="Privacy" description="Your books never leave this device. Sync sends only reading metadata, positions, short snippets and notes." />
+      <Section title="Sirum" description={`Offline reader for EPUB and TXT. Version ${version}.`} />
+      <Section title="Privacy" description="Your book files, progress and annotations stay on this device. Multi-device sync is planned." />
       <Section title="Licenses" description="Sirum is built with Expo, React Native and open-source libraries." />
     </SettingsPage>
   );

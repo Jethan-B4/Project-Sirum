@@ -1,6 +1,12 @@
-# Welcome to your Expo app 👋
+# Sirum
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Sirum is an offline EPUB and TXT reader built with Expo and React Native.
+
+## App artwork
+
+Runtime images live in `assets/images/`. The launcher, web favicon, and light and dark splash screens are configured in `app.json`. Original artwork lives in [assets/design](./assets/design). Store graphics, the OAuth logo, and splash previews live in [assets/store](./assets/store).
+
+To verify a release, install a new native build and check the launcher and splash in light and dark mode. Measure its size with `npm run check:package-size -- path/to/release.aab` (or an APK or IPA). The production limit is 100 MB.
 
 ## Get started
 

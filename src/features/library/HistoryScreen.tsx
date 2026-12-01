@@ -1,11 +1,13 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useDeferredValue, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Text, TextInput, View } from 'react-native';
+import { FlatList, Text, TextInput, View } from 'react-native';
 
 import { AppBar, Screen } from '@/components/chrome/app-bar';
 import { IconButton } from '@/components/ui/icon';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { BookRow } from '@/components/ui/book';
+import { SirumIllustration } from '@/components/ui/sirum-art';
+import { BookListPlaceholder } from './BookListPlaceholder';
 import { SectionLabel, SegmentedControl } from '@/components/ui/controls';
 import { BottomSheet } from '@/components/ui/sheet';
 import { documents, type HistoryDocument } from '@/db/repositories/documents';
@@ -83,15 +85,18 @@ export default function HistoryScreen() {
         contentContainerStyle={{ padding: 12, paddingBottom: 24 }}
         ListEmptyComponent={
           books === null && !failed ? (
-            <ActivityIndicator />
+            <BookListPlaceholder />
           ) : (
-            <Text className="font-ui text-mu text-center mt-10">
-              {failed
-                ? 'Could not load reading history.'
-                : books?.length
-                  ? term ? 'No matching books in history.' : 'No books match this filter.'
-                  : 'Nothing read yet.'}
-            </Text>
+            <View className="items-center mt-10 gap-3">
+              {!failed && <SirumIllustration name={books?.length ? 'search' : 'history'} />}
+              <Text className="font-ui text-mu text-center">
+                {failed
+                  ? 'Could not load reading history.'
+                  : books?.length
+                    ? term ? 'No matching books in history.' : 'No books match this filter.'
+                    : 'Nothing read yet.'}
+              </Text>
+            </View>
           )
         }
         renderItem={({ item }) => (
@@ -103,8 +108,7 @@ export default function HistoryScreen() {
                 : 'Chapter ' + (item.chapter_index + 1)
             }
             onPress={(book) => {
-              if (!book.local_uri) return;
-              documents.touchOpened(book.id).catch(() => {});
+              if (book.local_uri) documents.touchOpened(book.id).catch(() => {});
               router.push(('/reader/' + book.id) as never);
             }}
           />
