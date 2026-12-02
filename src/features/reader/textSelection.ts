@@ -1,8 +1,30 @@
 export type HighlightStyle = { color: string | null; underline: boolean };
+export type SelectionLine = {
+  offset: number; length: number; prefix: number; x: number; y: number; width: number; height: number;
+};
 export type SelectionAnchor = { x: number; y: number };
+export type SelectionLayout = { readLines?: () => SelectionLine[]; onChange?: () => void };
 export type RangeEdge = 'start' | 'end';
 export const DRAFT_HIGHLIGHT_ID = 'selection-preview';
 type TextRange = { start: number; end: number };
+
+/** Convert between viewport coordinates and chapter-local UTF-16 line offsets. */
+export function offsetOnLine(line: SelectionLine, x: number) {
+  const fraction = Math.max(0, Math.min(1, (x - line.x) / Math.max(1, line.width)));
+  const column = Math.floor(fraction * (line.length + line.prefix)) - line.prefix;
+  return line.offset + Math.max(0, Math.min(line.length - 1, column));
+}
+
+export function selectionEndpoints(lines: SelectionLine[], start: number, end: number) {
+  function point(offset: number, trailing: boolean) {
+    const hit = trailing ? offset - 1 : offset;
+    const line = lines.find(l => hit >= l.offset && hit < l.offset + l.length);
+    if (!line) return;
+    return { x: line.x + line.width * (offset - line.offset + line.prefix) / (line.length + line.prefix),
+      top: line.y, bottom: line.y + line.height };
+  }
+  return { start: point(start, false), end: point(end, true) };
+}
 
 export function moveRangeEdge(range: TextRange, edge: RangeEdge, word: TextRange): TextRange {
   return edge === 'start'
@@ -24,8 +46,9 @@ export function characterRangeAt(text: string, offset: number): { start: number;
 }
 
 export function wordRangeAt(text: string, offset: number): { start: number; end: number } | null {
-  const isWord = (value: string) => /[\p{L}\p{M}\p{N}_]/u.test(value);
+  const isWord = (value: string) => /[\p{L}\p{M}\p{N}_]/u.test(value) && !/\p{Script=Han}/u.test(value);
   const hit = characterRangeAt(text, offset);
+  if (hit && /\p{Script=Han}/u.test(text.slice(hit.start, hit.end))) return hit;
   if (!hit || !isWord(text.slice(hit.start, hit.end))) return null;
   let { start, end } = hit;
   while (start > 0) {

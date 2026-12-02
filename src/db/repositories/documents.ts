@@ -47,6 +47,7 @@ export type DocumentInput = Omit<
 >;
 
 export interface ListDocumentsOptions {
+  categoryId?: string;
   search?: string;
   orderMode?: 'recent' | 'fixed';
   sort?: 'title' | 'author' | 'added' | 'lastRead' | 'progress';
@@ -94,6 +95,11 @@ export const documents = {
     const db = await getDb();
     const conditions: string[] = ['d.deleted_at IS NULL'];
     const params: (string | number)[] = [];
+
+    if (opts?.categoryId && opts.categoryId !== 'all') {
+      conditions.push('EXISTS (SELECT 1 FROM category_books b WHERE b.document_id = d.id AND b.category_id = ?)');
+      params.push(opts.categoryId);
+    }
 
     if (opts?.search) {
       conditions.push('(d.title LIKE ? OR d.author LIKE ?)');
@@ -154,19 +160,6 @@ export const documents = {
        ${orderBy}`,
       params
     );
-  },
-
-  async formatCounts() {
-    const db = await getDb();
-    const rows = await db.getAllAsync<{ format: DocumentFormat; total: number }>(
-      'SELECT format, COUNT(*) AS total FROM documents WHERE deleted_at IS NULL GROUP BY format'
-    );
-    const counts = { all: 0, epub: 0, txt: 0, pdf: 0 };
-    for (const row of rows) {
-      counts[row.format] = row.total;
-      counts.all += row.total;
-    }
-    return counts;
   },
 
   async listHistory(): Promise<HistoryDocument[]> {

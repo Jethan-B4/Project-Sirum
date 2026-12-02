@@ -1,5 +1,5 @@
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useCallback, useDeferredValue, useMemo, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import React, { useCallback, useDeferredValue, useMemo, useRef, useState } from 'react';
 import { FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -11,6 +11,7 @@ import { Icon, IconButton } from '@/components/ui/icon';
 import { pressFeedback } from '@/components/ui/press-feedback';
 import { Chip, SectionLabel, SegmentedControl } from '@/components/ui/controls';
 import { BottomSheet } from '@/components/ui/sheet';
+import { categories, type LibraryCategory } from '@/db/repositories/categories';
 import { documents, type LibraryDocument } from '@/db/repositories/documents';
 import { useSettings } from '@/features/settings/SettingsProvider';
 import { type AppTheme, useAppTheme } from '@/theme/ThemeProvider';
@@ -25,12 +26,6 @@ import {
 } from '@/lib/settingsKeys';
 
 const FORMATS: DocumentFormat[] = ['epub', 'txt', 'pdf'];
-const TABS: { key: 'all' | DocumentFormat; label: string }[] = [
-  { key: 'all', label: 'All' },
-  { key: 'epub', label: 'EPUB' },
-  { key: 'txt', label: 'TXT' },
-  { key: 'pdf', label: 'PDF' },
-];
 const STATUS_OPTIONS: readonly (readonly [ReadingStatus, string])[] = [
   ['unread', 'Unread'],
   ['inProgress', 'In progress'],
@@ -39,7 +34,6 @@ const STATUS_OPTIONS: readonly (readonly [ReadingStatus, string])[] = [
 
 export default function LibraryScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ tab?: string }>();
   const { get, set, has } = useSettings();
   const { toast, openDrawer } = useChrome();
   const { isDark, accent, colors } = useAppTheme();
@@ -59,15 +53,15 @@ export default function LibraryScreen() {
   const filters = get(SettingKeys.libraryFilters);
   const onboardingSeen = get(SettingKeys.deviceOnboardingSeen);
 
-  const [tab, setTab] = useState<'all' | DocumentFormat>(() =>
-    FORMATS.includes(params.tab as DocumentFormat) ? params.tab as DocumentFormat : 'all');
+  const [tab, setTab] = useState('all');
+  const [categoryTabs, setCategoryTabs] = useState<LibraryCategory[]>([]);
   const [search, setSearch] = useState('');
   const searchTerm = useDeferredValue(search.trim());
   const [findOpen, setFindOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [books, setBooks] = useState<LibraryDocument[]>([]);
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'failed'>('loading');
-  const [formatCounts, setFormatCounts] = useState<Record<string, number>>({});
+  const reload = useRef<(() => void) | null>(null);
   const [orderPrompt, setOrderPrompt] = useState(false);
   const [orderPromptDismissed, setOrderPromptDismissed] = useState(false);
   const [alwaysUseChoice, setAlwaysUseChoice] = useState(true);
@@ -76,55 +70,46 @@ export default function LibraryScreen() {
 
   const showOnboarding = !onboardingSeen && !onboardingDismissed;
 
-  // Deep link from the side drawer: /?tab=epub
-  const [tabParam, setTabParam] = useState(params.tab);
-  if (params.tab !== tabParam) {
-    setTabParam(params.tab);
-    const t = params.tab;
-    if (t === 'epub' || t === 'txt' || t === 'pdf' || t === 'all') setTab(t);
-  }
-
   const load = useCallback(async (active: () => boolean) => {
-    const sheetFormats = filters.formats ?? [];
-    let formats: DocumentFormat[] | undefined;
-    if (tab !== 'all' && sheetFormats.length > 0) {
-      formats = sheetFormats.includes(tab) ? [tab] : [];
-    } else if (tab !== 'all') {
-      formats = [tab];
-    } else if (sheetFormats.length > 0) {
-      formats = sheetFormats;
-    }
-
-    const [list, counts] = await Promise.all([
-      formats?.length === 0 ? [] : documents.list({
+    const [list, groups] = await Promise.all([
+      documents.list({
+        categoryId: tab,
         search: searchTerm || undefined,
         orderMode,
         sort,
         sortDirection,
-        formats,
+        formats: filters.formats,
         status: filters.status,
       }),
-      documents.formatCounts(),
+      categories.list(),
     ]);
     if (!active()) return;
+    setCategoryTabs(groups);
+    if (!groups.some(group => group.id === tab)) {
+      setTab('all');
+      return;
+    }
     setBooks(list);
-    setFormatCounts(counts);
     setLoadState('ready');
 
     // Ask-once library order prompt (plan 5.9): two or more books, no stored choice.
-    if (counts.all >= 2 && !has(SettingKeys.libraryOrderMode) && !orderPromptDismissed && onboardingSeen) {
+    if (groups[0].total >= 2 && !has(SettingKeys.libraryOrderMode) && !orderPromptDismissed && onboardingSeen) {
       setOrderPrompt(true);
     }
   }, [tab, searchTerm, orderMode, sort, sortDirection, filters, has, orderPromptDismissed, onboardingSeen]);
 
   useFocusEffect(
     useCallback(() => {
-      let focused = true;
-      load(() => focused).catch(e => {
-        logger.error('Library load failed', e);
-        if (focused) setLoadState('failed');
-      });
-      return () => { focused = false; };
+      let version = 0;
+      reload.current = () => {
+        const request = ++version;
+        load(() => version === request).catch(e => {
+          logger.error('Library load failed', e);
+          if (version === request) setLoadState('failed');
+        });
+      };
+      reload.current();
+      return () => { version++; reload.current = null; };
     }, [load])
   );
 
@@ -156,6 +141,7 @@ export default function LibraryScreen() {
   }, [books.length, has, orderPromptDismissed, set]);
 
   const filtered = !!(searchTerm || filters.status?.length || filters.formats?.length || tab !== 'all');
+  const emptyCategory = tab !== 'all' && categoryTabs.find(category => category.id === tab)?.total === 0;
 
   const requestDelete = useCallback((book: LibraryDocument) => {
     haptics.select();
@@ -169,7 +155,7 @@ export default function LibraryScreen() {
     try {
       await documents.softDelete(target.id);
       haptics.warning();
-      load(() => true).catch(() => {});
+      reload.current?.();
       toast(
         `Removed “${target.title}”`,
         {
@@ -177,7 +163,7 @@ export default function LibraryScreen() {
           onPress: async () => {
             await documents.restore(target.id);
             haptics.success();
-            load(() => true).catch(() => {});
+            reload.current?.();
           },
         },
         5000
@@ -185,7 +171,7 @@ export default function LibraryScreen() {
     } catch {
       toast('Failed to remove book');
     }
-  }, [bookToDelete, load, toast]);
+  }, [bookToDelete, toast]);
 
   const header = findOpen ? (
     <View style={styles.searchHeader}>
@@ -227,12 +213,10 @@ export default function LibraryScreen() {
     />
   );
 
-  const tabs =
-    navMode === 'bottom' ? (
+  const tabs = (
       <View style={styles.tabBarWrapper}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabBarContent}>
-          {TABS.map(({ key, label }) => {
-            const count = formatCounts[key];
+          {categoryTabs.map(({ id: key, name: label, total: count }) => {
             const on = tab === key;
             return (
               <Pressable
@@ -242,17 +226,15 @@ export default function LibraryScreen() {
                 onPress={() => setTab(key)}
                 className={pressFeedback} style={[styles.tabButton, on && styles.tabButtonActive]}>
                 <Text style={[styles.tabButtonText, on && styles.tabButtonTextActive]}>{label}</Text>
-                {count !== undefined && (
-                  <View style={[styles.tabCountBadge, on && styles.tabCountBadgeActive]}>
-                    <Text style={[styles.tabCountText, on && styles.tabCountTextActive]}>{count}</Text>
-                  </View>
-                )}
+                <View style={[styles.tabCountBadge, on && styles.tabCountBadgeActive]}>
+                  <Text style={[styles.tabCountText, on && styles.tabCountTextActive]}>{count}</Text>
+                </View>
               </Pressable>
             );
           })}
         </ScrollView>
       </View>
-    ) : null;
+    );
 
   return (
     <Screen>
@@ -267,16 +249,20 @@ export default function LibraryScreen() {
         <ScrollView contentContainerStyle={styles.emptyContainer}>
           <View style={{ marginBottom: 16 }}><SirumIllustration name={filtered ? 'search' : 'library'} /></View>
           <Text style={styles.emptyTitle}>
-            {filtered
+            {emptyCategory ? 'This category is empty' : filtered
               ? 'No matching books found'
               : 'Your library is empty'}
           </Text>
           <Text style={styles.emptySubtitle}>
-            {filtered
+            {emptyCategory ? 'Choose books from your library to add here.' : filtered
               ? 'Try adjusting your search terms or clearing filters.'
               : 'Import an EPUB or TXT book to start reading offline.'}
           </Text>
 
+          {emptyCategory && <Pressable accessibilityRole="button" className={pressFeedback} style={styles.emptyPrimaryButton}
+            onPress={() => router.push({ pathname: '/settings-categories', params: { category: tab } })}>
+            <Text style={[styles.emptyPrimaryButtonText, { color: contrastText(accent.hex) }]}>Manage category</Text>
+          </Pressable>}
           {!search && !(filters.status?.length || filters.formats?.length) && tab === 'all' && (
             <View style={styles.emptyActionsRow}>
               <Pressable

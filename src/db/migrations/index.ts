@@ -1,6 +1,7 @@
 import { sql as init } from './001_init';
 import { sql as formatsAndChapters } from './002_formats_and_chapters';
 import { sql as coversAndImportLog } from './003_covers_and_import_log';
+import { sql as libraryCategories } from './004_library_categories';
 
 export type Migration = { version: number; sql: string };
 
@@ -10,4 +11,5 @@ export const migrations: Migration[] = [
   { version: 1, sql: init },
   { version: 2, sql: formatsAndChapters },
   { version: 3, sql: coversAndImportLog },
+  { version: 4, sql: libraryCategories },
 ];

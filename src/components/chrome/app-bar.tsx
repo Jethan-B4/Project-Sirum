@@ -237,14 +237,9 @@ function SideDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
 
   if (!open) return null;
 
-  const go = (route: string, tab?: string) => {
+  const go = (route: string) => {
     onClose();
-    if (tab) {
-      // Format tabs live on the library screen; pass via params.
-      router.navigate({ pathname: '/', params: { tab } } as never);
-    } else {
-      router.navigate(route as never);
-    }
+    router.navigate(route as never);
   };
 
   const onLibrary = pathname === '/' || pathname === '/index';
@@ -270,9 +265,6 @@ function SideDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
     </Pressable>
   );
 
-  // Format-tab highlighting is handled by the library screen itself.
-  const formatActive = (_f: string) => false;
-
   return (
     <View className="absolute inset-0 z-20">
       <Pressable accessibilityRole="button" accessibilityLabel="Close navigation" className="absolute inset-0 bg-black/55" onPress={onClose} />
@@ -282,10 +274,7 @@ function SideDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
         <ScrollView>
           <View className="px-2 pt-4 pb-3"><SirumWordmark /></View>
           {item('library', 'My books', () => go('/'), onLibrary)}
-          <Text className="font-ui text-mu text-sm px-5 pt-4 pb-1">Formats</Text>
-          {(['epub', 'txt', 'pdf'] as const).map((f) =>
-            item('book', f.toUpperCase(), () => go('/', f), formatActive(f))
-          )}
+          {item('pricetags-outline', 'Categories', () => go('/settings-categories'), pathname === '/settings-categories')}
           <View className="border-t border-line my-2" />
           {item('time-outline', 'History', () => go('/history'), pathname === '/history')}
           {item('add', 'Import', () => go('/import'), pathname === '/import')}

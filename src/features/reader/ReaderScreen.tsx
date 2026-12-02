@@ -52,7 +52,7 @@ import { DisplayPopup } from './DisplayPopup';
 import { readingFontFamily, BASE_FONT_SIZE } from './ReadingStyleEditor';
 import { resumePosition } from './resume';
 import { ReaderSelectionPopup, type SelectionAction } from './ReaderSelectionPopup';
-import { characterRangeAt, DRAFT_HIGHLIGHT_ID, encodeHighlightStyle, moveRangeEdge, selectionStyle, wordRangeAt, type RangeEdge, type SelectionAnchor } from './textSelection';
+import { characterRangeAt, DRAFT_HIGHLIGHT_ID, encodeHighlightStyle, moveRangeEdge, selectionStyle, wordRangeAt, type RangeEdge, type SelectionAnchor, type SelectionLayout } from './textSelection';
 import { SearchOverlay } from './SearchOverlay';
 import type { ReaderChapter, SearchResult } from './types';
 import type { BookmarkRow } from '@/db/repositories/bookmarks';
@@ -150,6 +150,7 @@ function BookReader({ id }: { id: string }) {
   const [bms, setBms] = useState<BookmarkRow[]>([]);
   const [hls, setHls] = useState<HighlightRow[]>([]);
   const [selection, setSelection] = useState<ReaderSelection | null>(null);
+  const selectionLayoutRef = useRef<SelectionLayout>({});
   const annotationWrite = useRef(false);
   const [savingAnnotation, setSavingAnnotation] = useState(false);
   const [pmDismissed, setPmDismissed] = useState(false);
@@ -673,6 +674,19 @@ function BookReader({ id }: { id: string }) {
     });
   }, [activeText, ch]);
 
+  const dragRangeEdge = useCallback((edge: RangeEdge, offset: number) => {
+    if (!ch || !activeText) return;
+    const word = wordRangeAt(activeText, offset) ?? characterRangeAt(activeText, offset);
+    if (!word) return;
+    setSelection(current => {
+      if (!current) return current;
+      const startOffset = edge === 'start' ? ch.start_offset + word.start : current.startOffset;
+      const endOffset = edge === 'end' ? ch.start_offset + word.end : current.endOffset;
+      if (startOffset >= endOffset || (startOffset === current.startOffset && endOffset === current.endOffset)) return current;
+      return { ...current, startOffset, endOffset, text: activeText.slice(startOffset - ch.start_offset, endOffset - ch.start_offset) };
+    });
+  }, [ch, activeText]);
+
   const performSelectionAction = useCallback(async (action: SelectionAction) => {
     const text = selection?.text;
     if (!text?.trim()) return;
@@ -727,6 +741,7 @@ function BookReader({ id }: { id: string }) {
       startPadding: cover ? 0 : screenReader ? Math.max(0, toolbarHeight - insets.top) + 4 : 4,
       endPadding: (screenReader ? progressHeight + 4 : insets.bottom + 6) - (cover ? 0 : insets.bottom) + (selection?.picking ? 116 : 0),
       highlights: highlightsByChapter.get(page.index),
+      selectionLayoutRef: page.index === chIdx ? selectionLayoutRef : undefined,
       onPickRange: page.index === chIdx && selection?.picking ? pickRangeWord : undefined,
       onSelectText: page.index === chIdx ? (offset: number, anchor: SelectionAnchor) => openTextSelection(page, offset, anchor) : undefined,
       onSelectHighlight: page.index === chIdx ? (highlightId: string, anchor: SelectionAnchor) => {
@@ -928,7 +943,8 @@ function BookReader({ id }: { id: string }) {
 
         {selection && <ReaderSelectionPopup
           {...selection}
-          busy={savingAnnotation}
+          start={selection.startOffset - (ch?.start_offset ?? 0)} end={selection.endOffset - (ch?.start_offset ?? 0)}
+          layoutRef={selectionLayoutRef} onDragEdge={dragRangeEdge} busy={savingAnnotation}
           onClose={() => { if (!annotationWrite.current) setSelection(null); }}
           onSelectAll={selectAllCurrentChapter}
           onPickEdge={picking => setSelection(current => current ? { ...current, picking } : current)}

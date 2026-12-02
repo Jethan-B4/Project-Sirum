@@ -5,7 +5,7 @@ import { resumePosition } from '../src/features/reader/resume.ts';
 import { bookSliderDestination, chapterTurnDestination, displayPercent, progressLabel } from '../src/text/position.ts';
 import { searchBook } from '../src/features/reader/searchBook.ts';
 import { createChapterCache } from '../src/features/reader/chapterCache.ts';
-import { characterRangeAt, decodeHighlightStyle, encodeHighlightStyle, moveRangeEdge, passageTokens, selectionStyle, wordRangeAt } from '../src/features/reader/textSelection.ts';
+import { characterRangeAt, decodeHighlightStyle, encodeHighlightStyle, moveRangeEdge, offsetOnLine, passageTokens, selectionEndpoints, selectionStyle, wordRangeAt } from '../src/features/reader/textSelection.ts';
 import { SettingDefaults, SettingKeys } from '../src/lib/settingsKeys.ts';
 import {
   ArchiveRejectedError,
@@ -65,6 +65,20 @@ test('reader selection resolves Unicode words and preserves highlight color plus
     { color: '#70d5b1', underline: true });
   assert.equal(encodeHighlightStyle({ color: null, underline: true }), null);
   assert.equal(encodeHighlightStyle({ color: null, underline: false }), null);
+});
+
+test('selection handles account for paragraph indentation and the exclusive end at a line break', () => {
+  const lines = [
+    { offset: 100, length: 4, prefix: 2, x: 10, y: 40, width: 60, height: 20 },
+    { offset: 104, length: 5, prefix: 0, x: 10, y: 60, width: 50, height: 20 },
+  ];
+  assert.equal(offsetOnLine(lines[0], 10), 100);
+  assert.equal(offsetOnLine(lines[0], 50), 102);
+  assert.equal(offsetOnLine(lines[1], 500), 108);
+  assert.deepEqual(selectionEndpoints(lines, 100, 104), {
+    start: { x: 30, top: 40, bottom: 60 }, end: { x: 70, top: 40, bottom: 60 },
+  });
+  assert.deepEqual(wordRangeAt('紅梨 fruit', 1), { start: 1, end: 2 });
 });
 
 test('a first underline can be saved without picking a swatch, and edits open with their own style', () => {

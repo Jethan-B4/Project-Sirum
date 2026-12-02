@@ -50,7 +50,8 @@
             "useLegacyPackaging": true
           }
         }
-      ]
+      ],
+      "expo-image"
     ],
     "experiments": {
       "typedRoutes": true,

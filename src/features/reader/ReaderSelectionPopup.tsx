@@ -1,12 +1,12 @@
-import React, { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/ui/icon';
 import { pressFeedback } from '@/components/ui/press-feedback';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { contrastText } from '@/lib/color';
 import { ReaderOverlay } from './ReaderOverlay';
-import type { RangeEdge, SelectionAnchor } from './textSelection';
+import { offsetOnLine, selectionEndpoints, type RangeEdge, type SelectionAnchor, type SelectionLayout, type SelectionLine } from './textSelection';
 import { usePassageSpeech } from './usePassageSpeech';
 
 const COLORS = [
@@ -16,10 +16,13 @@ const COLORS = [
 export type SelectionAction = 'copy' | 'share' | 'search' | 'ask' | 'reddit' | 'dictionary' | 'apps';
 
 export function ReaderSelectionPopup({
-  text, anchor, color, underline, note, picking, busy, onClose, onSelectAll, onAction, onColor, onUnderline, onPickEdge, onRemove, onSave,
+  text, anchor, start, end, layoutRef, onDragEdge, color, underline, note, picking, busy, onClose, onSelectAll, onAction, onColor, onUnderline, onPickEdge, onRemove, onSave,
 }: {
   text: string;
   anchor: SelectionAnchor;
+  layoutRef: React.RefObject<SelectionLayout>;
+  start: number; end: number;
+  onDragEdge(edge: RangeEdge, offset: number): void;
   color: string;
   underline: boolean;
   note: string;
@@ -39,15 +42,83 @@ export function ReaderSelectionPopup({
   const { height, width } = useWindowDimensions();
   const [more, setMore] = useState(false);
   const [draftNote, setDraftNote] = useState(note);
+  const [editingNote, setEditingNote] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const [preparing, setPreparing] = useState(false);
+  const preparationFrame = useRef(0);
+  useEffect(() => () => cancelAnimationFrame(preparationFrame.current), []);
+  function adjustRange() {
+    setPreparing(true);
+    preparationFrame.current = requestAnimationFrame(() => {
+      preparationFrame.current = requestAnimationFrame(() => {
+        onPickEdge('end');
+        setPreparing(false);
+      });
+    });
+  }
+  const [lines, setLines] = useState<SelectionLine[]>([]);
+  useLayoutEffect(() => {
+    if (picking || editingNote) return;
+    const layout = layoutRef.current;
+    let frame: number | undefined;
+    const measure = () => { frame = undefined; setLines(layout.readLines?.() ?? []); };
+    layout.onChange = () => { frame ??= requestAnimationFrame(measure); };
+    measure();
+    layout.onChange();
+    return () => {
+      layout.onChange = undefined;
+      if (frame !== undefined) cancelAnimationFrame(frame);
+    };
+  }, [layoutRef, width, height, picking, editingNote]);
+  const points = selectionEndpoints(lines, start, end);
+  function drag(edge: RangeEdge, x: number, y: number) {
+    let closest: SelectionLine | undefined;
+    let distance = Infinity;
+    for (const line of lines) {
+      const dy = Math.abs(y - line.y - line.height / 2);
+      if (dy < distance) { closest = line; distance = dy; }
+    }
+    if (closest) onDragEdge(edge, offsetOnLine(closest, x));
+  }
   const speech = usePassageSpeech(text);
   const [popupHeight, setPopupHeight] = useState(160);
   const [availableHeight, setAvailableHeight] = useState(height);
   const bottom = availableHeight - insets.bottom - 8;
   const minTop = insets.top + 8;
-  const fitsBelow = anchor.y + 10 + popupHeight <= bottom;
-  const top = Math.max(minTop, Math.min(fitsBelow ? anchor.y + 10 : anchor.y - popupHeight - 10, bottom - popupHeight));
+  const above = (points.start?.top ?? anchor.y) - 24 - popupHeight;
+  const below = (points.end?.bottom ?? anchor.y) + 24;
+  const top = Math.max(minTop, Math.min(above >= minTop ? above : below, bottom - popupHeight));
   const popupWidth = Math.min(more ? 210 : 350, width - insets.left - insets.right - 16);
-  const left = Math.max(insets.left + 8, Math.min(anchor.x - popupWidth / 2, width - insets.right - 8 - popupWidth));
+  const center = (points.start && points.end) ? (points.start.x + points.end.x) / 2 : anchor.x;
+  const left = Math.max(insets.left + 8, Math.min(center - popupWidth / 2, width - insets.right - 8 - popupWidth));
+
+  if (editingNote) {
+    const cancel = () => { if (!busy) { Keyboard.dismiss(); setDraftNote(note); setEditingNote(false); } };
+    return <ReaderOverlay visible onClose={cancel}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        className="flex-1 justify-center bg-black/55" style={{ paddingHorizontal: 24, paddingTop: insets.top, paddingBottom: insets.bottom }}>
+        <Pressable accessibilityLabel="Cancel note" onPress={cancel} style={StyleSheet.absoluteFill} />
+        <View className="w-full max-w-[480px] self-center rounded-xl border border-line bg-surface-2 p-4" style={{ maxHeight: '100%' }}>
+          <ScrollView keyboardShouldPersistTaps="handled" bounces={false}>
+            <Text accessibilityRole="header" className="font-ui text-lg font-semibold text-tx">Notes</Text>
+            <Text numberOfLines={2} className="mt-1 font-ui text-sm text-mu">{text.slice(0, 240)}</Text>
+            <TextInput autoFocus multiline editable={!busy} accessibilityLabel="Highlight note" placeholder="Write a note"
+              value={draftNote} onChangeText={setDraftNote} placeholderTextColor={colors.mu}
+              style={{ minHeight: 56, maxHeight: 120, textAlignVertical: 'top' }} className="my-2 font-ui text-base text-tx" />
+            <View className="flex-row justify-end">
+              <Pressable accessibilityRole="button" disabled={busy} onPress={cancel} className={`min-h-11 justify-center px-3 ${pressFeedback}`}>
+                <Text className="font-ui text-mu">Cancel</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="Save note" disabled={busy} onPress={() => onSave(draftNote)}
+                className={`min-h-11 justify-center px-3 ${pressFeedback}`}>
+                {busy ? <ActivityIndicator color={accent.hex} /> : <Text className="font-ui font-semibold text-accent">Save</Text>}
+              </Pressable>
+            </View>
+          </ScrollView>
+        </View>
+      </KeyboardAvoidingView>
+    </ReaderOverlay>;
+  }
 
   if (picking) return <ReaderOverlay inline visible onClose={() => onPickEdge()}>
     <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { justifyContent: 'flex-end', paddingBottom: insets.bottom + 6,
@@ -67,14 +138,18 @@ export function ReaderSelectionPopup({
 
   return (
     <ReaderOverlay inline visible onClose={onClose}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View className="flex-1" onLayout={e => setAvailableHeight(e.nativeEvent.layout.height)}>
           <Pressable accessibilityRole="button" accessibilityLabel="Dismiss selection actions" onPress={onClose}
             style={StyleSheet.absoluteFill} />
-          <View accessibilityViewIsModal pointerEvents={busy ? 'none' : 'auto'}
+          {(['start', 'end'] as const).map(edge => {
+            const point = points[edge];
+            return point && <SelectionHandle key={edge} edge={edge} point={point} color={accent.hex}
+              onDrag={(x, y) => drag(edge, x, y)} onDragging={setDragging} />;
+          })}
+          <View accessibilityViewIsModal pointerEvents={busy || dragging ? 'none' : 'auto'}
             onLayout={e => setPopupHeight(e.nativeEvent.layout.height)}
             className="absolute overflow-hidden rounded-xl border border-line bg-surface-2 shadow-lg"
-            style={{ top, left, width: popupWidth, maxHeight: Math.max(1, bottom - minTop) }}>
+            style={{ top, left, opacity: dragging ? 0 : 1, width: popupWidth, maxHeight: Math.max(1, bottom - minTop) }}>
             <ScrollView keyboardShouldPersistTaps="handled" bounces={false}>
               {more ? <View className="px-2 py-1">
                 <Action label="Select all" onPress={() => { setMore(false); onSelectAll(); }} />
@@ -87,9 +162,10 @@ export function ReaderSelectionPopup({
                 <Action label="Back" onPress={() => setMore(false)} />
               </View> : <>
               <Pressable accessibilityRole="button" accessibilityLabel="Adjust selected passage"
-                onPress={() => onPickEdge('end')} className={`min-h-9 flex-row items-center gap-2 px-3 border-b border-line ${pressFeedback}`}>
+                disabled={preparing} onPress={adjustRange} className={`min-h-9 flex-row items-center gap-2 px-3 border-b border-line ${pressFeedback}`}>
                 <Text numberOfLines={1} className="flex-1 font-ui text-mu text-[13px]">{text.length <= 120 ? text : text.slice(0, 120) + '…'}</Text>
-                <Text className="font-ui text-[12px] font-semibold" style={{ color: accent.hex }}>Adjust range</Text>
+                {preparing && <ActivityIndicator size="small" color={accent.hex} />}
+                <Text accessibilityLiveRegion="polite" className="font-ui text-[12px] font-semibold" style={{ color: accent.hex }}>{preparing ? 'Preparing…' : 'Adjust range'}</Text>
               </Pressable>
               <View className="flex-row items-center px-1">
                 <Action label="Copy" onPress={() => onAction('copy')} />
@@ -120,10 +196,13 @@ export function ReaderSelectionPopup({
                 </Pressable>
               </View>
               <View className="flex-row items-center border-t border-line px-3">
-                <TextInput value={draftNote} onChangeText={setDraftNote} accessibilityLabel="Highlight note" placeholder="Tap to add a note"
-                  placeholderTextColor={colors.mu} multiline style={{ maxHeight: 76 }} className="min-h-11 flex-1 font-ui text-tx text-[14px] py-2" />
+                <Pressable accessibilityRole="button" accessibilityLabel={note ? 'Edit note' : 'Tap to add a note'}
+                  onPress={() => setEditingNote(true)} className={`min-h-11 flex-1 justify-center ${pressFeedback}`}>
+                  <Text numberOfLines={1} className="font-ui text-mu text-[14px]">{note || 'Tap to add a note'}</Text>
+                </Pressable>
                 <Pressable accessibilityRole="button" accessibilityLabel="Save highlight" disabled={busy}
-                  className={`ml-2 min-h-11 justify-center px-2 ${pressFeedback}`} onPress={() => onSave(draftNote)}>
+                  className={`ml-2 min-h-11 justify-center px-2 ${pressFeedback}`} onPress={() => onSave(note)}>
+                  {busy && <ActivityIndicator size="small" color={accent.hex} />}
                   <Text className="font-ui font-semibold text-[14px]" style={{ color: accent.hex }}>{busy ? 'Saving…' : 'Save'}</Text>
                 </Pressable>
               </View>
@@ -131,9 +210,33 @@ export function ReaderSelectionPopup({
             </ScrollView>
           </View>
         </View>
-      </KeyboardAvoidingView>
     </ReaderOverlay>
   );
+}
+
+function SelectionHandle({ edge, point, color, onDrag, onDragging }: {
+  edge: RangeEdge; point: { x: number; top: number; bottom: number }; color: string;
+  onDrag(x: number, y: number): void; onDragging(active: boolean): void;
+}) {
+  const origin = useRef({ x: 0, y: 0, pageX: 0, pageY: 0 });
+  const leading = edge === 'start';
+  return <View accessible={false} testID={'selection-handle-' + edge}
+    onStartShouldSetResponder={() => true} onResponderTerminationRequest={() => false}
+    onResponderGrant={({ nativeEvent }) => {
+      origin.current = { x: point.x, y: (point.top + point.bottom) / 2,
+        pageX: nativeEvent.pageX, pageY: nativeEvent.pageY };
+      onDragging(true);
+    }}
+    onResponderMove={({ nativeEvent }) => {
+      const from = origin.current;
+      onDrag(from.x + nativeEvent.pageX - from.pageX, from.y + nativeEvent.pageY - from.pageY);
+    }}
+    onResponderRelease={() => onDragging(false)} onResponderTerminate={() => onDragging(false)}
+    style={{ position: 'absolute', left: point.x - 22, top: leading ? point.top - 33 : point.bottom - 11,
+      width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+    <View pointerEvents="none" style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: color,
+      transform: [{ translateX: leading ? -4 : 4 }], ...(leading ? { borderBottomRightRadius: 0 } : { borderTopLeftRadius: 0 }) }} />
+  </View>;
 }
 
 function Action({ label, onPress, selected }: { label: string; onPress(): void; selected?: boolean }) {

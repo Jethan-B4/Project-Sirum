@@ -16,6 +16,7 @@ const CATEGORIES: {
 }[] = [
   { route: '/settings-appearance', icon: 'color-palette', title: 'Appearance', description: 'Theme, accent color, app font' },
   { route: '/settings-library', icon: 'library', title: 'Library', description: 'Layout, order, display' },
+  { route: '/settings-categories', icon: 'pricetags-outline', title: 'Categories', description: 'Organize books and manage categories' },
   { route: '/settings-reader', icon: 'book', title: 'Reader', description: 'Reading display, progress' },
   { route: '/settings-import', icon: 'server-outline', title: 'Import and storage', description: 'Import method, storage access' },
   { route: '/settings-sync', icon: 'sync', title: 'Sync', description: 'Account, sync status' },
