@@ -1,6 +1,6 @@
 # Sirum: Offline-First Reader App (EPUB-First) Development Plan
 
-**Stack:** React Native (Expo + TypeScript), Supabase (Postgres, Auth), Google OAuth, local SQLite, pure-JS EPUB parsing
+**Stack:** React Native (Expo 58.1.0, SDK 58, TypeScript), Supabase (Postgres, Auth), Google OAuth, local SQLite, pure-JS EPUB parsing
 
 **App name:** Sirum
 
@@ -22,14 +22,14 @@
 | 8 | **Library order** | A synced setting, `library.orderMode`, asks the user whether opening a book moves it to the top of the library (**recent**) or the list keeps a **fixed** order from the chosen sort and filters |
 | 9 | **Layouts and views** | Two navigation layouts, a **bottom bar** or a **hidden side drawer**, and a default library layout of **2 or 3 columns**. The library filter sheet also offers list view or grid view from 2×2 to 4×4. Reference: `sirum-ui-prototype.html` |
 | 10 | **Import methods** | **Manual import** (file picker) and **device scan** (Android only, through a folder the user grants access to). A setting chooses the default method. |
-| 11 | **Settings and display** | A categorized settings hub (Appearance, Library, Reader, Import and storage, Sync, About). App color theme, accent color, and app font are device-local. The reading style (font family, weight, size, line height, margins, background and text color) has a synced default plus optional **per-book overrides**. The library can hide format/progress badges and title/author. |
+| 11 | **Settings and display** | A categorized settings hub (Appearance, Library, Categories, Reader, Import and storage, Sync, About). App color theme, accent color, and app font are device-local. The reading style (font family, weight, size, line height, margins, background and text color) has a synced default plus optional **per-book overrides**. The library can hide format/progress badges and title/author. |
 | 12 | **Reader screen** | Layout, contents/annotations/bookmarks panel, display popup (flow, brightness, theme, text size, align, margin), and in-book search follow `sirum-reader-prototype.html` (5.6.1) |
 | 13 | **Covers** | Covers are normalized at import and always shown in full, never cropped or stretched (5.2.1) |
 | 14 | **Packaged app size** | Each production Android App Bundle, distributed APK and iOS IPA must be at most **100 MB (100,000,000 bytes)**. Measure the finished package, including native libraries and bundled assets. Books imported after installation are user data. |
 
 ---
 
-## Current Status (2026-11-25)
+## Current Status (2026-12-03)
 
 Implementation tracking lives in `development-progress.md`. Compared with this plan, the project is further along in Phase 3 and has some differences:
 
@@ -40,7 +40,7 @@ Implementation tracking lives in `development-progress.md`. Compared with this p
 - **Links in the reader.** EPUB labels retain their link ranges and target anchors in normalized chapter text. TXT web addresses are also actionable. Tapping a link opens a themed preview of its complete linked passage (or external address), with explicit choices to continue reading, open the link, or navigate to the passage. Linked EPUB footnotes outside the chapter sequence open separately.
 - **Navigation responsiveness.** Adjacent chapters are preloaded for faster swipes and chapter jumps. Standard stack navigation does not animate through an intermediate screen, avoiding the previous transition flash. Shared app controls provide consistent pressed-state feedback.
 - **Release checks.** Run `npm run check:package-size -- <package-path>` on each production binary. The production EAS success hook runs the same check. Exercise a 500+ page book in a release build on a lower-end phone, including continuous scrolling, chapter jumps, search and rotation. Record frame timing and memory alongside release package size.
-- **Remaining work:** Device performance measurements, line-aligned page boundaries, PDF extraction, reactive repository reads, library delete, Google sign-in and sync. The Supabase SQL still needs live verification.
+- **Remaining work.** Verify handle accuracy and note-editor placement with the keyboard open on a device. Device performance measurements, line-aligned page boundaries, PDF extraction, reactive repository reads, Google sign-in and sync are also pending. The Supabase SQL still needs live verification.
 - **Security and product review (2026-11-26):** see `development-progress.md` and sections 9.5 and 9.8. Highest priority before sync or a store build: keystore session storage, exclude books and the database from OS backup (or disclose it), EPUB unzip limits and path checks, no XML entity expansion, and an allowlist for `documents.update` column names.
 
 ---
@@ -725,7 +725,7 @@ The local reader prototype and Android reference captures are in `local/`. See t
 - **Aa** and **More** open below the toolbar at its trailing edge. Keep the display title and close action visible, group settings into Text, Colors and Layout, and allow the controls to scroll on short screens.
 - In scrolled flow, a horizontal swipe across the passage opens the next chapter when swiping left and the previous chapter when swiping right. Open the destination at its start, preserve the existing progress-saving behavior, and stop at the first and last chapters. Keep the scrubber, links, and display controls independently interactive.
 - **Contents panel** (opens from the right, three tabs): **Contents** (chapter list from `document_chapters`, current chapter highlighted, tap to jump), **Annotations** (highlights and notes), and **Bookmarks** (chapter and percent, tap to jump). Tapping the already-active tab icon reveals a collapsible search field and sort chips for that tab (Contents: Ascending/Descending chapter order; Annotations and Bookmarks: Oldest/Newest, oldest first); tapping it again hides them. The panel has no close button — tap the dimmed backdrop or swipe the panel right to close it. Closing or switching tabs resets the tools.
-- **Text selection and annotations:** Long-press a passage or choose Select passage from the reader menu. Adjust range lets the reader tap the first and last words across paragraphs. Copy, Share, Search and Read aloud use the resulting range. Tapping saved text reopens its actions. The toolbar offers pastel colors, a fill or colored underline, a note field, and Save. More includes Select all and Remove highlight for saved annotations. Persist notes only with a colored highlight, keep offsets in normalized UTF-16 book text, and show the full excerpt, chapter, color, and separately labeled note in Annotations.
+- **Text selection and annotations.** Long-press a word and drag the start or end handle. **Adjust range** shows a loading indicator while preparing tappable words for exact endpoints across paragraphs. **Select passage** in the reader menu also opens the word picker. Copy, Share, Search and Read aloud use the selected range. Tap saved text to reopen its actions. The toolbar offers colors, fill or underline, **Tap to add a note**, and **Save**. More includes Select all and Remove highlight for saved annotations. The Annotations tab shows the excerpt, chapter, color and note.
 - **Display popup** (from Aa). A dimmed backdrop surrounds the quick controls. Reset Book Styling sits in the bottom-left footer and clears the current book's overrides.
   - **Flow:** Auto, Paged, or Scrolled. Paged moves by a viewport with a line of overlap. When edge taps are enabled, the left and right thirds turn backward and forward in the current flow. When disabled, taps toggle controls and swipes still turn. Auto selects paged flow at widths of 700 logical pixels or more.
   - Single-chapter books, including TXT, use viewport turns in either flow.
@@ -767,6 +767,8 @@ Behavior:
 
 ### 5.9 Library screen
 
+- **All** is the only default category and always covers the entire library. User categories appear beside it in the order set in **Settings → Categories**. Category counts include all active member books. Search, format and reading-status filters narrow the displayed list.
+- SQLite migration `004_library_categories` stores names and order in `library_categories` and book membership in `category_books`. Both tables are device-local. A book can belong to several categories. Deleting a category removes its membership records and keeps the books.
 - List documents with **cover**, title, author, format badge, book progress percent, and last read time.
 - Search by title and author (SQLite `LIKE` or FTS5 if needed).
 - Show documents known from sync but without a local file as **"Not on this device"**, with an "Import this file" action (see 2.3).
@@ -809,7 +811,7 @@ ORDER BY recency DESC;
 
 Reference prototype: `sirum-ui-prototype.html`.
 
-- **Navigation layout** (`device.navMode`): `bottom` shows a bottom tab bar (Library, History, Import, Settings) with format tabs (All, EPUB, TXT, PDF) under the app bar. `side` hides navigation in a drawer opened from the app bar, with the same destinations and the format filters as drawer items.
+- **Navigation layout** (`device.navMode`). Both layouts show library category tabs under the app bar. The bottom bar links to Library, History, Import and Settings. Side navigation puts those destinations and a Categories shortcut in the drawer. Format filters are available in the library filter sheet.
 - **Default library layout** (`device.libraryLayout`): 2 columns (cover with a title and author caption below) or 3 columns (cover with the title overlaid, progress and format badges, and a continue button). These are only starting layouts.
 - **View options:** the filter/sort sheet lets the user switch between list view and grid view with sizes 2×2, 3×3, and 4×4 (that many columns; rows scroll), saved as `device.viewMode` and `device.gridSize`. Cards use the caption style at 2 columns and the overlay style at 3 and 4. Choosing a default layout resets the view to grid at that size.
 - **Display options:** the user can hide the format and progress badges (`device.showBadges`) and the title and author (`device.showDetails`) for a cleaner, cover-only look. List view always shows the title, since a row without one is not usable. Keep an accessibility label on each cover when the title is hidden.
@@ -828,6 +830,7 @@ Settings are a hub of categories, each opening its own page (reference: `sirum-u
 |---|---|
 | **Appearance** | Color theme (system, dark, light, sepia), accent color, app font |
 | **Library** | Navigation layout, default library layout, library order, show or hide badges, show or hide title and author |
+| **Categories** | Create, reorder and delete custom categories. Open a category to see its count and titles. **Edit books** changes membership. **All** is permanent and read-only. |
 | **Reader** | Progress display (whole book or chapter), default reading display (below) |
 | **Import and storage** | Import method, storage access |
 | **Sync** | Google account, sync status, sync now (Phase 5 and 6) |
@@ -891,9 +894,9 @@ Keys that start with `device.` are device-local: a phone and a tablet may want d
 ### 5.11 Bookmarks, highlights, notes
 - Bookmark: store `char_offset`, `chapter_index`, `chapter_char_offset`, and a snippet.
 - Highlight: store global start/end offsets and `chapter_index`; render by splitting chunk text into styled spans. Shows the highlighted text by slicing the local normalized text.
-- Text selection: use native long-press selection affordances; offer current-chapter Select All, Copy, Share, online Search, and a More menu for external/device-app actions. Keep links, reader gestures, and stored normalized offsets intact.
+- A long press starts selection. The reader maps handle drags to word boundaries using visible line measurements and stores the resulting range as UTF-16 offsets in normalized book text. Select all applies to the current chapter.
 - New annotations start with the last color and style saved on a new selection, initially yellow fill. Underline draws a line in the chosen color. Save commits the style and optional note together. Editing or removing a saved annotation leaves the new-selection defaults intact.
-- Keep the toolbar close to the passage with a passage preview and an Adjust range action. Annotations labels the passage and optional note separately and offers note editing and deletion.
+- Position the toolbar above or below the selected lines. **Tap to add a note** opens a separate editor with the excerpt and keyboard. **Cancel** discards the note edit and returns to the selection. **Save** commits the note and highlight together. Annotations labels the passage and optional note separately and offers note editing and deletion.
 - Because offsets are against normalized text, they stay stable across font changes. A bookmark list can group by chapter using the chapter title.
 
 ### 5.12 Accessibility and UX details
@@ -1443,7 +1446,7 @@ These are local-data rules for an app that stores books, notes, and (later) an a
 | **M3** | Text model and TXT slice | ✅ Done | Add position-math and normalization tests. |
 | **M4** | **EPUB reader (primary)** | 🟢 Advanced | Import, covers, TOC, library, settings, per-book style, and progress are done. Windowed rendering, import recovery and legacy cover repair implemented. Device profiling and extraction golden files remain. |
 | **M4b** | **Reader screen parity** | Partial | Contents panel, display popup, incremental search and scrubber implemented. Viewport page turns are implemented. Exact line-aligned pagination remains open. |
-| **M5** | PDF and annotations | 🟡 Partial | Highlight styling, notes, and the annotation list are implemented. PDF extraction has not started. |
+| **M5** | PDF and annotations | 🟡 Partial | Selection handles, highlight styling, the note editor and the annotation list are implemented. On-device touch and keyboard checks and PDF extraction remain open. |
 | **M6** | Backend | 🟡 Partial | SQL is written. Verify RLS, triggers, and the cross-user test against the live project. |
 | **M7** | Google sign-in | ⬜ Not started | EAS development build, sign in and out, optional-auth flows. |
 | **M8** | Sync v1 | ⬜ Not started | Push/pull, "Not on this device", status UI, two-device test. |

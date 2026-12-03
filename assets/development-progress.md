@@ -2,9 +2,17 @@
 
 Tracks implementation status against `offline-reader-dev-plan.md`. Update this file as milestones complete.
 
-**Last updated:** 2026-12-01
+**Last updated:** 2026-12-03
 
 ---
+
+## Expo 58.1.0, selection handles and library categories (2026-12-03)
+
+- Upgraded Expo to 58.1.0 and aligned six SDK 58 packages. Expo Doctor passed all 20 checks and the dependency check reported compatible versions. At upgrade time, npm audit reported five findings, down from six, including one pre-existing critical finding.
+- A long press selects a word. Draggable handles adjust the passage, and the toolbar follows its visible lines. **Adjust range** shows a loading indicator while preparing tappable words. **Tap to add a note** opens a separate editor with the excerpt, **Cancel**, and **Save**.
+- **Settings → Categories** supports creating and reordering categories, inspecting counts and contents, editing book membership, and deleting a category. **All** is permanent. Migration 004 adds device-local categories and membership records. Existing books appear in **All** automatically.
+- Lint, typecheck, 32 reader regression tests, and Android and iOS production bundle exports passed. Component checks exercised dragging, note save and cancel, and the range picker. Category checks covered migration from version 3, ordering, membership, counts, and keeping books after category deletion.
+- On-device handle accuracy and keyboard placement still need verification. Android emulator UI automation timed out during this check.
 
 ## Sirum image assets (2026-11-30)
 
@@ -320,6 +328,7 @@ The screens, layout, and interactions from `sirum-ui-prototype.html` are impleme
 | `/settings` | Settings hub | Settings category list |
 | `/settings-appearance` | Appearance | Theme / accent / app font |
 | `/settings-library` | Library settings | Nav layout, default layout, order, badges, details |
+| `/settings-categories` | Categories | Category order, counts and book membership |
 | `/settings-reader` | Reader settings | Progress display + reading style editor + preview |
 | `/settings-import` | Import & storage | Import method + storage access |
 | `/settings-sync` | Sync | Account section (sign-in disabled until Phase 5) |
@@ -336,7 +345,7 @@ The screens, layout, and interactions from `sirum-ui-prototype.html` are impleme
 
 ### Feature code (`src/features/`)
 
-- `library/LibraryScreen.tsx` — grid/list views, search, format tabs, filter sheet, ordering modes, ask-once order prompt, polished empty state.
+- `library/LibraryScreen.tsx` — grid/list views, search, category tabs, filter sheet, ordering modes, ask-once order prompt, polished empty state.
 - `library/HistoryScreen.tsx` — books with progress, sorted by last read.
 - `library/ImportScreen.tsx` — scan/manual panels, SAF folder scan (Android), document picker.
 - `library/importer.ts` — resilient import pipeline: sandbox copy/stream staging → SHA-256 → dedupe → extract (TXT + EPUB) → cover extraction → DB.
@@ -365,6 +374,7 @@ The screens, layout, and interactions from `sirum-ui-prototype.html` are impleme
 - `db/repositories/chapters.ts` — fixed table name (`document_chapters`).
 - `db/repositories/highlights.ts` — list/soft-delete for the Annotations tab.
 - `db/repositories/importLog.ts` — local-only import diagnostics (migration 003).
+- `db/repositories/categories.ts` manages category order, counts and membership using the local tables introduced in migration 004.
 - `db/migrations/003_covers_and_import_log.ts` — `cover_width`/`cover_height` + `import_log` table. Supabase counterpart created at `supabase/migrations/20261119000001_covers_and_import_log.sql` (columns/table exist server-side but stay unused — sync pushes explicit column lists; convention documented in the dev plan §4.8).
 - `formats/txt/importTxt.ts` — TXT → single normalized chapter.
 - `formats/epub/importEpub.ts` — EPUB 2/3 archive parsing, metadata, cover image, TOC, DRM detection, and normalized text extraction.
@@ -382,20 +392,20 @@ The screens, layout, and interactions from `sirum-ui-prototype.html` are impleme
 | Feature | Status | Notes |
 |---|---|---|
 | Bottom tab bar nav | ✅ | Library / History / Import / Settings |
-| Side drawer nav | ✅ | Same destinations + format items |
+| Side drawer nav | ✅ | Main destinations and a Categories shortcut |
 | Library grid 2/3/4 cols | ✅ | View + grid size in filter sheet; refined 2:3 card styling |
 | List view | ✅ | Title, author and date added on the left, cover on the right, with format and reading progress |
 | Caption vs overlay card styles | ✅ | 2 cols = detailed caption, 3–4 = compact overlay title |
 | Show/hide badges & details | ✅ | `device.showBadges`, `device.showDetails` |
 | Search title/author | ✅ | Toggle in app bar with instant clear |
-| Format tabs + counts | ✅ | Bottom mode; drawer items in side mode |
+| Category tabs and counts | ✅ | All followed by user categories in both navigation layouts |
 | Filter sheet (view/sort/grid/format/status) | ✅ | Sort disabled in `recent` order mode |
 | Library order recent vs fixed | ✅ | Recency SQL per plan; ask-once prompt |
 | History screen | ✅ | Saved chapter and last-read timestamp, newest first by default, with History-only sorting and filtering |
 | Import: manual picker | ✅ | `.txt` and `.epub` import fully; `.pdf` reported unsupported |
 | Import: device scan (Android) | ✅ | SAF folder pick, recursive scan, resilient staging |
 | EPUB import & reading | ✅ | Pure-JS extraction (`fflate`, `fast-xml-parser`, `htmlparser2`) |
-| Settings hub + 6 sub-pages | ✅ | All prototype categories |
+| Settings hub and seven sub-pages | ✅ | Includes category management |
 | Appearance theme/accent/app font | ✅ | Runtime CSS vars, live switch |
 | Reader screen | ✅ | Per-chapter reading, windowed chunk rendering, top bar, bottom scrubber, overflow menu |
 | Reader contents panel | ✅ | Contents / Annotations / Bookmarks tabs, tap-to-jump |

@@ -1,6 +1,18 @@
 # Sirum
 
-Sirum is an offline EPUB and TXT reader built with Expo and React Native.
+Sirum is an offline EPUB and TXT reader built with Expo 58.1.0 (SDK 58) and React Native.
+
+## Highlights and notes
+
+Long-press a word, then drag either selection handle to extend or shorten the passage. The highlight toolbar opens above or below the selection. Choose a color or underline and tap **Save**. For a precise endpoint, tap **Adjust range**, wait for the word picker, and tap the first or last word.
+
+Tap **Tap to add a note** to open a separate editor with the selected excerpt. **Save** stores the note with the highlight. **Cancel** discards the note edit and returns to the selection. Tap a saved highlight to reopen it, or find it under **Contents → Annotations**.
+
+## Library categories
+
+**All** is the only built-in category. It always includes every book in the library. Open **Settings → Categories** to create a category, change its position with the arrows, or check its book count. Open a category and tap **Edit books** to add or remove titles. A book can belong to several categories. Deleting a category keeps its books in **All**.
+
+Categories are stored on this device. To browse by file type, open **View, sort and filter** in the library.
 
 ## App artwork
 

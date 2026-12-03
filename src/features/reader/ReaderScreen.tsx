@@ -741,7 +741,6 @@ function BookReader({ id }: { id: string }) {
       startPadding: cover ? 0 : screenReader ? Math.max(0, toolbarHeight - insets.top) + 4 : 4,
       endPadding: (screenReader ? progressHeight + 4 : insets.bottom + 6) - (cover ? 0 : insets.bottom) + (selection?.picking ? 116 : 0),
       highlights: highlightsByChapter.get(page.index),
-      selectionLayoutRef: page.index === chIdx ? selectionLayoutRef : undefined,
       onPickRange: page.index === chIdx && selection?.picking ? pickRangeWord : undefined,
       onSelectText: page.index === chIdx ? (offset: number, anchor: SelectionAnchor) => openTextSelection(page, offset, anchor) : undefined,
       onSelectHighlight: page.index === chIdx ? (highlightId: string, anchor: SelectionAnchor) => {
@@ -876,7 +875,8 @@ function BookReader({ id }: { id: string }) {
               <BookPassage key={[chIdx, navigationRevision, winWidth, style.fam, style.size, style.lh,
                 style.wt, style.mar, style.align, style.indentParagraphs, style.indentLength,
                 style.headingAlign, style.headingUnderline].join('/')}
-                {...passageProps(loaded!)} page={loaded!} initialOffset={() => Math.max(0, Math.min(ch.char_count, lastOffset.current - ch.start_offset))}
+                {...passageProps(loaded!)} selectionLayoutRef={selectionLayoutRef} page={loaded!}
+                initialOffset={() => Math.max(0, Math.min(ch.char_count, lastOffset.current - ch.start_offset))}
                 onMove={offset => recordPosition(chIdx, offset)} onLink={followLink}
                 onToggleControls={canTapReader ? () => setControlsVisible(value => !value) : undefined}
                 onScrollStart={hideReaderControls} paged={turnByViewport} edgeTaps={!screenReader && get(SettingKeys.readerEdgeTaps)}
