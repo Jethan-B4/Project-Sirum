@@ -18,7 +18,7 @@ export function ReaderOverlay({ visible, inline, onClose, children }: {
       progress.setValue(target);
       return;
     }
-    const animation = Animated.timing(progress, { toValue: target, duration, easing: Easing.out(Easing.cubic),
+    const animation = Animated.timing(progress, { toValue: target, duration: Math.min(duration, visible ? 110 : 85), easing: Easing.out(Easing.cubic),
       useNativeDriver: true, isInteraction: false });
     animation.start(({ finished }) => { if (finished && !visible) setMounted(false); });
     return () => animation.stop();

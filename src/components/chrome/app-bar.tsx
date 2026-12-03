@@ -20,6 +20,8 @@ export function AppBar({
   title,
   count,
   leading,
+  onBack,
+  backLabel = 'Back',
   actions,
   customAction,
 }: {
@@ -27,6 +29,8 @@ export function AppBar({
   title: React.ReactNode;
   count?: number;
   leading?: 'menu' | 'back' | 'none';
+  onBack?: () => void;
+  backLabel?: string;
   actions?: { icon: IconName; label: string; onPress: () => void }[];
   /** Arbitrary trailing control (e.g. the reader's "Aa" button). */
   customAction?: React.ReactNode;
@@ -37,7 +41,7 @@ export function AppBar({
   return (
     <View className={compact ? 'flex-row items-center gap-1 py-0.5 px-2' : 'flex-row items-center gap-1 pt-3 pb-2 px-3'}>
       {leading === 'back' && (
-        <IconButton icon="arrow-back" label="Back" onPress={() => router.back()} />
+        <IconButton icon="arrow-back" label={backLabel} onPress={onBack ?? (() => router.back())} />
       )}
       {showMenu && <MenuButton />}
       <View className="flex-1 min-w-0 flex-row items-center gap-2.5">

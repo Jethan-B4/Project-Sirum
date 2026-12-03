@@ -1,11 +1,13 @@
 import { ReaderMotion, ReaderOverlay } from './ReaderOverlay';
 import { BookPassage, type LoadedChapter } from './BookPassage';
+import { ReaderImagePopup, type ReaderImage } from './ReaderImagePopup';
 import { LinkPreview } from './LinkPreview';
 import { createChapterCache } from './chapterCache';
+import { consumePassage, rememberPassage, type ReaderLocation } from './readerHistory';
 import type { Direction } from './useSwipeTurn';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Linking, AppState, Pressable, Share, Text, View, useWindowDimensions } from 'react-native';
+import { useFocusEffect, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from 'react';
+import { ActivityIndicator, AccessibilityInfo, Animated, BackHandler, Easing, Linking, AppState, Pressable, Share, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -178,6 +180,7 @@ function BookReader({ id }: { id: string }) {
   const style: ReadingStyle = { ...defaultStyle, ...(bookOverride ?? {}) };
 
   const [navigationRevision, setNavigationRevision] = useState(0);
+  const passageRevision = useRef(0);
   const [ready, setReady] = useState(false);
   const activeText = loaded?.index === chIdx ? loaded.text : null;
   const missingLocalFile = ready && !!doc && (!doc.local_uri || !doc.text_dir);
@@ -249,13 +252,15 @@ function BookReader({ id }: { id: string }) {
   useEffect(() => {
     chapterCache.focus(chIdx, loaded?.index === chIdx ? loaded : undefined);
     if (loaded?.index !== chIdx) return;
-    for (const index of [chIdx - 1, chIdx + 1]) {
-      if (index >= 0 && index < chs.length) {
+    const idle = requestIdleCallback(() => {
+      for (const index of [chIdx - 1, chIdx + 1]) {
+        if (index < 0 || index >= chs.length) continue;
         void loadChapter(index).catch((error) => {
           logger.warn('Adjacent chapter preload failed', { error: String(error), index });
         });
       }
-    }
+    }, { timeout: 500 });
+    return () => cancelIdleCallback(idle);
   }, [chs.length, chIdx, loaded, chapterCache, loadChapter]);
 
   useEffect(() => {
@@ -299,37 +304,65 @@ function BookReader({ id }: { id: string }) {
   const request = useRef(0);
   const [direction, setDirection] = useState(1);
   useEffect(() => () => { request.current++; }, []);
-  const skipEntrance = useRef(false);
-  const jumpToChapter = useCallback(async (index: number, fraction = 0, prepared?: LoadedChapter, swipeCompleted = false) => {
-    const row = chs[index];
-    if (!row) return;
-    setScrub(null);
-    const ticket = ++request.current;
-    const offset = Math.round(row.char_count * Math.max(0, Math.min(1, fraction)));
-    try {
-      const page = prepared ?? (loaded?.index === index ? loaded : await loadChapter(index));
-      if (request.current !== ticket) return;
-      setDirection(row.start_offset + offset < lastOffset.current || index < chIdx ? -1 : 1);
-      skipEntrance.current = swipeCompleted;
-      setOverlay('none');
-      setActiveChapter({ index, page });
-      haptics.impact();
-    } catch {
-      if (request.current === ticket) toast('This chapter could not be opened');
-      return;
-    }
-    recordPosition(index, offset);
-    setControlsVisible(false);
-    setLoadError(null);
-    setSelection(null);
-    setNavigationRevision((revision) => revision + 1);
-  }, [chs, chIdx, loaded, loadChapter, recordPosition, toast]);
-
+  const [chapterLoading, setChapterLoading] = useState(false);
+  const [renderingChapter, startChapterTransition] = useTransition();
+  const [swipeTarget, setSwipeTarget] = useState<{ index: number; ticket: number } | null>(null);
+  const [history, setHistory] = useState<ReaderLocation[]>([]);
+  const returning = useRef(false);
   const [supplementVisible, setSupplementVisible] = useState(false);
   const [supplement, setSupplement] = useState<{
     section: Awaited<ReturnType<typeof readSupplement>>;
     path: string; offset: number; revision: number;
   } | null>(null);
+  const supplementOffset = useRef(0);
+  const currentLocation = useCallback((): ReaderLocation => supplementVisible && supplement
+    ? { path: supplement.path, offset: supplementOffset.current }
+    : { chapter: chIdx, offset: Math.max(0, Math.min(ch?.char_count ?? 0, lastOffset.current - (ch?.start_offset ?? 0))) },
+  [supplementVisible, supplement, chIdx, ch]);
+  const skipEntrance = useRef(false);
+  const jumpToChapter = useCallback(async (index: number, fraction = 0, prepared?: LoadedChapter, mode: 'jump' | 'swipe' | { backTo: ReaderLocation } = 'jump') => {
+    const row = chs[index];
+    if (!row) return false;
+    setScrub(null);
+    const ticket = ++request.current;
+    const origin = currentLocation();
+    setSwipeTarget(mode === 'swipe' ? { index, ticket } : null);
+    const offset = Math.round(row.char_count * Math.max(0, Math.min(1, fraction)));
+    const cached = prepared ?? (loaded?.index === index ? loaded : chapterCache.peek(index));
+    setOverlay('none');
+    setChapterLoading(!cached);
+    try {
+      const page = cached ?? await loadChapter(index);
+      if (request.current !== ticket) return false;
+      const backwards = row.start_offset + offset < lastOffset.current || index < chIdx;
+      const revision = passageRevision.current = ticket;
+      skipEntrance.current = mode === 'swipe';
+      startChapterTransition(() => {
+        setHistory(items => typeof mode === 'object' ? consumePassage(items, mode.backTo) : rememberPassage(items, origin, { chapter: index, offset }));
+        setSupplementVisible(false);
+        setDirection(backwards ? -1 : 1);
+        setActiveChapter({ index, page });
+        recordPosition(index, offset);
+        setSelection(null);
+        setControlsVisible(false);
+        setLoadError(null);
+        setNavigationRevision(revision);
+      });
+      haptics.impact();
+      return true;
+    } catch {
+      if (request.current === ticket) {
+        setSwipeTarget(null);
+        if (typeof mode === 'object') setHistory(items => consumePassage(items, mode.backTo));
+        toast('This chapter could not be opened');
+      }
+      return false;
+    } finally {
+      if (request.current === ticket) setChapterLoading(false);
+    }
+  }, [chs, chIdx, loaded, chapterCache, loadChapter, recordPosition, toast, currentLocation]);
+
+  const [readerImage, setReaderImage] = useState<ReaderImage | null>(null);
   const [linkPopup, setLinkPopup] = useState<LinkPopupState | null>(null);
   const linkRequest = useRef(0);
   const supplementChunks = useMemo(() => chunkChapter(0, supplement?.section.text ?? '', 0,
@@ -388,11 +421,14 @@ function BookReader({ id }: { id: string }) {
         await Linking.openURL(destination.address);
         if (linkRequest.current !== requestId) return;
       } else if (destination.kind === 'supplement' && section && offset != null) {
+        request.current++;
+        const origin = currentLocation();
+        setHistory(items => rememberPassage(items, origin, { path: destination.path, offset }));
+        supplementOffset.current = offset;
         setSupplement((previous) => ({ section, path: destination.path, offset,
           revision: (previous?.revision ?? 0) + 1 }));
         setSupplementVisible(true);
       } else if (destination.kind === 'internal' && offset != null) {
-        setSupplementVisible(false);
         void jumpToChapter(destination.index, offset / (chs[destination.index].char_count || 1), link.page);
       } else {
         throw new Error('The linked passage is unavailable.');
@@ -589,11 +625,83 @@ function BookReader({ id }: { id: string }) {
   const pmPrompt =
     !!doc && doc.chapter_count > 1 && !has(SettingKeys.readerPercentageMode) && !pmDismissed;
 
+  async function returnToPassage() {
+    if (returning.current) return;
+    const previous = history.at(-1);
+    if (!previous) { setSupplementVisible(false); return; }
+    returning.current = true;
+    let ticket = request.current;
+    const discard = () => setHistory(items => consumePassage(items, previous));
+    try {
+      if ('chapter' in previous) {
+        if (supplementVisible && chIdx === previous.chapter && lastOffset.current === (ch?.start_offset ?? 0) + previous.offset) {
+          setSupplementVisible(false);
+          discard();
+        } else {
+          await jumpToChapter(previous.chapter, previous.offset / (chs[previous.chapter]?.char_count || 1), undefined, { backTo: previous });
+        }
+      } else {
+        ticket = ++request.current;
+        if (!doc?.local_uri || !doc.text_dir) throw new Error('Missing book');
+        const section = supplement?.path === previous.path ? supplement.section : await readSupplement(doc.local_uri, previous.path, doc.text_dir);
+        if (ticket !== request.current) return;
+        supplementOffset.current = previous.offset;
+        setSupplement(current => ({ section, path: previous.path, offset: previous.offset, revision: (current?.revision ?? 0) + 1 }));
+        setSupplementVisible(true);
+        discard();
+      }
+    } catch {
+      if (request.current !== ticket) return;
+      toast('The previous passage is unavailable');
+      discard();
+    } finally { returning.current = false; }
+  }
+  // Native modals receive Android Back themselves. Other system Back actions
+  // go through the route guard so the reader can restore the previous passage.
+  const [leavingForLibrary, setLeavingForLibrary] = useState(false);
+  const hasReaderLayer = overlay !== 'none' || !!selection || !!readerImage || !!linkPopup || supplementVisible || pmPrompt;
+  const handleBackInBook = !leavingForLibrary && (hasReaderLayer || history.length > 0 || chapterLoading || !!swipeTarget);
+  function readerBack() {
+    if (readerImage) setReaderImage(null);
+    else if (linkPopup) closeLinkPopup();
+    else if (pmPrompt) setPmDismissed(true);
+    else if (overlay !== 'none') setOverlay('none');
+    else if (selection) { if (!annotationWrite.current) setSelection(null); }
+    else if (chapterLoading) {
+      const canceled = ++request.current;
+      setChapterLoading(false);
+      if (swipeTarget) {
+        // Release the settled gesture preview immediately, even if its disk read is still pending.
+        skipEntrance.current = true;
+        passageRevision.current = canceled;
+        setNavigationRevision(canceled);
+        setSwipeTarget(null);
+      }
+    }
+    else void returnToPassage();
+  }
+  const disableBackGuard = usePreventRemove(handleBackInBook, readerBack);
+  function openLibrary() {
+    if (leavingForLibrary) return;
+    request.current++;
+    setLeavingForLibrary(true);
+    disableBackGuard();
+    router.dismissTo('/');
+  }
+  const backAction = useRef(readerBack);
+  useLayoutEffect(() => { backAction.current = readerBack; });
+  useFocusEffect(useCallback(() => {
+    // A deep-linked reader can be the only route, with no route removal for Android to intercept.
+    if (router.canGoBack() || hasReaderLayer || !handleBackInBook) return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => { backAction.current(); return true; });
+    return () => subscription.remove();
+  }, [handleBackInBook, hasReaderLayer, router]));
+
   const fontFamily = readingFontFamily(style.fam);
   const fontSize = BASE_FONT_SIZE * (style.size / 100);
   const marginH = (winWidth * style.mar) / 100 + Math.max(insets.left, insets.right);
   const showControls = controlsVisible || screenReader || !!loadError || missingLocalFile;
-  const canTapReader = overlay === 'none' && !selection && !linkPopup && !supplementVisible;
+  const canTapReader = overlay === 'none' && !selection && !linkPopup && !readerImage && !supplementVisible && !chapterLoading && !renderingChapter;
   const transition = get(SettingKeys.readerTransition);
   const duration = reducedMotion || transition === 'none' ? 0
     : { fast: 130, normal: 220, slow: 360 }[get(SettingKeys.readerTransitionSpeed)];
@@ -716,23 +824,30 @@ function BookReader({ id }: { id: string }) {
     }
   }, [selection, toast]);
 
+  const editingHighlightId = selection?.highlightId;
   const highlightsByChapter = useMemo(() => {
     type Mark = Pick<HighlightRow, 'id' | 'start_offset' | 'end_offset' | 'color' | 'note'>;
     const groups = new Map<number, Mark[]>();
-    function add(index: number, mark: Mark) {
+    for (const mark of hls) {
+      if (mark.id === editingHighlightId) continue;
+      const index = mark.chapter_index;
       const base = chs[index]?.start_offset ?? 0;
       const items = groups.get(index) ?? [];
       items.push({ ...mark, start_offset: mark.start_offset - base, end_offset: mark.end_offset - base });
       groups.set(index, items);
     }
-    for (const h of hls) if (h.id !== selection?.highlightId) add(h.chapter_index, h);
-    if (selection) {
-      add(selection.chapterIndex, { id: DRAFT_HIGHLIGHT_ID, start_offset: selection.startOffset,
-        end_offset: selection.endOffset, color: encodeHighlightStyle(selection), note: selection.note });
-      groups.get(selection.chapterIndex)?.sort((a, b) => a.start_offset - b.start_offset);
-    }
     return groups;
-  }, [chs, hls, selection]);
+  }, [chs, hls, editingHighlightId]);
+  const chapterHighlights = useMemo(() => {
+    const marks = highlightsByChapter.get(chIdx);
+    if (!selection || !ch || selection.chapterIndex !== chIdx) return marks;
+    const draft = { id: DRAFT_HIGHLIGHT_ID, start_offset: selection.startOffset - ch.start_offset,
+      end_offset: selection.endOffset - ch.start_offset, color: encodeHighlightStyle(selection), note: selection.note };
+    const result = marks?.slice() ?? [];
+    const next = result.findIndex(mark => mark.start_offset > draft.start_offset);
+    result.splice(next < 0 ? result.length : next, 0, draft);
+    return result;
+  }, [highlightsByChapter, chIdx, selection, ch]);
 
   function passageProps(page: LoadedChapter) {
     const cover = page.index === 0 && (!!doc?.cover_uri || (page.nav?.images?.length === 1 && !page.text.trim()));
@@ -740,7 +855,7 @@ function BookReader({ id }: { id: string }) {
       mediaDir: doc?.text_dir, fallbackTitle: doc?.format === 'epub' ? undefined : chs[page.index]?.title,
       startPadding: cover ? 0 : screenReader ? Math.max(0, toolbarHeight - insets.top) + 4 : 4,
       endPadding: (screenReader ? progressHeight + 4 : insets.bottom + 6) - (cover ? 0 : insets.bottom) + (selection?.picking ? 116 : 0),
-      highlights: highlightsByChapter.get(page.index),
+      highlights: chapterHighlights,
       onPickRange: page.index === chIdx && selection?.picking ? pickRangeWord : undefined,
       onSelectText: page.index === chIdx ? (offset: number, anchor: SelectionAnchor) => openTextSelection(page, offset, anchor) : undefined,
       onSelectHighlight: page.index === chIdx ? (highlightId: string, anchor: SelectionAnchor) => {
@@ -769,15 +884,21 @@ function BookReader({ id }: { id: string }) {
       </View>
     );
   }
-  async function prepareChapter(step: Direction, atEnd: boolean) {
+  function chapterTitlePage(index: number, buffering: boolean) {
+    return <View style={{ flex: 1, backgroundColor: style.bg, paddingHorizontal: marginH, paddingTop: insets.top + 24, gap: 16 }}>
+      <Text accessibilityRole="header" style={{ color: style.tx, fontFamily, fontSize: fontSize * 1.2 }}>
+        {chs[index]?.title || 'Chapter ' + (index + 1)}
+      </Text>
+      {buffering && <ActivityIndicator accessibilityLabel="Loading chapter" color={style.tx} />}
+    </View>;
+  }
+  function prepareChapter(step: Direction, atEnd: boolean) {
     const target = chapterTurnDestination(chIdx, step, chs.length, atEnd);
     if (!target) return null;
-    try {
-      const page = await loadChapter(target.index);
-      return { view: <BookPassage {...passageProps(page)} page={page} initialOffset={target.fraction ? page.text.length : 0}
-        onMove={() => {}} onLink={() => {}} footer={nextButtonFor(target.index)} />,
-        commit: () => { void jumpToChapter(target.index, target.fraction, page, true); } };
-    } catch { toast('This chapter could not be opened'); return null; }
+    // Share the speculative read with the committed turn. A canceled drag never moves progress.
+    void loadChapter(target.index).catch(() => {});
+    return { view: chapterTitlePage(target.index, false),
+      commit: () => jumpToChapter(target.index, target.fraction, undefined, 'swipe') };
   }
 
   return (
@@ -790,6 +911,8 @@ function BookReader({ id }: { id: string }) {
           <AppBar compact
             title={doc?.title ?? 'Reader'}
             leading="back"
+            backLabel="Return to Library"
+            onBack={openLibrary}
             actions={[
               {
                 icon: 'search',
@@ -864,27 +987,37 @@ function BookReader({ id }: { id: string }) {
           </View>
         ) : !ch || activeText === null ? (
           <View className="flex-1 items-center justify-center px-8">
-            <Text className="font-ui text-mu text-center">Loading…</Text>
+            <ActivityIndicator accessibilityLabel="Loading chapter" color={style.tx} />
           </View>
         ) : (
           <>
-            <Animated.View style={{ flex: 1,
+            <Animated.View pointerEvents={swipeTarget ? 'none' : 'auto'} accessibilityElementsHidden={!!swipeTarget}
+              importantForAccessibility={swipeTarget ? 'no-hide-descendants' : 'auto'} style={{ flex: 1,
               opacity: pageMotion, transform: [{ translateX: pageMotion.interpolate({
               inputRange: [0, 1], outputRange: [transition === 'slide' ? direction * winWidth * 0.20 : 0, 0],
             }) }] }}>
               <BookPassage key={[chIdx, navigationRevision, winWidth, style.fam, style.size, style.lh,
                 style.wt, style.mar, style.align, style.indentParagraphs, style.indentLength,
                 style.headingAlign, style.headingUnderline].join('/')}
-                {...passageProps(loaded!)} selectionLayoutRef={selectionLayoutRef} page={loaded!}
+                {...passageProps(loaded!)} selectionLayoutRef={selectionLayoutRef} onImage={setReaderImage} page={loaded!}
+                onPresented={swipeTarget?.ticket === navigationRevision ? () => {
+                  setSwipeTarget(current => current?.ticket === navigationRevision ? null : current);
+                } : undefined}
                 initialOffset={() => Math.max(0, Math.min(ch.char_count, lastOffset.current - ch.start_offset))}
-                onMove={offset => recordPosition(chIdx, offset)} onLink={followLink}
+                onMove={offset => {
+                  if (navigationRevision === passageRevision.current) recordPosition(chIdx, offset);
+                }} onLink={followLink}
                 onToggleControls={canTapReader ? () => setControlsVisible(value => !value) : undefined}
                 onScrollStart={hideReaderControls} paged={turnByViewport} edgeTaps={!screenReader && get(SettingKeys.readerEdgeTaps)}
-                onPageTurn={step => { haptics.impact(); setDirection(step); hideReaderControls(); animatePage(); }}
+                onPageTurn={step => {
+                  const origin = currentLocation();
+                  setHistory(items => rememberPassage(items, origin));
+                  haptics.impact(); setDirection(step); hideReaderControls(); animatePage();
+                }}
                 prepareChapter={prepareChapter}
                 onChapterSwipe={chs.length > 1 && !screenReader ? (step, atEnd) => {
                   const target = chapterTurnDestination(chIdx, step, chs.length, atEnd);
-                  if (target) void jumpToChapter(target.index, target.fraction);
+                  if (target) void jumpToChapter(target.index, target.fraction, undefined, 'swipe');
                 } : undefined}
                 footer={nextButtonFor(chIdx)} />
 
@@ -925,6 +1058,10 @@ function BookReader({ id }: { id: string }) {
             </Animated.View>
           </>
         )}
+        {swipeTarget ? <View style={StyleSheet.absoluteFill}>{chapterTitlePage(swipeTarget.index, true)}</View>
+        : (chapterLoading || renderingChapter) && <View pointerEvents="none" className="absolute inset-0 items-center justify-center">
+          <View className="rounded-full bg-surface p-3"><ActivityIndicator accessibilityLabel="Loading chapter" color={accent.hex} /></View>
+        </View>}
         {/* Overflow panel: contents / annotations / bookmarks */}
         <ContentsPanel
           visible={overlay === 'panel'}
@@ -971,32 +1108,34 @@ function BookReader({ id }: { id: string }) {
 
       </View>
 
-      <ReaderOverlay visible={!!linkPopup || supplementVisible}
-        onClose={linkPopup ? closeLinkPopup : () => setSupplementVisible(false)}>
+      <ReaderOverlay visible={!!readerImage || !!linkPopup || supplementVisible}
+        onClose={readerImage ? () => setReaderImage(null) : linkPopup ? closeLinkPopup : returnToPassage}>
         {supplementVisible && supplement && (
-          <View style={{ flex: 1 }} pointerEvents={linkPopup ? 'none' : 'auto'}
-            accessibilityElementsHidden={!!linkPopup} importantForAccessibility={linkPopup ? 'no-hide-descendants' : 'auto'}>
+          <View style={{ flex: 1 }} pointerEvents={linkPopup || readerImage ? 'none' : 'auto'}
+            accessibilityElementsHidden={!!linkPopup || !!readerImage} importantForAccessibility={linkPopup || readerImage ? 'no-hide-descendants' : 'auto'}>
             <Screen showNav={false}>
               <View style={{ flex: 1, backgroundColor: style.bg }}>
                 <View className="flex-row items-center gap-2 px-3 py-2">
                   <Text numberOfLines={1} className="flex-1 font-ui font-semibold" style={{ color: style.tx }}>
                     {supplement.section.firstHeading ?? supplement.path}
                   </Text>
-                  <IconButton icon="close" label="Return to reading" tone={style.tx} onPress={() => setSupplementVisible(false)} />
+                  <IconButton icon="close" label="Back to previous passage" tone={style.tx} onPress={returnToPassage} />
                 </View>
                 <ChunkedChapter key={[supplement.revision, style.indentParagraphs, style.indentLength,
                   style.headingAlign, style.headingUnderline].join('/')} chunks={supplementChunks}
-                  linkText={supplement.section.text}
+                  onImage={setReaderImage} pageColor={style.bg} linkText={supplement.section.text}
                   publisherStyles={supplement.section.navigation.styles} paragraphs={supplement.section.navigation.paragraphs} mediaDir={doc?.text_dir}
                   headingAlign={style.headingAlign} headingUnderline={style.headingUnderline}
                   length={supplement.section.text.length} links={supplement.section.navigation.links}
                   linkColor={linkColor(style.bg)} onLink={followLink} initialOffset={supplement.offset}
                   margin={winWidth * style.mar / 100} textStyle={{ color: style.tx, fontFamily, fontSize, lineHeight: Math.round(fontSize * style.lh) }}
-                  indent={style.indentParagraphs ? style.indentLength : 0} onMove={() => {}} footer={null}>{null}</ChunkedChapter>
+                  indent={style.indentParagraphs ? style.indentLength : 0} onMove={offset => { supplementOffset.current = offset; }} footer={null}>{null}</ChunkedChapter>
               </View>
             </Screen>
           </View>
         )}
+        {readerImage && <ReaderImagePopup key={readerImage.uri} image={readerImage} onClose={() => setReaderImage(null)}
+          onLink={() => { setReaderImage(null); if (readerImage.href) void followLink(readerImage.href, readerImage.label); }} />}
         {linkPopup && <LinkPreview label={linkPopup.label} target={linkPopup.target} preview={linkPopup.preview}
           loading={linkPopup.loading} error={linkPopup.error} onClose={closeLinkPopup} onOpen={openLinkDestination} />}
       </ReaderOverlay>

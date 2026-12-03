@@ -1,7 +1,6 @@
 import React, { useMemo } from 'react';
 import { Text } from 'react-native';
 import { ChunkedChapter } from './ChunkedChapter';
-import { ReaderCover } from './ReaderCover';
 import { BASE_FONT_SIZE, readingFontFamily } from './ReadingStyleEditor';
 import type { ReadingStyle } from '@/lib/settingsKeys';
 import type { ChapterNavigation } from '@/formats/types';
@@ -13,7 +12,7 @@ import type { SelectionAnchor } from './textSelection';
 
 export type LoadedChapter = { index: number; text: string; nav: ChapterNavigation | null };
 type PassageProps = Pick<React.ComponentProps<typeof ChunkedChapter>, 'initialOffset' | 'onMove' | 'onToggleControls'
-  | 'onScrollStart' | 'onPageTurn' | 'onChapterSwipe' | 'prepareChapter' | 'edgeTaps' | 'footer' | 'paged' | 'onLink'
+  | 'onPresented' | 'onImage' | 'onScrollStart' | 'onPageTurn' | 'onChapterSwipe' | 'prepareChapter' | 'edgeTaps' | 'footer' | 'paged' | 'onLink'
   | 'safeTop' | 'safeBottom' | 'margin' | 'mediaDir' | 'startPadding' | 'endPadding' | 'onPickRange' | 'selectionLayoutRef'> & {
     page: LoadedChapter; style: ReadingStyle; viewportHeight: number; coverUri?: string | null;
     bookTitle: string; fallbackTitle?: string | null;
@@ -36,13 +35,13 @@ export function BookPassage({ page, style, viewportHeight, coverUri, bookTitle, 
   const embeddedCover = index === 0 && nav?.images?.length === 1 && !text.trim();
   const fontSize = BASE_FONT_SIZE * style.size / 100;
   const fontFamily = readingFontFamily(style.fam);
-  return <ChunkedChapter {...reader} chunks={chunks} linkText={text} length={text.length} links={links} linkColor={linkColor(style.bg)}
+  return <ChunkedChapter {...reader} pageColor={style.bg} chunks={chunks} linkText={text} length={text.length} links={links} linkColor={linkColor(style.bg)}
     coverHeight={embeddedCover ? viewportHeight : undefined} paragraphs={paragraphs} publisherStyles={nav?.styles}
+    leadingCover={index === 0 && !embeddedCover && coverUri ? { uri: coverUri, label: bookTitle + ' cover', height: viewportHeight } : undefined}
     headingAlign={style.headingAlign} headingUnderline={style.headingUnderline}
     highlights={highlights} onSelectText={onSelectText} onSelectHighlight={onSelectHighlight}
     indent={style.indentParagraphs ? style.indentLength : 0} textStyle={{ color: style.tx, fontFamily, fontSize,
       fontWeight: String(style.wt) as '400', lineHeight: Math.round(fontSize * style.lh), textAlign: style.align }}>
-    {index === 0 && !embeddedCover && coverUri && <ReaderCover uri={coverUri} label={bookTitle + ' cover'} height={viewportHeight} />}
     {fallbackTitle && text !== fallbackTitle && !text.startsWith(fallbackTitle + '\n') &&
       <Text accessibilityRole="header" style={{ color: style.tx, fontFamily, fontWeight: '600',
         fontSize: fontSize * 1.3, marginBottom: 8, marginHorizontal: reader.margin,

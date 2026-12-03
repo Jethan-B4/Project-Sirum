@@ -1,3 +1,4 @@
+import { ContentTransition } from '@/components/ui/ContentTransition';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useDeferredValue, useMemo, useRef, useState } from 'react';
 import { FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
@@ -86,6 +87,7 @@ export default function LibraryScreen() {
     if (!active()) return;
     setCategoryTabs(groups);
     if (!groups.some(group => group.id === tab)) {
+      setLoadState('loading');
       setTab('all');
       return;
     }
@@ -223,7 +225,7 @@ export default function LibraryScreen() {
                 key={key}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: on }}
-                onPress={() => setTab(key)}
+                onPress={() => { if (key !== tab) { setLoadState('loading'); setTab(key); } }}
                 className={pressFeedback} style={[styles.tabButton, on && styles.tabButtonActive]}>
                 <Text style={[styles.tabButtonText, on && styles.tabButtonTextActive]}>{label}</Text>
                 <View style={[styles.tabCountBadge, on && styles.tabCountBadgeActive]}>
@@ -241,9 +243,9 @@ export default function LibraryScreen() {
       {header}
       {tabs}
 
-      {loadState === 'loading' ? (
-        <BookListPlaceholder columns={viewMode === 'grid' ? gridSize : undefined} />
-      ) : loadState === 'failed' && !books.length ? (
+      <ContentTransition key={tab} loading={loadState === 'loading'}
+        placeholder={<BookListPlaceholder columns={viewMode === 'grid' ? gridSize : undefined} />}>
+      {loadState === 'failed' ? (
         <Text className="font-ui text-mu text-center mt-10">Could not load your library.</Text>
       ) : books.length === 0 ? (
         <ScrollView contentContainerStyle={styles.emptyContainer}>
@@ -308,6 +310,8 @@ export default function LibraryScreen() {
           )}
         />
       )}
+
+      </ContentTransition>
 
       <FilterSheet
         visible={sheetOpen}

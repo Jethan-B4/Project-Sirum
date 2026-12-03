@@ -1,3 +1,4 @@
+import { ContentTransition } from '@/components/ui/ContentTransition';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
@@ -69,8 +70,9 @@ function CategoryPage({ id, from }: { id?: string; from?: string }) {
   const current = groups.find(group => group.id === id);
   return <Screen showNav={from !== 'reader'}>
     <AppBar title={current?.name ?? 'Categories'} leading="back" count={current?.total} />
-    {status === 'loading' ? <ActivityIndicator accessibilityLabel="Loading categories" /> :
-      status === 'error' ? <PrimaryButton label="Retry loading categories" onPress={refresh} /> :
+    <ContentTransition loading={status === 'loading'} placeholder={
+      <View className="flex-1 items-center justify-center"><ActivityIndicator accessibilityLabel="Loading categories" /></View>}>
+      {status === 'error' ? <PrimaryButton label="Retry loading categories" onPress={refresh} /> :
       id ? <FlatList data={editingBooks ? books : books.filter(book => book.included)} keyExtractor={book => book.id}
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }}
         ListHeaderComponent={id === 'all' ? undefined :
@@ -114,5 +116,6 @@ function CategoryPage({ id, from }: { id?: string; from?: string }) {
           </View>}
         </View>)}
       </ScrollView>}
+    </ContentTransition>
   </Screen>;
 }

@@ -8,6 +8,14 @@ export type RangeEdge = 'start' | 'end';
 export const DRAFT_HIGHLIGHT_ID = 'selection-preview';
 type TextRange = { start: number; end: number };
 
+/** Position one annotation stroke below the baseline and inside its own line box. */
+export function underlineBand(line: { y: number; height: number; ascender: number; capHeight: number }, pixelRatio: number) {
+  const thickness = Math.max(1.5, line.capHeight * 0.16);
+  const baseline = line.y + line.ascender;
+  const bottom = Math.min(line.y + line.height, Math.round((baseline + thickness + 0.5) * pixelRatio) / pixelRatio);
+  return { top: Math.max(line.y, bottom - thickness), bottom };
+}
+
 /** Convert between viewport coordinates and chapter-local UTF-16 line offsets. */
 export function offsetOnLine(line: SelectionLine, x: number) {
   const fraction = Math.max(0, Math.min(1, (x - line.x) / Math.max(1, line.width)));

@@ -719,13 +719,17 @@ The local reader prototype and Android reference captures are in `local/`. See t
 - **Bottom bar:** current chapter title, a percentage, and a scrubber. The percentage and scrubber follow `reader.percentageMode` (5.8).
 - Open the reader with the controls tucked away. Tapping the passage shows compact controls over the existing viewport. A vertical drag hides them. Keep controls accessible to screen readers and respect system safe areas.
 - Give the opening cover a full viewport in either orientation. Contain the artwork and fill the surrounding space with a dimmed, blurred copy. The first chapter or contents begins after the cover. Use the EPUB's own headings in the passage and its navigation label in the footer.
+- Tapping a cover or illustration opens a reader popup. Pinch or use the zoom buttons to inspect the image, pan when enlarged, or reset to fit. **Save image** copies the original asset to a user-selected folder. Linked artwork exposes **Open link** inside the popup.
 - Reader settings persist edge taps, the Next chapter button and transition style and speed. Fade and Slide follow a horizontal drag, hold at the finger position, and settle or cancel on release. None and system Reduce Motion turn on release. Only a completed turn updates reading progress.
+- Preload adjacent chapters during idle time and share that read with a swipe toward the same chapter. Show only the destination title during the drag. After release, keep the title and a spinner over the passage through native layout. For a backward turn, reveal the passage after its scroll position reaches the end.
+- The reader toolbar arrow opens the Library tab directly. The device Back button or gesture closes the top surface first, then retraces deliberate jumps in reverse order. Keep up to 100 chapter or supplementary-section locations with local character offsets for the current book session. Continuous scrolling updates the current position. Device Back leaves the reader once this history is empty.
 - Opening Settings from a book carries the reader context through its categories. Back returns through the settings stack to the same book. The Library, History, Import and Settings bar stays available on the ordinary app settings route.
 - Tap outside Aa, More or Contents to close it. The reader keeps its position while the panel is open.
 - **Aa** and **More** open below the toolbar at its trailing edge. Keep the display title and close action visible, group settings into Text, Colors and Layout, and allow the controls to scroll on short screens.
-- In scrolled flow, a horizontal swipe across the passage opens the next chapter when swiping left and the previous chapter when swiping right. Open the destination at its start, preserve the existing progress-saving behavior, and stop at the first and last chapters. Keep the scrubber, links, and display controls independently interactive.
+- In scrolled flow, swipe left for the start of the next chapter or right for the end of the previous chapter. Stop at the first and last chapters. Keep the scrubber, links, and display controls independently interactive.
 - **Contents panel** (opens from the right, three tabs): **Contents** (chapter list from `document_chapters`, current chapter highlighted, tap to jump), **Annotations** (highlights and notes), and **Bookmarks** (chapter and percent, tap to jump). Tapping the already-active tab icon reveals a collapsible search field and sort chips for that tab (Contents: Ascending/Descending chapter order; Annotations and Bookmarks: Oldest/Newest, oldest first); tapping it again hides them. The panel has no close button — tap the dimmed backdrop or swipe the panel right to close it. Closing or switching tabs resets the tools.
 - **Text selection and annotations.** Long-press a word and drag the start or end handle. **Adjust range** shows a loading indicator while preparing tappable words for exact endpoints across paragraphs. **Select passage** in the reader menu also opens the word picker. Copy, Share, Search and Read aloud use the selected range. Tap saved text to reopen its actions. The toolbar offers colors, fill or underline, **Tap to add a note**, and **Save**. More includes Select all and Remove highlight for saved annotations. The Annotations tab shows the excerpt, chapter, color and note.
+- Selection handles follow the finger on the UI thread. The active swatch colors the handles and the underline in both the draft and saved passage. Changing the swatch while underline is active updates the preview.
 - **Display popup** (from Aa). A dimmed backdrop surrounds the quick controls. Reset Book Styling sits in the bottom-left footer and clears the current book's overrides.
   - **Flow:** Auto, Paged, or Scrolled. Paged moves by a viewport with a line of overlap. When edge taps are enabled, the left and right thirds turn backward and forward in the current flow. When disabled, taps toggle controls and swipes still turn. Auto selects paged flow at widths of 700 logical pixels or more.
   - Single-chapter books, including TXT, use viewport turns in either flow.
@@ -749,7 +753,7 @@ The local reader prototype and Android reference captures are in `local/`. See t
 
 ### 5.8 Progress display and the percentage setting
 
-The setting `reader.percentageMode` controls the progress label, slider thumb and seek destination. It is available in Aa → Layout and Settings → Reader. A horizontal swipe opens the adjacent chapter at its beginning in every flow. Paged edge taps still move by viewport.
+The setting `reader.percentageMode` controls the progress label, slider thumb and seek destination. It is available in Aa → Layout and Settings → Reader. A forward swipe opens the next chapter at its beginning. A backward swipe opens the previous chapter at its end. Paged edge taps still move by viewport.
 
 | Mode | Shown | Computed as |
 |---|---|---|
@@ -768,6 +772,7 @@ Behavior:
 ### 5.9 Library screen
 
 - **All** is the only default category and always covers the entire library. User categories appear beside it in the order set in **Settings → Categories**. Category counts include all active member books. Search, format and reading-status filters narrow the displayed list.
+- Library tabs, History and Categories settings show a placeholder or activity indicator on initial load. The content fades in on entry. A refresh updates the mounted list in place, and Reduce Motion skips the entry fade and placeholder pulse.
 - SQLite migration `004_library_categories` stores names and order in `library_categories` and book membership in `category_books`. Both tables are device-local. A book can belong to several categories. Deleting a category removes its membership records and keeps the books.
 - List documents with **cover**, title, author, format badge, book progress percent, and last read time.
 - Search by title and author (SQLite `LIKE` or FTS5 if needed).

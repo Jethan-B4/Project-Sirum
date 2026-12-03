@@ -1,7 +1,9 @@
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type TextStyle, type NativeScrollEvent, type LayoutChangeEvent, type GestureResponderEvent } from 'react-native';
+import { Animated, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type TextStyle, type NativeScrollEvent, type LayoutChangeEvent, type GestureResponderEvent } from 'react-native';
 import { Image } from 'expo-image';
+import type { ReaderImage } from './ReaderImagePopup';
 import { ReaderCover } from './ReaderCover';
+import { PassageUnderline } from './PassageUnderline';
 import {
   GestureDetector,
   ScrollView as GestureScrollView,
@@ -43,7 +45,8 @@ function passageLine(frame: Frame, target: number, byOffset: boolean) {
   if (line) return { offset: line.offset, y: top + line.y };
 }
 
-const LinkedText = React.memo(function LinkedText({ chunk, linkText, links, styles, highlights, textStyle, color, onLink, onSelectHighlight, onPickRange, underlineOverride }: {
+const LinkedText = React.memo(function LinkedText({ chunk, linkText, links, styles, highlights, textStyle, color, onLink, onSelectHighlight, onPickRange, underlineOverride, inkOnly = false }: {
+  inkOnly?: boolean;
   styles: ChapterNavigation['styles']; textStyle: TextStyle;
   chunk: Chunk; linkText: string; links: BookLink[];
   underlineOverride?: boolean;
@@ -62,16 +65,16 @@ const LinkedText = React.memo(function LinkedText({ chunk, linkText, links, styl
       const token = match[0];
       if (!token.trim()) return token;
       const start = chunk.startOffset + from + match.index;
-      return <Text key={start} onPress={event => {
+      return <Text key={start} onPress={inkOnly ? undefined : event => {
         event.stopPropagation();
         onPickRange(start, start + token.length, { x: event.nativeEvent.pageX, y: event.nativeEvent.pageY });
       }}>{token}</Text>;
     });
   }
-  function styledText(from: number, to: number) {
+  function styledText(from: number, to: number, linked = false) {
     const annotations = highlights?.filter(highlight =>
       highlight.start_offset < chunk.startOffset + to && highlight.end_offset > chunk.startOffset + from) ?? [];
-    if (!spans.length && !annotations.length && underlineOverride !== true) return words(from, to);
+    if (!linked && !spans.length && !annotations.length && underlineOverride !== true) return words(from, to);
     const nodes: React.ReactNode[] = [];
     const draft = annotations.find(item => item.id === DRAFT_HIGHLIGHT_ID);
     let cursor = from;
@@ -90,23 +93,25 @@ const LinkedText = React.memo(function LinkedText({ chunk, linkText, links, styl
       const { bold, italic, underline, strike, scale, smallCaps } = span?.style ?? {};
       const fontSize = textStyle.fontSize ?? 17;
       const annotationStyle = highlight ? decodeHighlightStyle(highlight.color) : null;
+      const pigment = annotationStyle?.underline ? annotationStyle.color || '#f4e88b' : undefined;
       const decorationLine = [
-        (underlineOverride ?? underline) || annotationStyle?.underline || highlight?.note ? 'underline' : '',
+        (pigment ? Platform.OS === 'web' : linked || (underlineOverride ?? underline) || highlight?.note) ? 'underline' : '',
         strike ? 'line-through' : '',
       ].filter(Boolean).join(' ');
       const style: TextStyle = {
         ...(bold && { fontWeight: 'bold' }),
         ...(italic && { fontStyle: 'italic' }),
         ...(smallCaps && { fontVariant: ['small-caps'] }),
-        ...(decorationLine && { textDecorationLine: decorationLine as TextStyle['textDecorationLine'] }),
+        ...(!inkOnly && decorationLine && { textDecorationLine: decorationLine as TextStyle['textDecorationLine'] }),
         ...(highlight?.note && !annotationStyle?.underline && { textDecorationStyle: 'dotted' }),
         ...(scale && scale !== 1 ? { fontSize: fontSize * scale, lineHeight: Math.round((textStyle.lineHeight ?? fontSize) * scale) } : {}),
-        ...(annotationStyle?.color && (annotationStyle.underline
-          ? { textDecorationColor: annotationStyle.color }
-          : { backgroundColor: annotationStyle.color, color: contrastText(annotationStyle.color) })),
+        ...(inkOnly && pigment && { backgroundColor: pigment }),
+        ...(!inkOnly && pigment && Platform.OS === 'web' && { textDecorationColor: pigment, textDecorationStyle: 'solid',
+          textDecorationThickness: '0.12em', textUnderlineOffset: '0.08em', textDecorationSkipInk: 'none' }),
+        ...(!inkOnly && !pigment && annotationStyle?.color && { backgroundColor: annotationStyle.color, color: contrastText(annotationStyle.color) }),
       };
       nodes.push(<Text key={`${cursor}-${stop}`} style={style}
-        onPress={!onPickRange && highlight && onSelectHighlight ? event => {
+        onPress={!inkOnly && !onPickRange && highlight && onSelectHighlight ? event => {
           event.stopPropagation();
           onSelectHighlight(highlight.id, { x: event.nativeEvent.pageX, y: event.nativeEvent.pageY });
         } : undefined}>{words(cursor, stop)}</Text>);
@@ -120,17 +125,18 @@ const LinkedText = React.memo(function LinkedText({ chunk, linkText, links, styl
     const from = Math.max(0, link.start - chunk.startOffset);
     const to = Math.min(end, link.end) - chunk.startOffset;
     if (cursor < from) parts.push(styledText(cursor, from));
-    parts.push(<Text key={link.start} accessibilityRole={onPickRange ? undefined : 'link'} onPress={onPickRange ? undefined : (event) => {
+    parts.push(<Text key={link.start} accessibilityRole={inkOnly || onPickRange ? undefined : 'link'} onPress={inkOnly || onPickRange ? undefined : (event) => {
       event.stopPropagation();
       onLink(link.href, linkText.slice(link.start, link.end));
     }}
-      style={{ color, textDecorationLine: 'underline' }}>{styledText(from, to)}</Text>);
+      style={{ color: inkOnly ? 'transparent' : color }}>{styledText(from, to, true)}</Text>);
     cursor = to;
   }
   return <>{parts}{styledText(cursor, text.length)}</>;
 });
 
-function PassageText({ part, linkText, styles, links, highlights, textStyle, color, onLink, onLines, onTextLeft, onSelectText, onSelectHighlight, onPickRange, heading, underlineOverride, indent = 0 }: {
+function PassageText({ part, linkText, styles, links, highlights, textStyle, color, pageColor, onLink, onLines, onTextLeft, onSelectText, onSelectHighlight, onPickRange, heading, underlineOverride, indent = 0 }: {
+  pageColor: string;
   part: Chunk; linkText: string; styles: ChapterNavigation['styles']; links: BookLink[]; textStyle: TextStyle;
   highlights?: Pick<HighlightRow, 'id' | 'start_offset' | 'end_offset' | 'color' | 'note'>[];
   color: string; onLink(href: string, label: string): void; onLines(lines: Line[]): void; onTextLeft(x: number): void;
@@ -145,11 +151,19 @@ function PassageText({ part, linkText, styles, links, highlights, textStyle, col
   const prefix = '\u2003'.repeat(indent);
   const scale = styles ? linksInRange(styles, part.startOffset, part.startOffset + part.text.length)
     .reduce((largest, span) => Math.max(largest, span.style.scale ?? 1), 1) : 1;
+  const typography = scale > 1 ? { ...textStyle, lineHeight: Math.ceil((textStyle.lineHeight ?? 17) * scale) } : textStyle;
+  const ink = Platform.OS !== 'web' && highlights?.some(mark => mark.start_offset < part.startOffset + part.text.length &&
+    mark.end_offset > part.startOffset && decodeHighlightStyle(mark.color).underline);
+  const linked = { chunk: part, linkText, links, styles, highlights, textStyle, color, onLink, onSelectHighlight, onPickRange, underlineOverride };
+  const notes = highlights?.filter(h => h.note && h.start_offset >= part.startOffset &&
+    h.start_offset < part.startOffset + part.text.length);
+  const showNotes = !!notes?.length && !!onSelectHighlight;
+  const measureLeft = (event: LayoutChangeEvent) => onTextLeft(event.nativeEvent.layout.x);
   const passage = (
     <Text
       accessibilityRole={heading ? 'header' : undefined}
-      style={[textStyle, { flexGrow: 1, flexShrink: 1 }, scale > 1 && { lineHeight: Math.ceil((textStyle.lineHeight ?? 17) * scale) }]}
-      onLayout={event => onTextLeft(event.nativeEvent.layout.x)}
+      style={[typography, { flexGrow: 1, flexShrink: 1 }]}
+      onLayout={ink || showNotes ? undefined : measureLeft}
       selectable={!onSelectText && !onPickRange}
       onLongPress={onSelectText && !onPickRange ? (event: GestureResponderEvent) => {
         const { locationX, locationY } = event.nativeEvent;
@@ -174,17 +188,14 @@ function PassageText({ part, linkText, styles, links, highlights, textStyle, col
         onLines(lines);
       }}
     >
-      {prefix}<LinkedText chunk={part} linkText={linkText} links={links} styles={styles} highlights={highlights}
-        textStyle={textStyle} color={color} onLink={onLink} onSelectHighlight={onSelectHighlight}
-        underlineOverride={underlineOverride} onPickRange={onPickRange} />
+      {prefix}<LinkedText {...linked} />
     </Text>
   );
-  const notes = highlights?.filter(h => h.note && h.start_offset >= part.startOffset &&
-    h.start_offset < part.startOffset + part.text.length);
-  if (!notes?.length || !onSelectHighlight) return passage;
-  return <View style={{ flexGrow: 1, flexShrink: 1 }}>
+  if (!ink && !showNotes) return passage;
+  return <View style={{ flexGrow: 1, flexShrink: 1 }} onLayout={measureLeft}>
+    {ink && <PassageUnderline textStyle={typography} pageColor={pageColor}>{prefix}<LinkedText {...linked} inkOnly /></PassageUnderline>}
     {passage}
-    <View className="flex-row flex-wrap gap-1">
+    {showNotes && <View className="flex-row flex-wrap gap-1">
       {notes.map(h => {
         const pigment = decodeHighlightStyle(h.color).color ?? '#f4e88b';
         return <Pressable key={h.id} disabled={!!onPickRange || h.id === DRAFT_HIGHLIGHT_ID}
@@ -194,12 +205,15 @@ function PassageText({ part, linkText, styles, links, highlights, textStyle, col
           <Icon name="chatbox-ellipses-outline" size={15} tone={contrastText(pigment)} />
         </Pressable>;
       })}
-    </View>
+    </View>}
   </View>;
 }
 
 /** Keep a few native text blocks around the visible passage, in source order. */
 type ChapterProps = {
+  pageColor: string;
+  onImage?: (image: ReaderImage) => void;
+  onPresented?: () => void;
   selectionLayoutRef?: React.RefObject<SelectionLayout>;
   onPickRange?: PickRange;
   chunks: Chunk[];
@@ -227,6 +241,7 @@ type ChapterProps = {
   endPadding?: number;
   /** Full viewport for the opening illustration of an image-only cover chapter. */
   coverHeight?: number;
+  leadingCover?: { uri: string; label: string; height: number };
   children: React.ReactNode;
   footer: React.ReactNode;
   safeTop?: number;
@@ -235,12 +250,14 @@ type ChapterProps = {
   indent?: number;
   headingAlign?: HeadingAlignment;
   headingUnderline?: HeadingUnderline;
-  prepareChapter?: (step: Direction, atEnd: boolean) => Promise<TurnDestination | null>;
+  prepareChapter?: (step: Direction, atEnd: boolean) => TurnDestination | null;
 };
 
 export function ChunkedChapter(props: ChapterProps) {
   const {
     chunks,
+    onImage,
+    onPresented,
     linkText,
     links,
     linkColor,
@@ -267,11 +284,13 @@ export function ChunkedChapter(props: ChapterProps) {
     endPadding = 12,
     startPadding = 12,
     coverHeight,
+    leadingCover,
     children,
     footer,
   } = props;
   // Capture the entry passage once. Normal scroll feedback also updates the parent slider.
-  const [initialOffset] = useState(requestedOffset);
+  const [initialOffset] = useState(() => Math.max(0, Math.min(length,
+    typeof requestedOffset === 'function' ? requestedOffset() : requestedOffset)));
   const target = initialOffset === 0 ? 0 : findChunkForOffset(chunks, initialOffset);
   const targetRow = useMemo(() => {
     const chunk = chunks[target];
@@ -303,6 +322,11 @@ export function ChunkedChapter(props: ChapterProps) {
   const frames = useRef(new Map<number, Frame>());
   const dimensions = useRef({ viewport: 0, content: 0 });
   const seeking = useRef(initialOffset > 0);
+  const revealAtY = useRef<number | undefined>(undefined);
+  const revealFrame = useRef<number | undefined>(undefined);
+  useLayoutEffect(() => () => {
+    if (revealFrame.current !== undefined) cancelAnimationFrame(revealFrame.current);
+  }, []);
   const moving = useRef(false);
   const scrollY = useRef(0);
   const [visibleSlots, setVisibleSlots] = useState({ first: target, last: target + 1 });
@@ -353,19 +377,29 @@ export function ChunkedChapter(props: ChapterProps) {
   const readerGestures = useSimultaneousGestures(swipe.pan, tap);
 
   function restore() {
-    if (!seeking.current) return;
+    if (!seeking.current && (!onPresented || revealFrame.current !== undefined)) return;
     const frame = frames.current.get(target);
     const { content, viewport } = dimensions.current;
-    if (!frame || !content || !viewport) return;
-    if (targetRow !== undefined) {
-      const row = frame.rows?.get(targetRow);
-      if (row?.top == null || !row.lines?.length) return;
+    if (!content || !viewport || (chunks.length && frame?.top == null)) return;
+    if (seeking.current) {
+      let y = content - viewport;
+      if (initialOffset !== length) {
+        if (!frame) return;
+        if (targetRow !== undefined) {
+          const row = frame.rows?.get(targetRow);
+          if (row?.top == null || !row.lines?.length) return;
+        }
+        const line = passageLine(frame, initialOffset, true);
+        if (!line) return;
+        y = line.y - startPadding;
+      }
+      y = Math.max(0, Math.min(y, content - viewport));
+      if (onPresented) revealAtY.current = y;
+      scroll.current?.scrollTo({ y, animated: false });
+      seeking.current = false;
     }
-    const line = passageLine(frame, initialOffset, true);
-    if (!line) return;
-    const y = initialOffset === length ? content - viewport : line.y - startPadding;
-    scroll.current?.scrollTo({ y: Math.max(0, Math.min(y, content - viewport)), animated: false });
-    seeking.current = false;
+    if (revealAtY.current !== undefined && Math.abs(revealAtY.current - scrollY.current) > 1) return;
+    if (onPresented && revealFrame.current === undefined) revealFrame.current = requestAnimationFrame(onPresented);
   }
 
   function updateFrame(index: number, change: Frame) {
@@ -435,6 +469,7 @@ export function ChunkedChapter(props: ChapterProps) {
   function track(event: NativeScrollEvent) {
     selectionLayoutRef?.current.onChange?.();
     const y = scrollY.current = Math.max(0, event.contentOffset.y);
+    if (onPresented && revealAtY.current !== undefined && revealFrame.current === undefined) restore();
     if (seeking.current || !chunks.length || !slots.current.size) return;
     const visible = slotAt(y + 1);
     const bottom = slotAt(y + event.layoutMeasurement.height);
@@ -474,10 +509,12 @@ export function ChunkedChapter(props: ChapterProps) {
       contentContainerStyle={{ paddingTop: startPadding, paddingBottom: endPadding }}
       onLayout={(e) => {
         dimensions.current.viewport = e.nativeEvent.layout.height;
+        if (revealAtY.current !== undefined && revealFrame.current === undefined) seeking.current = true;
         restore();
       }}
       onContentSizeChange={(_, height) => {
         dimensions.current.content = height;
+        if (revealAtY.current !== undefined && revealFrame.current === undefined) seeking.current = true;
         restore();
       }}
       onScrollBeginDrag={() => {
@@ -498,6 +535,14 @@ export function ChunkedChapter(props: ChapterProps) {
       }}
       onScroll={(e) => track(e.nativeEvent)}
     >
+      {leadingCover && <Pressable accessibilityRole="imagebutton" accessibilityLabel={'View ' + leadingCover.label}
+        disabled={!onImage} onPress={e => {
+          e.stopPropagation();
+          markInteractiveTap();
+          onImage?.({ uri: leadingCover.uri, label: leadingCover.label });
+        }}>
+        <ReaderCover {...leadingCover} />
+      </Pressable>}
       {children}
       {chunks.map((chunk, index) => {
         const mounted = index >= start && index < end;
@@ -519,7 +564,10 @@ export function ChunkedChapter(props: ChapterProps) {
             style={{ width: '100%', height: Math.min(height * 0.75, (width - 2 * margin) / (illustration.aspect || 1.5)) }} />;
           return <View key={chunk.chunkIndex} style={{ marginHorizontal: fullCover ? 0 : margin, paddingVertical: fullCover ? 0 : 6 }}
             onLayout={(e) => { onLayout(e); updateFrame(index, { lines: [{ offset: chunk.startOffset, y: 0 }] }); }}>
-            {illustration.href ? <Pressable accessibilityRole="link" accessibilityLabel={illustration.alt || 'Linked illustration'}
+            {onImage ? <Pressable accessibilityRole="imagebutton" accessibilityLabel={'View ' + (illustration.alt || 'illustration')}
+              onPress={e => { e.stopPropagation(); markInteractiveTap(); onImage({ uri: mediaDir + '/' + illustration.file,
+                label: illustration.alt || (fullCover ? 'Book cover' : 'Illustration'), href: illustration.href }); }}>{picture}</Pressable>
+              : illustration.href ? <Pressable accessibilityRole="link" accessibilityLabel={illustration.alt || 'Linked illustration'}
               onPress={(e) => { e.stopPropagation(); handleLink(illustration.href!, illustration.alt || 'Linked illustration'); }}>{picture}</Pressable> : picture}
           </View>;
         }
@@ -551,12 +599,12 @@ export function ChunkedChapter(props: ChapterProps) {
                   {depth > 0 && <Text style={[textStyle, { minWidth: font * 1.3, marginEnd: font * 0.3, textAlign: 'right' }]}>
                     {row.first ? block.marker : undefined}
                   </Text>}
-                  <PassageText part={row} linkText={linkText} indent={row.first && !block?.heading && !block?.marker && align !== 'center' && align !== 'right' && row.text.trim() ? indent : 0} heading={block?.heading} underlineOverride={underlineOverride} styles={publisherStyles} links={links} highlights={highlights} textStyle={align ? { ...textStyle, textAlign: align } : textStyle} color={linkColor} onLink={handleLink} onSelectText={onSelectText} onPickRange={pickWord} onSelectHighlight={handleSelectHighlight}
+                  <PassageText pageColor={props.pageColor} part={row} linkText={linkText} indent={row.first && !block?.heading && !block?.marker && align !== 'center' && align !== 'right' && row.text.trim() ? indent : 0} heading={block?.heading} underlineOverride={underlineOverride} styles={publisherStyles} links={links} highlights={highlights} textStyle={align ? { ...textStyle, textAlign: align } : textStyle} color={linkColor} onLink={handleLink} onSelectText={onSelectText} onPickRange={pickWord} onSelectHighlight={handleSelectHighlight}
                     onTextLeft={textLeft => updateRow(chunk.chunkIndex, row.startOffset, { textLeft })}
                     onLines={(lines) => updateRow(chunk.chunkIndex, row.startOffset, { lines })} />
                 </View>
               );
-            }) : <PassageText part={chunk} linkText={linkText} styles={publisherStyles} links={links} highlights={highlights} textStyle={textStyle} color={linkColor} onLink={handleLink} onSelectText={onSelectText} onPickRange={pickWord} onSelectHighlight={handleSelectHighlight}
+            }) : <PassageText pageColor={props.pageColor} part={chunk} linkText={linkText} styles={publisherStyles} links={links} highlights={highlights} textStyle={textStyle} color={linkColor} onLink={handleLink} onSelectText={onSelectText} onPickRange={pickWord} onSelectHighlight={handleSelectHighlight}
               onTextLeft={textLeft => updateFrame(chunk.chunkIndex, { textLeft })}
               onLines={(lines) => updateFrame(chunk.chunkIndex, { lines })} />}
           </View>

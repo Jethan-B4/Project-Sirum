@@ -6,6 +6,28 @@ Tracks implementation status against `offline-reader-dev-plan.md`. Update this f
 
 ---
 
+## Highlight-colored underlines (2026-12-03)
+
+- Underlined annotations draw a solid stroke in the chosen swatch below each selected line. Wrapped and partially selected lines keep the surrounding text readable. Drafts and saved annotations share the same rendering.
+- A browser rendering showed a mint stroke across three wrapped lines. Component checks covered swatch changes, linked text, notes, and switching back to fill. The Android emulator did not display the test passage, so its final on-screen appearance remains unverified.
+
+## Chapter presentation and reader Back (2026-12-03)
+
+- A chapter drag shows the destination title. After release, the title and spinner cover the incoming passage until the viewport and target chunk have been measured. A backward turn also waits for the scroll position to reach the previous chapter’s end.
+- The toolbar arrow returns directly to Library. Device Back closes the active reader surface, then restores earlier passages in reverse order, including same-chapter search hits and linked supplementary sections. Each entry stores its local character offset. History lasts for the current book session.
+- Popups and panels use a shorter entrance and dismissal. Contents reuses its chapter rows and prepares annotation and bookmark lists for the selected tab. The image viewer has an inset around the zoom area.
+- All 33 reader regressions passed. Component checks exercised a Contents jump, a same-chapter search hit, nested footnote links, Back during a pending read, and forward and backward layout handoff. Android emulator automation returned no view hierarchy, so touch latency and visual timing still need device verification.
+
+## Reader images, selection and loading transitions (2026-12-03)
+
+- Library category tabs, History and Categories settings animate on entry. Once a list is visible, refreshing its data keeps it in place. Reduce Motion skips the fade and placeholder pulse.
+- Chapter swipes show the destination title and a short cached excerpt. Nearby chapters preload during idle time. The reader keeps the swipe preview on screen while opening the destination and ignores late scroll events from the departing passage.
+- Selection handles follow the finger on the UI thread. The chosen swatch colors the handles, underline control, preview and saved underline, including underlined links.
+- Tapping a cover or illustration opens a zoomable popup over the current passage. It supports pinch, pan, zoom buttons and saving the original file to a chosen folder. Linked artwork also offers **Open link**.
+- NativeWind's CSS interop dependency registered the deprecated React Native `ImageBackground` during startup. The npm postinstall patch removes that unused registration from version 0.2.7. Recheck the patch when upgrading the dependency.
+- Lint, typecheck, 32 reader regressions and both mobile production bundle exports passed. Component checks covered refresh without replay, swatch and handle behavior, zoom bounds, and save and cancel with a simulated folder picker. Android UI automation did not return a view hierarchy, so native gesture timing and saving through the system picker remain unverified on a device.
+- Expo remains pinned to the requested 58.1.0. The latest dependency check recommends Expo 58.1.1 and newer versions of `@expo/ui`, `expo-file-system` and `expo-router`.
+
 ## Expo 58.1.0, selection handles and library categories (2026-12-03)
 
 - Upgraded Expo to 58.1.0 and aligned six SDK 58 packages. Expo Doctor passed all 20 checks and the dependency check reported compatible versions. At upgrade time, npm audit reported five findings, down from six, including one pre-existing critical finding.

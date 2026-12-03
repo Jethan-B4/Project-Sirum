@@ -1,3 +1,4 @@
+import { ContentTransition } from '@/components/ui/ContentTransition';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useDeferredValue, useMemo, useState } from 'react';
 import { FlatList, Text, TextInput, View } from 'react-native';
@@ -79,14 +80,13 @@ export default function HistoryScreen() {
           <IconButton icon="close" label="Close history search" onPress={() => { setQuery(''); setSearchOpen(false); }} />
         </View>
       )}
+      <ContentTransition loading={books === null && !failed} placeholder={<BookListPlaceholder />}>
       <FlatList
         data={visible}
         keyExtractor={(book) => book.id}
         contentContainerStyle={{ padding: 12, paddingBottom: 24 }}
         ListEmptyComponent={
-          books === null && !failed ? (
-            <BookListPlaceholder />
-          ) : (
+          (
             <View className="items-center mt-10 gap-3">
               {!failed && <SirumIllustration name={books?.length ? 'search' : 'history'} />}
               <Text className="font-ui text-mu text-center">
@@ -114,6 +114,7 @@ export default function HistoryScreen() {
           />
         )}
       />
+      </ContentTransition>
       <BottomSheet
         visible={showOptions}
         onClose={() => setShowOptions(false)}

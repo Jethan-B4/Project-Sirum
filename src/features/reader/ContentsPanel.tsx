@@ -1,5 +1,5 @@
 import { ReaderOverlay } from './ReaderOverlay';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -133,8 +133,6 @@ export function ContentsPanel({
 
   // --- Search / sort tools -------------------------------------------------
   const q = query.trim().toLowerCase();
-  const matches = (...parts: (string | null | undefined)[]) =>
-    !q || parts.some((p) => p?.toLowerCase().includes(q));
 
   const SORT_LABELS: Record<Tab, readonly [SortKey, string][]> = {
     toc: [['asc', 'Ascending'], ['desc', 'Descending']],
@@ -147,27 +145,26 @@ export function ContentsPanel({
     bm: 'Search bookmarks…',
   };
 
-  const byDate = (a: { created_at: string }, b: { created_at: string }) =>
-    a.created_at.localeCompare(b.created_at);
-
-  const tocItems = chapters
-    .map((ch, index) => ({ ch, index }))
-    .filter(({ ch }) => matches(ch.title))
-    .sort((a, b) => (sort === 'desc' ? b.index - a.index : a.index - b.index));
+  const tocItems = useMemo(() => {
+    const rows = chapters.map((ch, index) => ({ ch, index }));
+    const filtered = q ? rows.filter(({ ch }) => ch.title?.toLowerCase().includes(q)) : rows;
+    return sort === 'desc' ? filtered.reverse() : filtered;
+  }, [chapters, q, sort]);
   const tocInitial =
     q || sort === 'desc'
       ? 0
-      : Math.max(0, tocItems.findIndex((t) => t.index === currentIndex));
+      : currentIndex;
 
-  const annItems = highlights
-    .filter((h) =>
-      matches(snippets[snippetKey(h)], h.note, chapterTitle(h.chapter_index)),
-    )
-    .sort((a, b) => (sort === 'desc' ? byDate(b, a) : byDate(a, b)));
-
-  const bmItems = bookmarks
-    .filter((b) => matches(b.label, b.snippet, chapterTitle(b.chapter_index)))
-    .sort((a, b) => (sort === 'desc' ? byDate(b, a) : byDate(a, b)));
+  const annItems = useMemo(() => tab === 'ann' ? highlights.filter(h => !q ||
+    [snippets[snippetKey(h)], h.note, chapters[h.chapter_index]?.title ?? `Chapter ${h.chapter_index + 1}`]
+      .some(value => value?.toLowerCase().includes(q)))
+    .sort((a, b) => sort === 'desc' ? b.created_at.localeCompare(a.created_at) : a.created_at.localeCompare(b.created_at)) : [],
+    [tab, highlights, chapters, snippets, q, sort]);
+  const bmItems = useMemo(() => tab === 'bm' ? bookmarks.filter(b => !q ||
+    [b.label, b.snippet, chapters[b.chapter_index]?.title ?? `Chapter ${b.chapter_index + 1}`]
+      .some(value => value?.toLowerCase().includes(q)))
+    .sort((a, b) => sort === 'desc' ? b.created_at.localeCompare(a.created_at) : a.created_at.localeCompare(b.created_at)) : [],
+    [tab, bookmarks, chapters, q, sort]);
 
   return (
     <ReaderOverlay inline visible={visible} onClose={close}>

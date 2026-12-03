@@ -5,7 +5,26 @@ import { resumePosition } from '../src/features/reader/resume.ts';
 import { bookSliderDestination, chapterTurnDestination, displayPercent, progressLabel } from '../src/text/position.ts';
 import { searchBook } from '../src/features/reader/searchBook.ts';
 import { createChapterCache } from '../src/features/reader/chapterCache.ts';
-import { characterRangeAt, decodeHighlightStyle, encodeHighlightStyle, moveRangeEdge, offsetOnLine, passageTokens, selectionEndpoints, selectionStyle, wordRangeAt } from '../src/features/reader/textSelection.ts';
+import { consumePassage, rememberPassage } from '../src/features/reader/readerHistory.ts';
+
+test('Back history preserves book and footnote offsets and skips duplicate or stationary jumps', () => {
+  const origin = { chapter: 1, offset: 319 };
+  const distant = { chapter: 250, offset: 19 };
+  const note = { path: 'notes.xhtml', offset: 19 };
+  let history = rememberPassage([], origin, distant);
+  assert.equal(rememberPassage(history, origin, distant), history);
+  assert.equal(rememberPassage(history, distant, { ...distant }), history);
+  history = rememberPassage(history, distant, note);
+  history = rememberPassage(history, note, { chapter: 250, offset: 80 });
+  assert.deepEqual([...history].reverse(), [note, distant, origin]);
+  const restored = consumePassage(history, note);
+  assert.equal(consumePassage(restored, note), restored);
+  assert.deepEqual(restored, [origin, distant]);
+  for (let offset = 0; offset < 120; offset++) history = rememberPassage(history, { chapter: 1, offset });
+  assert.equal(history.length, 100);
+  assert.deepEqual(history[0], { chapter: 1, offset: 20 });
+});
+import { characterRangeAt, decodeHighlightStyle, encodeHighlightStyle, moveRangeEdge, offsetOnLine, passageTokens, selectionEndpoints, selectionStyle, underlineBand, wordRangeAt } from '../src/features/reader/textSelection.ts';
 import { SettingDefaults, SettingKeys } from '../src/lib/settingsKeys.ts';
 import {
   ArchiveRejectedError,
@@ -81,6 +100,13 @@ test('selection handles account for paragraph indentation and the exclusive end 
   assert.deepEqual(wordRangeAt('紅梨 fruit', 1), { start: 1, end: 2 });
 });
 
+test('underline ink scales with type and stays within each wrapped line', () => {
+  const line = { y: 0, height: 24, ascender: 18, capHeight: 12.5 };
+  assert.deepEqual(underlineBand(line, 2), { top: 18.5, bottom: 20.5 });
+  assert.deepEqual(underlineBand({ ...line, y: 24 }, 2), { top: 42.5, bottom: 44.5 });
+  assert.deepEqual(underlineBand({ y: 48, height: 46, ascender: 43, capHeight: 25 }, 2), { top: 90, bottom: 94 });
+});
+
 test('a first underline can be saved without picking a swatch, and edits open with their own style', () => {
   const initial = SettingDefaults[SettingKeys.readerHighlightStyle];
   const draft = selectionStyle(null, initial);
@@ -114,11 +140,15 @@ test('dismissing distant previews releases their chapters, while a committed jum
   }, () => true);
   cache.focus(2);
   const neighbor = cache.load(3);
+  assert.equal(cache.peek(3), undefined);
   assert.equal(cache.load(3), neighbor);
-  await neighbor;
+  assert.equal(await neighbor, cache.peek(3));
   const preview = await cache.load(45);
+  assert.equal(cache.peek(45), undefined);
   assert.notEqual(await cache.load(45), preview);
   cache.focus(45, preview);
+  assert.equal(cache.peek(45), preview);
+  assert.equal(cache.peek(3), undefined);
   assert.equal(await cache.load(45), preview);
   await cache.load(3);
   assert.deepEqual(reads, [3, 45, 45, 3]);
@@ -137,6 +167,7 @@ test('stale preload failures preserve newer reads and incomplete presentation ca
   assert.equal(cache.load(1), replacement);
   requests[1].resolve({ nav: null });
   assert.equal((await replacement).nav, null);
+  assert.equal(cache.peek(1), undefined);
   const retry = cache.load(1);
   requests[2].resolve({ nav: {} });
   assert.deepEqual(await retry, { nav: {} });

@@ -4,13 +4,13 @@ import { usePanGesture } from 'react-native-gesture-handler';
 import { ReaderMotion } from './ReaderOverlay';
 
 export type Direction = -1 | 1;
-export type TurnDestination = { view: ReactNode; commit(): void };
+export type TurnDestination = { view: ReactNode; commit(): Promise<boolean> };
 type Drag = {
-  step: Direction; released: boolean; destination?: TurnDestination;
+  step: Direction; destination: TurnDestination;
 };
 
 export function useSwipeTurn(width: number, enabled: boolean,
-  prepare: (step: Direction) => TurnDestination | Promise<TurnDestination | null> | null,
+  prepare: (step: Direction) => TurnDestination | null,
   immediate: (step: Direction) => void, onStart?: () => void) {
   const { duration, slide } = useContext(ReaderMotion);
   const [progress] = useState(() => new Animated.Value(0));
@@ -31,8 +31,10 @@ export function useSwipeTurn(width: number, enabled: boolean,
     Animated.timing(progress, { toValue, duration: Math.round(duration * Math.abs(toValue - fraction.current)),
       easing: Easing.out(Easing.cubic), useNativeDriver: true, isInteraction: false }).start(({ finished }) => {
       if (!finished || drag.current !== current) return;
-      if (commit) current.destination?.commit();
-      clear();
+      if (!commit) { clear(); return; }
+      // The destination remounts the passage on success. Keep its preview visible until then.
+      const dismiss = () => { if (drag.current === current) clear(); };
+      void current.destination.commit().then(opened => { if (!opened) dismiss(); }, dismiss);
     });
   }
   function update(x: number) {
@@ -41,15 +43,10 @@ export function useSwipeTurn(width: number, enabled: boolean,
     const current = drag.current;
     if (!current || current.step !== step) {
       clear();
-      const started: Drag = { step, released: false };
-      drag.current = started;
-      void Promise.resolve(prepare(step)).then(destination => {
-        if (drag.current !== started) return;
-        if (!destination) { if (started.released) clear(); return; }
-        started.destination = destination;
-        setPreview({ step, view: destination.view });
-        if (started.released) settle(started, true);
-      }).catch(() => { if (drag.current === started) clear(); });
+      const destination = prepare(step);
+      if (!destination) return;
+      drag.current = { step, destination };
+      setPreview({ step, view: destination.view });
     }
     fraction.current = Math.min(1, Math.abs(x) / width);
     progress.setValue(fraction.current);
@@ -66,9 +63,7 @@ export function useSwipeTurn(width: number, enabled: boolean,
       if (!duration) { if (commit) immediate(e.translationX < 0 ? 1 : -1); return; }
       const current = drag.current;
       if (!current) return;
-      current.released = true;
-      if (current.destination) settle(current, commit);
-      else if (!commit) clear();
+      settle(current, commit);
     },
   });
   const travel = (preview?.step ?? 1) * width;

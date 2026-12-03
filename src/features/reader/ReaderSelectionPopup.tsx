@@ -1,5 +1,8 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/ui/icon';
 import { pressFeedback } from '@/components/ui/press-feedback';
@@ -143,7 +146,7 @@ export function ReaderSelectionPopup({
             style={StyleSheet.absoluteFill} />
           {(['start', 'end'] as const).map(edge => {
             const point = points[edge];
-            return point && <SelectionHandle key={edge} edge={edge} point={point} color={accent.hex}
+            return point && <SelectionHandle key={edge} edge={edge} point={point} color={color}
               onDrag={(x, y) => drag(edge, x, y)} onDragging={setDragging} />;
           })}
           <View accessibilityViewIsModal pointerEvents={busy || dragging ? 'none' : 'auto'}
@@ -163,7 +166,11 @@ export function ReaderSelectionPopup({
               </View> : <>
               <Pressable accessibilityRole="button" accessibilityLabel="Adjust selected passage"
                 disabled={preparing} onPress={adjustRange} className={`min-h-9 flex-row items-center gap-2 px-3 border-b border-line ${pressFeedback}`}>
-                <Text numberOfLines={1} className="flex-1 font-ui text-mu text-[13px]">{text.length <= 120 ? text : text.slice(0, 120) + '…'}</Text>
+                <View className="flex-1 items-start">
+                  <View style={{ maxWidth: '100%', borderBottomWidth: 2, borderBottomColor: underline ? color : 'transparent' }}>
+                    <Text numberOfLines={1} className="font-ui text-mu text-[13px]">{text.length <= 120 ? text : text.slice(0, 120) + '…'}</Text>
+                  </View>
+                </View>
                 {preparing && <ActivityIndicator size="small" color={accent.hex} />}
                 <Text accessibilityLiveRegion="polite" className="font-ui text-[12px] font-semibold" style={{ color: accent.hex }}>{preparing ? 'Preparing…' : 'Adjust range'}</Text>
               </Pressable>
@@ -191,8 +198,8 @@ export function ReaderSelectionPopup({
                 </ScrollView>
                 <Pressable accessibilityRole="switch" accessibilityLabel="Underline" aria-checked={underline}
                   onPress={onUnderline} className={`h-11 w-11 items-center justify-center border-l border-line ${underline ? 'bg-bg' : ''} ${pressFeedback}`}>
-                  <Text className="font-ui text-[18px] font-semibold" style={{ color: underline ? colors.tx : colors.mu,
-                    textDecorationLine: 'underline', textDecorationColor: underline ? color : colors.mu }}>U</Text>
+                  <Text className="font-ui text-[18px] font-semibold" style={{ color: underline ? colors.tx : colors.mu }}>U</Text>
+                  <View style={{ height: underline ? 3 : 1, width: 18, backgroundColor: underline ? color : colors.mu }} />
                 </Pressable>
               </View>
               <View className="flex-row items-center border-t border-line px-3">
@@ -218,25 +225,55 @@ function SelectionHandle({ edge, point, color, onDrag, onDragging }: {
   edge: RangeEdge; point: { x: number; top: number; bottom: number }; color: string;
   onDrag(x: number, y: number): void; onDragging(active: boolean): void;
 }) {
-  const origin = useRef({ x: 0, y: 0, pageX: 0, pageY: 0 });
   const leading = edge === 'start';
-  return <View accessible={false} testID={'selection-handle-' + edge}
-    onStartShouldSetResponder={() => true} onResponderTerminationRequest={() => false}
-    onResponderGrant={({ nativeEvent }) => {
-      origin.current = { x: point.x, y: (point.top + point.bottom) / 2,
-        pageX: nativeEvent.pageX, pageY: nativeEvent.pageY };
-      onDragging(true);
-    }}
-    onResponderMove={({ nativeEvent }) => {
-      const from = origin.current;
-      onDrag(from.x + nativeEvent.pageX - from.pageX, from.y + nativeEvent.pageY - from.pageY);
-    }}
-    onResponderRelease={() => onDragging(false)} onResponderTerminate={() => onDragging(false)}
-    style={{ position: 'absolute', left: point.x - 22, top: leading ? point.top - 33 : point.bottom - 11,
-      width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+  const targetTop = leading ? point.top - 33 : point.bottom - 11;
+  const finger = useSharedValue<{ left: number; top: number } | null>(null);
+  const origin = useSharedValue({ x: 0, y: 0, top: 0 });
+  const pending = useRef<{ x: number; y: number } | null>(null);
+  const frame = useRef<number | undefined>(undefined);
+  useEffect(() => () => { if (frame.current !== undefined) cancelAnimationFrame(frame.current); }, []);
+  function flush() {
+    frame.current = undefined;
+    const next = pending.current;
+    pending.current = null;
+    if (next) onDrag(next.x, next.y);
+  }
+  function move(x: number, y: number) {
+    pending.current = { x, y };
+    frame.current ??= requestAnimationFrame(flush);
+  }
+  function finish(x: number, y: number, canceled: boolean) {
+    if (frame.current !== undefined) cancelAnimationFrame(frame.current);
+    frame.current = undefined;
+    pending.current = null;
+    if (!canceled) onDrag(x, y);
+    onDragging(false);
+  }
+  const pan = usePanGesture({
+    minDistance: 1, maxPointers: 1, shouldCancelWhenOutside: false,
+    onActivate: () => {
+      'worklet';
+      origin.value = { x: point.x, y: (point.top + point.bottom) / 2, top: targetTop };
+      scheduleOnRN(onDragging, true);
+    },
+    onUpdate: e => {
+      'worklet';
+      const x = origin.value.x + e.translationX;
+      finger.value = { left: x - 22, top: origin.value.top + e.translationY };
+      scheduleOnRN(move, x, origin.value.y + e.translationY);
+    },
+    onDeactivate: e => {
+      'worklet';
+      finger.value = null;
+      scheduleOnRN(finish, origin.value.x + e.translationX, origin.value.y + e.translationY, e.canceled);
+    },
+  });
+  const position = useAnimatedStyle(() => finger.value ?? { left: point.x - 22, top: targetTop });
+  return <GestureDetector gesture={pan}><Animated.View accessible={false} testID={'selection-handle-' + edge}
+    style={[{ position: 'absolute', width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }, position]}>
     <View pointerEvents="none" style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: color,
       transform: [{ translateX: leading ? -4 : 4 }], ...(leading ? { borderBottomRightRadius: 0 } : { borderTopLeftRadius: 0 }) }} />
-  </View>;
+  </Animated.View></GestureDetector>;
 }
 
 function Action({ label, onPress, selected }: { label: string; onPress(): void; selected?: boolean }) {
