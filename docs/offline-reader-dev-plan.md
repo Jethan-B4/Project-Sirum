@@ -1380,7 +1380,7 @@ These are local-data rules for an app that stores books, notes, and (later) an a
 ### 10.3 Release engineering
 - EAS Build profiles: `development`, `preview`, `production`
 - EAS Submit for store uploads; set up app signing (and register the correct SHA-1 with Google Cloud)
-- EAS Update (OTA) for JS-only fixes, with care about native/runtime version compatibility. Remember that changing extraction rules in an OTA update means bumping `normalization_version`.
+- Android sideload distribution uses signed, full APK updates from GitHub Releases. See the [release guide](../docs/android-releases.md). Any future JS-only OTA channel needs a compatible native runtime. Changes to extraction rules still require bumping `normalization_version`.
 - Staged rollout / internal testing tracks (TestFlight, Play internal testing)
 - Crash and error monitoring in production
 - Separate dev and prod Supabase projects, with environment-specific config
@@ -1457,7 +1457,7 @@ These are local-data rules for an app that stores books, notes, and (later) an a
 | **M8** | Sync v1 | ⬜ Not started | Push/pull, "Not on this device", status UI, two-device test. |
 | **M9** | Hardening | Partial | Large-book regression tests and Android emulator coverage are in place. Profile release builds on lower-end physical devices and expand the EPUB corpus (9.2). |
 | **M10** | Beta | ⬜ Not started | TestFlight / Play internal testing. |
-| **M11** | Release | ⬜ Not started | Store submission, monitoring, rollback plan. |
+| **M11** | Release | Partial | Signed Android APK distribution and GitHub update detection are implemented. Store submission and production monitoring remain open. |
 
 ---
 

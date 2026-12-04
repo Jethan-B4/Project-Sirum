@@ -11,6 +11,7 @@ import { AuthProvider } from '@/auth/session';
 import { SettingsProvider, useSettings } from '@/features/settings/SettingsProvider';
 import { AppThemeProvider, useAppTheme } from '@/theme/ThemeProvider';
 import { logger } from '@/lib/logger';
+import { checkOnLaunch } from '@/features/updates/AppUpdates';
 
 void SplashScreen.preventAutoHideAsync();
 SplashScreen.setOptions({ fade: true, duration: 180 });
@@ -19,6 +20,7 @@ function RootNavigation() {
   const { colors } = useAppTheme();
   const { ready } = useSettings();
   const reducedMotion = useReducedMotion();
+  useEffect(() => { if (ready) checkOnLaunch(); }, [ready]);
   if (!ready) return null;
   return <View style={{ flex: 1, backgroundColor: colors.bg }} onLayout={() => { void SplashScreen.hideAsync(); }}>
     <Stack screenOptions={{ headerShown: false, animation: reducedMotion ? 'none' : 'default',

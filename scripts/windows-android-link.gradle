@@ -1,0 +1,17 @@
+// A Windows SDK path containing spaces can make clang++ run under its DOS short
+// name. Explicitly link the NDK shared C++ runtime when building on that host.
+allprojects { project ->
+  ['com.android.library', 'com.android.application'].each { pluginId ->
+    project.plugins.withId(pluginId) {
+      project.extensions.getByName('androidComponents').finalizeDsl { settings ->
+        settings.defaultConfig.externalNativeBuild.cmake.arguments.add(
+          '-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--no-as-needed,-lc++_shared,--as-needed'
+        )
+        if (pluginId == 'com.android.application') {
+          // React Native requests 1024. Keep generated objects within Windows MAX_PATH.
+          settings.defaultConfig.externalNativeBuild.cmake.arguments.add('-DCMAKE_OBJECT_PATH_MAX=245')
+        }
+      }
+    }
+  }
+}

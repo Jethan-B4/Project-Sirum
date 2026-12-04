@@ -2,6 +2,12 @@
 
 Sirum is an offline EPUB and TXT reader built with Expo 58.1.0 (SDK 58) and React Native.
 
+## Android installation and updates
+
+Install the signed `sirum-1.0.0.apk` from [releases/android](./releases/android), or download the APK attached to a [published GitHub Release](https://github.com/Jethan-B4/Project-Sirum/releases). The installed Android app checks for newer stable versions on launch. You can also open **Settings → About → App updates**. Choose **Download** and approve the update in Android’s installer. Reading works offline.
+
+The [Android release guide](./docs/android-releases.md) covers signing, committing the first APK, keeping binaries out of future app builds, and publishing updates.
+
 ## Highlights and notes
 
 Long-press a word, then drag either handle to extend or shorten the passage. The toolbar opens above or below the selection. Choose a swatch for the fill, or toggle **Underline** to draw a line in that same color. The passage previews the change as you edit. Tap **Save** to keep it. For a precise endpoint, tap **Adjust range**, wait for the word picker, and tap the first or last word.

@@ -2,9 +2,17 @@
 
 Tracks implementation status against `offline-reader-dev-plan.md`. Update this file as milestones complete.
 
-**Last updated:** 2026-12-03
+**Last updated:** 2026-12-04
 
 ---
+
+## Android release and GitHub updates (2026-12-04)
+
+Sirum's standalone Android build checks the public GitHub Releases feed at startup and from Settings → About. Users choose when to download. Sirum verifies the file size and SHA-256 digest before handing the APK to Android for installation. The [release guide](../docs/android-releases.md) records how to preserve signing continuity, commit the first APK and distribute later versions.
+
+The signed 1.0.0 APK weighs 51,257,109 bytes and includes ARM and x86 in both 32-bit and 64-bit variants. On a clean Android emulator it installed, completed onboarding, opened Library and reached GitHub from About. The live feed had no published stable release. Simulated updates covered successful and cached downloads, interrupted transfers and rejection of a corrupt APK. A public version-to-version upgrade remains to be exercised with the next release.
+
+Lint, TypeScript and all 36 regression tests passed. The lockfile updates address the critical Windows build-tool advisory and the Terser sourcemap advisory. The npm production dependency audit still reports three moderate entries in Expo’s fingerprinting dependency chain.
 
 ## Highlight-colored underlines (2026-12-03)
 
