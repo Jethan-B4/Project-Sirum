@@ -1,5 +1,6 @@
+import { useScrollIndicator } from '@/features/settings/SettingsProvider';
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type TextStyle, type NativeScrollEvent, type LayoutChangeEvent, type GestureResponderEvent } from 'react-native';
+import { Animated, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type TextStyle, type NativeScrollEvent, type LayoutChangeEvent } from 'react-native';
 import { Image } from 'expo-image';
 import type { ReaderImage } from './ReaderImagePopup';
 import { ReaderCover } from './ReaderCover';
@@ -8,10 +9,13 @@ import {
   GestureDetector,
   ScrollView as GestureScrollView,
   useSimultaneousGestures,
+  useCompetingGestures,
+  usePanGesture,
   useTapGesture,
 } from 'react-native-gesture-handler';
 import { useSwipeTurn, type Direction, type TurnDestination } from './useSwipeTurn';
 import { linksInRange } from '@/text/links';
+import { passageScrollEnd } from '@/text/position';
 import type { BookLink, ChapterNavigation } from '@/formats/types';
 import type { HeadingAlignment, HeadingUnderline } from '@/lib/settingsKeys';
 import { type Chunk, findChunkForOffset, paragraphRows } from '@/text/chunk';
@@ -135,19 +139,18 @@ const LinkedText = React.memo(function LinkedText({ chunk, linkText, links, styl
   return <>{parts}{styledText(cursor, text.length)}</>;
 });
 
-function PassageText({ part, linkText, styles, links, highlights, textStyle, color, pageColor, onLink, onLines, onTextLeft, onSelectText, onSelectHighlight, onPickRange, heading, underlineOverride, indent = 0 }: {
+function PassageText({ part, linkText, styles, links, highlights, textStyle, color, pageColor, onLink, onLines, onTextLeft, nativeSelection, onSelectHighlight, onPickRange, heading, underlineOverride, indent = 0 }: {
   pageColor: string;
   part: Chunk; linkText: string; styles: ChapterNavigation['styles']; links: BookLink[]; textStyle: TextStyle;
   highlights?: Pick<HighlightRow, 'id' | 'start_offset' | 'end_offset' | 'color' | 'note'>[];
   color: string; onLink(href: string, label: string): void; onLines(lines: Line[]): void; onTextLeft(x: number): void;
-  onSelectText?: (offset: number, anchor: SelectionAnchor) => void;
+  nativeSelection?: boolean;
   onPickRange?: PickRange;
   onSelectHighlight?: (id: string, anchor: SelectionAnchor) => void;
   heading?: boolean;
   underlineOverride?: boolean;
   indent?: number;
 }) {
-  const linesRef = useRef<Line[]>([]);
   const prefix = '\u2003'.repeat(indent);
   const scale = styles ? linksInRange(styles, part.startOffset, part.startOffset + part.text.length)
     .reduce((largest, span) => Math.max(largest, span.style.scale ?? 1), 1) : 1;
@@ -164,15 +167,7 @@ function PassageText({ part, linkText, styles, links, highlights, textStyle, col
       accessibilityRole={heading ? 'header' : undefined}
       style={[typography, { flexGrow: 1, flexShrink: 1 }]}
       onLayout={ink || showNotes ? undefined : measureLeft}
-      selectable={!onSelectText && !onPickRange}
-      onLongPress={onSelectText && !onPickRange ? (event: GestureResponderEvent) => {
-        const { locationX, locationY } = event.nativeEvent;
-        const line = linesRef.current.findLast(row => row.y <= locationY) ?? linesRef.current[0];
-        if (!line) return;
-        onSelectText(offsetOnLine({ offset: line.offset, length: line.length ?? 1, x: line.x ?? 0,
-          width: line.width ?? 1, y: line.y, height: line.height ?? 1, prefix: line.prefix ?? 0 }, locationX),
-          { x: event.nativeEvent.pageX, y: event.nativeEvent.pageY });
-      } : undefined}
+      selectable={nativeSelection && !onPickRange}
       onTextLayout={(e) => {
         let cursor = 0;
         const displayed = prefix + part.text;
@@ -184,7 +179,6 @@ function PassageText({ part, linkText, styles, links, highlights, textStyle, col
             width: line.width, height: line.height, prefix: Math.max(0, prefix.length - local),
             length: Math.max(0, line.text.length - Math.max(0, prefix.length - local)) };
         });
-        linesRef.current = lines;
         onLines(lines);
       }}
     >
@@ -211,6 +205,9 @@ function PassageText({ part, linkText, styles, links, highlights, textStyle, col
 
 /** Keep a few native text blocks around the visible passage, in source order. */
 type ChapterProps = {
+  onHoldRange?: (origin: number, end: number, anchor: SelectionAnchor) => void;
+  onHoldEnd?: () => void;
+  onDismissSelection?: () => void;
   pageColor: string;
   onImage?: (image: ReaderImage) => void;
   onPresented?: () => void;
@@ -233,7 +230,6 @@ type ChapterProps = {
   textStyle: TextStyle;
   publisherStyles?: ChapterNavigation['styles'];
   highlights?: Pick<HighlightRow, 'id' | 'start_offset' | 'end_offset' | 'color' | 'note'>[];
-  onSelectText?: (offset: number, anchor: SelectionAnchor) => void;
   onSelectHighlight?: (id: string, anchor: SelectionAnchor) => void;
   paragraphs?: ChapterNavigation['paragraphs'];
   mediaDir?: string | null;
@@ -254,6 +250,7 @@ type ChapterProps = {
 };
 
 export function ChunkedChapter(props: ChapterProps) {
+  const showScrollbar = useScrollIndicator('reader');
   const {
     chunks,
     onImage,
@@ -275,7 +272,6 @@ export function ChunkedChapter(props: ChapterProps) {
     textStyle,
     publisherStyles,
     highlights,
-    onSelectText,
     selectionLayoutRef,
     onPickRange,
     onSelectHighlight,
@@ -337,7 +333,10 @@ export function ChunkedChapter(props: ChapterProps) {
     if (!paged || (coverHeight && !length)) return null;
     if (!viewport || !content) return undefined;
     const stride = Math.max(1, viewport - startPadding - endPadding - (textStyle.lineHeight ?? 24));
-    const next = Math.max(0, Math.min(content - viewport, scrollY.current + step * stride));
+    const last = slots.current.get(chunks.length - 1);
+    const lastY = last ? passageScrollEnd(last, viewport) : content - viewport;
+    if (step > 0 && scrollY.current >= lastY - 1) return null;
+    const next = Math.max(0, Math.min(lastY, scrollY.current + step * stride));
     if (Math.abs(next - scrollY.current) > 1) return next;
     return null;
   }
@@ -374,15 +373,15 @@ export function ChunkedChapter(props: ChapterProps) {
       });
     },
   });
-  const readerGestures = useSimultaneousGestures(swipe.pan, tap);
-
   function restore() {
     if (!seeking.current && (!onPresented || revealFrame.current !== undefined)) return;
     const frame = frames.current.get(target);
     const { content, viewport } = dimensions.current;
     if (!content || !viewport || (chunks.length && frame?.top == null)) return;
     if (seeking.current) {
-      let y = content - viewport;
+      const last = slots.current.get(chunks.length - 1);
+      if (initialOffset === length && chunks.length && !last) return;
+      let y = last ? passageScrollEnd(last, viewport) : content - viewport;
       if (initialOffset !== length) {
         if (!frame) return;
         if (targetRow !== undefined) {
@@ -452,6 +451,37 @@ export function ChunkedChapter(props: ChapterProps) {
     return () => { selectionLayout.readLines = undefined; };
   }, [selectionLayoutRef, visibleSelectionLines]);
 
+  const held = useRef<{ origin: number; last: number; lines: SelectionLine[] } | null>(null);
+  const hold = usePanGesture({
+    enabled: !!props.onHoldRange && !onPickRange,
+    activateAfterLongPress: 380, maxPointers: 1, runOnJS: true,
+    onActivate: event => {
+      const lines = visibleSelectionLines();
+      const x = event.absoluteX, y = event.absoluteY;
+      const line = lines.find(l => y >= l.y && y <= l.y + l.height && x >= l.x && x <= l.x + l.width);
+      if (!line) return;
+      const origin = offsetOnLine(line, x);
+      held.current = { origin, last: origin, lines };
+      props.onHoldRange?.(origin, origin, { x, y });
+    },
+    onUpdate: event => {
+      const active = held.current;
+      if (!active) return;
+      const x = event.absoluteX, y = event.absoluteY;
+      const distance = (line: SelectionLine) => Math.abs(y - line.y - line.height / 2);
+      const line = active.lines.reduce((a, b) => distance(a) <= distance(b) ? a : b);
+      const offset = offsetOnLine(line, x);
+      if (offset === active.last) return;
+      active.last = offset;
+      props.onHoldRange?.(active.origin, offset, { x, y });
+    },
+    onFinalize: () => {
+      if (held.current) { held.current = null; props.onHoldEnd?.(); }
+    },
+  });
+  const pan = useCompetingGestures(hold, swipe.pan);
+  const readerGestures = useSimultaneousGestures(pan, tap);
+
   function handleSelectHighlight(id: string, anchor: SelectionAnchor) {
     markInteractiveTap();
     onSelectHighlight?.(id, anchor);
@@ -467,6 +497,7 @@ export function ChunkedChapter(props: ChapterProps) {
     return lo;
   }
   function track(event: NativeScrollEvent) {
+    if (!seeking.current && Math.abs(scrollY.current - event.contentOffset.y) >= 1) props.onDismissSelection?.();
     selectionLayoutRef?.current.onChange?.();
     const y = scrollY.current = Math.max(0, event.contentOffset.y);
     if (onPresented && revealAtY.current !== undefined && revealFrame.current === undefined) restore();
@@ -488,7 +519,8 @@ export function ChunkedChapter(props: ChapterProps) {
     if (!moving.current) return;
     const frame = frames.current.get(visible);
     const line = frame && passageLine(frame, y + 1, false);
-    const atEnd = y > 0 && y + event.layoutMeasurement.height >= event.contentSize.height - 1;
+    const last = slots.current.get(chunks.length - 1);
+    const atEnd = last && y >= passageScrollEnd(last, event.layoutMeasurement.height) - 1;
     const offset = atEnd ? length : (line?.offset ?? chunks[visible].startOffset);
     if (lastReported.current !== offset) {
       lastReported.current = offset;
@@ -497,12 +529,12 @@ export function ChunkedChapter(props: ChapterProps) {
   }
 
   // Keep the current passage mounted while an overlay temporarily disables reader taps.
-  const interactivePassage = !!onSelectText || !!onToggleControls;
+  const interactivePassage = !!props.onHoldRange || !!onToggleControls;
   const Scroller = interactivePassage ? GestureScrollView : ScrollView;
   const content = (
-    <Scroller
+    <Scroller showsVerticalScrollIndicator={showScrollbar}
       ref={scroll}
-      {...(onChapterSwipe && { requireToFail: swipe.pan })}
+      {...(interactivePassage && { requireToFail: [hold, swipe.pan] })}
       style={{ flex: 1, marginTop: safeTop, marginBottom: safeBottom }}
       scrollEventThrottle={16}
       maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
@@ -599,12 +631,12 @@ export function ChunkedChapter(props: ChapterProps) {
                   {depth > 0 && <Text style={[textStyle, { minWidth: font * 1.3, marginEnd: font * 0.3, textAlign: 'right' }]}>
                     {row.first ? block.marker : undefined}
                   </Text>}
-                  <PassageText pageColor={props.pageColor} part={row} linkText={linkText} indent={row.first && !block?.heading && !block?.marker && align !== 'center' && align !== 'right' && row.text.trim() ? indent : 0} heading={block?.heading} underlineOverride={underlineOverride} styles={publisherStyles} links={links} highlights={highlights} textStyle={align ? { ...textStyle, textAlign: align } : textStyle} color={linkColor} onLink={handleLink} onSelectText={onSelectText} onPickRange={pickWord} onSelectHighlight={handleSelectHighlight}
+                  <PassageText pageColor={props.pageColor} part={row} linkText={linkText} indent={row.first && !block?.heading && !block?.marker && align !== 'center' && align !== 'right' && row.text.trim() ? indent : 0} heading={block?.heading} underlineOverride={underlineOverride} styles={publisherStyles} links={links} highlights={highlights} textStyle={align ? { ...textStyle, textAlign: align } : textStyle} color={linkColor} onLink={handleLink} nativeSelection={!props.onHoldRange} onPickRange={pickWord} onSelectHighlight={handleSelectHighlight}
                     onTextLeft={textLeft => updateRow(chunk.chunkIndex, row.startOffset, { textLeft })}
                     onLines={(lines) => updateRow(chunk.chunkIndex, row.startOffset, { lines })} />
                 </View>
               );
-            }) : <PassageText pageColor={props.pageColor} part={chunk} linkText={linkText} styles={publisherStyles} links={links} highlights={highlights} textStyle={textStyle} color={linkColor} onLink={handleLink} onSelectText={onSelectText} onPickRange={pickWord} onSelectHighlight={handleSelectHighlight}
+            }) : <PassageText pageColor={props.pageColor} part={chunk} linkText={linkText} styles={publisherStyles} links={links} highlights={highlights} textStyle={textStyle} color={linkColor} onLink={handleLink} nativeSelection={!props.onHoldRange} onPickRange={pickWord} onSelectHighlight={handleSelectHighlight}
               onTextLeft={textLeft => updateFrame(chunk.chunkIndex, { textLeft })}
               onLines={(lines) => updateFrame(chunk.chunkIndex, { lines })} />}
           </View>

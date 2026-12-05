@@ -29,6 +29,11 @@ interface SettingsContextValue {
 
 const SettingsContext = createContext<SettingsContextValue | null>(null);
 
+export function useScrollIndicator(area: 'main' | 'reader') {
+  const mode = useSettings().get(SettingKeys.deviceScrollbars);
+  return mode === 'both' || mode === area;
+}
+
 export function SettingsProvider({ children }: { children: React.ReactNode }) {
   const [raw, setRaw] = useState<Record<string, string>>({});
   const [ready, setReady] = useState(false);

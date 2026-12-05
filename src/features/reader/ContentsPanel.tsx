@@ -1,3 +1,4 @@
+import { useScrollIndicator } from '@/features/settings/SettingsProvider';
 import { ReaderOverlay } from './ReaderOverlay';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
@@ -59,6 +60,7 @@ export function ContentsPanel({
   onDeleteHighlight(id: string): void;
   onUpdateHighlightNote(id: string, note: string): Promise<boolean>;
 }) {
+  const showScrollbar = useScrollIndicator('reader');
   const insets = useSafeAreaInsets();
   const { accent, colors } = useAppTheme();
   const { fontScale } = useWindowDimensions();
@@ -256,7 +258,7 @@ export function ContentsPanel({
           )}
 
           {tab === 'toc' ? (
-            <FlatList
+            <FlatList showsVerticalScrollIndicator={showScrollbar}
               key="chapters"
               keyboardShouldPersistTaps="handled"
               data={tocItems}
@@ -287,7 +289,7 @@ export function ContentsPanel({
                 );
               }} />
           ) : tab === 'ann' ? (
-            <FlatList
+            <FlatList showsVerticalScrollIndicator={showScrollbar}
               key="annotations"
               data={annItems}
               keyExtractor={item => item.id}
@@ -360,7 +362,7 @@ export function ContentsPanel({
                   );
               }} />
           ) : (
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingVertical: 8 }}>
+          <ScrollView showsVerticalScrollIndicator={showScrollbar} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingVertical: 8 }}>
             {bookmarks.length === 0 ? (
                 <Text className="font-ui text-mu px-6 py-8">
                   No bookmarks yet. Use the menu, then Add bookmark.

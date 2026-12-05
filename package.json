@@ -1,6 +1,6 @@
 {
-  "name": "sirum",
-  "version": "1.0.0",
+  "name": "Sirum",
+  "version": "1.0.1",
   "main": "expo-router/entry",
   "dependencies": {
     "@expo/ui": "~58.0.30",

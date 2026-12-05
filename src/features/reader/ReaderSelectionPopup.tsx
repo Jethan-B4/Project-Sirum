@@ -1,3 +1,4 @@
+import { useScrollIndicator } from '@/features/settings/SettingsProvider';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
@@ -40,6 +41,7 @@ export function ReaderSelectionPopup({
   onRemove?: () => void;
   onSave(note: string): void;
 }) {
+  const showScrollbar = useScrollIndicator('reader');
   const insets = useSafeAreaInsets();
   const { accent, colors } = useAppTheme();
   const { height, width } = useWindowDimensions();
@@ -102,7 +104,7 @@ export function ReaderSelectionPopup({
         className="flex-1 justify-center bg-black/55" style={{ paddingHorizontal: 24, paddingTop: insets.top, paddingBottom: insets.bottom }}>
         <Pressable accessibilityLabel="Cancel note" onPress={cancel} style={StyleSheet.absoluteFill} />
         <View className="w-full max-w-[480px] self-center rounded-xl border border-line bg-surface-2 p-4" style={{ maxHeight: '100%' }}>
-          <ScrollView keyboardShouldPersistTaps="handled" bounces={false}>
+          <ScrollView showsVerticalScrollIndicator={showScrollbar} keyboardShouldPersistTaps="handled" bounces={false}>
             <Text accessibilityRole="header" className="font-ui text-lg font-semibold text-tx">Notes</Text>
             <Text numberOfLines={2} className="mt-1 font-ui text-sm text-mu">{text.slice(0, 240)}</Text>
             <TextInput autoFocus multiline editable={!busy} accessibilityLabel="Highlight note" placeholder="Write a note"
@@ -141,9 +143,7 @@ export function ReaderSelectionPopup({
 
   return (
     <ReaderOverlay inline visible onClose={onClose}>
-        <View className="flex-1" onLayout={e => setAvailableHeight(e.nativeEvent.layout.height)}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Dismiss selection actions" onPress={onClose}
-            style={StyleSheet.absoluteFill} />
+        <View pointerEvents="box-none" className="flex-1" onLayout={e => setAvailableHeight(e.nativeEvent.layout.height)}>
           {(['start', 'end'] as const).map(edge => {
             const point = points[edge];
             return point && <SelectionHandle key={edge} edge={edge} point={point} color={color}
@@ -153,7 +153,7 @@ export function ReaderSelectionPopup({
             onLayout={e => setPopupHeight(e.nativeEvent.layout.height)}
             className="absolute overflow-hidden rounded-xl border border-line bg-surface-2 shadow-lg"
             style={{ top, left, opacity: dragging ? 0 : 1, width: popupWidth, maxHeight: Math.max(1, bottom - minTop) }}>
-            <ScrollView keyboardShouldPersistTaps="handled" bounces={false}>
+            <ScrollView showsVerticalScrollIndicator={showScrollbar} keyboardShouldPersistTaps="handled" bounces={false}>
               {more ? <View className="px-2 py-1">
                 <Action label="Select all" onPress={() => { setMore(false); onSelectAll(); }} />
                 <Action label="Ask Gemini" onPress={() => onAction('ask')} />

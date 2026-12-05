@@ -1,3 +1,4 @@
+import { useScrollIndicator } from '@/features/settings/SettingsProvider';
 import { ContentTransition } from '@/components/ui/ContentTransition';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useRef, useState } from 'react';
@@ -15,6 +16,7 @@ export default function CategorySettings() {
 }
 
 function CategoryPage({ id, from }: { id?: string; from?: string }) {
+  const showScrollbar = useScrollIndicator('main');
   const router = useRouter();
   const { colors } = useAppTheme();
   const { toast } = useChrome();
@@ -73,7 +75,7 @@ function CategoryPage({ id, from }: { id?: string; from?: string }) {
     <ContentTransition loading={status === 'loading'} placeholder={
       <View className="flex-1 items-center justify-center"><ActivityIndicator accessibilityLabel="Loading categories" /></View>}>
       {status === 'error' ? <PrimaryButton label="Retry loading categories" onPress={refresh} /> :
-      id ? <FlatList data={editingBooks ? books : books.filter(book => book.included)} keyExtractor={book => book.id}
+      id ? <FlatList showsVerticalScrollIndicator={showScrollbar} data={editingBooks ? books : books.filter(book => book.included)} keyExtractor={book => book.id}
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }}
         ListHeaderComponent={id === 'all' ? undefined :
           <View className="py-2"><PrimaryButton ghost label={editingBooks ? 'Done' : 'Edit books'}
@@ -87,7 +89,7 @@ function CategoryPage({ id, from }: { id?: string; from?: string }) {
           <View className="flex-1"><Text className="font-ui text-base text-tx">{item.title}</Text>
             {item.author && <Text className="font-ui text-sm text-mu">{item.author}</Text>}</View>
         </Pressable>} /> :
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
+      <ScrollView showsVerticalScrollIndicator={showScrollbar} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
         <View className="mb-4 flex-row items-center gap-2">
           <TextInput accessibilityLabel="New category name" placeholder="New category name" placeholderTextColor={colors.mu}
             returnKeyType="done" value={name} onChangeText={setName} onSubmitEditing={add} maxLength={80}

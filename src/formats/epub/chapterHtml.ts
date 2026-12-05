@@ -113,7 +113,9 @@ function normalizeMarked(text: string, marks: Mark[]) {
 }
 
 export function extractChapterHtml(html: string, chapter = '', assets?: PublicationAssets) {
-  const rules = chapterStyleRules(html, chapter, assets);
+  const faces = new Map<string, string>();
+  const rules = chapterStyleRules(html, chapter, assets, faces);
+  const familyUsage = new Map<string, number>();
   const elements: HtmlElement[] = [];
   const layout: ChapterParagraph[] = [];
   let currentBlock: ChapterParagraph | undefined;
@@ -254,6 +256,8 @@ export function extractChapterHtml(html: string, chapter = '', assets?: Publicat
       ontext(text) {
         if (ignoreDepth > 0) return;
         const decoded = decodeHtmlEntities(text);
+        const family = elements.findLast(el => el.block.family)?.block.family;
+        if (family && !headingDepth) familyUsage.set(family, (familyUsage.get(family) ?? 0) + decoded.trim().length);
         if (!currentBlock && (inPre || /\S/.test(decoded))) startBlock();
         const style = elements.at(-1)?.style;
         const start = style && Object.values(style).some(Boolean) ? mark() : null;
@@ -322,7 +326,10 @@ export function extractChapterHtml(html: string, chapter = '', assets?: Publicat
   }
   const joined = paragraphs.join('\n');
   const text = marks.length ? normalizeMarked(joined, marks) : normalizeText(joined);
+  const defaultFamily = [...familyUsage].sort((a, b) => b[1] - a[1])[0]?.[0];
+  const families = defaultFamily?.split(',').map(f => f.trim().replace(/^['"]|['"]$/g, '')).filter(Boolean);
   const navigation: ChapterNavigation = {
+    ...(families?.length && { bookFont: { families, file: families.map(f => faces.get(f)).find(Boolean) } }),
     presentationVersion: PRESENTATION_VERSION,
     paragraphs: layout,
     styles: styles.filter(({ start, end }) => end.offset > start.offset)

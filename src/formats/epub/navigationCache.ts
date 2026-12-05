@@ -20,8 +20,8 @@ async function assetsFor(uri: string, dir: string) {
   let work = preparingAssets.get(dir);
   if (!work) {
     work = loadAssets(dir).catch(async () => {
-      const assets = emptyAssets();
-      await scanEntries(uri, (name) => isPublicationAsset(name)
+      const assets = await loadAssets(dir, true).catch(() => emptyAssets());
+      await scanEntries(uri, (name) => isPublicationAsset(name) && !assets.images.has(name)
         ? (bytes) => cacheAsset(assets, dir, name, bytes) : undefined, () => false);
       await saveAssets(dir, assets);
       return assets;
@@ -103,7 +103,8 @@ export async function chapterNavigation(uri: string, dir: string, rows: ChapterR
       return await read();
     } catch {
       const stem = dir + '/' + chapterFileStem(index);
-      return read(stem + '.presentation-v4.json')
+      return read(stem + '.presentation-v5.json')
+        .catch(() => read(stem + '.presentation-v4.json'))
         .catch(() => read(stem + '.presentation-v3.json'))
         .catch(() => read(stem + '.presentation-v2.json'))
         .catch(() => read(stem + '.presentation.json'))

@@ -15,16 +15,14 @@ function clamp(value: number, limit: number) {
   return Math.max(-limit, Math.min(limit, value));
 }
 
-function ZoomImage({ image }: { image: ReaderImage }) {
-  const [view, setView] = useState({ width: 0, height: 0 });
-  const [aspect, setAspect] = useState(1);
+function ZoomImage({ image, view, onSize }: { image: ReaderImage; view: { width: number; height: number };
+  onSize(size: { width: number; height: number }): void }) {
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
   const scale = useSharedValue(1);
   const x = useSharedValue(0);
   const y = useSharedValue(0);
   const initial = useSharedValue({ scale: 1, x: 0, y: 0 });
-  const width = Math.min(view.width, view.height * aspect);
-  const height = width / aspect;
+  const { width, height } = view;
   function zoom(next: number, focusX = 0, focusY = 0, fromX = focusX, fromY = focusY) {
     'worklet';
     const value = Math.max(1, Math.min(6, next));
@@ -53,13 +51,14 @@ function ZoomImage({ image }: { image: ReaderImage }) {
   const gestures = useSimultaneousGestures(pinch, pan);
   const transform = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }, { translateY: y.value }, { scale: scale.value }] }));
   return <>
+    <View style={[view, { alignSelf: 'center', backgroundColor: '#373737', borderRadius: 4,
+      shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowRadius: 4, shadowOpacity: 0.24, elevation: 3 }]}>
     <GestureDetector gesture={gestures}>
-      <View collapsable={false} style={{ flex: 1, overflow: 'hidden' }}
-        onLayout={e => { const { width, height } = e.nativeEvent.layout; setView({ width, height }); }}>
+      <View collapsable={false} style={{ flex: 1, overflow: 'hidden', borderRadius: 4 }}>
         <Animated.View style={[StyleSheet.absoluteFill, transform]}>
           <Image source={{ uri: image.uri }} contentFit="contain" style={StyleSheet.absoluteFill}
             accessible accessibilityLabel={image.label} onLoad={e => {
-              if (e.source.width && e.source.height) setAspect(e.source.width / e.source.height);
+              if (e.source.width && e.source.height) onSize({ width: e.source.width, height: e.source.height });
               setStatus('ready');
             }} onError={() => setStatus('failed')} />
         </Animated.View>
@@ -68,7 +67,8 @@ function ZoomImage({ image }: { image: ReaderImage }) {
         </View>}
       </View>
     </GestureDetector>
-    <View className="flex-row justify-center">
+    </View>
+    <View className="mt-1 flex-row justify-center">
       <IconButton label="Zoom out" icon="remove" onPress={() => zoom(scale.value / 1.5)} />
       <IconButton label="Reset zoom" icon="scan-outline" onPress={() => zoom(1)} />
       <IconButton label="Zoom in" icon="add" onPress={() => zoom(scale.value * 1.5)} />
@@ -82,6 +82,11 @@ export function ReaderImagePopup({ image, onClose, onLink }: { image: ReaderImag
   const { accent } = useAppTheme();
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
+  const [natural, setNatural] = useState({ width: 200, height: 120 });
+  const maxWidth = Math.max(1, Math.min(680, width - insets.left - insets.right - 32) - 24);
+  const maxHeight = Math.max(1, height - insets.top - insets.bottom - (message ? 218 : 178));
+  const fit = Math.min(1, maxWidth / natural.width, maxHeight / natural.height);
+  const view = { width: natural.width * fit, height: natural.height * fit };
   const writing = useRef(false);
   async function save() {
     if (writing.current) return;
@@ -105,14 +110,14 @@ export function ReaderImagePopup({ image, onClose, onLink }: { image: ReaderImag
     <View accessibilityViewIsModal className="flex-1 items-center justify-center bg-black/60 px-4"
       style={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 8 }}>
       <Pressable accessibilityRole="button" accessibilityLabel="Dismiss image" style={StyleSheet.absoluteFill} onPress={onClose} />
-      <View className="w-full max-w-[680px] overflow-hidden rounded-2xl bg-surface"
-        style={{ height: Math.min(height * 0.78, height - insets.top - insets.bottom - 24) }}>
+      <View className="rounded-2xl bg-surface"
+        style={{ width: Math.min(maxWidth + 24, Math.max(image.href ? 240 : 184, view.width + 24)) }}>
         <View className="flex-row items-center px-3 py-1">
           <Text numberOfLines={1} className="flex-1 font-ui font-semibold text-tx">{image.label}</Text>
           <IconButton icon="close" label="Close image" onPress={onClose} />
         </View>
-        <View className="mx-3 my-1 flex-1 overflow-hidden rounded-lg">
-          <ZoomImage key={width + '/' + height} image={image} />
+        <View className="mx-3 my-1">
+          <ZoomImage key={width + '/' + height} image={image} view={view} onSize={setNatural} />
         </View>
         {message && <Text accessibilityLiveRegion="polite" className="px-3 text-center font-ui text-mu">{message}</Text>}
         <View className="flex-row items-center justify-end gap-4 border-t border-line px-4">

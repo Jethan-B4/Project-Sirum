@@ -4,6 +4,12 @@ Sirum’s Android application ID is `com.jethan44.sirum`. Version 1.0.0 uses ver
 
 The [1.0.0 APK](../releases/android/sirum-1.0.0.apk) weighs **51,257,109 bytes**. Its file SHA-256 is `3e5c89045068e42c198d52a4603b9909d67cf6ac8704b7d35399d962d8f0ae2d`. Compare this value with `Get-FileHash releases/android/sirum-1.0.0.apk` to verify a copy.
 
+## First update, 1.0.1
+
+Version **1.0.1** uses Android version code **2** and the same package and signing identity as 1.0.0. Commit the source and documentation changes. Upload the locally generated `releases/android/sirum-1.0.1.apk` as an asset on the stable **v1.0.1** release when ready. Git ignores this APK so future clones only carry the original baseline binary. Devices running 1.0.0 can discover the update once that release is marked **Latest**.
+
+The signed 1.0.1 APK weighs **51,269,397 bytes**. Its SHA-256 is `d95d41631a1a6c6b6b8de4bdb556e577519e26e1eec7f7505e5e143ebdb9eaad`. Verify the release asset with `Get-FileHash releases/android/sirum-1.0.1.apk`.
+
 ## Preserve the release identity
 
 Before distributing the first APK, back up **both** `.release-signing/sirum.jks` and `credentials.json` in encrypted storage outside Git. The credentials file contains the keystore password. Git and EAS uploads exclude both. Restore these same files on your next build machine. Android requires the same signing identity for an in-place update that preserves the library. An old debug build may have a different signer.
@@ -23,7 +29,7 @@ Release certificate SHA-256:
    git add -- .gitignore .easignore README.md app.json package.json package-lock.json
    git add -- src/app/_layout.tsx src/features/settings/AboutSettings.tsx src/features/updates
    git add -- scripts/github-release.test.mjs scripts/sign-android-release.ps1 scripts/windows-android-link.gradle
-   git add -- docs/android-releases.md assets/development-progress.md assets/offline-reader-dev-plan.md
+   git add -- docs/android-releases.md docs/development-progress.md docs/offline-reader-dev-plan.md
    git add -- releases/android/sirum-1.0.0.apk
    git diff --cached --stat
    git commit -m "Prepare Sirum 1.0.0 for Android release"

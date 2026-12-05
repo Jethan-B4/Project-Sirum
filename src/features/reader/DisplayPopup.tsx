@@ -8,7 +8,7 @@ import { ColorSwatches, SectionLabel, SegmentedControl } from '@/components/ui/c
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { contrastText } from '@/lib/color';
 import { SettingKeys, type ReadingStyle } from '@/lib/settingsKeys';
-import { useSettings } from '@/features/settings/SettingsProvider';
+import { useScrollIndicator, useSettings } from '@/features/settings/SettingsProvider';
 import { BG_SWATCHES, FAMILIES, ParagraphIndentControl, TX_SWATCHES, WEIGHTS } from './ReadingStyleEditor';
 
 const THEMES = [
@@ -43,6 +43,7 @@ export function DisplayPopup({ visible, toolbarHeight, onClose, style, hasOverri
   visible: boolean; toolbarHeight: number; onClose(): void; style: ReadingStyle; hasOverride: boolean; headingDetected: boolean;
   onResetBook(): void; brightness: number; onBrightness(value: number): void; onPatch(patch: Partial<ReadingStyle>): void;
 }) {
+  const showScrollbar = useScrollIndicator('reader');
   const [page, setPage] = useState<Page>('main');
   const [dragBrightness, setDragBrightness] = useState<number | null>(null);
   const { accent, colors } = useAppTheme();
@@ -57,7 +58,7 @@ export function DisplayPopup({ visible, toolbarHeight, onClose, style, hasOverri
         <Text accessibilityRole="header" className="flex-1 font-ui text-tx font-semibold text-base">{title}</Text>
         <IconButton icon="close" label="Close reading style" onPress={close} />
       </View>
-      <ScrollView key={page} keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, flexShrink: 1 }}
+      <ScrollView showsVerticalScrollIndicator={showScrollbar} key={page} keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, flexShrink: 1 }}
         contentContainerStyle={{ paddingHorizontal: 14, paddingVertical: 8 }}>
         {page === 'main' && <>
           <Text className="text-center font-ui text-mu text-xs mb-1">Reading flow</Text>

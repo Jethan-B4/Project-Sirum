@@ -14,7 +14,7 @@ import { Chip, SectionLabel, SegmentedControl } from '@/components/ui/controls';
 import { BottomSheet } from '@/components/ui/sheet';
 import { categories, type LibraryCategory } from '@/db/repositories/categories';
 import { documents, type LibraryDocument } from '@/db/repositories/documents';
-import { useSettings } from '@/features/settings/SettingsProvider';
+import { useScrollIndicator, useSettings } from '@/features/settings/SettingsProvider';
 import { type AppTheme, useAppTheme } from '@/theme/ThemeProvider';
 import { contrastText } from '@/lib/color';
 import { haptics } from '@/lib/haptics';
@@ -34,6 +34,7 @@ const STATUS_OPTIONS: readonly (readonly [ReadingStatus, string])[] = [
 ];
 
 export default function LibraryScreen() {
+  const showScrollbar = useScrollIndicator('main');
   const router = useRouter();
   const { get, set, has } = useSettings();
   const { toast, openDrawer } = useChrome();
@@ -248,7 +249,7 @@ export default function LibraryScreen() {
       {loadState === 'failed' ? (
         <Text className="font-ui text-mu text-center mt-10">Could not load your library.</Text>
       ) : books.length === 0 ? (
-        <ScrollView contentContainerStyle={styles.emptyContainer}>
+        <ScrollView showsVerticalScrollIndicator={showScrollbar} contentContainerStyle={styles.emptyContainer}>
           <View style={{ marginBottom: 16 }}><SirumIllustration name={filtered ? 'search' : 'library'} /></View>
           <Text style={styles.emptyTitle}>
             {emptyCategory ? 'This category is empty' : filtered
@@ -277,7 +278,7 @@ export default function LibraryScreen() {
           )}
         </ScrollView>
       ) : viewMode === 'list' ? (
-        <FlatList
+        <FlatList showsVerticalScrollIndicator={showScrollbar}
           data={books}
           keyExtractor={(b) => b.id}
           renderItem={({ item }) => (
@@ -290,7 +291,7 @@ export default function LibraryScreen() {
           contentContainerStyle={styles.listContent}
         />
       ) : (
-        <FlatList
+        <FlatList showsVerticalScrollIndicator={showScrollbar}
           data={books}
           key={`grid-${gridSize}`}
           keyExtractor={(b) => b.id}
@@ -386,7 +387,7 @@ export default function LibraryScreen() {
         animationType="fade"
         onRequestClose={dismissOnboarding}>
         <View style={styles.modalOverlay}>
-          <ScrollView
+          <ScrollView showsVerticalScrollIndicator={showScrollbar}
             style={{ maxHeight: '92%', flexGrow: 0, width: '100%', maxWidth: 360 }}
             contentContainerStyle={[
               styles.modalBox,
@@ -479,7 +480,7 @@ export default function LibraryScreen() {
           setOrderPromptDismissed(true);
         }}>
         <View style={styles.modalOverlay}>
-          <ScrollView style={{ maxHeight: '95%', flexGrow: 0, width: '100%', maxWidth: 340 }}
+          <ScrollView showsVerticalScrollIndicator={showScrollbar} style={{ maxHeight: '95%', flexGrow: 0, width: '100%', maxWidth: 340 }}
             contentContainerStyle={[
               styles.modalBox,
               {

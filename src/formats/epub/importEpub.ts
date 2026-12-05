@@ -266,8 +266,8 @@ export async function importEpub(uri: string, opts: EpubOpts): Promise<ImportedB
   // Read archive bytes using bounded, memory-efficient native reader
   const fileBytes = await readArchiveBytes(uri);
 
-  // Unzip entries, skipping heavy embedded fonts and multimedia unused by the text reader
-  let hasImages = false;
+  // Extract text first. Stream supported images and fonts to the publication cache separately.
+  let hasPublicationMedia = false;
   let unzipped: fflate.Unzipped;
   const guard = createArchiveGuard();
   let selectedBytes = 0;
@@ -277,7 +277,7 @@ export async function importEpub(uri: string, opts: EpubOpts): Promise<ImportedB
         const name = guard(entry.name, entry.originalSize);
         const isUnusedAsset = isPublicationAsset(name) && !/\.css$/i.test(name);
         if (isUnusedAsset) {
-          hasImages = true;
+          hasPublicationMedia = true;
           return false;
         }
         if (NON_TEXT_ASSETS.test(name)) return false;
@@ -307,7 +307,7 @@ export async function importEpub(uri: string, opts: EpubOpts): Promise<ImportedB
     if (/\.css$/i.test(name)) assets.css.set(name, fflate.strFromU8(zip[name]));
   }
   let coverData = coverPath ? zip[coverPath] : undefined;
-  if (hasImages && (dir || coverPath)) {
+  if (hasPublicationMedia && (dir || coverPath)) {
     await scanEntries(fileBytes, (name) => {
       if (name !== coverPath && (!dir || !isPublicationAsset(name) || /\.css$/i.test(name))) return;
       return async (bytes) => {

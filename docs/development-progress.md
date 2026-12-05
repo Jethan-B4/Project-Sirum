@@ -2,9 +2,16 @@
 
 Tracks implementation status against `offline-reader-dev-plan.md`. Update this file as milestones complete.
 
-**Last updated:** 2026-12-04
+**Last updated:** 2026-12-05
 
 ---
+
+## 1.0.1 reader and navigation update (2026-12-05)
+
+- New reading styles default to **Book font**. EPUB presentation data records the chapter’s body font and can load a local TTF or OTF declared by the publisher. Explicit per-book and global font choices still take precedence. The reader also offers Condensed, Casual and Light sans.
+- Completion and paged turns use the bottom of the final passage block. Users can hold a word, drag across lines in either direction, and lift to show the highlight actions. Scrolling dismisses the actions. The precise word picker remains available.
+- Image previews fit their source dimensions and available screen space, with a subtle shadow around the image. Appearance settings control vertical scroll indicators independently for the main screens and the reader. Entering Settings opens the options list.
+- Lint, TypeScript and all 39 regression tests passed. The signed APK upgraded a 1.0.0 installation in place on Android. The original installation timestamp and imported EPUB survived, and the book reopened. A native hold-and-drag selected multiple words, scrolling dismissed the highlight actions, and tapping the chapter image opened its zoom and save controls. Switching from Appearance to History and back to Settings returned to the options list. The [Android release guide](./android-releases.md) records the APK checksum and GitHub publishing steps.
 
 ## Android release and GitHub updates (2026-12-04)
 

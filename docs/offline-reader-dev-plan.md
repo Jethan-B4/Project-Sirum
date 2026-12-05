@@ -10,6 +10,8 @@
 
 ## Decisions Locked In
 
+The 1.0.1 reader uses the publisher’s body font by default, with a serif fallback for plain text and unavailable fonts. Presentation cache version 6 can rebuild font metadata from an existing EPUB while retaining canonical text offsets. Progress and paged turns end at the final content block. A continuous hold selects from the first word through the finger’s current word. Appearance owns the device-local vertical scrollbar preference for main screens and reader surfaces. Settings entry returns to the options list.
+
 | # | Topic | Decision |
 |---|---|---|
 | 1 | **File formats** | `.epub` (primary, first-class), `.txt`, and `.pdf` (best-effort text extraction) |

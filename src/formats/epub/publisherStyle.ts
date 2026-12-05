@@ -3,6 +3,7 @@ import type { ChapterParagraph, PublisherStyle } from '../types';
 
 export interface PublicationAssets {
   css: Map<string, string>;
+  fonts?: Map<string, string>;
   images: Map<string, { file: string; aspect?: number }>;
 }
 
@@ -17,7 +18,7 @@ export function resourcePath(chapter: string, href: string) {
 }
 
 type BlockStyle = Pick<ChapterParagraph, 'align' | 'ruleBelow' | 'hidden' | 'widthEm' | 'maxWidthPercent' | 'centerBlock' | 'paddingBelow'> & {
-  before?: number; after?: number; listType?: string;
+  before?: number; after?: number; listType?: string; family?: string;
 };
 type Element = { tag: string; attrs: Record<string, string>; style: PublisherStyle; block: BlockStyle };
 // Each group is a direct-child chain. Whitespace between groups permits any ancestor.
@@ -47,10 +48,22 @@ function parseRules(css: string): Rule[] {
   return rules;
 }
 
-export function chapterStyleRules(html: string, chapter: string, assets?: PublicationAssets) {
+export function chapterStyleRules(html: string, chapter: string, assets?: PublicationAssets, faces?: Map<string, string>) {
   if (!/<(?:style|link)\b/i.test(html)) return [];
   const rules: Rule[] = [];
   let inline: string | undefined;
+  function collectFonts(css: string, base: string) {
+    if (!faces || !assets?.fonts?.size) return;
+    for (const match of css.matchAll(/@font-face\s*\{([^}]*)\}/gi)) {
+      const block = match[1];
+      const family = /font-family\s*:\s*([^;}]+)/i.exec(block)?.[1].trim().replace(/^['"]|['"]$/g, '').toLowerCase();
+      if (!family || /font-style\s*:\s*(italic|oblique)|font-weight\s*:\s*(bold|[6-9]00)/i.test(block)) continue;
+      for (const url of block.matchAll(/url\(\s*['"]?([^'")]+?)['"]?\s*\)/gi)) {
+        const file = assets.fonts.get(resourcePath(base, url[1]));
+        if (file) { faces.set(family, file); break; }
+      }
+    }
+  }
   const parser = new Parser({
     onopentag(tag, attrs) {
       if (tag === 'style') inline = '';
@@ -58,6 +71,7 @@ export function chapterStyleRules(html: string, chapter: string, assets?: Public
         const path = resourcePath(chapter, attrs.href);
         const sheet = assets.css.get(path);
         if (!sheet) return;
+        collectFonts(sheet, path);
         let cache = parsedSheets.get(assets);
         if (!cache) { cache = new Map(); parsedSheets.set(assets, cache); }
         let parsed = cache.get(path);
@@ -67,7 +81,7 @@ export function chapterStyleRules(html: string, chapter: string, assets?: Public
     },
     ontext(value) { if (inline !== undefined) inline += value; },
     onclosetag(tag) {
-      if (tag === 'style' && inline !== undefined) { rules.push(...parseRules(inline)); inline = undefined; }
+      if (tag === 'style' && inline !== undefined) { collectFonts(inline, chapter); rules.push(...parseRules(inline)); inline = undefined; }
     },
   });
   parser.end(html);
@@ -105,6 +119,11 @@ function apply(style: PublisherStyle, block: BlockStyle, declarations: string, p
   for (const decl of declarations.toLowerCase().split(';')) {
     const [name, value] = decl.split(':').map((s) => s.trim());
     if (!value) continue;
+    if (name === 'font-family') block.family = value;
+    if (name === 'font') {
+      const family = /(?:\d+(?:\.\d+)?(?:px|pt|em|rem|%)|medium)(?:\s*\/\s*[^\s]+)?\s+(.+)$/.exec(value)?.[1];
+      if (family) block.family = family;
+    }
     if (name === 'text-align' && (value === 'left' || value === 'right' || value === 'center' || value === 'justify')) block.align = value;
     if (name === 'font-variant' || name === 'font-variant-caps') style.smallCaps = value === 'small-caps';
     if (name === 'display') block.hidden = value === 'none';

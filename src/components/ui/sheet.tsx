@@ -1,3 +1,4 @@
+import { useScrollIndicator } from '@/features/settings/SettingsProvider';
 import React from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,6 +19,7 @@ export function BottomSheet({
   title?: string;
   children: React.ReactNode;
 }) {
+  const showScrollbar = useScrollIndicator('main');
   const insets = useSafeAreaInsets();
   const swipe = useDismissSwipe('down', onClose);
   return (
@@ -36,7 +38,7 @@ export function BottomSheet({
           <View {...swipe} className="h-9 items-center justify-center">
             <View className="h-1 w-10 rounded-full bg-line" />
           </View>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 12 }}>
+          <ScrollView showsVerticalScrollIndicator={showScrollbar} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 12 }}>
             {title ? <Text className="font-ui text-tx text-base font-semibold">{title}</Text> : null}
             {children}
           </ScrollView>

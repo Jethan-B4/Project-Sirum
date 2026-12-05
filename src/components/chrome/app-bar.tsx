@@ -6,7 +6,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSequence, wi
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, IconButton, type IconName } from '@/components/ui/icon';
-import { useSettings } from '@/features/settings/SettingsProvider';
+import { useScrollIndicator, useSettings } from '@/features/settings/SettingsProvider';
 import { SettingKeys } from '@/lib/settingsKeys';
 import { contrastText } from '@/lib/color';
 import { useAppTheme } from '@/theme/ThemeProvider';
@@ -115,6 +115,7 @@ function NavButton({ label, icon, selected, onPress }: {
 }
 
 export function BottomNav({ state, navigateToTab, emitter, insets }: BottomTabBarProps) {
+  const router = useRouter();
   const { get } = useSettings();
   const { from } = useGlobalSearchParams<{ from?: string }>();
   if (get(SettingKeys.deviceNavMode) === 'side' || from === 'reader') return null;
@@ -126,7 +127,9 @@ export function BottomNav({ state, navigateToTab, emitter, insets }: BottomTabBa
         const selected = state.index === index;
         return <NavButton key={route.key} {...item} selected={selected} onPress={() => {
           const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-          if (!selected && !event.defaultPrevented) navigateToTab(route.key);
+          if (event.defaultPrevented) return;
+          if (route.name === '(preferences)') router.navigate('/settings');
+          else if (!selected) navigateToTab(route.key);
         }} />;
       })}
     </View>
@@ -228,6 +231,7 @@ export function ChromeProvider({ children }: { children: React.ReactNode }) {
 // --- Side drawer (prototype `.dr`) -------------------------------------------
 
 function SideDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const showScrollbar = useScrollIndicator('main');
   const pathname = usePathname();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -275,7 +279,7 @@ function SideDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
       <View {...swipe}
         className="absolute top-0 bottom-0 left-0 w-[78%] max-w-[320px] bg-surface"
         style={{ paddingTop: insets.top }}>
-        <ScrollView>
+        <ScrollView showsVerticalScrollIndicator={showScrollbar}>
           <View className="px-2 pt-4 pb-3"><SirumWordmark /></View>
           {item('library', 'My books', () => go('/'), onLibrary)}
           {item('pricetags-outline', 'Categories', () => go('/settings-categories'), pathname === '/settings-categories')}

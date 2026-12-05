@@ -10,11 +10,15 @@ The [Android release guide](./docs/android-releases.md) covers signing, committi
 
 ## Highlights and notes
 
-Long-press a word, then drag either handle to extend or shorten the passage. The toolbar opens above or below the selection. Choose a swatch for the fill, or toggle **Underline** to draw a line in that same color. The passage previews the change as you edit. Tap **Save** to keep it. For a precise endpoint, tap **Adjust range**, wait for the word picker, and tap the first or last word.
+Hold a word and slide the same finger to the other end of the passage. Lift to open the highlight toolbar. You can fine-tune either handle, choose a color, toggle **Underline**, and tap **Save**. Scrolling the passage dismisses the toolbar. **Adjust range** lets you tap the first and last words separately.
 
 Tap **Tap to add a note** to open a separate editor with the selected excerpt. **Save** stores the note with the highlight. **Cancel** discards the note edit and returns to the selection. Tap a saved highlight to reopen it, or find it under **Contents → Annotations**.
 
 ## Chapter turns and images
+
+**Aa → Typography → Book font** follows the EPUB’s body font when available. You can also choose Serif, Sans, Mono, Condensed, Casual or Light sans. Reading progress reaches the end when the last chapter content comes into view. The space below it for **Next chapter** adds no reading distance.
+
+Open **Settings → Appearance → Show scrollbars** to choose Main menu, Reader, Both or Neither. Settings opens at the main options each time.
 
 Swipe between chapters to see the destination chapter name. Release to turn. The title and a loading indicator stay visible while the reader lays out the passage. A backward swipe opens at the end of the previous chapter.
 

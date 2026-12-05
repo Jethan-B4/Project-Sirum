@@ -1,8 +1,34 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { heldPassage } from '../src/features/reader/textSelection.ts';
+
+test('a continuous hold keeps its first word through forward and backward drags', () => {
+  const text = 'first word\nlast 😊';
+  assert.deepEqual(heldPassage(text, 7, 7), { start: 6, end: 10 });
+  assert.deepEqual(heldPassage(text, 7, 12), { start: 6, end: 15 });
+  assert.deepEqual(heldPassage(text, 7, 2), { start: 0, end: 10 });
+  assert.deepEqual(heldPassage(text, 7, 17), { start: 6, end: 18 });
+});
+
+test('book typography resolves the body face relative to its stylesheet without changing offsets', async () => {
+  const { extractChapterHtml } = await import('../src/formats/epub/chapterHtml.ts');
+  const assets = { css: new Map([['OPS/css/main.css',
+    '@font-face {font-family: Body; src:url(../fonts/Body.ttf)} body{font-family:"Body", serif} h1{font-family:sans-serif}']]),
+    fonts: new Map([['OPS/fonts/Body.ttf', 'font-0.ttf']]), images: new Map() };
+  const html = '<link rel="stylesheet" href="../css/main.css"><body><h1>Title</h1><p id="here">Normal prose.</p></body>';
+  const result = extractChapterHtml(html, 'OPS/text/ch.xhtml', assets);
+  assert.deepEqual(result.navigation.bookFont, { families: ['body', 'serif'], file: 'font-0.ttf' });
+  assert.equal(result.text, 'Title\nNormal prose.');
+  assert.equal(result.text.slice(result.navigation.anchors[0][1]), 'Normal prose.');
+});
 import { chunkChapter, findChunkForOffset, paragraphRows, plainParagraphs } from '../src/text/chunk.ts';
 import { resumePosition } from '../src/features/reader/resume.ts';
-import { bookSliderDestination, chapterTurnDestination, displayPercent, progressLabel } from '../src/text/position.ts';
+import { bookSliderDestination, chapterTurnDestination, displayPercent, passageScrollEnd, progressLabel } from '../src/text/position.ts';
+
+test('the final reading position depends only on content and the viewport', () => {
+  assert.equal(passageScrollEnd({ top: 800, height: 140 }, 600), 340);
+  assert.equal(passageScrollEnd({ top: 80, height: 140 }, 600), 0);
+});
 import { searchBook } from '../src/features/reader/searchBook.ts';
 import { createChapterCache } from '../src/features/reader/chapterCache.ts';
 import { consumePassage, rememberPassage } from '../src/features/reader/readerHistory.ts';

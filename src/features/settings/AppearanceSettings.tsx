@@ -9,6 +9,10 @@ export default function AppearanceSettings() {
   const { get, set } = useSettings();
   return (
     <SettingsPage title="Appearance">
+      <Section title="Show scrollbars">
+        <SegmentedControl options={[[ 'both', 'Both'], ['main', 'Main menu'], ['reader', 'Reader'], ['none', 'Neither']]}
+          value={get(SettingKeys.deviceScrollbars)} onChange={mode => set(SettingKeys.deviceScrollbars, mode)} />
+      </Section>
       <Section title="Color theme" description="Applies to the whole app.">
         <SegmentedControl
           options={[

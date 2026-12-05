@@ -72,6 +72,13 @@ export function wordRangeAt(text: string, offset: number): { start: number; end:
   return { start, end };
 }
 
+/** Anchor the first word even when a finger reverses direction across it. */
+export function heldPassage(text: string, origin: number, end: number) {
+  const first = wordRangeAt(text, origin) ?? characterRangeAt(text, origin);
+  const last = origin === end ? first : wordRangeAt(text, end) ?? characterRangeAt(text, end);
+  return first && last ? { start: Math.min(first.start, last.start), end: Math.max(first.end, last.end) } : null;
+}
+
 export function encodeHighlightStyle(style: { color: string; underline: boolean }): string;
 export function encodeHighlightStyle(style: HighlightStyle): string | null;
 export function encodeHighlightStyle({ color, underline }: HighlightStyle): string | null {

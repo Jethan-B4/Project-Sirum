@@ -1,7 +1,8 @@
 import React, { useMemo } from 'react';
 import { Text } from 'react-native';
 import { ChunkedChapter } from './ChunkedChapter';
-import { BASE_FONT_SIZE, readingFontFamily } from './ReadingStyleEditor';
+import { BASE_FONT_SIZE } from './ReadingStyleEditor';
+import { useReadingFont } from './useReadingFont';
 import type { ReadingStyle } from '@/lib/settingsKeys';
 import type { ChapterNavigation } from '@/formats/types';
 import { linkColor } from '@/lib/color';
@@ -13,15 +14,15 @@ import type { SelectionAnchor } from './textSelection';
 export type LoadedChapter = { index: number; text: string; nav: ChapterNavigation | null };
 type PassageProps = Pick<React.ComponentProps<typeof ChunkedChapter>, 'initialOffset' | 'onMove' | 'onToggleControls'
   | 'onPresented' | 'onImage' | 'onScrollStart' | 'onPageTurn' | 'onChapterSwipe' | 'prepareChapter' | 'edgeTaps' | 'footer' | 'paged' | 'onLink'
-  | 'safeTop' | 'safeBottom' | 'margin' | 'mediaDir' | 'startPadding' | 'endPadding' | 'onPickRange' | 'selectionLayoutRef'> & {
+  | 'safeTop' | 'safeBottom' | 'margin' | 'mediaDir' | 'startPadding' | 'endPadding' | 'onPickRange' | 'selectionLayoutRef'
+  | 'onHoldRange' | 'onHoldEnd' | 'onDismissSelection'> & {
     page: LoadedChapter; style: ReadingStyle; viewportHeight: number; coverUri?: string | null;
     bookTitle: string; fallbackTitle?: string | null;
       highlights?: (Pick<HighlightRow, 'id' | 'start_offset' | 'end_offset' | 'color' | 'note'>)[];
-      onSelectText?: (offset: number, anchor: SelectionAnchor) => void;
       onSelectHighlight?: (id: string, anchor: SelectionAnchor) => void;
   };
 
-export function BookPassage({ page, style, viewportHeight, coverUri, bookTitle, fallbackTitle, highlights, onSelectText, onSelectHighlight, ...reader }: PassageProps) {
+export function BookPassage({ page, style, viewportHeight, coverUri, bookTitle, fallbackTitle, highlights, onSelectHighlight, ...reader }: PassageProps) {
   const { text, index, nav } = page;
   const paragraphs = useMemo(() => nav?.paragraphs?.length ? nav.paragraphs :
     style.indentParagraphs ? plainParagraphs(text) : undefined, [nav, style.indentParagraphs, text]);
@@ -34,12 +35,12 @@ export function BookPassage({ page, style, viewportHeight, coverUri, bookTitle, 
   }, [nav, text]);
   const embeddedCover = index === 0 && nav?.images?.length === 1 && !text.trim();
   const fontSize = BASE_FONT_SIZE * style.size / 100;
-  const fontFamily = readingFontFamily(style.fam);
-  return <ChunkedChapter {...reader} pageColor={style.bg} chunks={chunks} linkText={text} length={text.length} links={links} linkColor={linkColor(style.bg)}
+  const fontFamily = useReadingFont(style.fam, nav?.bookFont, reader.mediaDir);
+  return <ChunkedChapter key={fontFamily} {...reader} pageColor={style.bg} chunks={chunks} linkText={text} length={text.length} links={links} linkColor={linkColor(style.bg)}
     coverHeight={embeddedCover ? viewportHeight : undefined} paragraphs={paragraphs} publisherStyles={nav?.styles}
     leadingCover={index === 0 && !embeddedCover && coverUri ? { uri: coverUri, label: bookTitle + ' cover', height: viewportHeight } : undefined}
     headingAlign={style.headingAlign} headingUnderline={style.headingUnderline}
-    highlights={highlights} onSelectText={onSelectText} onSelectHighlight={onSelectHighlight}
+    highlights={highlights} onSelectHighlight={onSelectHighlight}
     indent={style.indentParagraphs ? style.indentLength : 0} textStyle={{ color: style.tx, fontFamily, fontSize,
       fontWeight: String(style.wt) as '400', lineHeight: Math.round(fontSize * style.lh), textAlign: style.align }}>
     {fallbackTitle && text !== fallbackTitle && !text.startsWith(fallbackTitle + '\n') &&

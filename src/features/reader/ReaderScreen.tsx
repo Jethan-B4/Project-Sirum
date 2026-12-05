@@ -51,10 +51,11 @@ import type { ProgressInput } from '@/db/repositories/progress';
 import { ContentsPanel } from './ContentsPanel';
 import { ReaderOptionsPopup } from './ReaderOptionsPopup';
 import { DisplayPopup } from './DisplayPopup';
-import { readingFontFamily, BASE_FONT_SIZE } from './ReadingStyleEditor';
+import { BASE_FONT_SIZE } from './ReadingStyleEditor';
+import { useReadingFont } from './useReadingFont';
 import { resumePosition } from './resume';
 import { ReaderSelectionPopup, type SelectionAction } from './ReaderSelectionPopup';
-import { characterRangeAt, DRAFT_HIGHLIGHT_ID, encodeHighlightStyle, moveRangeEdge, selectionStyle, wordRangeAt, type RangeEdge, type SelectionAnchor, type SelectionLayout } from './textSelection';
+import { characterRangeAt, DRAFT_HIGHLIGHT_ID, encodeHighlightStyle, heldPassage, moveRangeEdge, selectionStyle, wordRangeAt, type RangeEdge, type SelectionAnchor, type SelectionLayout } from './textSelection';
 import { SearchOverlay } from './SearchOverlay';
 import type { ReaderChapter, SearchResult } from './types';
 import type { BookmarkRow } from '@/db/repositories/bookmarks';
@@ -152,6 +153,7 @@ function BookReader({ id }: { id: string }) {
   const [bms, setBms] = useState<BookmarkRow[]>([]);
   const [hls, setHls] = useState<HighlightRow[]>([]);
   const [selection, setSelection] = useState<ReaderSelection | null>(null);
+  const [holdingText, setHoldingText] = useState(false);
   const selectionLayoutRef = useRef<SelectionLayout>({});
   const annotationWrite = useRef(false);
   const [savingAnnotation, setSavingAnnotation] = useState(false);
@@ -697,7 +699,7 @@ function BookReader({ id }: { id: string }) {
     return () => subscription.remove();
   }, [handleBackInBook, hasReaderLayer, router]));
 
-  const fontFamily = readingFontFamily(style.fam);
+  const fontFamily = useReadingFont(style.fam, supplementVisible ? supplement?.section.navigation.bookFont : loaded?.nav?.bookFont, doc?.text_dir);
   const fontSize = BASE_FONT_SIZE * (style.size / 100);
   const marginH = (winWidth * style.mar) / 100 + Math.max(insets.left, insets.right);
   const showControls = controlsVisible || screenReader || !!loadError || missingLocalFile;
@@ -732,7 +734,20 @@ function BookReader({ id }: { id: string }) {
 
   // Edge taps can step by viewport. Horizontal drags always target an adjacent chapter.
   const turnByViewport = !screenReader && (chs.length === 1 || style.flow === 'paged' || (style.flow === 'auto' && winWidth >= 700));
-  function hideReaderControls() { setOverlay('none'); setControlsVisible(false); }
+  function dismissScrolledSelection() {
+    if (selection && !selection.picking && !holdingText && !annotationWrite.current) setSelection(null);
+  }
+  function hideReaderControls() { setOverlay('none'); setControlsVisible(false); dismissScrolledSelection(); }
+  function holdRange(origin: number, end: number, anchor: SelectionAnchor) {
+    if (!ch || !activeText) return;
+    const range = heldPassage(activeText, origin, end);
+    if (!range) return;
+    const { start: startOffset, end: endOffset } = range;
+    setHoldingText(true);
+    setControlsVisible(false);
+    setSelection({ chapterIndex: chIdx, startOffset: ch.start_offset + startOffset, endOffset: ch.start_offset + endOffset,
+      text: activeText.slice(startOffset, endOffset), anchor, ...selectionStyle(null, activeHighlightStyle), note: '' });
+  }
   const openTextSelection = useCallback((page: LoadedChapter, offset: number, anchor: SelectionAnchor, highlightId?: string, picking?: RangeEdge) => {
     if (page.index !== chIdx) return;
     const chapter = chs[page.index];
@@ -857,7 +872,6 @@ function BookReader({ id }: { id: string }) {
       endPadding: (screenReader ? progressHeight + 4 : insets.bottom + 6) - (cover ? 0 : insets.bottom) + (selection?.picking ? 116 : 0),
       highlights: chapterHighlights,
       onPickRange: page.index === chIdx && selection?.picking ? pickRangeWord : undefined,
-      onSelectText: page.index === chIdx ? (offset: number, anchor: SelectionAnchor) => openTextSelection(page, offset, anchor) : undefined,
       onSelectHighlight: page.index === chIdx ? (highlightId: string, anchor: SelectionAnchor) => {
         const highlight = hls.find(item => item.id === highlightId);
         const chapter = chs[page.index];
@@ -1007,7 +1021,8 @@ function BookReader({ id }: { id: string }) {
                 onMove={offset => {
                   if (navigationRevision === passageRevision.current) recordPosition(chIdx, offset);
                 }} onLink={followLink}
-                onToggleControls={canTapReader ? () => setControlsVisible(value => !value) : undefined}
+                onHoldRange={holdRange} onHoldEnd={() => setHoldingText(false)} onDismissSelection={dismissScrolledSelection}
+                onToggleControls={selection && !selection.picking ? dismissScrolledSelection : canTapReader ? () => setControlsVisible(value => !value) : undefined}
                 onScrollStart={hideReaderControls} paged={turnByViewport} edgeTaps={!screenReader && get(SettingKeys.readerEdgeTaps)}
                 onPageTurn={step => {
                   const origin = currentLocation();
@@ -1015,7 +1030,7 @@ function BookReader({ id }: { id: string }) {
                   haptics.impact(); setDirection(step); hideReaderControls(); animatePage();
                 }}
                 prepareChapter={prepareChapter}
-                onChapterSwipe={chs.length > 1 && !screenReader ? (step, atEnd) => {
+                onChapterSwipe={chs.length > 1 && !screenReader && !selection ? (step, atEnd) => {
                   const target = chapterTurnDestination(chIdx, step, chs.length, atEnd);
                   if (target) void jumpToChapter(target.index, target.fraction, undefined, 'swipe');
                 } : undefined}
@@ -1078,7 +1093,7 @@ function BookReader({ id }: { id: string }) {
           onUpdateHighlightNote={updateHighlightNote}
         />
 
-        {selection && <ReaderSelectionPopup
+        {selection && !holdingText && <ReaderSelectionPopup
           {...selection}
           start={selection.startOffset - (ch?.start_offset ?? 0)} end={selection.endOffset - (ch?.start_offset ?? 0)}
           layoutRef={selectionLayoutRef} onDragEdge={dragRangeEdge} busy={savingAnnotation}

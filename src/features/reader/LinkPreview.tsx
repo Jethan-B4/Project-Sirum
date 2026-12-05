@@ -1,3 +1,4 @@
+import { useScrollIndicator } from '@/features/settings/SettingsProvider';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PrimaryButton } from '@/components/ui/controls';
@@ -14,6 +15,7 @@ type Props = {
 };
 
 export function LinkPreview({ label, target, preview, loading, error, onClose, onOpen }: Props) {
+  const showScrollbar = useScrollIndicator('reader');
   const insets = useSafeAreaInsets();
   const external = target.kind === 'external';
   let message = preview || 'No passage text is available for this link.';
@@ -28,7 +30,7 @@ export function LinkPreview({ label, target, preview, loading, error, onClose, o
       <Pressable accessible={false} onPress={onClose} style={StyleSheet.absoluteFill} />
       <View className="w-full max-w-[480px] self-center overflow-hidden rounded-[24px] border border-line bg-surface"
         style={{ maxHeight: '92%' }}>
-        <ScrollView bounces={false} contentContainerStyle={{ padding: 16 }}>
+        <ScrollView showsVerticalScrollIndicator={showScrollbar} bounces={false} contentContainerStyle={{ padding: 16 }}>
           <Text accessibilityRole="header" className="font-ui text-tx text-lg font-semibold">
             {external ? 'Open external link?' : 'Linked passage'}
           </Text>

@@ -26,6 +26,7 @@ export const SettingKeys = {
 
   // Device-local (prefixed `device.` — stored with dirty = 0, never pushed)
   deviceNavMode: 'device.navMode',
+  deviceScrollbars: 'device.scrollbars',
   deviceLibraryLayout: 'device.libraryLayout',
   deviceViewMode: 'device.viewMode',
   deviceGridSize: 'device.gridSize',
@@ -102,7 +103,7 @@ export type TextAlign = 'left' | 'justify';
  * `mar` is horizontal margin as a percentage of the reading width (0–10).
  */
 export interface ReadingStyle {
-  fam: 'serif' | 'sans' | 'mono';
+  fam: 'book' | 'serif' | 'sans' | 'mono' | 'condensed' | 'casual' | 'light';
   wt: 400 | 500 | 700;
   size: number; // percent of base size
   lh: number; // line-height multiplier
@@ -131,6 +132,7 @@ export interface SettingValues {
   [SettingKeys.librarySortDirection]: SortDirection;
   [SettingKeys.libraryFilters]: LibraryFilters;
   [SettingKeys.deviceNavMode]: NavMode;
+  [SettingKeys.deviceScrollbars]: 'both' | 'main' | 'reader' | 'none';
   [SettingKeys.deviceLibraryLayout]: LibraryLayout;
   [SettingKeys.deviceViewMode]: ViewMode;
   [SettingKeys.deviceGridSize]: GridSize;
@@ -151,7 +153,7 @@ export interface SettingValues {
 // --- In-memory defaults (never persisted) -----------------------------------
 
 export const DEFAULT_READING_STYLE: ReadingStyle = {
-  fam: 'serif',
+  fam: 'book',
   wt: 400,
   size: 100,
   lh: 1.6,
@@ -180,6 +182,7 @@ export const SettingDefaults: SettingValues = {
   [SettingKeys.librarySortDirection]: 'desc',
   [SettingKeys.libraryFilters]: {},
   [SettingKeys.deviceNavMode]: 'bottom',
+  [SettingKeys.deviceScrollbars]: 'both',
   [SettingKeys.deviceLibraryLayout]: 'cols2',
   [SettingKeys.deviceViewMode]: 'grid',
   [SettingKeys.deviceGridSize]: 2,

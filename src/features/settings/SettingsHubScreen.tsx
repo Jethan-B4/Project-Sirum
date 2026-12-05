@@ -5,7 +5,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { AppBar, Screen } from '@/components/chrome/app-bar';
 import { pressFeedback } from '@/components/ui/press-feedback';
 import { Icon, type IconName } from '@/components/ui/icon';
-import { useSettings } from './SettingsProvider';
+import { useScrollIndicator, useSettings } from './SettingsProvider';
 import { SettingKeys } from '@/lib/settingsKeys';
 
 const CATEGORIES: {
@@ -24,6 +24,7 @@ const CATEGORIES: {
 ];
 
 export default function SettingsHubScreen() {
+  const showScrollbar = useScrollIndicator('main');
   const router = useRouter();
   const { from } = useLocalSearchParams<{ from?: string }>();
   const fromReader = from === 'reader';
@@ -33,7 +34,7 @@ export default function SettingsHubScreen() {
   return (
     <Screen showNav={!fromReader}>
       <AppBar title="Settings" leading={fromReader ? 'back' : navMode === 'side' ? 'menu' : 'none'} />
-      <ScrollView contentContainerStyle={{ padding: 12, paddingBottom: 24 }}>
+      <ScrollView showsVerticalScrollIndicator={showScrollbar} contentContainerStyle={{ padding: 12, paddingBottom: 24 }}>
         {CATEGORIES.map((c) => (
           <Pressable
             key={c.route}

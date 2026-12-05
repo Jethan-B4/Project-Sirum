@@ -128,3 +128,8 @@ export function positionFromChapterOffset(
     snippet,
   };
 }
+
+/** Furthest reading position with the final passage block visible. Footer controls follow it. */
+export function passageScrollEnd(last: { top: number; height: number }, viewport: number) {
+  return Math.max(0, last.top + last.height - viewport);
+}

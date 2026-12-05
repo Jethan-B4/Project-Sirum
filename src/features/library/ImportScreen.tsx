@@ -20,7 +20,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { AppBar, Screen, useChrome } from '@/components/chrome/app-bar';
 import { Section, SegmentedControl, PrimaryButton } from '@/components/ui/controls';
-import { useSettings } from '@/features/settings/SettingsProvider';
+import { useScrollIndicator, useSettings } from '@/features/settings/SettingsProvider';
 import type { ImportResult, PickedFile } from './importer';
 import { SettingKeys, type ImportMethod } from '@/lib/settingsKeys';
 
@@ -114,6 +114,7 @@ const RESULT_LABEL: Record<RunItem['status'], string> = {
 };
 
 export default function ImportScreen() {
+  const showScrollbar = useScrollIndicator('main');
   const router = useRouter();
   const { get, set } = useSettings();
   const { toast } = useChrome();
@@ -318,7 +319,7 @@ export default function ImportScreen() {
                 <Text className="font-ui text-accent font-semibold">Close</Text>
               </Pressable>
             </View>
-            <FlatList
+            <FlatList showsVerticalScrollIndicator={showScrollbar}
               style={{ flex: 1 }}
               className="rounded-xl bg-surface"
               data={scan.files}
@@ -390,7 +391,7 @@ export default function ImportScreen() {
               {counts.added} imported · {counts.duplicate} duplicates · {counts.skipped} skipped ·{' '}
               {counts.failed} failed
             </Text>
-            <FlatList
+            <FlatList showsVerticalScrollIndicator={showScrollbar}
               style={{ flex: 1 }}
               data={run}
               keyExtractor={(item, index) => item.uri + index}
@@ -438,7 +439,7 @@ export default function ImportScreen() {
             </View>
           </>
         ) : (
-          <ScrollView style={{ flex: 1 }}>
+          <ScrollView showsVerticalScrollIndicator={showScrollbar} style={{ flex: 1 }}>
             {effectiveTab === 'scan' ? (
               <Section
                 title={scanUri ? 'Scan folder' : 'Choose a folder'}

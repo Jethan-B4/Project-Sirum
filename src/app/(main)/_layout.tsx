@@ -17,7 +17,7 @@ export default function MainLayout() {
       <Tabs.Screen name="index" />
       <Tabs.Screen name="history" />
       <Tabs.Screen name="import" />
-      <Tabs.Screen name="(preferences)" />
+      <Tabs.Screen name="(preferences)" options={{ popToTopOnBlur: true }} />
     </Tabs>
   );
 }

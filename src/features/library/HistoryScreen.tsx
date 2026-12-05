@@ -12,10 +12,11 @@ import { BookListPlaceholder } from './BookListPlaceholder';
 import { SectionLabel, SegmentedControl } from '@/components/ui/controls';
 import { BottomSheet } from '@/components/ui/sheet';
 import { documents, type HistoryDocument } from '@/db/repositories/documents';
-import { useSettings } from '@/features/settings/SettingsProvider';
+import { useScrollIndicator, useSettings } from '@/features/settings/SettingsProvider';
 import { FINISHED_THRESHOLD, SettingKeys } from '@/lib/settingsKeys';
 
 export default function HistoryScreen() {
+  const showScrollbar = useScrollIndicator('main');
   const router = useRouter();
   const { get } = useSettings();
   const navMode = get(SettingKeys.deviceNavMode);
@@ -81,7 +82,7 @@ export default function HistoryScreen() {
         </View>
       )}
       <ContentTransition loading={books === null && !failed} placeholder={<BookListPlaceholder />}>
-      <FlatList
+      <FlatList showsVerticalScrollIndicator={showScrollbar}
         data={visible}
         keyExtractor={(book) => book.id}
         contentContainerStyle={{ padding: 12, paddingBottom: 24 }}

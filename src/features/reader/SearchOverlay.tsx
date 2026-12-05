@@ -1,3 +1,4 @@
+import { useScrollIndicator } from '@/features/settings/SettingsProvider';
 import { ReaderOverlay } from './ReaderOverlay';
 import React, { useEffect, useState } from 'react';
 import { FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
@@ -35,6 +36,7 @@ export function SearchOverlay({
   onClearHistory(): void;
   onResult(result: SearchResult): void;
 }) {
+  const showScrollbar = useScrollIndicator('reader');
   const insets = useSafeAreaInsets();
   const { accent } = useAppTheme();
   const [query, setQuery] = useState('');
@@ -110,7 +112,7 @@ export function SearchOverlay({
         </View>
 
         {!query.trim() ? (
-          <ScrollView keyboardShouldPersistTaps="handled">
+          <ScrollView showsVerticalScrollIndicator={showScrollbar} keyboardShouldPersistTaps="handled">
             {history.map((h, i) => (
               <Pressable
                 key={`${h}-${i}`}
@@ -133,7 +135,7 @@ export function SearchOverlay({
             <Text className="font-ui text-mu">{status || 'No matches in this book.'}</Text>
           </View>
         ) : (
-          <FlatList
+          <FlatList showsVerticalScrollIndicator={showScrollbar}
             ListFooterComponent={
               status ? <Text className="font-ui text-mu px-6 py-3">{status}</Text> : undefined
             }
