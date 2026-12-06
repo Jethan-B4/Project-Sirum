@@ -1,8 +1,10 @@
+import { Directory, type File } from 'expo-file-system';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  BackHandler,
   FlatList,
   Platform,
   Pressable,
@@ -11,7 +13,8 @@ import {
   Text,
   View,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { SelectionButton, SelectionToolbar, SelectionTools } from './SelectionTools';
 import { Icon } from '@/components/ui/icon';
 import { pressFeedback } from '@/components/ui/press-feedback';
 import { contrastText } from '@/lib/color';
@@ -26,6 +29,9 @@ import { SettingKeys, type ImportMethod } from '@/lib/settingsKeys';
 
 const SCAN_URI_KEY = 'sirum.scanFolderUri';
 const ACCEPTED_RE = /\.(txt|epub|pdf)$/i;
+const MIME_EXTENSIONS: Record<string, string> = {
+  'application/epub+zip': 'epub', 'text/plain': 'txt', 'application/pdf': 'pdf',
+};
 const MAX_DEPTH = 12;
 
 interface ScanFile {
@@ -33,6 +39,8 @@ interface ScanFile {
   path: string;
   ext: string;
   selected: boolean;
+  size?: number | null;
+  originalName?: string | null;
 }
 
 interface ScanState {
@@ -41,9 +49,7 @@ interface ScanState {
 }
 
 /** One file's outcome within an import run (plan 5.1.1 ImportReport). */
-interface RunItem {
-  name: string;
-  uri: string;
+interface RunItem extends PickedFile {
   status: ImportResult['status'];
   reason?: string;
   documentId?: string;
@@ -75,32 +81,24 @@ async function scanTree(
 ): Promise<ScanFile[]> {
   if (depth > MAX_DEPTH || visited.has(uri)) return [];
   visited.add(uri);
-  let entries: string[] = [];
+  let entries: (Directory | File)[];
   try {
-    entries = await FileSystem.StorageAccessFramework.readDirectoryAsync(uri);
+    entries = new Directory(uri).list();
   } catch {
-    errors.push(`Could not read a folder (${nameFromUri(uri)})`);
+    errors.push('Could not read a folder (' + nameFromUri(uri) + ')');
     return [];
   }
   const out: ScanFile[] = [];
-  for (const itemUri of entries) {
-    // Probing with the item's own URI determines whether it's a directory
-    const isDir = await FileSystem.StorageAccessFramework.readDirectoryAsync(itemUri)
-      .then(() => true)
-      .catch(() => false);
-    if (isDir) {
-      out.push(...(await scanTree(itemUri, depth + 1, visited, errors)));
+  for (const entry of entries) {
+    if (entry instanceof Directory) {
+      const nested = await scanTree(entry.uri, depth + 1, visited, errors);
+      for (const file of nested) out.push(file);
     } else {
-      const rawName = nameFromUri(itemUri);
-      const m = rawName.match(ACCEPTED_RE);
-      if (m) {
-        out.push({
-          name: rawName,
-          path: itemUri,
-          ext: m[1].toLowerCase(),
-          selected: true,
-        });
-      }
+      const name = nameFromUri(entry.uri);
+      const suffix = name.match(ACCEPTED_RE)?.[1].toLowerCase();
+      const ext = suffix ?? MIME_EXTENSIONS[entry.type];
+      if (ext) out.push({ name: suffix ? name : name + '.' + ext, originalName: suffix ? name : null,
+        path: entry.uri, ext, selected: true });
     }
   }
   return out;
@@ -184,10 +182,11 @@ export default function ImportScreen() {
     for (const [index, file] of files.entries()) {
       setActivity('Importing ' + (index + 1) + ' of ' + files.length + ' · ' + file.name);
       try {
-        const result = await importDocument(file);
+        const result = await importDocument(file, (current, total) => {
+          setActivity('Book ' + (index + 1) + ' of ' + files.length + ' · Reading section ' + current + ' of ' + total);
+        });
         items.push({
-          name: file.name,
-          uri: file.uri,
+          ...file,
           status: result.status,
           reason:
             'reason' in result
@@ -199,8 +198,7 @@ export default function ImportScreen() {
         });
       } catch (error) {
         items.push({
-          name: file.name,
-          uri: file.uri,
+          ...file,
           status: 'error',
           reason: error instanceof Error ? error.message : 'Could not import file',
         });
@@ -228,7 +226,26 @@ export default function ImportScreen() {
         copyToCacheDirectory: Platform.OS !== 'android',
         multiple: true,
       });
-      if (!res.canceled) await importFiles(res.assets);
+      if (res.canceled) return;
+      setRun(null);
+      const files = res.assets.map(asset => {
+        const suffix = asset.name.match(ACCEPTED_RE)?.[1].toLowerCase();
+        const ext = suffix ?? MIME_EXTENSIONS[asset.mimeType ?? ''];
+        return {
+          name: !suffix && ext ? asset.name + '.' + ext : asset.name, originalName: asset.name,
+          path: asset.uri, size: asset.size, ext: ext ?? '', selected: true,
+        };
+      });
+      setScan({ errors: [], files });
+    });
+  }
+
+  function toggleCandidate(index: number) {
+    setScan(previous => {
+      if (!previous) return previous;
+      const files = previous.files.slice();
+      files[index] = { ...files[index], selected: !files[index].selected };
+      return { ...previous, files };
     });
   }
 
@@ -266,14 +283,22 @@ export default function ImportScreen() {
   const scanSupported = Platform.OS === 'android';
   const effectiveTab: ImportMethod = scanSupported ? tab : 'manual';
 
-  const reviewing = effectiveTab === 'scan' && scan != null;
+  const reviewing = scan != null;
+  useFocusEffect(useCallback(() => {
+    if (!reviewing) return;
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (!locked.current) setScan(null);
+      return true;
+    });
+    return () => back.remove();
+  }, [reviewing]));
   const selected = scan?.files.filter((file) => file.selected) ?? [];
 
   return (
     <Screen>
       <AppBar title="Import" leading={navMode === 'side' ? 'menu' : 'none'} />
       <View className="flex-1 px-3 pt-2 pb-3">
-        {scanSupported && (
+        {scanSupported && !reviewing && (
           <View className="mb-3">
             <SegmentedControl<ImportMethod>
               options={[
@@ -285,6 +310,7 @@ export default function ImportScreen() {
               onChange={async (v) => {
                 if (v === tab) return;
                 setTab(v);
+                setScan(null);
                 setRun(null);
                 await set(SettingKeys.deviceImportMethod, v);
               }}
@@ -306,24 +332,23 @@ export default function ImportScreen() {
 
         {reviewing ? (
           <>
-            <View className="flex-row items-center justify-between gap-3 mb-1">
-              <Text className="flex-1 font-ui text-tx text-base font-semibold">
-                Scanned books ({scan.files.length})
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                disabled={busy}
-                onPress={() => setScan(null)}
-                className={`py-3 px-2 ${pressFeedback}`}
-              >
-                <Text className="font-ui text-accent font-semibold">Close</Text>
-              </Pressable>
-            </View>
+            <SelectionToolbar>
+              <View className="flex-row items-center justify-between gap-3 mb-1">
+                <SelectionButton icon="close" label="Close import selection" disabled={busy} onPress={() => setScan(null)} />
+                <Text className="flex-1 font-ui text-tx text-base font-semibold">
+                  {effectiveTab === 'scan' ? 'Scanned books' : 'Chosen files'} ({scan.files.length})
+                </Text>
+              </View>
+              {!busy && <SelectionTools onChange={action => setScan(previous => previous && ({
+                ...previous, files: previous.files.map(file => ({ ...file,
+                  selected: action === 'all' || (action === 'invert' && !file.selected) })),
+              }))} />}
+            </SelectionToolbar>
             <FlatList showsVerticalScrollIndicator={showScrollbar}
               style={{ flex: 1 }}
               className="rounded-xl bg-surface"
               data={scan.files}
-              keyExtractor={(file) => file.path}
+              keyExtractor={(file, index) => file.path + index}
               ListHeaderComponent={
                 scan.errors.length ? (
                   <Text className="font-ui text-mu px-4 py-2">{scan.errors.join('\n')}</Text>
@@ -341,14 +366,9 @@ export default function ImportScreen() {
                   accessibilityState={{ checked: item.selected, disabled: busy }}
                   disabled={busy}
                   className={`flex-row items-center gap-3 px-4 py-3 border-b border-line ${pressFeedback}`}
-                  onPress={() =>
-                    setScan((previous) => {
-                      if (!previous) return previous;
-                      const files = previous.files.slice();
-                      files[index] = { ...files[index], selected: !files[index].selected };
-                      return { ...previous, files };
-                    })
-                  }
+                  onPress={() => toggleCandidate(index)}
+                  onLongPress={() => toggleCandidate(index)}
+                  style={item.selected ? { backgroundColor: accent.hex + '18' } : undefined}
                 >
                   <Icon
                     name={item.selected ? 'checkbox' : 'square-outline'}
@@ -378,7 +398,7 @@ export default function ImportScreen() {
                 disabled={busy || !selected.length}
                 onPress={() =>
                   perform('Importing books…', () =>
-                    importFiles(selected.map((file) => ({ uri: file.path, name: file.name }))),
+                    importFiles(selected.map((file) => ({ uri: file.path, name: file.name, size: file.size, originalName: file.originalName }))),
                   )
                 }
               />

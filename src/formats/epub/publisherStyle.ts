@@ -17,8 +17,8 @@ export function resourcePath(chapter: string, href: string) {
   } catch { return ''; }
 }
 
-type BlockStyle = Pick<ChapterParagraph, 'align' | 'ruleBelow' | 'hidden' | 'widthEm' | 'maxWidthPercent' | 'centerBlock' | 'paddingBelow'> & {
-  before?: number; after?: number; listType?: string; family?: string;
+type BlockStyle = Pick<ChapterParagraph, 'align' | 'ruleBelow' | 'hidden' | 'widthEm' | 'maxWidthPercent' | 'centerBlock' | 'paddingBelow' | 'lineHeight'> & {
+  before?: number; after?: number; paddingAbove?: number; listType?: string; family?: string;
 };
 type Element = { tag: string; attrs: Record<string, string>; style: PublisherStyle; block: BlockStyle };
 // Each group is a direct-child chain. Whitespace between groups permits any ancestor.
@@ -129,7 +129,21 @@ function apply(style: PublisherStyle, block: BlockStyle, declarations: string, p
     if (name === 'display') block.hidden = value === 'none';
     if (name === 'width' && /^\d*\.?\d+em$/.test(value)) block.widthEm = parseFloat(value);
     if (name === 'max-width' && /^\d*\.?\d+%$/.test(value)) block.maxWidthPercent = Math.min(100, parseFloat(value));
-    if (name === 'padding-bottom') block.paddingBelow = spacing(value);
+    if (name === 'line-height') {
+      const match = /^(\d*\.?\d+)(%|em|rem|px|pt)?$/.exec(value);
+      if (match) {
+        const unit = match[2];
+        const divisor = unit === '%' ? 100 : unit === 'px' ? 16 : unit === 'pt' ? 12 : 1;
+        block.lineHeight = Math.max(0.8, Math.min(4, Number(match[1]) / divisor));
+      } else if (value === 'normal') block.lineHeight = 1.25;
+    }
+    if (name === 'padding' || name === 'padding-block') {
+      const sides = value.split(/\s+/);
+      block.paddingAbove = spacing(sides[0]) ?? block.paddingAbove;
+      block.paddingBelow = spacing((name === 'padding' ? sides[2] : sides[1]) ?? sides[0]) ?? block.paddingBelow;
+    }
+    if (name === 'padding-top' || name === 'padding-block-start') block.paddingAbove = spacing(value) ?? block.paddingAbove;
+    if (name === 'padding-bottom' || name === 'padding-block-end') block.paddingBelow = spacing(value) ?? block.paddingBelow;
     if (name === 'border-bottom') {
       const width = value.match(/(?:^|\s)(\d+(?:\.\d+)?)px(?:\s|$)/);
       block.ruleBelow = /\bsolid\b/.test(value) ? Math.min(4, width ? Number(width[1]) : 1) : 0;

@@ -12,7 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import * as FileSystem from 'expo-file-system/legacy';
 import Slider from '@react-native-community/slider';
-import * as Brightness from 'expo-brightness';
+import { useReaderBrightness } from './useReaderBrightness';
 import { useKeepAwake } from 'expo-keep-awake';
 
 import { AppBar, Screen, useChrome } from '@/components/chrome/app-bar';
@@ -282,16 +282,21 @@ function BookReader({ id }: { id: string }) {
     loaded?.index === index ? Promise.resolve(loaded.text) : readChapter(index),
   [loaded, readChapter]);
 
-  const recordPosition = useCallback((index: number, offset: number) => {
+  const showPosition = useCallback((index: number, displayOffset: number) => {
     const row = chs[index];
-    const global = row.start_offset + offset;
-    const fraction = row.char_count ? offset / row.char_count : 0;
+    const fraction = row.char_count ? displayOffset / row.char_count : 0;
     setFrac((previous) => {
       if (index !== chIdx || fraction === 0 || displayPercent(previous) !== displayPercent(fraction)) return fraction;
       const previousGlobal = row.start_offset + previous * row.char_count;
-      return displayPercent(bookPercent(previousGlobal, charCount)) === displayPercent(bookPercent(global, charCount))
+      return displayPercent(bookPercent(previousGlobal, charCount)) === displayPercent(bookPercent(row.start_offset + displayOffset, charCount))
         ? previous : fraction;
     });
+  }, [chs, chIdx, charCount]);
+
+  const recordPosition = useCallback((index: number, offset: number, displayOffset = offset) => {
+    const row = chs[index];
+    const global = row.start_offset + offset;
+    showPosition(index, displayOffset);
     if (global === lastOffset.current && index === chIdx) return;
     lastOffset.current = global;
     pending.current = {
@@ -301,7 +306,7 @@ function BookReader({ id }: { id: string }) {
     };
     clearTimeout(timer.current);
     timer.current = setTimeout(flush, 750);
-  }, [chs, chIdx, loaded, charCount, flush]);
+  }, [chs, chIdx, loaded, charCount, flush, showPosition]);
 
   const request = useRef(0);
   const [direction, setDirection] = useState(1);
@@ -588,21 +593,7 @@ function BookReader({ id }: { id: string }) {
     [set, toast]
   );
 
-  const originalBrightness = useRef<Promise<number> | null>(null);
-  useEffect(() => {
-    const original = Brightness.getBrightnessAsync();
-    originalBrightness.current = original;
-    return () => { void original.then(value => Brightness.setBrightnessAsync(value)).catch(() => {}); };
-  }, []);
-  useEffect(() => {
-    let cancelled = false;
-    originalBrightness.current
-      ?.then(() => {
-        if (!cancelled) return Brightness.setBrightnessAsync(brightnessSetting / 100);
-      })
-      .catch(() => {});
-    return () => { cancelled = true; };
-  }, [brightnessSetting]);
+  useReaderBrightness(brightnessSetting);
 
   // --- Search history ---------------------------------------------------------------
   const addHistory = useCallback(
@@ -879,21 +870,19 @@ function BookReader({ id }: { id: string }) {
       } : undefined };
   }
   function nextButtonFor(index: number) {
-    const foreground = contrastText(style.bg);
+    const foreground = style.tx;
     return get(SettingKeys.readerNextButton) && index + 1 < chs.length && (
-      <View style={{ marginHorizontal: Math.max(16, marginH), paddingTop: 20, paddingBottom: 12, alignItems: 'flex-end' }}>
+      <View style={{ marginHorizontal: Math.max(16, marginH), paddingVertical: 2, alignItems: 'flex-end' }}>
         <Pressable accessibilityRole="button" onPress={(event) => {
           event.stopPropagation();
           jumpToChapter(index + 1);
         }} accessibilityLabel={'Next chapter, ' + (chs[index + 1].title ?? (index + 2))}
           android_ripple={{ color: foreground + '28', borderless: false }}
           className={pressFeedback} style={{
-            minHeight: 44, paddingHorizontal: 16, flexDirection: 'row', gap: 8, alignItems: 'center',
-            borderRadius: 22, overflow: 'hidden', borderWidth: 1, borderColor: foreground,
-            backgroundColor: style.bg,
+            minHeight: 44, justifyContent: 'center', alignItems: 'center',
           }}>
-          <Text style={{ color: foreground, fontWeight: '600' }}>Next chapter</Text>
-          <Icon name="arrow-forward" size={16} tone={foreground} />
+          <Text style={{ color: foreground, fontFamily, fontSize: fontSize * 0.9, fontWeight: style.wt }}>Next chapter</Text>
+          <View style={{ alignSelf: 'stretch', height: 1, marginTop: 3, backgroundColor: foreground }} />
         </Pressable>
       </View>
     );
@@ -1011,15 +1000,18 @@ function BookReader({ id }: { id: string }) {
               inputRange: [0, 1], outputRange: [transition === 'slide' ? direction * winWidth * 0.20 : 0, 0],
             }) }] }}>
               <BookPassage key={[chIdx, navigationRevision, winWidth, style.fam, style.size, style.lh,
-                style.wt, style.mar, style.align, style.indentParagraphs, style.indentLength,
-                style.headingAlign, style.headingUnderline].join('/')}
+                style.wt, style.mar, style.align, style.indentParagraphs, style.indentLength, style.paragraphSpacing,
+                style.headingAlign, style.headingDivider, style.customizeDivider, style.dividerTop, style.dividerBottom, style.bookLineHeight].join('/')}
                 {...passageProps(loaded!)} selectionLayoutRef={selectionLayoutRef} onImage={setReaderImage} page={loaded!}
                 onPresented={swipeTarget?.ticket === navigationRevision ? () => {
                   setSwipeTarget(current => current?.ticket === navigationRevision ? null : current);
                 } : undefined}
                 initialOffset={() => Math.max(0, Math.min(ch.char_count, lastOffset.current - ch.start_offset))}
-                onMove={offset => {
-                  if (navigationRevision === passageRevision.current) recordPosition(chIdx, offset);
+                onDisplayPosition={offset => {
+                  if (navigationRevision === passageRevision.current) showPosition(chIdx, offset);
+                }}
+                onMove={(offset, displayOffset) => {
+                  if (navigationRevision === passageRevision.current) recordPosition(chIdx, offset, displayOffset);
                 }} onLink={followLink}
                 onHoldRange={holdRange} onHoldEnd={() => setHoldingText(false)} onDismissSelection={dismissScrolledSelection}
                 onToggleControls={selection && !selection.picking ? dismissScrolledSelection : canTapReader ? () => setControlsVisible(value => !value) : undefined}
@@ -1114,7 +1106,7 @@ function BookReader({ id }: { id: string }) {
           onClose={() => setOverlay('none')}
           style={style}
           hasOverride={hasOverride}
-          headingDetected={!!nav?.paragraphs?.some(paragraph => paragraph.heading)}
+          headingDetected={doc?.format === 'txt' || !!nav?.paragraphs?.some(paragraph => paragraph.heading)}
           onResetBook={resetBook}
           brightness={brightnessSetting}
           onBrightness={setBrightness}
@@ -1136,14 +1128,15 @@ function BookReader({ id }: { id: string }) {
                   </Text>
                   <IconButton icon="close" label="Back to previous passage" tone={style.tx} onPress={returnToPassage} />
                 </View>
-                <ChunkedChapter key={[supplement.revision, style.indentParagraphs, style.indentLength,
-                  style.headingAlign, style.headingUnderline].join('/')} chunks={supplementChunks}
+                <ChunkedChapter key={[supplement.revision, style.indentParagraphs, style.indentLength, style.paragraphSpacing,
+                  style.headingAlign, style.headingDivider, style.customizeDivider, style.dividerTop, style.dividerBottom, style.bookLineHeight].join('/')} chunks={supplementChunks}
                   onImage={setReaderImage} pageColor={style.bg} linkText={supplement.section.text}
                   publisherStyles={supplement.section.navigation.styles} paragraphs={supplement.section.navigation.paragraphs} mediaDir={doc?.text_dir}
-                  headingAlign={style.headingAlign} headingUnderline={style.headingUnderline}
+                  headingAlign={style.headingAlign} headingDivider={style.customizeDivider ? style.headingDivider : 'publisher'}
+                  paragraphSpacing={style.paragraphSpacing} dividerTop={style.dividerTop} dividerBottom={style.dividerBottom} bookLineHeight={style.bookLineHeight}
                   length={supplement.section.text.length} links={supplement.section.navigation.links}
                   linkColor={linkColor(style.bg)} onLink={followLink} initialOffset={supplement.offset}
-                  margin={winWidth * style.mar / 100} textStyle={{ color: style.tx, fontFamily, fontSize, lineHeight: Math.round(fontSize * style.lh) }}
+                  margin={winWidth * style.mar / 100} textStyle={{ color: style.tx, fontFamily, fontSize, lineHeight: Math.round(fontSize * (style.bookLineHeight ? 1.25 : style.lh)) }}
                   indent={style.indentParagraphs ? style.indentLength : 0} onMove={offset => { supplementOffset.current = offset; }} footer={null}>{null}</ChunkedChapter>
               </View>
             </Screen>

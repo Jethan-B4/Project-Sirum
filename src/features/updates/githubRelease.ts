@@ -7,10 +7,12 @@ export interface ReleaseApk {
   url: string;
   size: number;
   digest: string;
+  notes?: string;
 }
 
 interface GitHubRelease {
   tag_name?: string;
+  body?: string | null;
   draft?: boolean;
   prerelease?: boolean;
   assets?: { name: string; browser_download_url: string; size: number; digest?: string; state: string }[];
@@ -33,5 +35,15 @@ export function availableApk(release: GitHubRelease, installed: string): Release
       apk.size > 100_000_000 || !apk.digest || !/^sha256:[0-9a-f]{64}$/.test(apk.digest)) {
     throw new Error('The release APK is unavailable.');
   }
-  return { version, url, size: apk.size, digest: apk.digest.slice(7) };
+  const notes = typeof release.body === 'string' ? release.body.trim() : '';
+  return { version, url, size: apk.size, digest: apk.digest.slice(7), ...(notes && { notes }) };
+}
+
+/** Render common GitHub release-note markup as native text. Links stay inert. */
+export function releaseNoteLines(body: string) {
+  return body.split(/\r?\n/).map(line => {
+    const text = line.trim().replace(/\[([^\]]+)\]\(https?:\/\/[^\s)]+\)/g, '$1')
+      .replace(/\*\*([^*]+)\*\*/g, '$1').replace(/\x60([^\x60]+)\x60/g, '$1');
+    return { heading: /^#{1,6}\s/.test(text), text: text.replace(/^#{1,6}\s+/, '').replace(/^[-*+]\s+/, '• ') };
+  }).filter(line => line.text);
 }

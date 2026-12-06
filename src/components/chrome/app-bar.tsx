@@ -118,7 +118,8 @@ export function BottomNav({ state, navigateToTab, emitter, insets }: BottomTabBa
   const router = useRouter();
   const { get } = useSettings();
   const { from } = useGlobalSearchParams<{ from?: string }>();
-  if (get(SettingKeys.deviceNavMode) === 'side' || from === 'reader') return null;
+  const path = usePathname();
+  if (path.startsWith('/settings-') || get(SettingKeys.deviceNavMode) === 'side' || from === 'reader') return null;
   return (
     <View className="bg-surface border-t border-line pt-2 flex-row"
       style={{ paddingLeft: insets.left, paddingRight: insets.right, paddingBottom: Math.max(insets.bottom, 8) + 4 }}>

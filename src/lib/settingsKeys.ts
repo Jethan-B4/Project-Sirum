@@ -61,7 +61,7 @@ export function isDeviceLocalKey(key: string): boolean {
 /** Reader progress label: percentage of the whole book, or of the current chapter only. */
 export type PercentageMode = 'book' | 'chapter';
 export type HeadingAlignment = 'publisher' | 'left' | 'center' | 'right';
-export type HeadingUnderline = 'publisher' | 'on' | 'off';
+export type HeadingDivider = 'publisher' | 'inset' | 'full' | 'none';
 
 /**
  * Library ordering:
@@ -113,9 +113,14 @@ export interface ReadingStyle {
   flow: ReadingFlow;
   align: TextAlign;
   indentParagraphs: boolean;
+  paragraphSpacing: number; // adjustment to book spacing, in em
   indentLength: number; // em spaces
   headingAlign: HeadingAlignment;
-  headingUnderline: HeadingUnderline;
+  headingDivider: HeadingDivider;
+  customizeDivider: boolean;
+  dividerTop: number;
+  dividerBottom: number;
+  bookLineHeight: boolean;
 }
 
 export interface SettingValues {
@@ -163,9 +168,14 @@ export const DEFAULT_READING_STYLE: ReadingStyle = {
   flow: 'scrolled',
   align: 'justify',
   indentParagraphs: false,
+  paragraphSpacing: 0,
   indentLength: 2,
   headingAlign: 'publisher',
-  headingUnderline: 'publisher',
+  headingDivider: 'publisher',
+  customizeDivider: false,
+  dividerTop: 4,
+  dividerBottom: 0,
+  bookLineHeight: true,
 };
 
 export const SettingDefaults: SettingValues = {
@@ -255,7 +265,24 @@ export function normalizeStylePatch(
   patch: Partial<ReadingStyle> | undefined
 ): Partial<ReadingStyle> | undefined {
   if (!patch) return patch;
-  const out = { ...patch };
+  const { headingUnderline, ...out } = patch as Partial<ReadingStyle> & { headingUnderline?: string };
+  if (!out.headingDivider && headingUnderline) {
+    if (headingUnderline === 'on') out.headingDivider = 'inset';
+    if (headingUnderline === 'off') out.headingDivider = 'none';
+    if (headingUnderline === 'publisher') out.headingDivider = 'publisher';
+  }
+  if (out.customizeDivider === undefined && out.headingDivider) out.customizeDivider = out.headingDivider !== 'publisher';
+  if (out.bookLineHeight === undefined && out.lh !== undefined) out.bookLineHeight = false;
+  for (const key of ['dividerTop', 'dividerBottom'] as const) {
+    const value = out[key];
+    if (value !== undefined) {
+      if (Number.isFinite(value)) out[key] = Math.max(0, Math.min(48, Math.round(value)));
+      else delete out[key];
+    }
+  }
+  if (out.paragraphSpacing !== undefined) {
+    out.paragraphSpacing = Number.isFinite(out.paragraphSpacing) ? Math.max(-1, Math.min(2, out.paragraphSpacing)) : 0;
+  }
   if (out.indentLength !== undefined) {
     out.indentLength = Number.isFinite(out.indentLength) ? Math.max(1, Math.min(4, Math.round(out.indentLength))) : 2;
   }
@@ -268,8 +295,8 @@ export function normalizeStylePatch(
   if (out.headingAlign !== undefined && !['publisher', 'left', 'center', 'right'].includes(out.headingAlign)) {
     delete out.headingAlign;
   }
-  if (out.headingUnderline !== undefined && !['publisher', 'on', 'off'].includes(out.headingUnderline)) {
-    delete out.headingUnderline;
+  if (out.headingDivider !== undefined && !['publisher', 'inset', 'full', 'none'].includes(out.headingDivider)) {
+    delete out.headingDivider;
   }
   return out;
 }

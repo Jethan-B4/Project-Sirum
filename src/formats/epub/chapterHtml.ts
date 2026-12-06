@@ -1,6 +1,6 @@
 import * as htmlparser2 from 'htmlparser2';
 import { normalizeText } from '../../text/normalize.ts';
-import { PRESENTATION_VERSION } from '../types.ts';
+import { DEFAULT_PARAGRAPH_GAP_EM, PRESENTATION_VERSION } from '../types.ts';
 import type { ChapterImage, ChapterNavigation, ChapterParagraph, PublisherStyle } from '../types';
 import { chapterStyleRules, resourcePath, styledElement, type PublicationAssets } from './publisherStyle.ts';
 
@@ -119,7 +119,9 @@ export function extractChapterHtml(html: string, chapter = '', assets?: Publicat
   const elements: HtmlElement[] = [];
   const layout: ChapterParagraph[] = [];
   let currentBlock: ChapterParagraph | undefined;
-  let pendingGap = 0;
+  let pendingMargin: number | undefined;
+  let pendingPadding = 0;
+  let precedingParagraph = false;
   let blankLines = 0;
   let lastWasBreak = false;
   const styles: { start: Mark; end: Mark; style: PublisherStyle }[] = [];
@@ -150,12 +152,20 @@ export function extractChapterHtml(html: string, chapter = '', assets?: Publicat
   function startBlock() {
     const list = elements.findLast((el) => el.item)?.item;
     const indent = elements.filter((el) => el.tag === 'blockquote' || el.items).length;
-    let gap = pendingGap;
+    let margin = pendingMargin;
+    let padding = pendingPadding;
     for (const el of elements) {
-      if (!el.started && (BLOCK_TAGS.has(el.tag) || el.items)) gap = Math.max(gap, el.block.before ?? 0);
+      if (!el.started && (BLOCK_TAGS.has(el.tag) || el.items)) {
+        if (el.block.before !== undefined) margin = Math.max(margin ?? 0, el.block.before);
+        padding += el.block.paddingAbove ?? 0;
+      }
       el.started = true;
     }
+    const gap = padding + (margin ?? (precedingParagraph ? DEFAULT_PARAGRAPH_GAP_EM : 0));
     currentBlock = { offset: 0, gap, blankLines, indent };
+    if (lastWasBreak) currentBlock.afterLineBreak = true;
+    const lineHeight = elements.findLast(el => el.block.lineHeight !== undefined)?.block.lineHeight;
+    if (lineHeight !== undefined) currentBlock.lineHeight = lineHeight;
     const heading = elements.findLast(el => /^h[1-6]$/.test(el.tag) || el.attrs.role === 'heading');
     const align = elements.findLast(el => el.block.align)?.block.align;
     if (heading || align === 'center' || align === 'right') currentBlock.align = align;
@@ -170,7 +180,9 @@ export function extractChapterHtml(html: string, chapter = '', assets?: Publicat
       if (heading.style.scale === 0 || elements.some(el => el.block.hidden)) currentBlock.hidden = true;
     }
     if (list && !list.paragraph) list.paragraph = currentBlock;
-    pendingGap = blankLines = 0;
+    pendingMargin = undefined;
+    pendingPadding = blankLines = 0;
+    precedingParagraph = false;
     lastWasBreak = false;
   }
 
@@ -278,7 +290,6 @@ export function extractChapterHtml(html: string, chapter = '', assets?: Publicat
         if (ignoreDepth > 0) return;
         const element = elements.pop();
         if (element?.items) {
-          pendingGap = Math.max(pendingGap, element.block.after ?? 0);
           const reversed = 'reversed' in element.attrs;
           let n = integer(element.attrs.start) ?? (reversed ? element.items.length : 1);
           for (const item of element.items) {
@@ -297,8 +308,12 @@ export function extractChapterHtml(html: string, chapter = '', assets?: Publicat
         if (BLOCK_TAGS.has(tag)) {
           flushPara();
           if (tag === 'p' && !element?.started) blankLines++;
-          pendingGap = Math.max(pendingGap, element?.block.after ?? (tag === 'p' && !elements.some((el) => el.item) ? 0.6 : 0));
           lastWasBreak = false;
+        }
+        if (element && (BLOCK_TAGS.has(tag) || element.items)) {
+          if (element.block.after !== undefined) pendingMargin = Math.max(pendingMargin ?? 0, element.block.after);
+          if (!/^h[1-6]$/.test(tag) && element.attrs.role !== 'heading') pendingPadding += element.block.paddingBelow ?? 0;
+          if (tag === 'p' && element.started && !elements.some(el => el.item)) precedingParagraph = true;
         }
 
         if (/^h[1-6]$/.test(tag) && headingDepth > 0) {

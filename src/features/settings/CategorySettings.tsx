@@ -70,7 +70,7 @@ function CategoryPage({ id, from }: { id?: string; from?: string }) {
     void change(async () => { await categories.create(trimmed); setName(''); });
   }
   const current = groups.find(group => group.id === id);
-  return <Screen showNav={from !== 'reader'}>
+  return <Screen showNav={false}>
     <AppBar title={current?.name ?? 'Categories'} leading="back" count={current?.total} />
     <ContentTransition loading={status === 'loading'} placeholder={
       <View className="flex-1 items-center justify-center"><ActivityIndicator accessibilityLabel="Loading categories" /></View>}>

@@ -17,6 +17,7 @@ export interface PickedFile {
   uri: string;
   name: string;
   size?: number | null;
+  originalName?: string | null;
 }
 
 export type ImportResult =
@@ -206,7 +207,7 @@ async function repairCover(existing: DocumentRow, originalUri: string, stagingDi
     return;
   }
   const cover = await normalizeCover(bytes, stagingDir);
-  if (!cover) throw new Error('The original cover could not be decoded.');
+  if (!cover) return; // A missing thumbnail does not invalidate an already-imported book.
   const ext = cover.uri.endsWith('.png') ? 'png' : 'jpg';
   const dest = parent + '/cover-' + Crypto.randomUUID() + '.' + ext;
   await FileSystem.moveAsync({ from: cover.uri, to: dest });
@@ -306,8 +307,8 @@ async function stageFile(sourceUri: string, targetUri: string): Promise<void> {
  * Import one picked file into the library. Every outcome is written to
  * `import_log` (plan 5.1.1) so scan/picker runs never fail silently.
  */
-export async function importDocument(picked: PickedFile): Promise<ImportResult> {
-  const result = await runImport(picked);
+export async function importDocument(picked: PickedFile, onProgress?: (current: number, total: number) => void): Promise<ImportResult> {
+  const result = await runImport(picked, onProgress);
   const status =
     result.status === 'added'
       ? 'imported'
@@ -334,7 +335,7 @@ function chapterIndex(chapters: Chapter[]) {
   }));
 }
 
-async function runImport(picked: PickedFile): Promise<ImportResult> {
+async function runImport(picked: PickedFile, onProgress?: (current: number, total: number) => void): Promise<ImportResult> {
   const ext = extOf(picked.name);
   const title = titleFromFilename(picked.name);
   if (!ACCEPTED.includes(ext as DocumentFormat)) {
@@ -347,6 +348,14 @@ async function runImport(picked: PickedFile): Promise<ImportResult> {
   const chaptersDir = `${bookDir}/chapters`;
   const originalUri = `${bookDir}/original.${ext}`;
 
+  async function writePassage(ch: Chapter) {
+    const stem = String(ch.index).padStart(4, '0');
+    await FileSystem.writeAsStringAsync(chaptersDir + '/' + stem + '.txt', ch.text);
+    if (ch.navigation) {
+      await FileSystem.writeAsStringAsync(chaptersDir + '/' + presentationFile(ch.index), JSON.stringify(ch.navigation));
+    }
+  }
+
   let contentHash: string | undefined;
   try {
     const db = await getDb(); // Startup recovery finishes before staging begins.
@@ -355,8 +364,18 @@ async function runImport(picked: PickedFile): Promise<ImportResult> {
     // Stage the file safely into the sandbox
     await stageFile(picked.uri, originalUri);
 
+    const sizeBytes = new File(originalUri).info().size ?? picked.size ?? 0;
     contentHash = await sha256Hex(originalUri);
     const existing = await documents.getByHash(contentHash);
+    if (!existing) {
+      const removed = await db.getFirstAsync<DocumentRow>(
+        'SELECT * FROM documents WHERE content_hash=? AND deleted_at IS NOT NULL AND local_uri IS NOT NULL ORDER BY deleted_at DESC LIMIT 1', contentHash);
+      if (removed?.local_uri && (await FileSystem.getInfoAsync(removed.local_uri)).exists && await chapters.hasIndex(removed.id)) {
+        await documents.restore(removed.id);
+        await cleanup(bookDir);
+        return { status: 'added', title: removed.title };
+      }
+    }
     // Older releases wrote all chapter files, then committed the document and index separately.
     // Rebuild a missing index in place so external references to that document still work.
     if (existing && (existing.chapter_count === 0 || await chapters.hasIndex(existing.id))) {
@@ -370,14 +389,16 @@ async function runImport(picked: PickedFile): Promise<ImportResult> {
       book = await importTxt(originalUri, {
         title,
         contentHash,
-        sizeBytes: picked.size ?? 0,
+        sizeBytes,
       });
     } else if (format === 'epub') {
       book = await importEpub(originalUri, {
         chaptersDir: existing ? undefined : chaptersDir,
+        writeChapter: existing ? undefined : writePassage,
+        onProgress,
         title,
         contentHash,
-        sizeBytes: picked.size ?? 0,
+        sizeBytes,
       });
     } else {
       // PDF text extraction pipeline lands in later milestone
@@ -396,13 +417,8 @@ async function runImport(picked: PickedFile): Promise<ImportResult> {
       return { status: 'duplicate', title: existing.title, documentId: existing.id };
     }
 
-    // Persist extracted chapter text beside the original (rebuildable cache).
-    for (const ch of book.chapters) {
-      const padded = String(ch.index).padStart(4, '0');
-      await FileSystem.writeAsStringAsync(`${chaptersDir}/${padded}.txt`, ch.text);
-      if (ch.navigation) {
-        await FileSystem.writeAsStringAsync(chaptersDir + '/' + presentationFile(ch.index), JSON.stringify(ch.navigation));
-      }
+    if (format === 'txt') {
+      for (const ch of book.chapters) await writePassage(ch);
     }
 
     // Normalize the cover once at import (plan 5.2.1): type-sniffed, resized,
@@ -442,6 +458,8 @@ async function runImport(picked: PickedFile): Promise<ImportResult> {
         storage_path: null,
         last_opened_at: null,
       }, transaction);
+      const importName = picked.originalName === undefined ? picked.name : picked.originalName;
+      await transaction.runAsync('UPDATE documents SET import_name=? WHERE id=?', importName, documentId);
       await chapters.replaceForDocument(
         documentId,
         chapterIndex(book.chapters),

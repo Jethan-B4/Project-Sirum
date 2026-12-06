@@ -11,7 +11,7 @@ import { AuthProvider } from '@/auth/session';
 import { SettingsProvider, useSettings } from '@/features/settings/SettingsProvider';
 import { AppThemeProvider, useAppTheme } from '@/theme/ThemeProvider';
 import { logger } from '@/lib/logger';
-import { checkOnLaunch } from '@/features/updates/AppUpdates';
+import { checkOnLaunch, UpdatePrompt } from '@/features/updates/AppUpdates';
 
 void SplashScreen.preventAutoHideAsync();
 SplashScreen.setOptions({ fade: true, duration: 180 });
@@ -28,6 +28,7 @@ function RootNavigation() {
       <Stack.Screen name="(main)" />
       <Stack.Screen name="reader/[id]" options={{ animation: reducedMotion ? 'none' : 'slide_from_bottom', animationDuration: 260 }} />
     </Stack>
+    <UpdatePrompt />
   </View>;
 }
 

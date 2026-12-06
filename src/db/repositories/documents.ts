@@ -13,6 +13,7 @@ export interface DocumentRow {
   cover_width: number | null;   // LOCAL ONLY (migration 003)
   cover_height: number | null;  // LOCAL ONLY
   content_hash: string;
+  import_name?: string | null; // Local picker filename
   size_bytes: number | null;
   encoding: string | null;
   normalization_version: number;
@@ -255,22 +256,26 @@ export const documents = {
     );
   },
 
-  async softDelete(id: string): Promise<void> {
+  async setRemoved(ids: string[], removed: boolean, purgeFiles = false) {
     const db = await getDb();
     const now = new Date().toISOString();
-    await db.runAsync(
-      `UPDATE documents SET deleted_at = ?, updated_at = ?, dirty = 1 WHERE id = ?`,
-      [now, now, id]
-    );
+    await db.withExclusiveTransactionAsync(async tx => {
+      for (const id of ids) {
+        if (purgeFiles && removed) {
+          await tx.runAsync('UPDATE documents SET device_files_erased=1, local_uri=NULL, text_dir=NULL, cover_uri=NULL, cover_width=NULL, cover_height=NULL WHERE id=?', id);
+        }
+        await tx.runAsync('UPDATE documents SET deleted_at=?, updated_at=?, dirty=1 WHERE id=? AND (? OR device_files_erased=0)',
+          removed ? now : null, now, id, removed ? 1 : 0);
+      }
+    });
+  },
+
+  async softDelete(id: string): Promise<void> {
+    await documents.setRemoved([id], true);
   },
 
   async restore(id: string): Promise<void> {
-    const db = await getDb();
-    const now = new Date().toISOString();
-    await db.runAsync(
-      `UPDATE documents SET deleted_at = NULL, updated_at = ?, dirty = 1 WHERE id = ?`,
-      [now, id]
-    );
+    await documents.setRemoved([id], false);
   },
 
   /**

@@ -23,7 +23,7 @@ test('book typography resolves the body face relative to its stylesheet without 
 });
 import { chunkChapter, findChunkForOffset, paragraphRows, plainParagraphs } from '../src/text/chunk.ts';
 import { resumePosition } from '../src/features/reader/resume.ts';
-import { bookSliderDestination, chapterTurnDestination, displayPercent, passageScrollEnd, progressLabel } from '../src/text/position.ts';
+import { bookSliderDestination, chapterTurnDestination, displayPercent, passageScrollEnd, visibleReadingOffset, progressLabel } from '../src/text/position.ts';
 
 test('the final reading position depends only on content and the viewport', () => {
   assert.equal(passageScrollEnd({ top: 800, height: 140 }, 600), 340);
@@ -56,6 +56,7 @@ import {
   ArchiveRejectedError,
   assertArchiveCompressedSize,
   assertNoXmlDoctype,
+  ncxWithoutStandardDtd,
   createArchiveGuard,
   MAX_ARCHIVE_COMPRESSED_BYTES,
   normalizeArchivePath,
@@ -496,7 +497,7 @@ test('nested EPUB block margins apply once at their first and last paragraphs', 
     '<ul style="margin-block: 3em 2em"><li>Item</li></ul><p><a href="#first">After</a></p>';
   const { text, navigation } = extractChapterHtml(source);
   assert.equal(text, 'Before\nFirst\nSecond\nItem\nAfter');
-  assert.deepEqual(navigation.paragraphs.map(p => p.gap), [0, 2, 0.6, 3, 2]);
+  assert.deepEqual(navigation.paragraphs.map(p => p.gap), [0, 2, 0.5, 3, 2]);
   assert.equal(navigation.anchors[0][1], text.indexOf('First'));
   assert.equal(text.slice(navigation.links[0].start, navigation.links[0].end), 'After');
 });
@@ -561,4 +562,84 @@ test('logger sanitizes sensitive book text, paths, annotations, and auth tokens'
   assert.equal(lastCrumb.level, 'error');
   assert.equal(lastCrumb.msg, 'Test error event');
   assert.equal(lastCrumb.data.local_uri, '[redacted]');
+});
+
+test('EPUB 2 standard NCX declaration can be read locally', () => {
+  const declaration = '<!DOCTYPE ncx PUBLIC "-//NISO//DTD ncx 2005-1//EN" "http://www.daisy.org/z3986/2005/ncx-2005-1.dtd">';
+  const version = '<?xml version="1.0"?>\n';
+  assert.equal(ncxWithoutStandardDtd(version + declaration + '<ncx/>'), version + '<ncx/>');
+  assert.throws(() => ncxWithoutStandardDtd(declaration.replace('www.daisy.org', 'example.org')), /DOCTYPE/);
+  assert.throws(() => ncxWithoutStandardDtd(declaration.slice(0, -1) + ' [<!ENTITY extra "x">]>'), /DOCTYPE/);
+});
+
+test('stored header underline settings become divider preferences', async () => {
+  const { normalizeStylePatch } = await import('../src/lib/settingsKeys.ts');
+  assert.deepEqual(normalizeStylePatch({ headingUnderline: 'on' }), { headingDivider: 'inset', customizeDivider: true });
+  assert.deepEqual(normalizeStylePatch({ headingUnderline: 'off' }), { headingDivider: 'none', customizeDivider: true });
+  assert.deepEqual(normalizeStylePatch({ headingUnderline: 'on', headingDivider: 'full' }), { headingDivider: 'full', customizeDivider: true });
+});
+
+
+test('the final viewport contributes progress gradually and footer travel adds none', () => {
+  const positions = [600, 700, 800, 900, 1000, 1100].map(y =>
+    visibleReadingOffset(Math.min(750, y / 2), 1000, y, 1000, 400));
+  assert.deepEqual(positions, [300, 513, 700, 863, 1000, 1000]);
+  assert.equal(visibleReadingOffset(0, 100, 40, 0, 400), 0);
+});
+
+test('EPUB paragraphs inherit book line height and keep explicit zero margins', async () => {
+  const { extractChapterHtml } = await import('../src/formats/epub/chapterHtml.ts');
+  const { text, navigation } = extractChapterHtml(
+    '<style>body{line-height:140%} p{margin:0} .short{line-height:1.1}</style><body><p>A</p><p class="short">B</p><p>C</p></body>', 'chapter.xhtml');
+  assert.equal(text, 'A\nB\nC');
+  assert.deepEqual(navigation.paragraphs.map(p => [p.offset, p.gap, p.lineHeight]), [[0,0,1.4], [2,0,1.1], [4,0,1.4]]);
+});
+
+test('authored spacing wins over the fallback, including zero, padding and hard line breaks', async () => {
+  const { extractChapterHtml } = await import('../src/formats/epub/chapterHtml.ts');
+  const { text, navigation } = extractChapterHtml('<p>A</p><p>B</p><p style="margin-top:0">C<br/>D</p>' +
+    '<p style="margin:0.25em 0 1em; padding-block:0.5em 0.25em">E</p><p style="margin-top:0.5em">F</p>');
+  assert.equal(text, 'A\nB\nC\nD\nE\nF');
+  assert.deepEqual(navigation.paragraphs.map(p => p.gap), [0, 0.5, 0, 0, 0.75, 1.25]);
+  assert.deepEqual(navigation.paragraphs.filter(p => p.afterLineBreak).map(p => p.offset), [text.indexOf('D')]);
+});
+
+test('brightness restores the foreground baseline and captures it again after background changes', async () => {
+  const { createBrightnessSession } = await import('../src/features/reader/brightnessSession.ts');
+  let screen = 0.3;
+  const update = createBrightnessSession({
+    async captureRestore() {
+      const original = screen;
+      return async () => { screen = original; };
+    },
+    async set(value) { screen = value; },
+  });
+  await update(0.8);
+  await update(0.6);
+  assert.equal(screen, 0.6);
+  await update(null);
+  assert.equal(screen, 0.3);
+  screen = 0.4;
+  await update(0.6);
+  assert.equal(screen, 0.6);
+  await update(null);
+  assert.equal(screen, 0.4);
+});
+
+test('rapid reader exit and re-entry serialize an outstanding native brightness write', async () => {
+  const { createBrightnessSession } = await import('../src/features/reader/brightnessSession.ts');
+  const started = Promise.withResolvers();
+  const finish = Promise.withResolvers();
+  const calls = [];
+  const update = createBrightnessSession({
+    async captureRestore() { return async () => { calls.push('restore'); }; },
+    async set(value) { started.resolve(); await finish.promise; calls.push(value); },
+  });
+  const first = update(0.6);
+  await started.promise;
+  const background = update(null);
+  const resume = update(0.8);
+  finish.resolve();
+  await Promise.all([first, background, resume]);
+  assert.deepEqual(calls, [0.6, 'restore', 0.8]);
 });

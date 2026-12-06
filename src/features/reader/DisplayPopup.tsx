@@ -4,12 +4,12 @@ import Slider from '@react-native-community/slider';
 import { ReaderOptionsPopup } from './ReaderOptionsPopup';
 import { Icon, IconButton } from '@/components/ui/icon';
 import { pressFeedback } from '@/components/ui/press-feedback';
-import { ColorSwatches, SectionLabel, SegmentedControl } from '@/components/ui/controls';
+import { ColorSwatches, SectionDivider, SectionLabel, SegmentedControl } from '@/components/ui/controls';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { contrastText } from '@/lib/color';
 import { SettingKeys, type ReadingStyle } from '@/lib/settingsKeys';
 import { useScrollIndicator, useSettings } from '@/features/settings/SettingsProvider';
-import { BG_SWATCHES, FAMILIES, ParagraphIndentControl, TX_SWATCHES, WEIGHTS } from './ReadingStyleEditor';
+import { BG_SWATCHES, DividerControl, FAMILIES, LineHeightControl, ParagraphControls, TX_SWATCHES, WEIGHTS } from './ReadingStyleEditor';
 
 const THEMES = [
   ['Paper', '#ffffff', '#1a1a1a'], ['Slate', '#2b2b2e', '#e0e0e0'],
@@ -127,24 +127,23 @@ export function DisplayPopup({ visible, toolbarHeight, onClose, style, hasOverri
           <SegmentedControl options={FAMILIES} value={style.fam} onChange={fam => onPatch({ fam })} />
           <SectionLabel>Weight</SectionLabel>
           <SegmentedControl options={WEIGHTS} value={style.wt} onChange={wt => onPatch({ wt })} />
-          <StepRow label="Line height" value={style.lh.toFixed(1) + '×'} atMin={style.lh <= 1.2} atMax={style.lh >= 2.2}
-            onStep={d => onPatch({ lh: Math.max(1.2, Math.min(2.2, Math.round((style.lh + d * 0.1) * 10) / 10)) })} />
+          <LineHeightControl style={style} onChange={onPatch} />
         </>}
         {page === 'colors' && <>
           <ColorSwatches label="Background" value={style.bg} options={BG_SWATCHES} onChange={bg => onPatch({ bg, tx: contrastText(bg) })} />
           <ColorSwatches label="Text" value={style.tx} options={TX_SWATCHES} onChange={tx => onPatch({ tx })} />
         </>}
         {page === 'layout' && <>
-          <ParagraphIndentControl style={style} onChange={onPatch} />
+          <SectionDivider>Paragraphs</SectionDivider>
+          <ParagraphControls style={style} onChange={onPatch} />
           {headingDetected && <>
-            <SectionLabel>Chapter heading alignment</SectionLabel>
+            <SectionDivider>Chapter headings</SectionDivider>
+            <SectionLabel>Alignment</SectionLabel>
             <SegmentedControl options={[['publisher','Publisher'],['left','Left'],['center','Center'],['right','Right']]}
               value={style.headingAlign} onChange={headingAlign => onPatch({ headingAlign })} />
-            <SectionLabel>Chapter heading underline</SectionLabel>
-            <SegmentedControl options={[['publisher','Publisher'],['on','On'],['off','Off']]}
-              value={style.headingUnderline} onChange={headingUnderline => onPatch({ headingUnderline })} />
+            <DividerControl style={style} onChange={onPatch} />
           </>}
-          <SectionLabel>Progress bar (all books)</SectionLabel>
+          <SectionDivider>Progress bar (all books)</SectionDivider>
           <SegmentedControl options={[['book','Whole book'],['chapter','Current chapter']]} value={get(SettingKeys.readerPercentageMode)}
             onChange={v => set(SettingKeys.readerPercentageMode,v)} />
         </>}

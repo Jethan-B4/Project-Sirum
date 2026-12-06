@@ -1,4 +1,7 @@
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import Constants from 'expo-constants';
+import { SectionDivider } from '@/components/ui/controls';
+import { SirumLogo } from '@/components/ui/sirum-art';
 import React from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
@@ -36,19 +39,26 @@ export default function SettingsHubScreen() {
       <AppBar title="Settings" leading={fromReader ? 'back' : navMode === 'side' ? 'menu' : 'none'} />
       <ScrollView showsVerticalScrollIndicator={showScrollbar} contentContainerStyle={{ padding: 12, paddingBottom: 24 }}>
         {CATEGORIES.map((c) => (
-          <Pressable
-            key={c.route}
-            accessibilityRole="button"
-            onPress={() => router.push({ pathname: c.route, params: fromReader ? { from: 'reader' } : {} } as Href)}
-            className={`flex-row items-center gap-5 px-2 py-4 ${pressFeedback}`}>
-            <Icon name={c.icon} size={24} tone="accent" />
-            <View className="flex-1">
-              <Text className="font-ui text-tx text-[17px] font-medium">{c.title}</Text>
-              <Text className="font-ui text-mu text-[13px]">{c.description}</Text>
-            </View>
-            <Icon name="chevron-forward" size={18} tone="muted" />
-          </Pressable>
+          <React.Fragment key={c.route}>
+            {c.route === '/settings-appearance' && <SectionDivider>Reading and appearance</SectionDivider>}
+            {c.route === '/settings-import' && <SectionDivider>Storage and account</SectionDivider>}
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push({ pathname: c.route, params: fromReader ? { from: 'reader' } : {} } as Href)}
+              className={`flex-row items-center gap-5 px-2 py-4 ${pressFeedback}`}>
+              <Icon name={c.icon} size={24} tone="accent" />
+              <View className="flex-1">
+                <Text className="font-ui text-tx text-[17px] font-medium">{c.title}</Text>
+                <Text className="font-ui text-mu text-[13px]">{c.description}</Text>
+              </View>
+              <Icon name="chevron-forward" size={18} tone="muted" />
+            </Pressable>
+          </React.Fragment>
         ))}
+        <View className="items-center gap-2 py-6">
+          <SirumLogo />
+          <Text className="font-ui text-mu text-sm">Version {Constants.expoConfig?.version}</Text>
+        </View>
       </ScrollView>
     </Screen>
   );

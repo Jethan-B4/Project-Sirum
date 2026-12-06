@@ -37,29 +37,14 @@ Release certificate SHA-256:
 
 3. Push the reviewed commit when ready. Tracking the first APK increases Git history and clone size once. The next Android build contains only its own code and assets. Later versioned APKs under `releases/android/` are ignored by Git and can be uploaded directly to GitHub Releases.
 
-## Build the next version on Windows
+## Build and package the APK
 
-1. Use a short, space-free checkout such as `C:\sirum`. Set `JAVA_HOME` to the Android Studio JDK and `ANDROID_HOME` to the Android SDK. This build uses SDK 37.0, Build Tools 37.0.0 and NDK 27.1.12297006. Provide `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` for the intended environment before bundling.
-2. Increase both `expo.version` (three numeric components, e.g. `1.0.1`) and `expo.android.versionCode` (e.g. `2`) in `app.json`. Keep the package version in `package.json` and the lockfile in sync. Keep the application ID and signing key.
-3. From the repository root run the following in PowerShell. Expo Prebuild generates the Android project. Review any package script changes it proposes.
-
-   ```powershell
-   npm ci
-   npx expo lint
-   npx tsc --noEmit
-   node --test scripts/github-release.test.mjs scripts/reader-regressions.test.mjs
-   npx expo prebuild --platform android --no-install
-   $env:NODE_ENV = 'production'
-   .\android\gradlew.bat -p android -I (Resolve-Path scripts/windows-android-link.gradle).Path :app:assembleRelease --max-workers=1 --build-cache "-Dorg.gradle.jvmargs=-Xmx3072m -XX:MaxMetaspaceSize=1024m -XX:ActiveProcessorCount=3"
-   powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\sign-android-release.ps1 -Apk android/app/build/outputs/apk/release/app-release.apk
-   ```
-
-   The signing script checks the application ID, versions, release status, signing certificate, alignment and 100,000,000-byte size limit, then prints the APK’s SHA-256. Distribute its output under `releases/android/`.
+Follow the [build and packaging guide](./building-and-packaging.md) for the Windows toolchain, validation commands, signing and upgrade check.
 
 ## Publish through GitHub
 
 1. Push the release commit. Tag that exact commit with its version (for example `v1.0.1`) and push the tag.
-2. Create a release in **Jethan-B4/Project-Sirum** for that tag. Attach the signed file named exactly **sirum-1.0.1.apk**. Add release notes, publish as a stable release and mark it **Latest**. With an authenticated GitHub CLI and a pushed tag, the equivalent command is:
+2. Create a release in **Jethan-B4/Project-Sirum** for that tag. Attach the signed file named exactly **sirum-1.0.1.apk**. Write the user-visible changes in the release description, publish as a stable release and mark it **Latest**. Sirum’s development update prompt displays that description. Headings and bullet lists work well on a phone. With an authenticated GitHub CLI and a pushed tag, the equivalent command is:
 
    ```sh
    gh release create v1.0.1 releases/android/sirum-1.0.1.apk --repo Jethan-B4/Project-Sirum --verify-tag --latest --generate-notes

@@ -13,11 +13,13 @@ export function BottomSheet({
   onClose,
   title,
   children,
+  footer,
 }: {
   visible: boolean;
   onClose: () => void;
   title?: string;
   children: React.ReactNode;
+  footer?: React.ReactNode;
 }) {
   const showScrollbar = useScrollIndicator('main');
   const insets = useSafeAreaInsets();
@@ -38,10 +40,11 @@ export function BottomSheet({
           <View {...swipe} className="h-9 items-center justify-center">
             <View className="h-1 w-10 rounded-full bg-line" />
           </View>
-          <ScrollView showsVerticalScrollIndicator={showScrollbar} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 12 }}>
+          <ScrollView style={{ flexShrink: 1 }} showsVerticalScrollIndicator={showScrollbar} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 12 }}>
             {title ? <Text className="font-ui text-tx text-base font-semibold">{title}</Text> : null}
             {children}
           </ScrollView>
+          {footer}
         </View>
       </View>
     </Modal>

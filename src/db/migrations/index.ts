@@ -3,6 +3,8 @@ import { sql as formatsAndChapters } from './002_formats_and_chapters';
 import { sql as coversAndImportLog } from './003_covers_and_import_log';
 import { sql as libraryCategories } from './004_library_categories';
 
+import { sql as importName } from './005_import_name';
+
 export type Migration = { version: number; sql: string };
 
 // Append new migrations here with the next version number.
@@ -12,4 +14,5 @@ export const migrations: Migration[] = [
   { version: 2, sql: formatsAndChapters },
   { version: 3, sql: coversAndImportLog },
   { version: 4, sql: libraryCategories },
+  { version: 5, sql: importName },
 ];

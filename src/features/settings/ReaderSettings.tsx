@@ -61,7 +61,7 @@ export default function ReaderSettings() {
       </Section>
       <Section
         title="Brightness"
-        description="Reader screen brightness. The system value is restored when you leave a book.">
+        description="Applies while reading. Backgrounding the app or leaving the reader restores device brightness.">
         <SliderRow
           label="Brightness"
           value={get(SettingKeys.deviceReaderBrightness)}

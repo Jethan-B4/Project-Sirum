@@ -34,7 +34,7 @@ async function recoverInterruptedImports(db: SQLite.SQLiteDatabase) {
   const root = FileSystem.documentDirectory + 'books/';
   if (!(await FileSystem.getInfoAsync(root)).exists) return;
   const entries = await FileSystem.readDirectoryAsync(root);
-  const owners = await db.getAllAsync<{ id: string }>('SELECT id FROM documents');
+  const owners = await db.getAllAsync<{ id: string }>('SELECT id FROM documents WHERE device_files_erased = 0 OR deleted_at IS NULL');
   const committed = new Set(owners.map((row) => row.id));
   const importId = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
   for (const name of entries) {

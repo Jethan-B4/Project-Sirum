@@ -10,6 +10,7 @@ import {
   createArchiveGuard,
   MAX_SELECTED_ARCHIVE_BYTES,
   normalizeArchivePath,
+  ncxWithoutStandardDtd,
 } from './archiveSafety';
 import { extractChapterHtml } from './chapterHtml';
 import { cacheAsset, emptyAssets, isPublicationAsset, saveAssets } from './publicationAssets';
@@ -20,13 +21,19 @@ import { PRESENTATION_VERSION, type Chapter, type ImportedBook } from '../types'
 
 interface EpubOpts {
   chaptersDir?: string;
+  /** Persist each passage immediately. The returned chapters then carry index metadata only. */
+  writeChapter?: (chapter: Chapter) => Promise<void>;
   title: string;
   contentHash: string;
   sizeBytes: number;
+  onProgress?: (current: number, total: number) => void;
 }
 
 export function resolvePath(baseDir: string, relativePath: string): string {
-  const clean = decodeURIComponent(relativePath.split('#')[0].split('?')[0]);
+  const raw = relativePath.split('#')[0].split('?')[0];
+  let clean = raw;
+  try { clean = decodeURIComponent(raw.replace(/%(?![a-f\d]{2})/gi, '%25')); }
+  catch { /* Some publishers store a literal percent-encoded-looking filename. */ }
   const combined = baseDir ? `${baseDir}/${clean}` : clean;
   const parts = combined.split('/');
   const stack: string[] = [];
@@ -392,7 +399,7 @@ export async function importEpub(uri: string, opts: EpubOpts): Promise<ImportedB
     const ncxBytes = zip[ncxPath];
     if (ncxBytes) {
       const ncxXml = fflate.strFromU8(ncxBytes);
-      const ncxObj = parseXml(ncxXml);
+      const ncxObj = parseXml(ncxWithoutStandardDtd(ncxXml));
       const ncxDir = ncxPath.includes('/') ? ncxPath.slice(0, ncxPath.lastIndexOf('/')) : '';
       const extractNavPoints = (points: any) => {
         if (!points) return;
@@ -424,7 +431,12 @@ export async function importEpub(uri: string, opts: EpubOpts): Promise<ImportedB
   let chapterIndex = 0;
   let lastYield = Date.now();
 
-  for (const itemref of spineList) {
+  let lastReport = 0;
+  for (const [itemIndex, itemref] of spineList.entries()) {
+    if (opts.onProgress && (Date.now() - lastReport >= 250 || itemIndex + 1 === spineList.length)) {
+      opts.onProgress(itemIndex + 1, spineList.length);
+      lastReport = Date.now();
+    }
     if (Date.now() - lastYield >= 12) {
       await new Promise<void>((resolve) => setTimeout(resolve, 0));
       lastYield = Date.now();
@@ -454,7 +466,7 @@ export async function importEpub(uri: string, opts: EpubOpts): Promise<ImportedB
     const title = tocTitle || firstHeading || `Section ${chapterIndex + 1}`;
 
     const charCount = text.length;
-    chapters.push({
+    const chapter: Chapter = {
       index: chapterIndex,
       title,
       sourceHref: manifestItem.href,
@@ -462,7 +474,13 @@ export async function importEpub(uri: string, opts: EpubOpts): Promise<ImportedB
       startOffset: currentOffset,
       charCount,
       text,
-    });
+    };
+    if (opts.writeChapter) {
+      await opts.writeChapter(chapter);
+      chapter.text = '';
+      delete chapter.navigation;
+    }
+    chapters.push(chapter);
 
     currentOffset += charCount;
     chapterIndex++;

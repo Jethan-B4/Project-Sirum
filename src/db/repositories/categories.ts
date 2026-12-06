@@ -41,6 +41,18 @@ export const categories = {
       FROM documents d LEFT JOIN category_books b ON b.document_id = d.id AND b.category_id = ?
       WHERE d.deleted_at IS NULL ORDER BY d.title COLLATE NOCASE, d.id`, id, id);
   },
+  async assignBooks(target: string, ids: string[], replaceMemberships: boolean) {
+    if (target === 'all') throw new Error('Choose a custom category.');
+    const db = await getDb();
+    await db.withExclusiveTransactionAsync(async tx => {
+      for (const id of ids) {
+        await tx.runAsync('INSERT INTO category_books (category_id, document_id) VALUES (?, ?) ON CONFLICT DO NOTHING', target, id);
+        if (replaceMemberships) {
+          await tx.runAsync('DELETE FROM category_books WHERE document_id=? AND category_id<>?', id, target);
+        }
+      }
+    });
+  },
   async setIncluded(category: string, book: string, included: boolean) {
     const db = await getDb();
     if (included) {

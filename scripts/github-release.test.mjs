@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { availableApk } from '../src/features/updates/githubRelease.ts';
+import { availableApk, releaseNoteLines } from '../src/features/updates/githubRelease.ts';
 
 const url = 'https://github.com/Jethan-B4/Project-Sirum/releases/download/v1.10.0/sirum-1.10.0.apk';
 const digest = 'a'.repeat(64);
@@ -19,4 +19,13 @@ test('requires a complete, size-limited APK from the tagged repository with a SH
     assert.throws(() => availableApk({ ...release, assets: [{ ...asset, ...change }] }, '1.0.0'));
   }
   assert.throws(() => availableApk({ ...release, assets: [] }, '1.0.0'));
+});
+
+test('the update carries release notes and makes GitHub headings and bullets readable', () => {
+  const body = '## Reader\r\n\r\n- **New** divider\n* [Details](https://example.org/notes)';
+  assert.equal(availableApk({ ...release, body }, '1.0.0').notes, body);
+  assert.deepEqual(releaseNoteLines(body), [
+    { heading: true, text: 'Reader' }, { heading: false, text: '• New divider' }, { heading: false, text: '• Details' },
+  ]);
+  assert.equal(availableApk({ ...release, body: '  ' }, '1.0.0').notes, undefined);
 });

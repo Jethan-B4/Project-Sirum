@@ -85,6 +85,12 @@ export function Section({
 }
 
 /** Section heading inside sheets/pages (prototype `h3`). */
+export function SectionDivider({ children }: { children: React.ReactNode }) {
+  return <View className="border-t border-line mt-3 pt-3 mb-1">
+    <Text accessibilityRole="header" className="font-ui text-tx font-semibold">{children}</Text>
+  </View>;
+}
+
 export function SectionLabel({ children }: { children: React.ReactNode }) {
   return <Text className="font-ui text-mu text-[13px] font-medium mt-4 mb-2">{children}</Text>;
 }

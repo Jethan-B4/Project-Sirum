@@ -4,13 +4,14 @@ export interface BookLink {
   href: string;
 }
 
-export const PRESENTATION_VERSION = 6 as const;
+export const PRESENTATION_VERSION = 8 as const;
+export const DEFAULT_PARAGRAPH_GAP_EM = 0.5;
 
 export interface ChapterNavigation {
   packageDir?: string;
   links: BookLink[];
   anchors: [string, number][];
-  presentationVersion?: 1 | 2 | 3 | 4 | 5 | typeof PRESENTATION_VERSION;
+  presentationVersion?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | typeof PRESENTATION_VERSION;
   bookFont?: { families: string[]; file?: string };
   paragraphs?: ChapterParagraph[];
   styles?: { start: number; end: number; style: PublisherStyle }[];
@@ -19,6 +20,8 @@ export interface ChapterNavigation {
 
 /** Layout at a canonical character offset. List labels and spacing occupy no characters. */
 export interface ChapterParagraph {
+  afterLineBreak?: boolean;
+  lineHeight?: number;
   offset: number;
   gap: number; // space above, in reader font units
   blankLines: number;

@@ -8,6 +8,14 @@ Install the signed `sirum-1.0.0.apk` from [releases/android](./releases/android)
 
 The [Android release guide](./docs/android-releases.md) covers signing, committing the first APK, keeping binaries out of future app builds, and publishing updates.
 
+## In development after 1.0.1
+
+Hold a library book to select it. Tap more books, or use the icons to select all visible books, invert the selection, or clear it. Hold a toolbar icon to see its action. Release to dismiss the hint. Clearing every check keeps selection open until you tap the upper-left X or use device Back. **Add to** keeps current category memberships. **Move to** replaces them. Removing books from the library offers Undo. Permanent removal lets you erase Sirum’s copies and, optionally, matching originals from a folder you choose.
+
+Manual import and folder scans both let you review the selected files before tapping **Add to library**. In the reader’s display options, **Layout → Customize header divider** unlocks Inset, Edge to edge, None, and separate spacing above and below the line. Book default follows the original heading. The Settings home screen shows the app logo and version. Its detail screens use the back arrow. Android update prompts show the release description from GitHub.
+
+For the next requested release, follow the [build and packaging guide](./docs/building-and-packaging.md).
+
 ## Highlights and notes
 
 Hold a word and slide the same finger to the other end of the passage. Lift to open the highlight toolbar. You can fine-tune either handle, choose a color, toggle **Underline**, and tap **Save**. Scrolling the passage dismisses the toolbar. **Adjust range** lets you tap the first and last words separately.
@@ -16,7 +24,11 @@ Tap **Tap to add a note** to open a separate editor with the selected excerpt. *
 
 ## Chapter turns and images
 
-**Aa → Typography → Book font** follows the EPUB’s body font when available. You can also choose Serif, Sans, Mono, Condensed, Casual or Light sans. Reading progress reaches the end when the last chapter content comes into view. The space below it for **Next chapter** adds no reading distance.
+Under **Aa → Layout → Paragraphs**, **Paragraph spacing adjustment** changes the gap between paragraphs in the current book. Zero uses the book’s spacing. Negative values tighten it, and positive values add space in units of the reading font. Explicit line breaks and blank lines keep their formatting. Set a default for all books in **Settings → Reader → Reading display**.
+
+Reader brightness applies while the reader is in the foreground. Switching apps or leaving the reader restores device brightness. Returning to the book reapplies the saved reader level.
+
+**Aa → Typography → Book font** follows the EPUB’s body font when available. You can also choose Serif, Sans, Mono, Condensed, Casual or Light sans. **Typography → Line spacing** follows supported EPUB line heights by default. Unstyled paragraphs use compact spacing. Choose Custom to set your own line height. Reading progress reaches the end when the last chapter content comes into view. The space below it for **Next chapter** adds no reading distance.
 
 Open **Settings → Appearance → Show scrollbars** to choose Main menu, Reader, Both or Neither. Settings opens at the main options each time.
 

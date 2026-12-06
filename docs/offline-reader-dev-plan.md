@@ -779,7 +779,8 @@ Behavior:
 - List documents with **cover**, title, author, format badge, book progress percent, and last read time.
 - Search by title and author (SQLite `LIKE` or FTS5 if needed).
 - Show documents known from sync but without a local file as **"Not on this device"**, with an "Import this file" action (see 2.3).
-- Swipe or long-press to delete (soft delete in the DB; remove the local files, or defer removal until the tombstone has synced).
+- Hold a book to enter selection mode in the current category and filters. Select all, invert or clear the visible selection. Add keeps other category memberships. Move replaces them transactionally.
+- Library-only removal retains the private copy. Undo or re-import can restore the same book ID. Permanent removal can erase the private directory and, on request, an original in a user-chosen folder. Match candidates by content hash and require a unique match before deleting. Local migration 005 stores the picker filename for new imports.
 - Empty state with an obvious "Import a book" action.
 
 **Ordering is a user choice (`library.orderMode`)**

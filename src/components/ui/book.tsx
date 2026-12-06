@@ -180,10 +180,11 @@ interface CardProps {
   gridSize: 2 | 3 | 4;
   showDetails: boolean;
   onPress: (book: LibraryDocument) => void;
+  selected?: boolean;
   onLongPress?: (book: LibraryDocument) => void;
 }
 
-export function BookCard({ book, gridSize, showDetails, onPress, onLongPress }: CardProps) {
+export function BookCard({ book, gridSize, showDetails, onPress, onLongPress, selected }: CardProps) {
   const overlay = gridSize >= 3;
   const p = pct(book);
   const { isDark, accent } = useAppTheme();
@@ -195,16 +196,18 @@ export function BookCard({ book, gridSize, showDetails, onPress, onLongPress }: 
 
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={selected == null ? 'button' : 'checkbox'}
+      accessibilityState={selected == null ? undefined : { checked: selected }}
       accessibilityLabel={accessibilityLabel}
-      accessibilityHint="Tap to read, double tap and hold to remove from library"
+      accessibilityHint={selected != null ? 'Toggle selection' : onLongPress ? 'Hold to select this book' : undefined}
       onPress={() => onPress(book)}
       onLongPress={() => onLongPress?.(book)}
       className={pressFeedback} style={[
         styles.cardWrapper,
         {
           backgroundColor: isDark ? '#212125' : '#ffffff',
-          borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)',
+          borderColor: selected ? accent.hex : isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)',
+          borderWidth: selected ? 3 : 1,
         },
       ]}>
       <View style={styles.cardCoverFrame}>
@@ -216,6 +219,7 @@ export function BookCard({ book, gridSize, showDetails, onPress, onLongPress }: 
           compact={overlay}
         />
         <BookBadges book={book} />
+        {selected && <View className="absolute left-1 top-1 rounded-full bg-surface p-1"><Icon name="checkmark-circle" tone="accent" size={22} /></View>}
 
         {/* Compact overlay details (3x3 or 4x4) */}
         {overlay && showDetails && (
@@ -258,14 +262,16 @@ const readDate = new Intl.DateTimeFormat(undefined, {
   month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit',
 });
 
-export function BookRow({ book, position, onPress, onLongPress }: {
+export function BookRow({ book, position, onPress, onLongPress, selected }: {
   book: LibraryDocument;
   position?: string;
   onPress: (book: LibraryDocument) => void;
+  selected?: boolean;
   onLongPress?: (book: LibraryDocument) => void;
 }) {
   const { get } = useSettings();
   const p = pct(book);
+  const selectedColor = useAppTheme().accent.hex;
   const timestamp = Date.parse((position ? book.last_read_at : book.created_at) ?? '');
   const date = Number.isFinite(timestamp)
     ? (position ? readDate : addedDate).format(timestamp)
@@ -279,11 +285,13 @@ export function BookRow({ book, position, onPress, onLongPress }: {
 
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={selected == null ? 'button' : 'checkbox'}
+      accessibilityState={selected == null ? undefined : { checked: selected }}
       accessibilityLabel={accessibilityLabel}
-      accessibilityHint="Tap to read, double tap and hold to remove from library"
+      accessibilityHint={selected != null ? 'Toggle selection' : onLongPress ? 'Hold to select this book' : undefined}
       onPress={() => onPress(book)}
       onLongPress={() => onLongPress?.(book)}
+      style={selected ? { borderWidth: 2, borderColor: selectedColor } : undefined}
       className={`mb-2 flex-row items-center gap-4 rounded-xl border border-line bg-surface p-3.5 ${pressFeedback}`}>
       <View className="flex-1 min-w-0">
         <Text numberOfLines={2} className="font-ui text-tx text-base font-semibold">{book.title}</Text>

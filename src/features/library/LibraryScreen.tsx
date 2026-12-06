@@ -1,16 +1,18 @@
 import { ContentTransition } from '@/components/ui/ContentTransition';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useDeferredValue, useMemo, useRef, useState } from 'react';
-import { FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { BackHandler, FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppBar, Screen, useChrome } from '@/components/chrome/app-bar';
 import { BookCard, BookRow } from '@/components/ui/book';
 import { SirumIllustration, SirumLogo } from '@/components/ui/sirum-art';
+import { SelectionButton, SelectionToolbar, SelectionTools, type SelectionAction } from './SelectionTools';
+import { removeDeviceFiles } from './removeFiles';
 import { BookListPlaceholder } from './BookListPlaceholder';
 import { Icon, IconButton } from '@/components/ui/icon';
 import { pressFeedback } from '@/components/ui/press-feedback';
-import { Chip, SectionLabel, SegmentedControl } from '@/components/ui/controls';
+import { Chip, PrimaryButton, SectionLabel, SegmentedControl } from '@/components/ui/controls';
 import { BottomSheet } from '@/components/ui/sheet';
 import { categories, type LibraryCategory } from '@/db/repositories/categories';
 import { documents, type LibraryDocument } from '@/db/repositories/documents';
@@ -68,7 +70,26 @@ export default function LibraryScreen() {
   const [orderPromptDismissed, setOrderPromptDismissed] = useState(false);
   const [alwaysUseChoice, setAlwaysUseChoice] = useState(true);
   const [onboardingDismissed, setOnboardingDismissed] = useState(false);
-  const [bookToDelete, setBookToDelete] = useState<LibraryDocument | null>(null);
+  const [selection, setSelection] = useState<Set<string> | null>(null);
+  const [action, setAction] = useState<'delete' | 'category' | null>(null);
+  const [purge, setPurge] = useState(false);
+  const [originals, setOriginals] = useState(false);
+  const [move, setMove] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const lock = useRef(false);
+  const selectedBooks = useMemo(() => selection?.size ? books.filter(book => selection.has(book.id)) : [], [books, selection]);
+  const selecting = selection !== null;
+
+  useFocusEffect(useCallback(() => {
+    if (!selecting) return;
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (!lock.current) setSelection(null);
+      return true;
+    });
+    return () => back.remove();
+  }, [selecting]));
+  useFocusEffect(useCallback(() => () => { setAction(null); }, []));
 
   const showOnboarding = !onboardingSeen && !onboardingDismissed;
 
@@ -146,37 +167,77 @@ export default function LibraryScreen() {
   const filtered = !!(searchTerm || filters.status?.length || filters.formats?.length || tab !== 'all');
   const emptyCategory = tab !== 'all' && categoryTabs.find(category => category.id === tab)?.total === 0;
 
-  const requestDelete = useCallback((book: LibraryDocument) => {
-    haptics.select();
-    setBookToDelete(book);
-  }, []);
+  function toggleBook(book: LibraryDocument) {
+    setSelection(previous => {
+      const next = new Set(previous);
+      if (next.has(book.id)) next.delete(book.id);
+      else next.add(book.id);
+      return next;
+    });
+  }
 
-  const confirmDeleteBook = useCallback(async () => {
-    if (!bookToDelete) return;
-    const target = bookToDelete;
-    setBookToDelete(null);
+  function selectVisible(mode: SelectionAction) {
+    setSelection(new Set(books.filter(book => mode === 'all' || (mode === 'invert' && !selection?.has(book.id))).map(book => book.id)));
+  }
+
+  function openAction(value: 'delete' | 'category') {
+    setError('');
+    setPurge(false);
+    setOriginals(false);
+    setMove(false);
+    setAction(value);
+  }
+
+  async function applyAction(category?: string) {
+    if (lock.current || !selectedBooks.length) return;
+    lock.current = true;
+    setBusy(true);
+    setError('');
+    const ids = selectedBooks.map(book => book.id);
     try {
-      await documents.softDelete(target.id);
-      haptics.warning();
+      if (category) {
+        await categories.assignBooks(category, ids, move);
+        toast(move ? 'Books moved' : 'Books added to category');
+      } else if (purge) {
+        const result = await removeDeviceFiles(selectedBooks, originals);
+        if (result.errors.length) {
+          const removed = new Set(result.removed);
+          setSelection(new Set(ids.filter(id => !removed.has(id))));
+          setError(result.errors.join('\n'));
+          reload.current?.();
+          return;
+        }
+        toast('Deleted ' + ids.length + ' from this device');
+      } else {
+        await documents.setRemoved(ids, true);
+        toast('Removed from library (' + ids.length + ')', { label: 'Undo', onPress: async () => {
+          try { await documents.setRemoved(ids, false); reload.current?.(); }
+          catch { toast('Could not undo removal'); }
+        } }, 5000);
+      }
+      haptics.success();
+      setSelection(new Set());
+      setAction(null);
       reload.current?.();
-      toast(
-        `Removed “${target.title}”`,
-        {
-          label: 'Undo',
-          onPress: async () => {
-            await documents.restore(target.id);
-            haptics.success();
-            reload.current?.();
-          },
-        },
-        5000
-      );
-    } catch {
-      toast('Failed to remove book');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not complete this action.');
+    } finally {
+      lock.current = false;
+      setBusy(false);
     }
-  }, [bookToDelete, toast]);
+  }
 
-  const header = findOpen ? (
+  const header = selecting ? <SelectionToolbar><View className="px-3 py-1">
+    <View className="flex-row items-center">
+      <SelectionButton icon="close" label="Exit selection" onPress={() => setSelection(null)} />
+      <Text className="flex-1 font-ui text-tx font-semibold">{selectedBooks.length} selected</Text>
+      <SelectionTools onChange={selectVisible} />
+    </View>
+    <View className="flex-row justify-end">
+      <SelectionButton disabled={!selectedBooks.length} icon="pricetags-outline" label="Add or move to category" onPress={() => openAction('category')} />
+      <SelectionButton disabled={!selectedBooks.length} icon="trash-outline" label="Delete selected books" onPress={() => openAction('delete')} />
+    </View>
+  </View></SelectionToolbar> : findOpen ? (
     <View style={styles.searchHeader}>
       {navMode === 'side' && <IconButton icon="menu" label="Menu" onPress={openDrawer} />}
       <View style={styles.searchInputWrapper}>
@@ -242,7 +303,7 @@ export default function LibraryScreen() {
   return (
     <Screen>
       {header}
-      {tabs}
+      {!selecting && tabs}
 
       <ContentTransition key={tab} loading={loadState === 'loading'}
         placeholder={<BookListPlaceholder columns={viewMode === 'grid' ? gridSize : undefined} />}>
@@ -284,8 +345,9 @@ export default function LibraryScreen() {
           renderItem={({ item }) => (
             <BookRow
               book={item}
-              onPress={openBook}
-              onLongPress={requestDelete}
+              selected={selecting ? selection.has(item.id) : undefined}
+              onPress={selecting ? toggleBook : openBook}
+              onLongPress={toggleBook}
             />
           )}
           contentContainerStyle={styles.listContent}
@@ -304,8 +366,9 @@ export default function LibraryScreen() {
                 book={item}
                 gridSize={gridSize}
                 showDetails={showDetails}
-                onPress={openBook}
-                onLongPress={requestDelete}
+                selected={selecting ? selection.has(item.id) : undefined}
+                onPress={selecting ? toggleBook : openBook}
+                onLongPress={toggleBook}
               />
             </View>
           )}
@@ -323,61 +386,35 @@ export default function LibraryScreen() {
         sortDirection={sortDirection}
       />
 
-      {/* Delete book confirmation dialog */}
-      <Modal
-        supportedOrientations={['portrait', 'landscape']}
-        visible={bookToDelete != null}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setBookToDelete(null)}>
-        <View style={styles.modalOverlay}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Cancel removal" style={StyleSheet.absoluteFill} onPress={() => setBookToDelete(null)} />
-          <View
-            style={[
-              styles.modalBox,
-              {
-                backgroundColor: isDark ? '#1d1d22' : '#ffffff',
-                borderColor: isDark ? '#32323c' : '#e4e4ec',
-              },
-            ]}>
-            <View style={styles.modalHeaderRow}>
-              <View style={[styles.modalIconBox, { backgroundColor: isDark ? '#3d2024' : '#fee2e2' }]}>
-                <Icon name="trash-outline" size={20} tone="#ef4444" />
-              </View>
-              <Text style={[styles.modalTitle, { color: isDark ? '#ffffff' : '#18181b' }]}>
-                Remove from library?
-              </Text>
-            </View>
-
-            <Text style={[styles.modalBody, { color: isDark ? '#a0a0ab' : '#555562' }]}>
-              Are you sure you want to remove <Text style={{ fontWeight: '700', color: isDark ? '#ffffff' : '#111111' }}>“{bookToDelete?.title}”</Text>? Your reading progress and notes will remain intact if you re-import later.
-            </Text>
-
-            <View style={styles.modalActions}>
-              <Pressable
-                className={pressFeedback}
-                style={[
-                  styles.modalGhostButton,
-                  {
-                    backgroundColor: isDark ? '#282830' : '#f0f0f4',
-                    borderColor: isDark ? '#383844' : '#dcdce2',
-                  },
-                ]}
-                onPress={() => setBookToDelete(null)}>
-                <Text style={[styles.modalGhostButtonText, { color: isDark ? '#ffffff' : '#18181b' }]}>
-                  Cancel
-                </Text>
-              </Pressable>
-              <Pressable
-                className={pressFeedback}
-                style={[styles.modalPrimaryButton, { backgroundColor: '#dc2626' }]}
-                onPress={confirmDeleteBook}>
-                <Text style={[styles.modalPrimaryButtonText, { color: '#ffffff' }]}>Remove</Text>
-              </Pressable>
-            </View>
-          </View>
-        </View>
-      </Modal>
+      <BottomSheet visible={action != null} onClose={() => { if (!lock.current) setAction(null); }}
+        title={action === 'category' ? 'Organize selected books' : 'Remove from library?'}>
+        <Text className="font-ui text-mu my-2">{selectedBooks.length === 1 ? selectedBooks[0].title : selectedBooks.length + ' books selected'}</Text>
+        {action === 'category' ? <>
+          <SegmentedControl options={[[false, 'Add to'], [true, 'Move to']]} value={move} disabled={busy} onChange={setMove} />
+          <Text className="font-ui text-mu my-2">{move ? 'Replace existing category memberships with the chosen category.' : 'Keep existing categories and add the books to another.'}</Text>
+          {categoryTabs.filter(group => group.id !== 'all').map(group =>
+            <PrimaryButton key={group.id} ghost disabled={busy} label={group.name} onPress={() => void applyAction(group.id)} />)}
+          {categoryTabs.length <= 1 && <PrimaryButton ghost label="Create a category in Settings" onPress={() => {
+            setAction(null); router.push('/settings-categories');
+          }} />}
+        </> : <>
+          <Text className="font-ui text-mu">Library removal can be undone. Choose which files to erase below.</Text>
+          <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: purge }} disabled={busy}
+            className="flex-row items-center gap-2 py-3" onPress={() => setPurge(!purge)}>
+            <Icon name={purge ? 'checkbox' : 'square-outline'} tone="accent" />
+            <Text className="flex-1 font-ui text-tx">Permanently delete Sirum’s copies from this device</Text>
+          </Pressable>
+          {purge && <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: originals }} disabled={busy}
+            className="flex-row items-center gap-2 py-3" onPress={() => setOriginals(!originals)}>
+            <Icon name={originals ? 'checkbox' : 'square-outline'} tone="accent" />
+            <Text className="flex-1 font-ui text-tx">Also delete matching originals from a folder I choose</Text>
+          </Pressable>}
+          <PrimaryButton disabled={busy || !selectedBooks.length} label={busy ? 'Removing…' : purge && originals ? 'Choose folder and delete' : purge ? 'Permanently delete' : 'Remove from library'}
+            onPress={() => void applyAction()} />
+        </>}
+        {!!error && <Text accessibilityLiveRegion="polite" className="font-ui text-tx py-2">{error}</Text>}
+        <PrimaryButton ghost disabled={busy} label="Close" onPress={() => setAction(null)} />
+      </BottomSheet>
 
       {/* First-run Onboarding Modal */}
       <Modal

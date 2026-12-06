@@ -2,9 +2,27 @@
 
 Tracks implementation status against `offline-reader-dev-plan.md`. Update this file as milestones complete.
 
-**Last updated:** 2026-12-05
+**Last updated:** 2026-12-07
 
 ---
+
+## Unreleased reader changes (2026-12-07)
+
+- EPUB presentation v8 applies adjoining publisher margins, including explicit zero, and vertical padding. Unstyled prose uses a half-em gap. A per-book or global spacing adjustment changes paragraph boundaries while preserving hard breaks, blank lines, and text offsets.
+- Reader brightness follows screen focus and app visibility. Android releases its window brightness override. iOS captures the device level for each foreground session and restores it on exit.
+- On an Android emulator, Chapter 429 from the supplied Overgeared EPUB showed a 23-pixel gap at the default text size. Increasing paragraph spacing widened it to 111 pixels, which persisted after reopening the book. Home and Recents switched between device and reader brightness, and leaving the reader restored device control.
+
+## Unreleased development changes (2026-12-06)
+
+- Library selection stays open with zero checked books. Library and import selection controls show themed press feedback and a description on hold.
+- Reader presentation cache v7 preserves paragraph line heights and uses tighter fallback spacing. The reader rebuilds older presentation files from the stored EPUB. Chapter divider overrides include independent margins. The chapter-end link uses reader typography, and the progress display counts the final viewport gradually while resume positions stay anchored to the text.
+- Android update checks show the GitHub release description in a scrollable sheet with download and dismissal controls. Settings detail pages hide bottom navigation. The Settings hub shows the logo and version.
+- Manual picks and folder scans share a review list with select all, invert and clear. EPUB 2 NCX processing recognizes the standard DAISY declaration locally. Chapter extraction writes each passage before accumulating the next and reports section progress.
+- Holding a book starts bulk selection. Selected books can be added or moved to a custom category, removed with Undo, or permanently deleted. Deleting the original requires selecting its folder and matching the imported file’s SHA-256. SQLite migration 005 keeps the imported filename on the device.
+- The reader draws chapter dividers independently of annotation underlines. Book follows the publisher’s rule. Inset and Edge to edge force a divider, and None hides it. Existing per-book and global heading preferences map to the new choices.
+- A host integration check imported the supplied Overgeared EPUB using the application importer and SQLite with filesystem adapters. It verified all 2,062 indexed entries and 24,596,948 UTF-16 code units, duplicate detection, add/move between categories, re-import after library removal and hash-checked deletion of a disposable original.
+- Android Expo Go imported the supplied EPUB through the system document picker with one success and zero failures. The emulator also verified Settings navigation, import selection and the library’s bulk removal and category sheets. A simulated GitHub response exercised the update sheet, including missing notes, progress and installer handoff. Lint, TypeScript and all 42 automated tests passed.
+- The [build and packaging guide](./building-and-packaging.md) describes the next requested Android release.
 
 ## 1.0.1 reader and navigation update (2026-12-05)
 

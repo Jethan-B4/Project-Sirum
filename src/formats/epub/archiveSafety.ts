@@ -56,3 +56,11 @@ export function assertArchiveCompressedSize(size: number): void {
 export function assertNoXmlDoctype(xml: string): void {
   if (/<!DOCTYPE\b/i.test(xml)) throw new ArchiveRejectedError('DOCTYPE declarations are not allowed.');
 }
+
+// EPUB 2 NCX files commonly declare the standard DAISY DTD. Strip only this
+// declaration before parsing so the parser never receives a DTD or its URL.
+export function ncxWithoutStandardDtd(xml: string): string {
+  const cleaned = xml.replace(/^((?:\uFEFF|\s)*(?:<\?xml\s[^?]*\?>\s*)?)<!DOCTYPE\s+ncx\s+PUBLIC\s+(["'])-\/\/NISO\/\/DTD ncx 2005-1\/\/EN\2\s+(["'])https?:\/\/www\.daisy\.org\/z3986\/2005\/ncx-2005-1\.dtd\3\s*>/i, '$1');
+  assertNoXmlDoctype(cleaned);
+  return cleaned;
+}

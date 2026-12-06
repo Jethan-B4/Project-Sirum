@@ -129,6 +129,14 @@ export function positionFromChapterOffset(
   };
 }
 
+/** Count the last screenful progressively as it comes into view. The footer has no reading distance. */
+export function visibleReadingOffset(anchor: number, length: number, y: number, scrollEnd: number, viewport: number) {
+  if (scrollEnd <= 0 || viewport <= 0) return anchor;
+  const remaining = Math.max(0, scrollEnd - y);
+  const weight = Math.max(0, 1 - remaining / Math.min(scrollEnd, viewport));
+  return Math.round(anchor + (length - anchor) * weight);
+}
+
 /** Furthest reading position with the final passage block visible. Footer controls follow it. */
 export function passageScrollEnd(last: { top: number; height: number }, viewport: number) {
   return Math.max(0, last.top + last.height - viewport);
