@@ -4,6 +4,16 @@ Sirum’s Android application ID is `com.jethan44.sirum`. Version 1.0.0 uses ver
 
 The [1.0.0 APK](../releases/android/sirum-1.0.0.apk) weighs **51,257,109 bytes**. Its file SHA-256 is `3e5c89045068e42c198d52a4603b9909d67cf6ac8704b7d35399d962d8f0ae2d`. Compare this value with `Get-FileHash releases/android/sirum-1.0.0.apk` to verify a copy.
 
+## v1.1.0 signed Android build
+
+This build used a snapshot of the `testing` working tree, including its pending development changes. When publishing, tag the source that matches the APK.
+
+The APK for Android version code **3** is `releases/android/sirum-1.1.0.apk`. The release signing script verified the package ID, version, production certificate and 16 KB ZIP alignment. Its size is **52,228,029 bytes**.
+
+SHA-256: `20aa032890135877140719bce0841be7bea861c373a12792343c3d8d07b6ab65`. Verify the local file with `Get-FileHash releases/android/sirum-1.1.0.apk -Algorithm SHA256`. The [v1.1.0 changelog](./changelog-v1.1.0.md) contains the release notes.
+
+An in-place emulator upgrade from the signed 1.0.1 APK preserved the original installation timestamp, an imported TXT, its 4% reading position and a bookmark.
+
 ## First update, 1.0.1
 
 Version **1.0.1** uses Android version code **2** and the same package and signing identity as 1.0.0. Commit the source and documentation changes. Upload the locally generated `releases/android/sirum-1.0.1.apk` as an asset on the stable **v1.0.1** release when ready. Git ignores this APK so future clones only carry the original baseline binary. Devices running 1.0.0 can discover the update once that release is marked **Latest**.

@@ -256,6 +256,30 @@ function packageInfo(entry: (name: string) => Uint8Array | undefined) {
   return { opfDir, pkg, metadata, manifestById, coverData, coverPath };
 }
 
+function metadataText(raw: unknown): string | undefined {
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  const text = value && typeof value === 'object' && '#text' in value ? value['#text'] : value;
+  return typeof text === 'string' ? text.trim() || undefined : undefined;
+}
+
+/** Read only the package and optional cover for a visible import candidate. */
+export async function previewEpub(uri: string, canceled: () => boolean) {
+  const size = new File(uri).info().size;
+  if (size != null) assertArchiveCompressedSize(size);
+  async function entry(path: string) {
+    let data: Uint8Array | undefined;
+    await scanEntries(uri, name => name === path ? bytes => { data = bytes; } : undefined, () => !!data || canceled());
+    return data;
+  }
+  const container = await entry('META-INF/container.xml');
+  if (!container || canceled()) return;
+  const path = packagePath(container);
+  const opf = await entry(path);
+  if (!opf || canceled()) return;
+  const { metadata, coverPath } = packageInfo(name => name === path ? opf : name === 'META-INF/container.xml' ? container : undefined);
+  return { title: metadataText(metadata.title), author: metadataText(metadata.creator), cover: coverPath ? await entry(coverPath) : undefined };
+}
+
 /** Extract only the package metadata and named cover when repairing an existing book. */
 export async function readEpubCover(uri: string) {
   const bytes = await readArchiveBytes(uri);
@@ -326,23 +350,8 @@ export async function importEpub(uri: string, opts: EpubOpts): Promise<ImportedB
   if (dir) await saveAssets(dir, assets);
 
   // 4. Extract title & author
-  const rawTitle = metadata.title || metadata['dc:title'];
-  let bookTitle = opts.title;
-  if (typeof rawTitle === 'string' && rawTitle.trim()) {
-    bookTitle = rawTitle.trim();
-  } else if (rawTitle && typeof rawTitle === 'object') {
-    const t = rawTitle['#text'] || (Array.isArray(rawTitle) ? rawTitle[0]?.['#text'] || rawTitle[0] : '');
-    if (typeof t === 'string' && t.trim()) bookTitle = t.trim();
-  }
-
-  const rawCreator = metadata.creator || metadata['dc:creator'];
-  let bookAuthor: string | undefined;
-  if (typeof rawCreator === 'string' && rawCreator.trim()) {
-    bookAuthor = rawCreator.trim();
-  } else if (rawCreator && typeof rawCreator === 'object') {
-    const a = rawCreator['#text'] || (Array.isArray(rawCreator) ? rawCreator[0]?.['#text'] || rawCreator[0] : '');
-    if (typeof a === 'string' && a.trim()) bookAuthor = a.trim();
-  }
+  const bookTitle = metadataText(metadata.title ?? metadata['dc:title']) ?? opts.title;
+  const bookAuthor = metadataText(metadata.creator ?? metadata['dc:creator']);
 
   // 7. Parse Table of Contents
   const tocMap = new Map<string, string>(); // resolved spine href -> TOC title

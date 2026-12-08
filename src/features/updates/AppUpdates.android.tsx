@@ -5,7 +5,8 @@ import { useSyncExternalStore } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
 import { BottomSheet } from '@/components/ui/sheet';
-import { PrimaryButton, Section } from '@/components/ui/controls';
+import { ReleasePanel, rememberNotes } from './ReleasePanel';
+import { PrimaryButton } from '@/components/ui/controls';
 import { availableApk, latestReleaseUrl, releaseNoteLines, type ReleaseApk } from './githubRelease';
 
 const supported = applicationId === 'com.jethan44.sirum' && !!nativeApplicationVersion && !__DEV__;
@@ -35,7 +36,9 @@ async function check() {
       return;
     }
     if (!response.ok) throw new Error('GitHub is unavailable');
-    const apk = availableApk(await response.json(), nativeApplicationVersion!);
+    const release = await response.json();
+    const apk = availableApk(release, nativeApplicationVersion!);
+    if (!release.draft && !release.prerelease && release.tag_name) await rememberNotes(release.tag_name, release.body);
     if (!apk) {
       publish({ message: 'You have the latest stable version.' });
       return;
@@ -88,12 +91,12 @@ async function downloadAndInstall(apk: ReleaseApk) {
 
 export function UpdateSettings() {
   const { message, apk, busy, downloaded } = useSyncExternalStore(subscribe, () => state);
-  if (!supported) return null;
+  if (!supported) return <ReleasePanel />;
   return (
-    <Section title="App updates" description={message}>
+    <ReleasePanel description={message}>
       <PrimaryButton disabled={busy} label={apk ? downloaded ? 'Review downloaded update' : 'View update' : 'Check for updates'}
         onPress={() => { if (apk) publish({ ...state, prompt: true }); else void check(); }} />
-    </Section>
+    </ReleasePanel>
   );
 }
 

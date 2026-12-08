@@ -1,3 +1,4 @@
+import { ContentTransition } from '@/components/ui/ContentTransition';
 import { ReaderMotion, ReaderOverlay } from './ReaderOverlay';
 import { BookPassage, type LoadedChapter } from './BookPassage';
 import { ReaderImagePopup, type ReaderImage } from './ReaderImagePopup';
@@ -674,12 +675,18 @@ function BookReader({ id }: { id: string }) {
     else void returnToPassage();
   }
   const disableBackGuard = usePreventRemove(handleBackInBook, readerBack);
+  const [exitOpacity] = useState(() => new Animated.Value(1));
+  const exiting = useRef(false);
   function openLibrary() {
-    if (leavingForLibrary) return;
+    if (exiting.current) return;
+    exiting.current = true;
     request.current++;
     setLeavingForLibrary(true);
     disableBackGuard();
-    router.dismissTo('/');
+    const leave = () => router.dismissTo('/');
+    if (reducedMotion) { leave(); return; }
+    Animated.timing(exitOpacity, { toValue: 0, duration: { fast: 120, balanced: 190, relaxed: 270 }[get(SettingKeys.motionTiming)],
+      easing: Easing.out(Easing.quad), useNativeDriver: true }).start(({ finished }) => { if (finished) leave(); });
   }
   const backAction = useRef(readerBack);
   useLayoutEffect(() => { backAction.current = readerBack; });
@@ -888,11 +895,15 @@ function BookReader({ id }: { id: string }) {
     );
   }
   function chapterTitlePage(index: number, buffering: boolean) {
-    return <View style={{ flex: 1, backgroundColor: style.bg, paddingHorizontal: marginH, paddingTop: insets.top + 24, gap: 16 }}>
+    return <View style={{ flex: 1, backgroundColor: style.bg, paddingHorizontal: marginH, paddingTop: insets.top + 24, gap: 16, overflow: 'hidden' }}>
       <Text accessibilityRole="header" style={{ color: style.tx, fontFamily, fontSize: fontSize * 1.2 }}>
         {chs[index]?.title || 'Chapter ' + (index + 1)}
       </Text>
-      {buffering && <ActivityIndicator accessibilityLabel="Loading chapter" color={style.tx} />}
+      {buffering && <View accessible accessibilityRole="progressbar" accessibilityLabel="Loading chapter" style={{ width: '100%', gap: 12 }}>
+        {Array.from({ length: Math.ceil(viewportHeight / 22) }, (_, i) => (
+          <View key={i} style={{ width: `${[65, 92, 84, 96, 72, 88, 57][i % 7]}%`, height: 10, borderRadius: 3, backgroundColor: style.tx, opacity: 0.12 }} />
+        ))}
+      </View>}
     </View>;
   }
   function prepareChapter(step: Direction, atEnd: boolean) {
@@ -906,7 +917,7 @@ function BookReader({ id }: { id: string }) {
 
   return (
     <ReaderMotion.Provider value={{ duration, slide: transition === 'slide' }}>
-      <View className="flex-1" style={{ backgroundColor: style.bg }} onLayout={e => setViewportHeight(e.nativeEvent.layout.height)}>
+      <Animated.View pointerEvents={leavingForLibrary ? 'none' : 'auto'} className="flex-1" style={{ opacity: exitOpacity, backgroundColor: style.bg }} onLayout={e => setViewportHeight(e.nativeEvent.layout.height)}>
         <Animated.View className="absolute top-0 left-0 right-0 z-10 bg-surface border-b border-line"
           pointerEvents={showControls ? 'auto' : 'none'} accessibilityElementsHidden={!showControls}
           importantForAccessibility={showControls ? 'auto' : 'no-hide-descendants'}
@@ -989,11 +1000,9 @@ function BookReader({ id }: { id: string }) {
             <Text className="font-ui text-mu text-center">No readable text found.</Text>
           </View>
         ) : !ch || activeText === null ? (
-          <View className="flex-1 items-center justify-center px-8">
-            <ActivityIndicator accessibilityLabel="Loading chapter" color={style.tx} />
-          </View>
+          chapterTitlePage(chIdx, true)
         ) : (
-          <>
+          <ContentTransition loading={false} placeholder={chapterTitlePage(chIdx, true)}>
             <Animated.View pointerEvents={swipeTarget ? 'none' : 'auto'} accessibilityElementsHidden={!!swipeTarget}
               importantForAccessibility={swipeTarget ? 'no-hide-descendants' : 'auto'} style={{ flex: 1,
               opacity: pageMotion, transform: [{ translateX: pageMotion.interpolate({
@@ -1063,7 +1072,7 @@ function BookReader({ id }: { id: string }) {
                 thumbTintColor={accent.hex}
               />
             </Animated.View>
-          </>
+          </ContentTransition>
         )}
         {swipeTarget ? <View style={StyleSheet.absoluteFill}>{chapterTitlePage(swipeTarget.index, true)}</View>
         : (chapterLoading || renderingChapter) && <View pointerEvents="none" className="absolute inset-0 items-center justify-center">
@@ -1113,7 +1122,7 @@ function BookReader({ id }: { id: string }) {
           onPatch={applyStyle}
         />
 
-      </View>
+      </Animated.View>
 
       <ReaderOverlay visible={!!readerImage || !!linkPopup || supplementVisible}
         onClose={readerImage ? () => setReaderImage(null) : linkPopup ? closeLinkPopup : returnToPassage}>

@@ -1,3 +1,4 @@
+import { BookSelection, useBookSelection } from './BookSelection';
 import { ContentTransition } from '@/components/ui/ContentTransition';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useDeferredValue, useMemo, useState } from 'react';
@@ -16,6 +17,7 @@ import { useScrollIndicator, useSettings } from '@/features/settings/SettingsPro
 import { FINISHED_THRESHOLD, SettingKeys } from '@/lib/settingsKeys';
 
 export default function HistoryScreen() {
+  const selection = useBookSelection();
   const showScrollbar = useScrollIndicator('main');
   const router = useRouter();
   const { get } = useSettings();
@@ -61,7 +63,7 @@ export default function HistoryScreen() {
 
   return (
     <Screen>
-      <AppBar
+      {selection.ids ? <BookSelection history selection={selection} visible={visible} refresh={async () => setBooks(await documents.listHistory())} /> : <AppBar
         title="History"
         leading={navMode === 'side' ? 'menu' : 'none'}
         actions={[
@@ -72,8 +74,8 @@ export default function HistoryScreen() {
             onPress: () => setShowOptions(true),
           },
         ]}
-      />
-      {searchOpen && (
+      />}
+      {!selection.ids && searchOpen && (
         <View className="mx-3 mb-2 px-3 flex-row items-center rounded-xl bg-surface">
           <TextInput autoFocus accessibilityLabel="Search reading history" value={query} onChangeText={setQuery}
             placeholder="Title, author or chapter" placeholderTextColor={colors.mu}
@@ -108,7 +110,9 @@ export default function HistoryScreen() {
                 ? item.chapter_title
                 : 'Chapter ' + (item.chapter_index + 1)
             }
+            selected={selection.ids?.has(item.id)} onLongPress={selection.toggle}
             onPress={(book) => {
+              if (selection.ids) { selection.toggle(book); return; }
               if (book.local_uri) documents.touchOpened(book.id).catch(() => {});
               router.push(('/reader/' + book.id) as never);
             }}

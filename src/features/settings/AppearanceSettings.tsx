@@ -9,6 +9,10 @@ export default function AppearanceSettings() {
   const { get, set } = useSettings();
   return (
     <SettingsPage title="Appearance">
+      <Section title="Screen transitions" description="Timing for list reveals and reader transitions. The device’s reduced-motion preference takes priority.">
+        <SegmentedControl options={[[ 'fast', 'Quick'], ['balanced', 'Balanced'], ['relaxed', 'Relaxed']]} value={get(SettingKeys.motionTiming)}
+          onChange={v => set(SettingKeys.motionTiming, v)} />
+      </Section>
       <Section title="Show scrollbars">
         <SegmentedControl options={[[ 'both', 'Both'], ['main', 'Main menu'], ['reader', 'Reader'], ['none', 'Neither']]}
           value={get(SettingKeys.deviceScrollbars)} onChange={mode => set(SettingKeys.deviceScrollbars, mode)} />

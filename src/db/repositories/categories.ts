@@ -1,8 +1,9 @@
 import { getDb } from '../client';
+import type { LibraryDocument } from './documents';
 import { uuid } from '@/lib/uuid';
 
 export type LibraryCategory = { id: string; name: string; total: number };
-export type CategoryBook = { id: string; title: string; author: string | null; included: number };
+export type CategoryBook = LibraryDocument & { included: number };
 
 export const categories = {
   async list() {
@@ -37,8 +38,9 @@ export const categories = {
   async books(id: string) {
     const db = await getDb();
     return db.getAllAsync<CategoryBook>(`
-      SELECT d.id, d.title, d.author, (? = 'all' OR b.document_id IS NOT NULL) AS included
+      SELECT d.*, p.percent, p.last_read_at, (? = 'all' OR b.document_id IS NOT NULL) AS included
       FROM documents d LEFT JOIN category_books b ON b.document_id = d.id AND b.category_id = ?
+      LEFT JOIN reading_progress p ON p.document_id=d.id AND p.deleted_at IS NULL
       WHERE d.deleted_at IS NULL ORDER BY d.title COLLATE NOCASE, d.id`, id, id);
   },
   async assignBooks(target: string, ids: string[], replaceMemberships: boolean) {
@@ -51,6 +53,13 @@ export const categories = {
           await tx.runAsync('DELETE FROM category_books WHERE document_id=? AND category_id<>?', id, target);
         }
       }
+    });
+  },
+  async removeBooks(category: string, ids: string[]) {
+    if (category === 'all') throw new Error('Choose a custom category.');
+    const db = await getDb();
+    await db.withExclusiveTransactionAsync(async tx => {
+      for (const id of ids) await tx.runAsync('DELETE FROM category_books WHERE category_id=? AND document_id=?', category, id);
     });
   },
   async setIncluded(category: string, book: string, included: boolean) {

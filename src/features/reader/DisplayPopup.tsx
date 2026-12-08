@@ -80,25 +80,12 @@ export function DisplayPopup({ visible, toolbarHeight, onClose, style, hasOverri
               onValueChange={setDragBrightness} onSlidingComplete={v => { setDragBrightness(null); onBrightness(v); }} />
             <Text className="font-ui text-mu text-xs">{dragBrightness ?? brightness}%</Text>
           </View>
-          <View className="flex-row items-center flex-wrap py-1">
-            <Text className="flex-1 font-ui text-tx text-[14px] font-medium">Theme</Text>
-            {THEMES.map(([name, bg, tx]) => {
-              const selected = activeTheme?.[0] === name;
-              return <Pressable key={name} accessibilityRole="radio" accessibilityLabel={name + ' theme'} aria-checked={selected}
-                onPress={() => onPatch({ bg, tx })} className={`h-11 w-10 items-center justify-center ${pressFeedback}`}>
-                <View className="w-7 h-7 rounded-full items-center justify-center" style={{ backgroundColor: bg, borderWidth: 1, borderColor: colors.mu }}>
-                  {selected && <Icon name="checkmark" size={16} tone={tx} />}
-                </View>
-              </Pressable>;
-            })}
-            <Pressable accessibilityRole="button" accessibilityLabel="Custom page colors" accessibilityState={{ selected: !activeTheme }}
-              onPress={() => setPage('colors')} className={`h-11 w-11 items-center justify-center ${pressFeedback}`}>
-              <View className="h-7 w-7 items-center justify-center rounded-full"
-                style={!activeTheme && { backgroundColor: style.bg, borderColor: accent.hex, borderWidth: 2 }}>
-                <Icon name="ellipsis-horizontal" size={18} tone={activeTheme ? 'default' : style.tx} />
-              </View>
-            </Pressable>
-          </View>
+          <SectionLabel>Theme</SectionLabel>
+          <SegmentedControl<string> options={[...THEMES.map(([name]) => [name, name] as const), ['Custom','Custom colors']]}
+            value={activeTheme?.[0] ?? 'Custom'} onChange={name => {
+              const theme = THEMES.find(t => t[0] === name);
+              if (theme) onPatch({ bg: theme[1], tx: theme[2] }); else setPage('colors');
+            }} />
           <StepRow label="Text size" value={style.size + '%'} atMin={style.size <= 60} atMax={style.size >= 200}
             onStep={d => onPatch({ size: Math.min(200, Math.max(60, style.size + 10 * d)) })} />
           <View className="flex-row items-center">

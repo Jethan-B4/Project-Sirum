@@ -7,7 +7,7 @@ import { Platform } from 'react-native';
 import { getDb } from '@/db/client';
 import type { DocumentRow } from '@/db/repositories/documents';
 import { chapters, documents, importLog } from '@/db/repositories';
-import { importEpub, readEpubCover } from '@/formats/epub/importEpub';
+import { importEpub, previewEpub, readEpubCover } from '@/formats/epub/importEpub';
 import { importTxt } from '@/formats/txt/importTxt';
 import { NORMALIZATION_VERSION } from '@/text/normalize';
 import { presentationFile, type Chapter } from '@/formats/types';
@@ -72,6 +72,14 @@ function uint8ArrayToBase64(bytes: Uint8Array): string {
     out += i + 2 < len ? chars[b2 & 63] : '=';
   }
   return out;
+}
+
+export async function getImportPreview(uri: string, canceled: () => boolean) {
+  const preview = await previewEpub(uri, canceled);
+  if (!preview || canceled()) return;
+  const bytes = preview.cover;
+  const type = bytes && bytes.length <= 384 * 1024 && sniffImageType(bytes);
+  return { title: preview.title, author: preview.author, cover: type && bytes ? 'data:image/' + type + ';base64,' + uint8ArrayToBase64(bytes) : undefined };
 }
 
 async function sha256Hex(uri: string): Promise<string> {

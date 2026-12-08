@@ -40,6 +40,7 @@ export const SettingKeys = {
   deviceShowDetails: 'device.showDetails',
   deviceCoverFit: 'device.coverFit',
   deviceSearchHistory: 'device.searchHistory',
+  motionTiming: 'device.motionTiming',
   deviceReaderBrightness: 'device.readerBrightness',
   deviceOnboardingSeen: 'device.onboardingSeen',
 } as const;
@@ -103,7 +104,7 @@ export type TextAlign = 'left' | 'justify';
  * `mar` is horizontal margin as a percentage of the reading width (0–10).
  */
 export interface ReadingStyle {
-  fam: 'book' | 'serif' | 'sans' | 'mono' | 'condensed' | 'casual' | 'light';
+  fam: 'lato' | 'literata' | 'atkinson' | 'book' | 'serif' | 'sans' | 'mono' | 'condensed' | 'casual' | 'light';
   wt: 400 | 500 | 700;
   size: number; // percent of base size
   lh: number; // line-height multiplier
@@ -151,6 +152,7 @@ export interface SettingValues {
   [SettingKeys.deviceShowDetails]: boolean;
   [SettingKeys.deviceCoverFit]: CoverFit;
   [SettingKeys.deviceSearchHistory]: string[];
+  [SettingKeys.motionTiming]: 'fast' | 'balanced' | 'relaxed';
   [SettingKeys.deviceReaderBrightness]: number;
   [SettingKeys.deviceOnboardingSeen]: boolean;
 }
@@ -206,6 +208,7 @@ export const SettingDefaults: SettingValues = {
   [SettingKeys.deviceShowDetails]: true,
   [SettingKeys.deviceCoverFit]: 'crop',
   [SettingKeys.deviceSearchHistory]: [],
+  [SettingKeys.motionTiming]: 'balanced',
   [SettingKeys.deviceReaderBrightness]: 100,
   [SettingKeys.deviceOnboardingSeen]: false,
 };

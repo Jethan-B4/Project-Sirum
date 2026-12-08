@@ -13,7 +13,10 @@ import {
   Text,
   View,
 } from 'react-native';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useIsFocused, useRouter } from 'expo-router';
+import { ContentTransition, SettingsPlaceholder } from '@/components/ui/ContentTransition';
+import { BookListPlaceholder } from './BookListPlaceholder';
+import { ImportEntryDetails, ViewChoice, type EntryView } from './EntryView';
 import { SelectionButton, SelectionToolbar, SelectionTools } from './SelectionTools';
 import { Icon } from '@/components/ui/icon';
 import { pressFeedback } from '@/components/ui/press-feedback';
@@ -98,7 +101,7 @@ async function scanTree(
       const suffix = name.match(ACCEPTED_RE)?.[1].toLowerCase();
       const ext = suffix ?? MIME_EXTENSIONS[entry.type];
       if (ext) out.push({ name: suffix ? name : name + '.' + ext, originalName: suffix ? name : null,
-        path: entry.uri, ext, selected: true });
+        path: entry.uri, ext, size: entry.size, selected: true });
     }
   }
   return out;
@@ -112,6 +115,7 @@ const RESULT_LABEL: Record<RunItem['status'], string> = {
 };
 
 export default function ImportScreen() {
+  const focused = useIsFocused();
   const showScrollbar = useScrollIndicator('main');
   const router = useRouter();
   const { get, set } = useSettings();
@@ -119,6 +123,7 @@ export default function ImportScreen() {
   const navMode = get(SettingKeys.deviceNavMode);
   const method = get(SettingKeys.deviceImportMethod);
 
+  const [entryView, setEntryView] = useState<EntryView>('book');
   const [tab, setTab] = useState<ImportMethod>(method);
   const [scanUri, setScanUri] = useState<string | null>(null);
   const [scan, setScan] = useState<ScanState | null>(null);
@@ -297,6 +302,7 @@ export default function ImportScreen() {
   return (
     <Screen>
       <AppBar title="Import" leading={navMode === 'side' ? 'menu' : 'none'} />
+      <ContentTransition loading={false} placeholder={reviewing || run ? <BookListPlaceholder /> : <SettingsPlaceholder />}>
       <View className="flex-1 px-3 pt-2 pb-3">
         {scanSupported && !reviewing && (
           <View className="mb-3">
@@ -344,6 +350,7 @@ export default function ImportScreen() {
                   selected: action === 'all' || (action === 'invert' && !file.selected) })),
               }))} />}
             </SelectionToolbar>
+            <ViewChoice value={entryView} onChange={setEntryView} />
             <FlatList showsVerticalScrollIndicator={showScrollbar}
               style={{ flex: 1 }}
               className="rounded-xl bg-surface"
@@ -375,19 +382,7 @@ export default function ImportScreen() {
                     tone={item.selected ? 'accent' : 'muted'}
                     size={22}
                   />
-                  <View className="flex-1">
-                    <Text numberOfLines={2} className="font-ui text-tx font-medium">
-                      {item.name}
-                    </Text>
-                    <Text
-                      numberOfLines={1}
-                      ellipsizeMode="middle"
-                      className="font-ui text-mu text-xs"
-                    >
-                      {item.path}
-                    </Text>
-                  </View>
-                  <Text className="font-ui text-mu text-xs uppercase">{item.ext}</Text>
+                  <ImportEntryDetails busy={busy || !focused} view={entryView} name={item.name} path={item.path} size={item.size} format={item.ext} />
                 </Pressable>
               )}
             />
@@ -487,6 +482,7 @@ export default function ImportScreen() {
           </ScrollView>
         )}
       </View>
+      </ContentTransition>
     </Screen>
   );
 }

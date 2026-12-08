@@ -5,10 +5,9 @@ import { AppState, Platform } from 'react-native';
 import { createBrightnessSession } from './brightnessSession';
 
 const updateBrightness = createBrightnessSession({
-  async captureRestore() {
-    if (Platform.OS === 'android') return Brightness.restoreSystemBrightnessAsync;
-    const original = await Brightness.getBrightnessAsync();
-    return () => Brightness.setBrightnessAsync(original);
+  async capture() {
+    const level = await Brightness.getBrightnessAsync();
+    return { level, restore: Platform.OS === 'android' ? Brightness.restoreSystemBrightnessAsync : () => Brightness.setBrightnessAsync(level) };
   },
   set: Brightness.setBrightnessAsync,
 });

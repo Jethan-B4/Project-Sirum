@@ -25,6 +25,7 @@ export const TX_SWATCHES = ['#e6e6e6', '#1a1a1a', '#4a3a22', '#ffd9a0', '#cfe4ff
 
 export const FAMILIES: readonly (readonly [ReadingStyle['fam'], string])[] = [
   ['book', 'Book font'],
+  ['lato', 'Lato'], ['literata', 'Literata'], ['atkinson', 'Atkinson Hyperlegible'],
   ['serif', 'Serif'],
   ['sans', 'Sans'],
   ['mono', 'Mono'],
@@ -93,6 +94,9 @@ export function LineHeightControl({ style, onChange }: {
 /** RN fontFamily for a reading-style family choice. */
 export function readingFontFamily(fam: ReadingStyle['fam']): string {
   switch (fam) {
+    case 'lato': return 'Lato';
+    case 'literata': return 'Literata';
+    case 'atkinson': return 'AtkinsonHyperlegible';
     case 'mono': return Platform.OS === 'ios' ? 'Menlo' : 'monospace';
     case 'condensed': return Platform.select({ ios: 'Avenir Next Condensed', android: 'sans-serif-condensed', default: 'Arial Narrow' });
     case 'casual': return Platform.select({ ios: 'Noteworthy', android: 'casual', default: 'cursive' });

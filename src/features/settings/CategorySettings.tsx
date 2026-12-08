@@ -1,8 +1,11 @@
 import { useScrollIndicator } from '@/features/settings/SettingsProvider';
-import { ContentTransition } from '@/components/ui/ContentTransition';
+import { ContentTransition, SettingsPlaceholder } from '@/components/ui/ContentTransition';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { BookListPlaceholder } from '@/features/library/BookListPlaceholder';
+import { BookSelection, useBookSelection } from '@/features/library/BookSelection';
+import { EntryDetails, ViewChoice, type EntryView } from '@/features/library/EntryView';
+import { FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { AppBar, Screen, useChrome } from '@/components/chrome/app-bar';
 import { Icon, IconButton } from '@/components/ui/icon';
 import { PrimaryButton } from '@/components/ui/controls';
@@ -23,6 +26,8 @@ function CategoryPage({ id, from }: { id?: string; from?: string }) {
   const [groups, setGroups] = useState<LibraryCategory[]>([]);
   const [books, setBooks] = useState<CategoryBook[]>([]);
   const [name, setName] = useState('');
+  const selection = useBookSelection();
+  const [entryView, setEntryView] = useState<EntryView>('book');
   const [editingBooks, setEditingBooks] = useState(false);
   const [remove, setRemove] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -69,26 +74,36 @@ function CategoryPage({ id, from }: { id?: string; from?: string }) {
     }
     void change(async () => { await categories.create(trimmed); setName(''); });
   }
+  const visible = editingBooks ? books : books.filter(book => book.included);
   const current = groups.find(group => group.id === id);
   return <Screen showNav={false}>
-    <AppBar title={current?.name ?? 'Categories'} leading="back" count={current?.total} />
+    {id && selection.ids ? <BookSelection selection={selection} visible={visible} category={id} refresh={refresh} /> :
+      <AppBar title={current?.name ?? 'Categories'} leading="back" count={current?.total} />}
     <ContentTransition loading={status === 'loading'} placeholder={
-      <View className="flex-1 items-center justify-center"><ActivityIndicator accessibilityLabel="Loading categories" /></View>}>
+      id ? <BookListPlaceholder /> : <SettingsPlaceholder />}>
       {status === 'error' ? <PrimaryButton label="Retry loading categories" onPress={refresh} /> :
-      id ? <FlatList showsVerticalScrollIndicator={showScrollbar} data={editingBooks ? books : books.filter(book => book.included)} keyExtractor={book => book.id}
+      id ? <FlatList showsVerticalScrollIndicator={showScrollbar} data={visible} keyExtractor={book => book.id}
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }}
-        ListHeaderComponent={id === 'all' ? undefined :
-          <View className="py-2"><PrimaryButton ghost label={editingBooks ? 'Done' : 'Edit books'}
-            onPress={() => setEditingBooks(value => !value)} /></View>}
+        ListHeaderComponent={<View><ViewChoice value={entryView} onChange={setEntryView} />
+          {id !== 'all' && !selection.ids && <PrimaryButton ghost label={editingBooks ? 'Done' : 'Edit books'}
+            onPress={() => setEditingBooks(value => !value)} />}</View>}
         ListEmptyComponent={<Text className="py-4 font-ui text-mu">{books.length ? 'This category is empty.' : 'Your library is empty.'}</Text>}
-        renderItem={({ item }) => <Pressable disabled={!editingBooks || busy}
-          accessibilityRole={editingBooks ? 'checkbox' : 'text'} accessibilityState={editingBooks ? { checked: !!item.included } : undefined}
-          onPress={() => void change(() => categories.setIncluded(id, item.id, !item.included))}
-          className={`min-h-14 flex-row items-center gap-3 border-b border-line py-2 ${pressFeedback}`}>
-          {editingBooks && <Icon name={item.included ? 'checkbox' : 'square-outline'} tone={item.included ? 'accent' : 'muted'} />}
-          <View className="flex-1"><Text className="font-ui text-base text-tx">{item.title}</Text>
-            {item.author && <Text className="font-ui text-sm text-mu">{item.author}</Text>}</View>
-        </Pressable>} /> :
+        renderItem={({ item }) => {
+          const checked = selection.ids ? selection.ids.has(item.id) : editingBooks && !!item.included;
+          return <Pressable disabled={busy} accessibilityRole={selection.ids || editingBooks ? 'checkbox' : 'button'}
+            accessibilityState={{ checked }} onLongPress={() => selection.toggle(item)}
+            onPress={() => {
+              if (selection.ids) selection.toggle(item);
+              else if (editingBooks) void change(() => categories.setIncluded(id, item.id, !item.included));
+              else router.push(('/reader/' + item.id) as never);
+            }}
+            className={`min-h-14 flex-row items-center gap-3 border-b border-line py-2 ${pressFeedback}`}
+            style={checked && { backgroundColor: colors.sf2 }}>
+            {(selection.ids || editingBooks) && <Icon name={checked ? 'checkbox' : 'square-outline'} tone={checked ? 'accent' : 'muted'} />}
+            <EntryDetails view={entryView} title={item.title} author={item.author} cover={item.cover_uri}
+              name={item.import_name} path={item.local_uri} size={item.size_bytes} format={item.format} />
+          </Pressable>;
+        }} /> :
       <ScrollView showsVerticalScrollIndicator={showScrollbar} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
         <View className="mb-4 flex-row items-center gap-2">
           <TextInput accessibilityLabel="New category name" placeholder="New category name" placeholderTextColor={colors.mu}

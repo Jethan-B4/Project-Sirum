@@ -18,15 +18,17 @@ interface GitHubRelease {
   assets?: { name: string; browser_download_url: string; size: number; digest?: string; state: string }[];
 }
 
+/** Compare stable release numbers without lexical ordering (e.g. 1.10 versus 1.9). */
+export function compareVersions(version: string, installed: string) {
+  if (!stableVersion.test(version) || !stableVersion.test(installed)) throw new Error('Unrecognized release version.');
+  const current = installed.split('.').map(Number);
+  return version.split('.').map((part, i) => Number(part) - current[i]).find(n => n !== 0) ?? 0;
+}
+
 export function availableApk(release: GitHubRelease, installed: string): ReleaseApk | null {
   if (release.draft || release.prerelease) return null;
   const version = release.tag_name?.replace(/^v/, '') ?? '';
-  if (!stableVersion.test(version) || !stableVersion.test(installed)) {
-    throw new Error('Unrecognized release version.');
-  }
-  const current = installed.split('.').map(Number);
-  const difference = version.split('.').map((part, i) => Number(part) - current[i]).find(n => n !== 0);
-  if (!difference || difference < 0) return null;
+  if (compareVersions(version, installed) <= 0) return null;
 
   const name = `sirum-${version}.apk`;
   const url = `https://github.com/${repository}/releases/download/${release.tag_name}/${name}`;

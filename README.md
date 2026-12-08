@@ -8,13 +8,21 @@ Install the signed `sirum-1.0.0.apk` from [releases/android](./releases/android)
 
 The [Android release guide](./docs/android-releases.md) covers signing, committing the first APK, keeping binaries out of future app builds, and publishing updates.
 
-## In development after 1.0.1
+## Changes in v1.1.0
+
+Read the [v1.1.0 changelog](./docs/changelog-v1.1.0.md) for the changes since v1.0.1.
 
 Hold a library book to select it. Tap more books, or use the icons to select all visible books, invert the selection, or clear it. Hold a toolbar icon to see its action. Release to dismiss the hint. Clearing every check keeps selection open until you tap the upper-left X or use device Back. **Add to** keeps current category memberships. **Move to** replaces them. Removing books from the library offers Undo. Permanent removal lets you erase Sirum’s copies and, optionally, matching originals from a folder you choose.
 
 Manual import and folder scans both let you review the selected files before tapping **Add to library**. In the reader’s display options, **Layout → Customize header divider** unlocks Inset, Edge to edge, None, and separate spacing above and below the line. Book default follows the original heading. The Settings home screen shows the app logo and version. Its detail screens use the back arrow. Android update prompts show the release description from GitHub.
 
-For the next requested release, follow the [build and packaging guide](./docs/building-and-packaging.md).
+Import review and category management offer **Book View** for covers, titles and authors, and **File View** for filenames, locations, formats and sizes. The location is the one available to Sirum, which can be a provider URI or an app-managed copy. In a custom category, bulk removal defaults to removing the membership. In History, **Hide from history** keeps the reading position and annotations, and reading the book again brings it back. **Erase reading data** clears progress, bookmarks, highlights and notes while keeping the book.
+
+Settings and the reading style editor use dropdowns for lists of four or more choices. **Settings → Appearance** lets you adjust transition timing. **Settings → Help** includes the welcome tour, import troubleshooting and answers about reading, storage and updates. On every platform, **Settings → About → App updates** can check GitHub and reopen the last release notes offline. APK installation is available in the production Android app.
+
+JB Barcenas develops Sirum in the Project Sirum repository. Use GitHub Issues for questions, bug reports and suggestions. [Developer profile](https://github.com/Jethan-B4) · [Repository](https://github.com/Jethan-B4/Project-Sirum) · [Issues](https://github.com/Jethan-B4/Project-Sirum/issues)
+
+For release preparation, follow the [build and packaging guide](./docs/building-and-packaging.md).
 
 ## Highlights and notes
 
@@ -26,9 +34,11 @@ Tap **Tap to add a note** to open a separate editor with the selected excerpt. *
 
 Under **Aa → Layout → Paragraphs**, **Paragraph spacing adjustment** changes the gap between paragraphs in the current book. Zero uses the book’s spacing. Negative values tighten it, and positive values add space in units of the reading font. Explicit line breaks and blank lines keep their formatting. Set a default for all books in **Settings → Reader → Reading display**.
 
-Reader brightness applies while the reader is in the foreground. Switching apps or leaving the reader restores device brightness. Returning to the book reapplies the saved reader level.
+Reader brightness applies while the reader is in the foreground. Switching apps or leaving the reader restores device brightness. Opening or returning to a book measures the current device level and gradually adjusts to the saved reader level.
 
-**Aa → Typography → Book font** follows the EPUB’s body font when available. You can also choose Serif, Sans, Mono, Condensed, Casual or Light sans. **Typography → Line spacing** follows supported EPUB line heights by default. Unstyled paragraphs use compact spacing. Choose Custom to set your own line height. Reading progress reaches the end when the last chapter content comes into view. The space below it for **Next chapter** adds no reading distance.
+**Aa → Typography → Book font** follows the EPUB’s body font when available. You can also choose Lato, Literata or Atkinson Hyperlegible alongside the system typefaces. All three fonts work offline. Literata was designed for sustained digital reading, and Atkinson Hyperlegible emphasizes letter differentiation for readers with low vision. Their licenses are in **Settings → About → Reader font licenses**. [Literata by TypeTogether](https://www.type-together.com/literata-font) · [Atkinson Hyperlegible by Braille Institute](https://www.brailleinstitute.org/freefont/)
+
+**Typography → Line spacing** follows supported EPUB line heights by default. Unstyled paragraphs use compact spacing. Choose Custom to set your own line height. Reading progress reaches the end when the last chapter content comes into view. The space below it for **Next chapter** adds no reading distance.
 
 Open **Settings → Appearance → Show scrollbars** to choose Main menu, Reader, Both or Neither. Settings opens at the main options each time.
 
@@ -46,7 +56,7 @@ Tap a cover or illustration to open it over the passage. Pinch or use the zoom b
 
 Categories are stored on this device. To browse by file type, open **View, sort and filter** in the library.
 
-Library category tabs, History, and the Categories settings show a loading state when you enter. Once the list is visible, changes such as editing category membership update it in place.
+Loading previews fill the available content area and crossfade into the loaded view. Appearance controls the timing, and the device’s reduced-motion preference skips the animation. Once the list is visible, changes such as editing category membership update it in place.
 
 ## App artwork
 

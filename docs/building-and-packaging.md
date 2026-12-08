@@ -13,12 +13,16 @@ node --test scripts/*.test.mjs
 
 Use `npx expo start` for interactive development. Development changes can accumulate at the current app version. Start the following steps when a release is requested.
 
+In Expo Go, verify **Settings → About → App updates** can read the latest stable release from GitHub. **Last release notes** also works offline. Verify the APK download and installer handoff in the signed Android app.
+
 ## Prepare the release checkout
 
 1. Use the intended release commit on `master` in a short, space-free Windows path such as `C:\sirum`. Review `git status --short`.
 2. Set `JAVA_HOME` to the Android Studio JDK and `ANDROID_HOME` to the Android SDK. Install Android SDK Platform 37, Build Tools 37.0.0 and NDK 27.1.12297006 used by the project. Supply the deployment’s `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` before bundling.
-3. For the authorized version, update `expo.version` and increment `expo.android.versionCode` in `app.json`. Match the version in `package.json` and the root entries of `package-lock.json`.
+3. For the authorized version, update `expo.version` and increment `expo.android.versionCode` in `app.json`. Match the version in `package.json` and the root entries of `package-lock.json`. Update the bundled offline release notes in `src/features/updates/ReleasePanel.tsx` to match the release being packaged.
 4. Restore the original encrypted signing backup to the paths expected by `credentials.json`. Keep the application ID `com.jethan44.sirum`. The [release identity and certificate](./android-releases.md#preserve-the-release-identity) are needed for Android to accept an in-place upgrade.
+
+Keep the versioned changelog in `docs/` alongside the bundled notes. The [v1.1.0 changelog](./changelog-v1.1.0.md) describes Android version code 3.
 
 ## Build, sign and verify
 

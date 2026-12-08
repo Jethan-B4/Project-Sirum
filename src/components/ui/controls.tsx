@@ -1,5 +1,6 @@
 import Slider from '@react-native-community/slider';
-import React from 'react';
+import React, { useState } from 'react';
+import { Icon } from './icon';
 import { Pressable, Text, View } from 'react-native';
 
 import { contrastText } from '@/lib/color';
@@ -50,6 +51,20 @@ export function SegmentedControl<T extends string | number | boolean>({
   onChange: (v: T) => void;
   disabled?: boolean;
 }) {
+  const [expanded, setExpanded] = useState(false);
+  if (options.length > 3) {
+    const current = options.find(([key]) => key === value)?.[1] ?? String(value);
+    return <View className="my-1 rounded-xl border border-line overflow-hidden">
+      <Pressable accessibilityRole="combobox" accessibilityLabel={current} accessibilityState={{ expanded, disabled }}
+        disabled={disabled} onPress={() => setExpanded(open => !open)} className="min-h-11 px-3 flex-row items-center justify-between">
+        <Text className="font-ui text-tx">{current}</Text><Icon name={expanded ? 'chevron-up' : 'chevron-down'} size={17} />
+      </Pressable>
+      {expanded && options.map(([key, label]) => <Pressable key={String(key)} accessibilityRole="radio" aria-checked={key === value}
+        disabled={disabled} onPress={() => { setExpanded(false); onChange(key); }} className="min-h-11 px-3 border-t border-line flex-row items-center justify-between">
+        <Text className="font-ui text-tx">{label}</Text>{key === value && <Icon name="checkmark" size={18} tone="accent" />}
+      </Pressable>)}
+    </View>;
+  }
   return (
     <View className="flex-row flex-wrap">
       {options.map(([v, label]) => (
@@ -147,32 +162,13 @@ export function ColorSwatches({
   options: string[];
   onChange: (hex: string) => void;
 }) {
-  const { accent, colors } = useAppTheme();
-  return (
-    <View className="mb-3">
-      <Text className="font-ui text-mu text-[13px] mb-1.5">{label}</Text>
-      <View className="flex-row flex-wrap">
-        {options.map((hex) => {
-          const selected = hex.toLowerCase() === value.toLowerCase();
-          return (
-            <Pressable
-              key={hex}
-              accessibilityRole="button"
-              accessibilityLabel={`${label} ${hex}`}
-              onPress={() => onChange(hex)}
-              className={`w-9 h-9 rounded-lg mr-2 mb-2 items-center justify-center ${pressFeedback}`}
-              style={{
-                backgroundColor: hex,
-                borderWidth: selected ? 2 : 1,
-                borderColor: selected ? accent.hex : colors.ln,
-              }}>
-              {selected && <View className="w-2.5 h-2.5 rounded-full bg-white/90" />}
-            </Pressable>
-          );
-        })}
-      </View>
-    </View>
-  );
+  const names: Record<string,string> = {
+    '#121212':'Ink', '#1e1e1e':'Charcoal', '#0f1b2d':'Midnight', '#fafafa':'Paper', '#f4ecd8':'Parchment',
+    '#ffffff':'White', '#e6e6e6':'Silver', '#1a1a1a':'Black', '#4a3a22':'Sepia', '#ffd9a0':'Sand', '#cfe4ff':'Ice', '#d7ffd9':'Mint',
+  };
+  return <View className="mb-3"><SectionLabel>{label}</SectionLabel>
+    <SegmentedControl value={value} options={options.map(hex => [hex,names[hex] ?? hex] as const)} onChange={onChange} />
+  </View>;
 }
 
 /** Primary button (prototype `.btn`). */

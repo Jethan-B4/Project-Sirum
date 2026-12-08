@@ -1,5 +1,6 @@
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import Constants from 'expo-constants';
+import { ContentTransition, SettingsPlaceholder } from '@/components/ui/ContentTransition';
 import { SectionDivider } from '@/components/ui/controls';
 import { SirumLogo } from '@/components/ui/sirum-art';
 import React from 'react';
@@ -23,7 +24,8 @@ const CATEGORIES: {
   { route: '/settings-reader', icon: 'book', title: 'Reader', description: 'Reading display, progress' },
   { route: '/settings-import', icon: 'server-outline', title: 'Import and storage', description: 'Import method, storage access' },
   { route: '/settings-sync', icon: 'sync', title: 'Sync', description: 'Account, sync status' },
-  { route: '/settings-about', icon: 'information-circle', title: 'About', description: 'Sirum' },
+  { route: '/settings-help', icon: 'help-circle-outline', title: 'Help', description: 'Welcome tour and frequently asked questions' },
+  { route: '/settings-about', icon: 'information-circle', title: 'About', description: 'App version, updates and licenses' },
 ];
 
 export default function SettingsHubScreen() {
@@ -37,11 +39,13 @@ export default function SettingsHubScreen() {
   return (
     <Screen showNav={!fromReader}>
       <AppBar title="Settings" leading={fromReader ? 'back' : navMode === 'side' ? 'menu' : 'none'} />
+      <ContentTransition loading={false} placeholder={<SettingsPlaceholder />}>
       <ScrollView showsVerticalScrollIndicator={showScrollbar} contentContainerStyle={{ padding: 12, paddingBottom: 24 }}>
         {CATEGORIES.map((c) => (
           <React.Fragment key={c.route}>
             {c.route === '/settings-appearance' && <SectionDivider>Reading and appearance</SectionDivider>}
             {c.route === '/settings-import' && <SectionDivider>Storage and account</SectionDivider>}
+            {c.route === '/settings-help' && <SectionDivider>Help and information</SectionDivider>}
             <Pressable
               accessibilityRole="button"
               onPress={() => router.push({ pathname: c.route, params: fromReader ? { from: 'reader' } : {} } as Href)}
@@ -60,6 +64,7 @@ export default function SettingsHubScreen() {
           <Text className="font-ui text-mu text-sm">Version {Constants.expoConfig?.version}</Text>
         </View>
       </ScrollView>
+      </ContentTransition>
     </Screen>
   );
 }

@@ -607,14 +607,17 @@ test('authored spacing wins over the fallback, including zero, padding and hard 
 test('brightness restores the foreground baseline and captures it again after background changes', async () => {
   const { createBrightnessSession } = await import('../src/features/reader/brightnessSession.ts');
   let screen = 0.3;
+  const writes = [];
   const update = createBrightnessSession({
-    async captureRestore() {
+    async capture() {
       const original = screen;
-      return async () => { screen = original; };
+      return { level: original, async restore() { screen = original; } };
     },
-    async set(value) { screen = value; },
-  });
+    async set(value) { screen = value; writes.push(value); },
+  }, async () => {});
   await update(0.8);
+  assert.ok(writes.length > 1 && writes[0] > 0.3 && writes[0] < 0.8);
+  assert.deepEqual(writes, [...writes].sort((a, b) => a - b));
   await update(0.6);
   assert.equal(screen, 0.6);
   await update(null);
@@ -626,20 +629,39 @@ test('brightness restores the foreground baseline and captures it again after ba
   assert.equal(screen, 0.4);
 });
 
+test('leaving during the brightness ramp cancels queued steps and restores the baseline', async () => {
+  const { createBrightnessSession } = await import('../src/features/reader/brightnessSession.ts');
+  const firstWrite = Promise.withResolvers();
+  const calls = [];
+  const update = createBrightnessSession({
+    async capture() { return { level: 0.72, async restore() { calls.push('restore'); } }; },
+    async set(value) { calls.push(value); firstWrite.resolve(); },
+  });
+  const ramp = update(0.21);
+  await firstWrite.promise;
+  await Promise.all([ramp, update(null)]);
+  assert.equal(calls.length, 2);
+  assert.ok(calls[0] < 0.72 && calls[0] > 0.21);
+  assert.equal(calls[1], 'restore');
+});
+
 test('rapid reader exit and re-entry serialize an outstanding native brightness write', async () => {
   const { createBrightnessSession } = await import('../src/features/reader/brightnessSession.ts');
   const started = Promise.withResolvers();
   const finish = Promise.withResolvers();
   const calls = [];
   const update = createBrightnessSession({
-    async captureRestore() { return async () => { calls.push('restore'); }; },
+    async capture() { return { level: 0.2, async restore() { calls.push('restore'); } }; },
     async set(value) { started.resolve(); await finish.promise; calls.push(value); },
-  });
+  }, async () => {});
   const first = update(0.6);
   await started.promise;
   const background = update(null);
   const resume = update(0.8);
   finish.resolve();
   await Promise.all([first, background, resume]);
-  assert.deepEqual(calls, [0.6, 'restore', 0.8]);
+  assert.ok(calls[0] > 0.2 && calls[0] < 0.6);
+  assert.equal(calls[1], 'restore');
+  assert.ok(calls[2] > 0.2 && calls[2] < 0.8);
+  assert.equal(calls.at(-1), 0.8);
 });

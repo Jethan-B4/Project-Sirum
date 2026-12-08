@@ -172,8 +172,24 @@ export const documents = {
        LEFT JOIN document_chapters c
          ON c.document_id = d.id AND c.chapter_index = p.chapter_index
        WHERE p.deleted_at IS NULL AND d.deleted_at IS NULL
+         AND (d.history_hidden_at IS NULL OR p.last_read_at <> d.history_hidden_at)
        ORDER BY p.last_read_at DESC, d.id ASC`
     );
+  },
+
+  async clearHistory(ids: string[], resetReadingData: boolean) {
+    const db = await getDb();
+    const now = new Date().toISOString();
+    await db.withExclusiveTransactionAsync(async tx => {
+      for (const id of ids) {
+        await tx.runAsync('UPDATE documents SET history_hidden_at=(SELECT last_read_at FROM reading_progress WHERE document_id=?) WHERE id=?', id, id);
+        if (resetReadingData) {
+          for (const table of ['reading_progress', 'bookmarks', 'highlights']) {
+            await tx.runAsync(`UPDATE ${table} SET deleted_at=?, updated_at=?, dirty=1 WHERE document_id=? AND deleted_at IS NULL`, now, now, id);
+          }
+        }
+      }
+    });
   },
 
   async getById(id: string): Promise<DocumentRow | null> {

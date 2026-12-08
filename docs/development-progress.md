@@ -2,11 +2,30 @@
 
 Tracks implementation status against `offline-reader-dev-plan.md`. Update this file as milestones complete.
 
-**Last updated:** 2026-12-07
+**Last updated:** 2026-12-08
 
 ---
 
-## Unreleased reader changes (2026-12-07)
+## v1.1.0 signed Android build (2026-12-08)
+
+- List, grid, settings and reader placeholders scale to the viewport. Content and placeholders overlap during the reveal. Reduced motion presents the loaded view directly.
+- The reader samples brightness on each foreground session and interpolates to the saved value. Backgrounding or leaving cancels outstanding steps before restoring device control.
+- About and Help credit JB Barcenas and link to the GitHub profile, repository, issues and releases. Cached notes from an older release no longer supersede the installed version’s notes.
+- Android version code 3 compiled and passed the production signing, alignment and size checks. Expo lint, TypeScript and all 51 automated tests passed.
+- An Android emulator upgraded the signed v1.0.1 installation in place. Its imported TXT reopened with the saved 4% position and bookmark. Home released the reader brightness override, and resuming the book restored it. About and Help showed the GitHub links, and About opened the bundled v1.1.0 notes.
+- The [v1.1.0 changelog](./changelog-v1.1.0.md) covers the user-facing changes. The [Android release guide](./android-releases.md) records artifact verification.
+
+## Library and settings changes in v1.1.0 (2026-12-08)
+
+- Import review reads EPUB title, author and cover for visible Book View rows. File View shows picker metadata and location before import. Category management provides the same switch for stored books.
+- Custom categories default to removing only the selected memberships. Library removal and permanent device deletion are explicit alternatives. History selection defaults to hiding the entry. Migration 006 records the last hidden reading session locally. Reading the book again restores the entry. Erasing reading data also clears bookmarks, highlights and their notes.
+- Settings and reader style choices with four or more entries use dropdowns. The offline font collection adds Lato, Literata and Atkinson Hyperlegible. The font notices are available in About.
+- Reader exit and screen loading transitions follow the Appearance timing setting. Loading screens show placeholders for the corresponding content and honor reduced motion.
+- About exposes manual release checks in Expo Go and on other platforms. It can reopen cached release notes or the bundled notes offline. Automatic APK update prompts and installation remain specific to production Android. Help includes onboarding replay and expandable FAQs.
+
+Verification on Android Expo Go covered release notes, Help and onboarding, dropdown selection, both import list modes, and a successful manual import of the supplied Overgeared EPUB. Category QA checked file details, the three removal options and clearing all checks. The History confirmation showed both hide and erase choices. A SQLite regression test exercises category membership removal, history hiding, resuming reading and permanent erasure of reading data. Expo lint, TypeScript and all 50 automated tests passed.
+
+## Reader changes in v1.1.0 (2026-12-07)
 
 - EPUB presentation v8 applies adjoining publisher margins, including explicit zero, and vertical padding. Unstyled prose uses a half-em gap. A per-book or global spacing adjustment changes paragraph boundaries while preserving hard breaks, blank lines, and text offsets.
 - Reader brightness follows screen focus and app visibility. Android releases its window brightness override. iOS captures the device level for each foreground session and restores it on exit.

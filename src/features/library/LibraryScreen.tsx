@@ -1,5 +1,5 @@
 import { ContentTransition } from '@/components/ui/ContentTransition';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useDeferredValue, useMemo, useRef, useState } from 'react';
 import { BackHandler, FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppBar, Screen, useChrome } from '@/components/chrome/app-bar';
 import { BookCard, BookRow } from '@/components/ui/book';
 import { SirumIllustration, SirumLogo } from '@/components/ui/sirum-art';
+import { BookSelection } from './BookSelection';
 import { SelectionButton, SelectionToolbar, SelectionTools, type SelectionAction } from './SelectionTools';
 import { removeDeviceFiles } from './removeFiles';
 import { BookListPlaceholder } from './BookListPlaceholder';
@@ -91,7 +92,8 @@ export default function LibraryScreen() {
   }, [selecting]));
   useFocusEffect(useCallback(() => () => { setAction(null); }, []));
 
-  const showOnboarding = !onboardingSeen && !onboardingDismissed;
+  const { tour } = useLocalSearchParams<{ tour?: string }>();
+  const showOnboarding = tour === 'welcome' || (!onboardingSeen && !onboardingDismissed);
 
   const load = useCallback(async (active: () => boolean) => {
     const [list, groups] = await Promise.all([
@@ -157,12 +159,13 @@ export default function LibraryScreen() {
   );
 
   const dismissOnboarding = useCallback(async () => {
+    if (tour === 'welcome') router.setParams({ tour: undefined });
     setOnboardingDismissed(true);
     await set(SettingKeys.deviceOnboardingSeen, true);
     if (books.length >= 2 && !has(SettingKeys.libraryOrderMode) && !orderPromptDismissed) {
       setOrderPrompt(true);
     }
-  }, [books.length, has, orderPromptDismissed, set]);
+  }, [books.length, has, orderPromptDismissed, set, router, tour]);
 
   const filtered = !!(searchTerm || filters.status?.length || filters.formats?.length || tab !== 'all');
   const emptyCategory = tab !== 'all' && categoryTabs.find(category => category.id === tab)?.total === 0;
@@ -302,7 +305,8 @@ export default function LibraryScreen() {
 
   return (
     <Screen>
-      {header}
+      {selecting && tab !== 'all' ? <BookSelection selection={{ ids: selection, setIds: setSelection, toggle: toggleBook }}
+        visible={books} category={tab} refresh={() => { reload.current?.(); }} /> : header}
       {!selecting && tabs}
 
       <ContentTransition key={tab} loading={loadState === 'loading'}

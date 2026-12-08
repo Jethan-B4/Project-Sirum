@@ -28,7 +28,7 @@ export const progress = {
   async get(documentId: string): Promise<ProgressRow | null> {
     const db = await getDb();
     return db.getFirstAsync<ProgressRow>(
-      'SELECT * FROM reading_progress WHERE document_id = ?',
+      'SELECT * FROM reading_progress WHERE document_id = ? AND deleted_at IS NULL',
       [documentId]
     );
   },
