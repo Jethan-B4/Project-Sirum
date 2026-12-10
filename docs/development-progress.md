@@ -2,9 +2,37 @@
 
 Tracks implementation status against `offline-reader-dev-plan.md`. Update this file as milestones complete.
 
-**Last updated:** 2026-12-08
+**Last updated:** 2026-12-10
 
 ---
+
+## v1.2.0 signed Android build (2026-12-10)
+
+Reused the previous changelog for the [v1.2.0 release notes](./changelog-v1.2.0.md) and built Android version code 4. Expo lint, TypeScript and all 56 automated tests passed. The signed APK contains the full versioned notes for offline use. The [Android release guide](./android-releases.md#v120-signed-android-build) records its size, checksum and signing checks.
+
+## Android verification of the color picker and library progress (2026-12-10)
+
+- In Expo Go on the Android emulator, the color square spanned 996 of 1,080 screen pixels in portrait. At a fixed height, dragging past the left edge produced `#E5E5E5` and past the right edge produced `#E50000`. A single drag crossed both edges and returned to the center at `#E57373`, confirming that tracking resumed before lift.
+- The Library settings dropdown selected and displayed all four progress choices. Code review confirmed that grid and list use the same resolved preference. An explicit new choice takes precedence over the old progress-badge setting, which in turn takes precedence over the original combined badge setting. With only a legacy setting, the bar stays visible.
+- Expo lint, TypeScript and all 56 automated tests passed, including the color-boundary and legacy progress-preference regressions.
+
+## Unreleased color, brightness and release-note changes (2026-12-09)
+
+- Library grid and list entries support four progress displays: badge and bar, badge only, bar only, or neither. Existing badge preferences carry forward with the bar visible.
+- The color square scales with the available width and screen height. On wide landscape screens its sliders sit beside it. Dragging outside the field pins the selection to the nearest edge and moving back inside resumes tracking.
+- The theme picker accepts RGB and RGBA hex values, including shorthand and pasted text. The color field, hue, RGB and opacity sliders share a live preview. Channel labels sit above full-width sliders to accommodate narrow screens and larger text.
+- Manual brightness spans 1–100%. Below 10%, a translucent black layer adds dimming on devices that limit hardware brightness. The Auto button follows the device brightness and releases the native override. Existing manual settings carry forward.
+- The Android update prompt and **About → App updates** render the same GitHub Markdown with native headings, lists, emphasis, code and links. Saved notes remain available offline. A fresh install reads its bundled versioned changelog.
+- Android Expo Go checks verified the complete offline changelog, applying a pasted eight-digit hex color, and reopening the picker with the saved opacity. Inside a book, the 1% setting applied a native window override and Auto handed control back to Android. Expo lint, TypeScript and all 54 automated tests passed.
+- On a 346 dp-wide Android screen with text scaled to 140%, dragging the color square updated the hex field and the full Green label fit above its slider.
+- The repository overview now covers the public app, downloads and support. Detailed usage lives in the [reader guide](./reader-guide.md).
+
+## Unreleased reader style patch (2026-12-09)
+
+- Restored checked theme swatches in the reader popup and reader defaults. The adjacent color picker previews page and text colors together and applies both in one save.
+- Font choices preview each typeface, including the current publication’s resolved book font in the reader. Settings and reader dropdowns open above or below their trigger with a scrollable list.
+- Lowered the reader brightness minimum from 20% to 5% and added 1% increments. The same bounds apply to saved levels when reopening a book.
+- Android Expo Go checks covered opening and dismissing an overlay without moving its trigger, applying and canceling custom colors, selecting a font, and setting brightness to 5% in Settings and inside a book. The reader brightness override remained active in the color picker.
 
 ## v1.1.0 signed Android build (2026-12-08)
 
@@ -13,7 +41,7 @@ Tracks implementation status against `offline-reader-dev-plan.md`. Update this f
 - About and Help credit JB Barcenas and link to the GitHub profile, repository, issues and releases. Cached notes from an older release no longer supersede the installed version’s notes.
 - Android version code 3 compiled and passed the production signing, alignment and size checks. Expo lint, TypeScript and all 51 automated tests passed.
 - An Android emulator upgraded the signed v1.0.1 installation in place. Its imported TXT reopened with the saved 4% position and bookmark. Home released the reader brightness override, and resuming the book restored it. About and Help showed the GitHub links, and About opened the bundled v1.1.0 notes.
-- The [v1.1.0 changelog](./changelog-v1.1.0.md) covers the user-facing changes. The [Android release guide](./android-releases.md) records artifact verification.
+- The [v1.1.0 changelog](https://github.com/Jethan-B4/Project-Sirum/blob/v1.1.0/docs/changelog-v1.1.0.md) covers the user-facing changes. The [Android release guide](./android-releases.md) records artifact verification.
 
 ## Library and settings changes in v1.1.0 (2026-12-08)
 

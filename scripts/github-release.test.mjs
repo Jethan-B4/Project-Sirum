@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { availableApk, releaseNoteLines } from '../src/features/updates/githubRelease.ts';
+import { availableApk } from '../src/features/updates/githubRelease.ts';
 
 const url = 'https://github.com/Jethan-B4/Project-Sirum/releases/download/v1.10.0/sirum-1.10.0.apk';
 const digest = 'a'.repeat(64);
@@ -21,11 +21,16 @@ test('requires a complete, size-limited APK from the tagged repository with a SH
   assert.throws(() => availableApk({ ...release, assets: [] }, '1.0.0'));
 });
 
-test('the update carries release notes and makes GitHub headings and bullets readable', () => {
+test('the update preserves the complete GitHub Markdown body', () => {
   const body = '## Reader\r\n\r\n- **New** divider\n* [Details](https://example.org/notes)';
   assert.equal(availableApk({ ...release, body }, '1.0.0').notes, body);
-  assert.deepEqual(releaseNoteLines(body), [
-    { heading: true, text: 'Reader' }, { heading: false, text: '• New divider' }, { heading: false, text: '• Details' },
-  ]);
   assert.equal(availableApk({ ...release, body: '  ' }, '1.0.0').notes, undefined);
+});
+
+test('the installed release includes its complete changelog offline', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { default: configure } = await import('../app.config.js');
+  const { expo } = JSON.parse(await readFile(new URL('../app.json', import.meta.url), 'utf8'));
+  const markdown = await readFile(new URL('../docs/changelog-v' + expo.version + '.md', import.meta.url), 'utf8');
+  assert.equal(configure({ config: expo }).extra.releaseNotes, markdown.trim());
 });

@@ -146,7 +146,7 @@ export function BookCover({
   );
 }
 
-function BookBadges({ book }: { book: LibraryDocument }) {
+function BookBadges({ book, showProgressBadge }: { book: LibraryDocument; showProgressBadge: boolean }) {
   const { get } = useSettings();
   const isLocal = book.local_uri != null;
   const p = pct(book);
@@ -159,7 +159,7 @@ function BookBadges({ book }: { book: LibraryDocument }) {
         </View>
       )}
 
-      {get(SettingKeys.deviceShowProgressBadge) && p > 0 && (
+      {showProgressBadge && p > 0 && (
         <View style={[styles.badgePill, styles.badgeProgressPill]}>
           <Text style={styles.badgeProgressText}>{p}%</Text>
         </View>
@@ -179,12 +179,14 @@ interface CardProps {
   book: LibraryDocument;
   gridSize: 2 | 3 | 4;
   showDetails: boolean;
+  showProgressBadge: boolean;
+  showProgressBar: boolean;
   onPress: (book: LibraryDocument) => void;
   selected?: boolean;
   onLongPress?: (book: LibraryDocument) => void;
 }
 
-export function BookCard({ book, gridSize, showDetails, onPress, onLongPress, selected }: CardProps) {
+export function BookCard({ book, gridSize, showDetails, showProgressBadge, showProgressBar, onPress, onLongPress, selected }: CardProps) {
   const overlay = gridSize >= 3;
   const p = pct(book);
   const { isDark, accent } = useAppTheme();
@@ -218,7 +220,7 @@ export function BookCard({ book, gridSize, showDetails, onPress, onLongPress, se
           radius={overlay ? 10 : 0}
           compact={overlay}
         />
-        <BookBadges book={book} />
+        <BookBadges book={book} showProgressBadge={showProgressBadge} />
         {selected && <View className="absolute left-1 top-1 rounded-full bg-surface p-1"><Icon name="checkmark-circle" tone="accent" size={22} /></View>}
 
         {/* Compact overlay details (3x3 or 4x4) */}
@@ -235,7 +237,7 @@ export function BookCard({ book, gridSize, showDetails, onPress, onLongPress, se
         )}
 
         {/* Compact thin progress line along bottom edge of cover */}
-        {p > 0 && (
+        {showProgressBar && p > 0 && (
           <View style={styles.coverProgressBarBackground}>
             <View style={[styles.coverProgressBarFill, { backgroundColor: accent.hex, width: `${p}%` }]} />
           </View>
@@ -262,9 +264,11 @@ const readDate = new Intl.DateTimeFormat(undefined, {
   month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit',
 });
 
-export function BookRow({ book, position, onPress, onLongPress, selected }: {
+export function BookRow({ book, position, onPress, onLongPress, selected, showProgressBadge = true, showProgressBar = true }: {
   book: LibraryDocument;
   position?: string;
+  showProgressBadge?: boolean;
+  showProgressBar?: boolean;
   onPress: (book: LibraryDocument) => void;
   selected?: boolean;
   onLongPress?: (book: LibraryDocument) => void;
@@ -272,6 +276,7 @@ export function BookRow({ book, position, onPress, onLongPress, selected }: {
   const { get } = useSettings();
   const p = pct(book);
   const selectedColor = useAppTheme().accent.hex;
+  const showFormat = get(SettingKeys.deviceShowFormatBadge);
   const timestamp = Date.parse((position ? book.last_read_at : book.created_at) ?? '');
   const date = Number.isFinite(timestamp)
     ? (position ? readDate : addedDate).format(timestamp)
@@ -299,13 +304,13 @@ export function BookRow({ book, position, onPress, onLongPress, selected }: {
         {position && <Text numberOfLines={2} className="font-ui text-tx text-sm mt-2">{position}</Text>}
         <Text className="font-ui text-mu text-[12px] mt-1">{position ? 'Last read' : 'Added'} {date}</Text>
         {book.local_uri == null && <Text className="font-ui text-mu text-xs">Not on this device</Text>}
-        <View className="mt-2 flex-row items-center gap-2">
-          {get(SettingKeys.deviceShowFormatBadge) && <Text className="font-ui text-mu text-[11px] font-semibold">{book.format.toUpperCase()}</Text>}
-          <View className="h-1 flex-1 max-w-[100px] overflow-hidden rounded-full bg-surface-2">
+        {(showFormat || showProgressBadge || showProgressBar) && <View className="mt-2 flex-row items-center gap-2">
+          {showFormat && <Text className="font-ui text-mu text-[11px] font-semibold">{book.format.toUpperCase()}</Text>}
+          {showProgressBar && <View className="h-1 flex-1 max-w-[100px] overflow-hidden rounded-full bg-surface-2">
             <View className="h-full rounded-full bg-accent" style={{ width: `${p}%` }} />
-          </View>
-          <Text className="font-ui text-mu text-xs">{p}%</Text>
-        </View>
+          </View>}
+          {showProgressBadge && <Text className="font-ui text-mu text-xs">{p}%</Text>}
+        </View>}
       </View>
       <BookCover key={book.cover_uri} title={book.title} author={book.author} coverUri={book.cover_uri}
         width={64} height={96} radius={6} compact />

@@ -1,0 +1,53 @@
+# Using Sirum
+
+## Importing and organizing books
+
+Open **Settings → Library → Reading progress** to show the percentage badge, the progress bar, both, or neither in the library grid and list. Reading positions are saved in every mode.
+
+Hold a library book to select it. Tap more books, or use the icons to select all visible books, invert the selection, or clear it. Hold a toolbar icon to see its action. Release to dismiss the hint. Clearing every check keeps selection open until you tap the upper-left X or use device Back. **Add to** keeps current category memberships. **Move to** replaces them. Removing books from the library offers Undo. Permanent removal lets you erase Sirum’s copies and, optionally, matching originals from a folder you choose.
+
+Manual import and folder scans both let you review the selected files before tapping **Add to library**.
+
+Import review and category management offer **Book View** for covers, titles and authors, and **File View** for filenames, locations, formats and sizes. The location is the one available to Sirum, which can be a provider URI or an app-managed copy. In a custom category, bulk removal defaults to removing the membership. In History, **Hide from history** keeps the reading position and annotations, and reading the book again brings it back. **Erase reading data** clears progress, bookmarks, highlights and notes while keeping the book.
+
+Settings and the reading style editor use dropdowns for lists of four or more choices. **Settings → Appearance** lets you adjust transition timing. **Settings → Help** includes the welcome tour, import troubleshooting and answers about reading, storage and updates. On every platform, **Settings → About → App updates** can check GitHub and reopen the last release notes offline. APK installation is available in the production Android app.
+
+## Highlights and notes
+
+Hold a word and slide the same finger to the other end of the passage. Lift to open the highlight toolbar. You can fine-tune either handle, choose a color, toggle **Underline**, and tap **Save**. Scrolling the passage dismisses the toolbar. **Adjust range** lets you tap the first and last words separately.
+
+Tap **Tap to add a note** to open a separate editor with the selected excerpt. **Save** stores the note with the highlight. **Cancel** discards the note edit and returns to the selection. Tap a saved highlight to reopen it, or find it under **Contents → Annotations**.
+
+## Reading display
+
+In **Aa → Layout**, turn on **Customize header divider** to choose an inset or edge-to-edge line and adjust the space on either side. **Book default** follows the original heading.
+
+Under **Aa → Layout → Paragraphs**, **Paragraph spacing adjustment** changes the gap between paragraphs in the current book. Zero uses the book’s spacing. Negative values tighten it, and positive values add space in units of the reading font. Explicit line breaks and blank lines keep their formatting. Set a default for all books in **Settings → Reader → Reading display**.
+
+In **Aa**, tap the sun marked **A** to follow device brightness. Touch the slider to choose a manual level from 1% to 100%. Below 10%, Sirum also dims the page itself. Switching apps or leaving a book restores device control. **Settings → Reader → Brightness** changes the same device-local preference.
+
+Tap a theme swatch to change the page and text colors together. The adjacent **…** opens the custom palette. Choose **Page** or **Text**, then type a hex color, tap the clipboard button to paste one, or tune it with the color field, hue slider or RGB sliders. The optional last two hex digits set opacity. For example, `#33669980` is a blue at about 50% opacity. **Apply colors** saves both colors. **Cancel** discards the edits. Set defaults for all books in **Settings → Reader → Reading display**.
+
+**Aa → Typography → Book font** follows the EPUB’s body font when available. You can also choose Lato, Literata or Atkinson Hyperlegible alongside the system typefaces. All three fonts work offline. Literata was designed for sustained digital reading, and Atkinson Hyperlegible emphasizes letter differentiation for readers with low vision. Their licenses are in **Settings → About → Reader font licenses**. [Literata by TypeTogether](https://www.type-together.com/literata-font) · [Atkinson Hyperlegible by Braille Institute](https://www.brailleinstitute.org/freefont/)
+
+**Typography → Line spacing** follows supported EPUB line heights by default. Unstyled paragraphs use compact spacing. Choose Custom to set your own line height. Reading progress reaches the end when the last chapter content comes into view. The space below it for **Next chapter** adds no reading distance.
+
+Open **Settings → Appearance → Show scrollbars** to choose Main menu, Reader, Both or Neither. Settings opens at the main options each time.
+
+## Chapter turns and images
+
+Swipe between chapters to see the destination chapter name. Release to turn. The title and a loading indicator stay visible while the reader lays out the passage. A backward swipe opens at the end of the previous chapter.
+
+Tap the reader toolbar’s **Return to Library** arrow to go straight to Library, including when you opened the book from History.
+
+Your device’s **Back** button or gesture closes the open popup or panel first. From the passage, it retraces chapter turns and jumps made through Contents, search, links, bookmarks, annotations, or the progress slider. For example, if you follow a footnote and jump from there to another chapter, Back returns to the footnote, then to the passage where you left off. Once this session’s history is empty, Back leaves the reader.
+
+Tap a cover or illustration to open it over the passage. Pinch or use the zoom buttons to enlarge it, then drag to inspect a detail. **Reset zoom** fits the whole image again. **Save image** copies the original file to a folder you choose. Linked illustrations also offer **Open link**. Close the popup to return to the same reading position.
+
+## Library categories
+
+**All** is the only built-in category. It always includes every book in the library. Open **Settings → Categories** to create a category, change its position with the arrows, or check its book count. Open a category and tap **Edit books** to add or remove titles. A book can belong to several categories. Deleting a category keeps its books in **All**.
+
+Categories are stored on this device. To browse by file type, open **View, sort and filter** in the library.
+
+Loading previews fill the available content area and crossfade into the loaded view. Appearance controls the timing, and the device’s reduced-motion preference skips the animation. Once the list is visible, changes such as editing category membership update it in place.

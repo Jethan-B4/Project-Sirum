@@ -37,6 +37,7 @@ export const SettingKeys = {
   deviceShowBadges: 'device.showBadges',
   deviceShowFormatBadge: 'device.showFormatBadge',
   deviceShowProgressBadge: 'device.showProgressBadge',
+  deviceLibraryProgress: 'device.libraryProgress',
   deviceShowDetails: 'device.showDetails',
   deviceCoverFit: 'device.coverFit',
   deviceSearchHistory: 'device.searchHistory',
@@ -88,6 +89,18 @@ export type NavMode = 'bottom' | 'side';
 export type LibraryLayout = 'cols2' | 'cols3';
 export type ViewMode = 'grid' | 'list';
 export type GridSize = 2 | 3 | 4;
+export const libraryProgressIndicators = {
+  both: { showProgressBadge: true, showProgressBar: true },
+  badge: { showProgressBadge: true, showProgressBar: false },
+  bar: { showProgressBadge: false, showProgressBar: true },
+  none: { showProgressBadge: false, showProgressBar: false },
+} as const;
+export type LibraryProgress = keyof typeof libraryProgressIndicators;
+
+export function resolveLibraryProgress(stored: unknown, legacyBadge: boolean): LibraryProgress {
+  if (stored === 'both' || stored === 'badge' || stored === 'bar' || stored === 'none') return stored;
+  return legacyBadge ? 'both' : 'bar';
+}
 export type ImportMethod = 'scan' | 'manual';
 export type AppThemeChoice = 'system' | 'dark' | 'light' | 'sepia';
 export type AccentChoice = 'green' | 'purple' | 'blue';
@@ -149,15 +162,31 @@ export interface SettingValues {
   [SettingKeys.deviceShowBadges]: boolean;
   [SettingKeys.deviceShowFormatBadge]: boolean;
   [SettingKeys.deviceShowProgressBadge]: boolean;
+  [SettingKeys.deviceLibraryProgress]: LibraryProgress;
   [SettingKeys.deviceShowDetails]: boolean;
   [SettingKeys.deviceCoverFit]: CoverFit;
   [SettingKeys.deviceSearchHistory]: string[];
   [SettingKeys.motionTiming]: 'fast' | 'balanced' | 'relaxed';
-  [SettingKeys.deviceReaderBrightness]: number;
+  [SettingKeys.deviceReaderBrightness]: BrightnessPreference;
   [SettingKeys.deviceOnboardingSeen]: boolean;
 }
 
 // --- In-memory defaults (never persisted) -----------------------------------
+
+export type BrightnessPreference = number | 'auto';
+export const MIN_READER_BRIGHTNESS = 1;
+export function brightnessPreference(value: BrightnessPreference): BrightnessPreference {
+  return value === 'auto' ? value : readerBrightnessPercent(value);
+}
+
+// Below 10%, darken the rendered page as well, including on displays with a high hardware floor.
+export function readingDimOpacity(value: BrightnessPreference) {
+  return value === 'auto' ? 0 : Math.max(0, 10 - readerBrightnessPercent(value)) / 9 * 0.6;
+}
+
+export function readerBrightnessPercent(value: number) {
+  return Number.isFinite(value) ? Math.max(MIN_READER_BRIGHTNESS, Math.min(100, Math.round(value))) : 100;
+}
 
 export const DEFAULT_READING_STYLE: ReadingStyle = {
   fam: 'book',
@@ -205,6 +234,7 @@ export const SettingDefaults: SettingValues = {
   [SettingKeys.deviceShowBadges]: true,
   [SettingKeys.deviceShowFormatBadge]: true,
   [SettingKeys.deviceShowProgressBadge]: true,
+  [SettingKeys.deviceLibraryProgress]: 'both',
   [SettingKeys.deviceShowDetails]: true,
   [SettingKeys.deviceCoverFit]: 'crop',
   [SettingKeys.deviceSearchHistory]: [],

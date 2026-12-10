@@ -1,3 +1,5 @@
+import { ReadingDim, ReadingDimmer } from '@/components/ui/ReadingDimmer';
+import { resolvePageColors } from './themeColor';
 import { ContentTransition } from '@/components/ui/ContentTransition';
 import { ReaderMotion, ReaderOverlay } from './ReaderOverlay';
 import { BookPassage, type LoadedChapter } from './BookPassage';
@@ -31,6 +33,7 @@ import {
   normalizeStylePatch,
   readerBookKey,
   SettingKeys,
+  brightnessPreference, readingDimOpacity, type BrightnessPreference,
   type ReadingStyle,
 } from '@/lib/settingsKeys';
 import { chapterNavigation, readSupplement } from '@/formats/epub/navigationCache';
@@ -52,7 +55,7 @@ import type { ProgressInput } from '@/db/repositories/progress';
 import { ContentsPanel } from './ContentsPanel';
 import { ReaderOptionsPopup } from './ReaderOptionsPopup';
 import { DisplayPopup } from './DisplayPopup';
-import { BASE_FONT_SIZE } from './ReadingStyleEditor';
+import { BASE_FONT_SIZE, readingFontFamily } from './ReadingStyleEditor';
 import { useReadingFont } from './useReadingFont';
 import { resumePosition } from './resume';
 import { ReaderSelectionPopup, type SelectionAction } from './ReaderSelectionPopup';
@@ -110,7 +113,7 @@ function BookReader({ id }: { id: string }) {
   useKeepAwake();
 
   const percentageMode = get(SettingKeys.readerPercentageMode);
-  const brightnessSetting = get(SettingKeys.deviceReaderBrightness);
+  const brightnessSetting = brightnessPreference(get(SettingKeys.deviceReaderBrightness));
   const searchHistory = get(SettingKeys.deviceSearchHistory);
   const activeHighlightStyle = get(SettingKeys.readerHighlightStyle);
 
@@ -180,7 +183,8 @@ function BookReader({ id }: { id: string }) {
   const styleWrites = useRef(Promise.resolve());
   const bookOverride = pendingBookStyle ? pendingBookStyle.value : storedBookOverride;
   const hasOverride = !!bookOverride && Object.keys(bookOverride).length > 0;
-  const style: ReadingStyle = { ...defaultStyle, ...(bookOverride ?? {}) };
+  const chosenStyle: ReadingStyle = { ...defaultStyle, ...(bookOverride ?? {}) };
+  const style = { ...chosenStyle, ...resolvePageColors(chosenStyle, ThemePalettes[themeName].bg) };
 
   const [navigationRevision, setNavigationRevision] = useState(0);
   const passageRevision = useRef(0);
@@ -588,13 +592,13 @@ function BookReader({ id }: { id: string }) {
   const resetBook = () => writeBookStyle();
 
   const setBrightness = useCallback(
-    (v: number) => {
+    (v: BrightnessPreference) => {
       void set(SettingKeys.deviceReaderBrightness, v).catch(() => toast('Brightness could not be saved'));
     },
     [set, toast]
   );
 
-  useReaderBrightness(brightnessSetting);
+  const devicePercent = useReaderBrightness(brightnessSetting, true);
 
   // --- Search history ---------------------------------------------------------------
   const addHistory = useCallback(
@@ -697,7 +701,8 @@ function BookReader({ id }: { id: string }) {
     return () => subscription.remove();
   }, [handleBackInBook, hasReaderLayer, router]));
 
-  const fontFamily = useReadingFont(style.fam, supplementVisible ? supplement?.section.navigation.bookFont : loaded?.nav?.bookFont, doc?.text_dir);
+  const bookFont = useReadingFont('book', supplementVisible ? supplement?.section.navigation.bookFont : loaded?.nav?.bookFont, doc?.text_dir);
+  const fontFamily = style.fam === 'book' ? bookFont : readingFontFamily(style.fam);
   const fontSize = BASE_FONT_SIZE * (style.size / 100);
   const marginH = (winWidth * style.mar) / 100 + Math.max(insets.left, insets.right);
   const showControls = controlsVisible || screenReader || !!loadError || missingLocalFile;
@@ -916,7 +921,7 @@ function BookReader({ id }: { id: string }) {
   }
 
   return (
-    <ReaderMotion.Provider value={{ duration, slide: transition === 'slide' }}>
+    <ReadingDim.Provider value={readingDimOpacity(brightnessSetting)}><ReaderMotion.Provider value={{ duration, slide: transition === 'slide' }}>
       <Animated.View pointerEvents={leavingForLibrary ? 'none' : 'auto'} className="flex-1" style={{ opacity: exitOpacity, backgroundColor: style.bg }} onLayout={e => setViewportHeight(e.nativeEvent.layout.height)}>
         <Animated.View className="absolute top-0 left-0 right-0 z-10 bg-surface border-b border-line"
           pointerEvents={showControls ? 'auto' : 'none'} accessibilityElementsHidden={!showControls}
@@ -1113,15 +1118,18 @@ function BookReader({ id }: { id: string }) {
           visible={overlay === 'display'}
           toolbarHeight={toolbarHeight}
           onClose={() => setOverlay('none')}
-          style={style}
+          style={chosenStyle}
           hasOverride={hasOverride}
           headingDetected={doc?.format === 'txt' || !!nav?.paragraphs?.some(paragraph => paragraph.heading)}
           onResetBook={resetBook}
+          bookFont={bookFont}
           brightness={brightnessSetting}
+          devicePercent={devicePercent}
           onBrightness={setBrightness}
           onPatch={applyStyle}
         />
 
+        <ReadingDimmer />
       </Animated.View>
 
       <ReaderOverlay visible={!!readerImage || !!linkPopup || supplementVisible}
@@ -1194,6 +1202,6 @@ function BookReader({ id }: { id: string }) {
           </View>
         </View>
       </ReaderOverlay>
-    </ReaderMotion.Provider>
+    </ReaderMotion.Provider></ReadingDim.Provider>
   );
 }

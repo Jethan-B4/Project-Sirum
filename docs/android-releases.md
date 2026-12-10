@@ -4,13 +4,21 @@ Sirum’s Android application ID is `com.jethan44.sirum`. Version 1.0.0 uses ver
 
 The [1.0.0 APK](../releases/android/sirum-1.0.0.apk) weighs **51,257,109 bytes**. Its file SHA-256 is `3e5c89045068e42c198d52a4603b9909d67cf6ac8704b7d35399d962d8f0ae2d`. Compare this value with `Get-FileHash releases/android/sirum-1.0.0.apk` to verify a copy.
 
+## v1.2.0 signed Android build
+
+The [signed v1.2.0 APK](../releases/android/sirum-1.2.0.apk) uses Android version code **4** and weighs **54,535,085 bytes**. Its SHA-256 is `63b5d5b973c7bf57c6f12b1d6bc86c6697c4b609d71a16f3bad7bbe8d0ffa441`. Verify a copy with `Get-FileHash releases/android/sirum-1.2.0.apk -Algorithm SHA256`.
+
+The build used the `testing` working tree based on tag `v1.1.0` (`c31af51`). Signing verified the production certificate, package ID, version and 16 KB ZIP alignment. Inspection of the signed APK confirmed 32-bit and 64-bit ARM and x86 libraries and an embedded copy of the [v1.2.0 release notes](./changelog-v1.2.0.md).
+
+Installing the APK over the signed v1.1.0 release on an Android emulator preserved the installation timestamp and History entry. The test TXT reopened with its saved 7% reading position and bookmark. **About → App updates → Last release notes** displayed the v1.2.0 changelog.
+
 ## v1.1.0 signed Android build
 
 This build used a snapshot of the `testing` working tree, including its pending development changes. When publishing, tag the source that matches the APK.
 
 The APK for Android version code **3** is `releases/android/sirum-1.1.0.apk`. The release signing script verified the package ID, version, production certificate and 16 KB ZIP alignment. Its size is **52,228,029 bytes**.
 
-SHA-256: `20aa032890135877140719bce0841be7bea861c373a12792343c3d8d07b6ab65`. Verify the local file with `Get-FileHash releases/android/sirum-1.1.0.apk -Algorithm SHA256`. The [v1.1.0 changelog](./changelog-v1.1.0.md) contains the release notes.
+SHA-256: `20aa032890135877140719bce0841be7bea861c373a12792343c3d8d07b6ab65`. Verify the local file with `Get-FileHash releases/android/sirum-1.1.0.apk -Algorithm SHA256`. The [v1.1.0 changelog](https://github.com/Jethan-B4/Project-Sirum/blob/v1.1.0/docs/changelog-v1.1.0.md) contains the release notes.
 
 An in-place emulator upgrade from the signed 1.0.1 APK preserved the original installation timestamp, an imported TXT, its 4% reading position and a bookmark.
 
@@ -53,14 +61,14 @@ Follow the [build and packaging guide](./building-and-packaging.md) for the Wind
 
 ## Publish through GitHub
 
-1. Push the release commit. Tag that exact commit with its version (for example `v1.0.1`) and push the tag.
-2. Create a release in **Jethan-B4/Project-Sirum** for that tag. Attach the signed file named exactly **sirum-1.0.1.apk**. Write the user-visible changes in the release description, publish as a stable release and mark it **Latest**. Sirum’s development update prompt displays that description. Headings and bullet lists work well on a phone. With an authenticated GitHub CLI and a pushed tag, the equivalent command is:
+1. Push the release commit, tag that commit with its version (for example `v1.2.0`), and push the tag.
+2. Create a GitHub Release for that tag. Attach the matching signed APK, use the versioned Markdown changelog as the description, and mark the stable release **Latest**. The update prompt and **About → App updates** display the same formatted notes. For example, to publish v1.2.0 with an authenticated GitHub CLI, run
 
    ```sh
-   gh release create v1.0.1 releases/android/sirum-1.0.1.apk --repo Jethan-B4/Project-Sirum --verify-tag --latest --generate-notes
+   gh release create v1.2.0 releases/android/sirum-1.2.0.apk --repo Jethan-B4/Project-Sirum --verify-tag --latest --notes-file docs/changelog-v1.2.0.md
    ```
 
    For the initial release substitute `v1.0.0` and `sirum-1.0.0.apk`. Installed copies read the latest **published release** and its attached APK. A commit or tag alone does not advertise a download. GitHub supplies the asset’s SHA-256 after upload. [GitHub Releases API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)
-3. On a device with the preceding release installed, open **Settings → About → Check for updates**, download, and confirm installation. Android may ask you to allow **Install unknown apps** for Sirum. Return to Sirum and tap **Open installer** if needed. Reopen Sirum, confirm the displayed version, and check that an existing book and its reading position survived.
+3. On a device with the preceding release installed, open **Settings → About → App updates → Check for updates**, download, and confirm installation. Android may ask you to allow **Install unknown apps** for Sirum. Return to Sirum and tap **Open installer** if needed. Reopen Sirum, confirm the displayed version, and check that an existing book and its reading position survived.
 
 Checks run when the standalone Android app starts and when the user taps the settings button. Users can dismiss the prompt, continue reading offline, or retry an interrupted download. The updater only opens files matching the expected GitHub asset URL, size and SHA-256. Android verifies the package signature before replacing the installed app. To roll back a faulty release for devices that already installed it, publish a corrected build with higher version numbers.

@@ -1,3 +1,4 @@
+import { ReleaseNotes } from './ReleaseNotes';
 import { applicationId, nativeApplicationVersion } from 'expo-application';
 import { File, Paths } from 'expo-file-system';
 import { startActivityAsync } from 'expo-intent-launcher';
@@ -7,7 +8,7 @@ import { ActivityIndicator, Text, View } from 'react-native';
 import { BottomSheet } from '@/components/ui/sheet';
 import { ReleasePanel, rememberNotes } from './ReleasePanel';
 import { PrimaryButton } from '@/components/ui/controls';
-import { availableApk, latestReleaseUrl, releaseNoteLines, type ReleaseApk } from './githubRelease';
+import { availableApk, latestReleaseUrl, type ReleaseApk } from './githubRelease';
 
 const supported = applicationId === 'com.jethan44.sirum' && !!nativeApplicationVersion && !__DEV__;
 type State = { message: string; apk?: ReleaseApk; busy?: boolean; downloaded?: boolean; prompt?: boolean; transfer?: boolean };
@@ -38,7 +39,10 @@ async function check() {
     if (!response.ok) throw new Error('GitHub is unavailable');
     const release = await response.json();
     const apk = availableApk(release, nativeApplicationVersion!);
-    if (!release.draft && !release.prerelease && release.tag_name) await rememberNotes(release.tag_name, release.body);
+    if (!release.draft && !release.prerelease && release.tag_name) {
+      const notes = await rememberNotes(release.tag_name, release.body);
+      if (apk) apk.notes = notes.body;
+    }
     if (!apk) {
       publish({ message: 'You have the latest stable version.' });
       return;
@@ -115,9 +119,6 @@ export function UpdatePrompt() {
   return <BottomSheet visible onClose={close} title={'Sirum ' + apk.version + ' is available'} footer={actions}>
     <Text className="font-ui text-mu mt-1">{'Installed ' + nativeApplicationVersion + '  ·  ' + (apk.size / 1_000_000).toFixed(1) + ' MB'}</Text>
     <Text accessibilityRole="header" className="font-ui text-tx font-semibold mt-5 mb-2">Release notes</Text>
-    {apk.notes ? releaseNoteLines(apk.notes).map((line, i) =>
-      <Text key={i} selectable accessibilityRole={line.heading ? 'header' : undefined}
-        className={line.heading ? 'font-ui text-tx font-semibold mt-2' : 'font-ui text-tx leading-6'}>{line.text}</Text>)
-      : <Text className="font-ui text-mu">The publisher did not include release notes for this version.</Text>}
+    <ReleaseNotes body={apk.notes ?? 'No release notes were supplied.'} version={apk.version} />
   </BottomSheet>;
 }

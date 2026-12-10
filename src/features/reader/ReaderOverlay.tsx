@@ -1,3 +1,4 @@
+import { ReadingDimmer } from '@/components/ui/ReadingDimmer';
 import React, { createContext, useContext, useEffect, useLayoutEffect, useState } from 'react';
 import { Animated, BackHandler, Easing, Modal, StyleSheet } from 'react-native';
 
@@ -35,6 +36,7 @@ export function ReaderOverlay({ visible, inline, onClose, children }: {
       style={[inline ? [StyleSheet.absoluteFill, { zIndex: 20 }] : { flex: 1 }, { opacity: progress,
         transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [slide ? 16 : 0, 0] }) }] }]}>
       {children}
+      {!inline && <ReadingDimmer />}
     </Animated.View>
   );
   if (inline) return surface;

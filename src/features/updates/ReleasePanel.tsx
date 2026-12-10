@@ -1,27 +1,25 @@
+import Constants from 'expo-constants';
+import { ReleaseNotes } from './ReleaseNotes';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Text } from 'react-native';
 import { BottomSheet } from '@/components/ui/sheet';
 import { PrimaryButton, Section } from '@/components/ui/controls';
-import { compareVersions, latestReleaseUrl, releaseNoteLines } from './githubRelease';
+import { compareVersions, latestReleaseUrl } from './githubRelease';
 
 type Notes = { version: string; body: string };
 const key = 'updates.latestStableNotes';
 const bundled: Notes = {
-  version: '1.1.0',
-  body: [
-    '- Review imports and categories in Book View or File View.',
-    '- Select books in Library, Categories and History to organize or remove them together.',
-    '- Read with publisher paragraph spacing, adjustable header dividers and three additional offline fonts.',
-    '- Reader brightness gradually adjusts from your device level when you open or return to a book.',
-    '- Loading previews fill the screen and fade into the content. Adjust timing in Appearance.',
-    '- Find release notes, onboarding, developer information and support in Settings.',
-  ].join('\n'),
+  version: Constants.expoConfig?.version ?? '1.2.0',
+  body: Constants.expoConfig?.extra?.releaseNotes ?? 'No release notes were supplied.',
 };
+let latestInMemory: Notes | undefined;
 
 export async function rememberNotes(tag: string, body?: string | null) {
-  const notes = { version: tag.replace(/^v/, ''), body: body?.trim() || 'No release notes were supplied.' };
+  const version = tag.replace(/^v/, '');
+  const notes = { version, body: body?.trim() || (version === bundled.version ? bundled.body : 'No release notes were supplied.') };
   if (compareVersions(notes.version, bundled.version) < 0) return bundled;
+  latestInMemory = notes;
   await AsyncStorage.setItem(key, JSON.stringify(notes)).catch(() => {});
   return notes;
 }
@@ -34,10 +32,16 @@ export function ReleasePanel({ children, description }: { children?: ReactNode; 
   const request = useRef<AbortController | null>(null);
   useEffect(() => () => request.current?.abort(), []);
   async function showNotes() {
-    const saved = await AsyncStorage.getItem(key).catch(() => null);
-    if (saved) {
-      try { const item = JSON.parse(saved); if (typeof item.version === 'string' && typeof item.body === 'string' && compareVersions(item.version, bundled.version) >= 0) setNotes(item); } catch {}
+    const saved = latestInMemory ? null : await AsyncStorage.getItem(key).catch(() => null);
+    let latest = latestInMemory ?? bundled;
+    if (!latestInMemory && saved) {
+      try {
+        const item = JSON.parse(saved);
+        if (typeof item.version === 'string' && typeof item.body === 'string' && item.body.trim() &&
+          compareVersions(item.version, bundled.version) >= 0) latest = item;
+      } catch {}
     }
+    setNotes(latest);
     setVisible(true);
   }
   async function scan() {
@@ -62,7 +66,7 @@ export function ReleasePanel({ children, description }: { children?: ReactNode; 
     {!!message && <Text accessibilityLiveRegion="polite" className="font-ui text-mu mt-2">{message}</Text>}
     <PrimaryButton ghost label="Last release notes" onPress={showNotes} />
     <BottomSheet visible={visible} onClose={() => setVisible(false)} title={'Sirum ' + notes.version + ' release notes'}>
-      {releaseNoteLines(notes.body).map((line, i) => <Text key={i} selectable className={line.heading ? 'font-ui text-tx font-semibold py-2' : 'font-ui text-tx py-1'}>{line.text}</Text>)}
+      {visible && <ReleaseNotes body={notes.body} version={notes.version} />}
     </BottomSheet>
   </Section>;
 }

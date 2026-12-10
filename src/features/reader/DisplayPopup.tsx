@@ -1,24 +1,20 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import Slider from '@react-native-community/slider';
+import { BrightnessControl } from './BrightnessControl';
 import { ReaderOptionsPopup } from './ReaderOptionsPopup';
 import { Icon, IconButton } from '@/components/ui/icon';
 import { pressFeedback } from '@/components/ui/press-feedback';
-import { ColorSwatches, SectionDivider, SectionLabel, SegmentedControl } from '@/components/ui/controls';
+import { SectionDivider, SectionLabel, SegmentedControl } from '@/components/ui/controls';
 import { useAppTheme } from '@/theme/ThemeProvider';
-import { contrastText } from '@/lib/color';
-import { SettingKeys, type ReadingStyle } from '@/lib/settingsKeys';
+import { ReadingThemePicker } from './ReadingThemePicker';
+import { type BrightnessPreference, SettingKeys, type ReadingStyle } from '@/lib/settingsKeys';
 import { useScrollIndicator, useSettings } from '@/features/settings/SettingsProvider';
-import { BG_SWATCHES, DividerControl, FAMILIES, LineHeightControl, ParagraphControls, TX_SWATCHES, WEIGHTS } from './ReadingStyleEditor';
+import { DividerControl, FontChoice, LineHeightControl, ParagraphControls, WEIGHTS } from './ReadingStyleEditor';
 
-const THEMES = [
-  ['Paper', '#ffffff', '#1a1a1a'], ['Slate', '#2b2b2e', '#e0e0e0'],
-  ['Black', '#000000', '#e6e6e6'], ['Sepia', '#f1e4c3', '#4a3a22'],
-] as const;
 const FLOWS = [
   ['auto', 'Auto', 'phone-portrait-outline'], ['paged', 'Paged', 'book-outline'], ['scrolled', 'Scrolled', 'reorder-three-outline'],
 ] as const;
-type Page = 'main' | 'type' | 'colors' | 'layout';
+type Page = 'main' | 'type' | 'layout';
 
 function StepRow({ label, value, atMin, atMax, onStep }: {
   label: string; value: string; atMin: boolean; atMax: boolean; onStep(direction: number): void;
@@ -39,18 +35,16 @@ function StepRow({ label, value, atMin, atMax, onStep }: {
   </View>;
 }
 
-export function DisplayPopup({ visible, toolbarHeight, onClose, style, hasOverride, headingDetected, onResetBook, brightness, onBrightness, onPatch }: {
-  visible: boolean; toolbarHeight: number; onClose(): void; style: ReadingStyle; hasOverride: boolean; headingDetected: boolean;
-  onResetBook(): void; brightness: number; onBrightness(value: number): void; onPatch(patch: Partial<ReadingStyle>): void;
+export function DisplayPopup({ visible, toolbarHeight, onClose, style, bookFont, hasOverride, headingDetected, onResetBook, brightness, devicePercent, onBrightness, onPatch }: {
+  visible: boolean; toolbarHeight: number; onClose(): void; style: ReadingStyle; bookFont: string; hasOverride: boolean; headingDetected: boolean;
+  onResetBook(): void; brightness: BrightnessPreference; devicePercent: number | null; onBrightness(value: BrightnessPreference): void; onPatch(patch: Partial<ReadingStyle>): void;
 }) {
   const showScrollbar = useScrollIndicator('reader');
   const [page, setPage] = useState<Page>('main');
-  const [dragBrightness, setDragBrightness] = useState<number | null>(null);
   const { accent, colors } = useAppTheme();
   const { get, set } = useSettings();
-  const title = { main: 'Reading style', type: 'Typography', colors: 'Page colors', layout: 'Layout' }[page];
-  const activeTheme = THEMES.find(([, bg, tx]) => bg === style.bg.toLowerCase() && tx === style.tx.toLowerCase());
-  function close() { setPage('main'); setDragBrightness(null); onClose(); }
+  const title = { main: 'Reading style', type: 'Typography', layout: 'Layout' }[page];
+  function close() { setPage('main'); onClose(); }
   return (
     <ReaderOptionsPopup visible={visible} onClose={close} toolbarHeight={toolbarHeight} wide>
       <View className="flex-row items-center border-b border-line px-3">
@@ -73,19 +67,8 @@ export function DisplayPopup({ visible, toolbarHeight, onClose, style, hasOverri
               </Pressable>;
             })}
           </View>
-          <View className="flex-row items-center h-11 border-b border-line">
-            <Icon name="sunny-outline" size={16} tone="muted" />
-            <Slider accessibilityLabel="Screen brightness" style={{ flex: 1, height: 42 }} minimumValue={20} maximumValue={100}
-              step={5} value={brightness} minimumTrackTintColor={accent.hex} maximumTrackTintColor={colors.ln} thumbTintColor={accent.hex}
-              onValueChange={setDragBrightness} onSlidingComplete={v => { setDragBrightness(null); onBrightness(v); }} />
-            <Text className="font-ui text-mu text-xs">{dragBrightness ?? brightness}%</Text>
-          </View>
-          <SectionLabel>Theme</SectionLabel>
-          <SegmentedControl<string> options={[...THEMES.map(([name]) => [name, name] as const), ['Custom','Custom colors']]}
-            value={activeTheme?.[0] ?? 'Custom'} onChange={name => {
-              const theme = THEMES.find(t => t[0] === name);
-              if (theme) onPatch({ bg: theme[1], tx: theme[2] }); else setPage('colors');
-            }} />
+          <BrightnessControl preference={brightness} devicePercent={devicePercent} onChange={onBrightness} />
+          <ReadingThemePicker value={style} onChange={onPatch} />
           <StepRow label="Text size" value={style.size + '%'} atMin={style.size <= 60} atMax={style.size >= 200}
             onStep={d => onPatch({ size: Math.min(200, Math.max(60, style.size + 10 * d)) })} />
           <View className="flex-row items-center">
@@ -111,14 +94,10 @@ export function DisplayPopup({ visible, toolbarHeight, onClose, style, hasOverri
         </>}
         {page === 'type' && <>
           <SectionLabel>Typeface</SectionLabel>
-          <SegmentedControl options={FAMILIES} value={style.fam} onChange={fam => onPatch({ fam })} />
+          <FontChoice value={style.fam} bookFont={bookFont} onChange={fam => onPatch({ fam })} />
           <SectionLabel>Weight</SectionLabel>
           <SegmentedControl options={WEIGHTS} value={style.wt} onChange={wt => onPatch({ wt })} />
           <LineHeightControl style={style} onChange={onPatch} />
-        </>}
-        {page === 'colors' && <>
-          <ColorSwatches label="Background" value={style.bg} options={BG_SWATCHES} onChange={bg => onPatch({ bg, tx: contrastText(bg) })} />
-          <ColorSwatches label="Text" value={style.tx} options={TX_SWATCHES} onChange={tx => onPatch({ tx })} />
         </>}
         {page === 'layout' && <>
           <SectionDivider>Paragraphs</SectionDivider>

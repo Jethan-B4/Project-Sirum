@@ -604,6 +604,15 @@ test('authored spacing wins over the fallback, including zero, padding and hard 
   assert.deepEqual(navigation.paragraphs.filter(p => p.afterLineBreak).map(p => p.offset), [text.indexOf('D')]);
 });
 
+test('reader brightness accepts fine low-light settings and clamps stored values', async () => {
+  const { readerBrightnessPercent, brightnessPreference, readingDimOpacity } = await import('../src/lib/settingsKeys.ts');
+  assert.equal(brightnessPreference(5), 5);
+  assert.equal(brightnessPreference('auto'), 'auto');
+  assert.deepEqual(['auto', 100, 10, 1].map(readingDimOpacity), [0, 0, 0, 0.6]);
+  assert.ok(readingDimOpacity(5) > 0 && readingDimOpacity(5) < 0.6);
+  assert.deepEqual([0, 5, 6, 19, 20, 100, 120, NaN].map(readerBrightnessPercent), [1, 5, 6, 19, 20, 100, 100, 100]);
+});
+
 test('brightness restores the foreground baseline and captures it again after background changes', async () => {
   const { createBrightnessSession } = await import('../src/features/reader/brightnessSession.ts');
   let screen = 0.3;
@@ -664,4 +673,35 @@ test('rapid reader exit and re-entry serialize an outstanding native brightness 
   assert.equal(calls[1], 'restore');
   assert.ok(calls[2] > 0.2 && calls[2] < 0.8);
   assert.equal(calls.at(-1), 0.8);
+});
+
+test('theme hex input, the color field and opacity share the same color model', async () => {
+  const { parseHex, fromHsv, toHsv, resolvePageColors } = await import('../src/features/reader/themeColor.ts');
+  assert.deepEqual([' #aBc ', '1234', 'A4B50680', '#123456FF', '12345', 'not-a-color'].map(parseHex),
+    ['#aabbcc', '#11223344', '#a4b50680', '#123456', null, null]);
+  for (const hex of ['#000000', '#ffffff', '#ff0000', '#00ff00', '#0000ff', '#482d97', '#ffaa66']) {
+    const { hue, saturation, value } = toHsv(hex);
+    assert.equal(fromHsv(hue, saturation, value), hex);
+  }
+  assert.deepEqual(resolvePageColors({ bg: '#ffffff80', tx: '#ff000080' }, '0 0 0'), { bg: '#808080', tx: '#c04040' });
+  assert.deepEqual(resolvePageColors({ bg: '#00000000', tx: '#abcdef00' }, '32 64 128'), { bg: '#204080', tx: '#204080' });
+});
+
+test('dragging past the color square follows the nearest edge and resumes inside', async () => {
+  const { squareSelection } = await import('../src/features/reader/themeColor.ts');
+  const bounds = { left: 30, top: 250, width: 320, height: 320 };
+  const read = (x, y) => squareSelection(x, y, bounds);
+  assert.deepEqual(read(500, 330), { saturation: 1, value: 0.75 });
+  assert.deepEqual(read(500, 620), { saturation: 1, value: 0 });
+  assert.deepEqual(read(10, 200), { saturation: 0, value: 1 });
+  assert.deepEqual(read(110, 490), { saturation: 0.25, value: 0.25 });
+});
+
+test('library progress modes preserve old badge settings and control each indicator independently', async () => {
+  const { resolveLibraryProgress, libraryProgressIndicators } = await import('../src/lib/settingsKeys.ts');
+  assert.equal(resolveLibraryProgress(undefined, true), 'both');
+  assert.equal(resolveLibraryProgress(undefined, false), 'bar');
+  for (const [mode, badge, bar] of [['both', true, true], ['badge', true, false], ['bar', false, true], ['none', false, false]]) {
+    assert.deepEqual(libraryProgressIndicators[resolveLibraryProgress(mode, !badge)], { showProgressBadge: badge, showProgressBar: bar });
+  }
 });

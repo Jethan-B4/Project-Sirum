@@ -24,6 +24,7 @@ import { haptics } from '@/lib/haptics';
 import { logger } from '@/lib/logger';
 import {
   SettingKeys,
+  libraryProgressIndicators,
   type DocumentFormat,
   type LibraryFilters,
   type ReadingStatus,
@@ -52,6 +53,7 @@ export default function LibraryScreen() {
   const gridSize = Math.min(get(SettingKeys.deviceGridSize), Math.max(2, Math.floor(contentWidth / (78 * fontScale)))) as 2 | 3 | 4;
   const cardWidth = Math.max(0, (contentWidth - 24 - 12 * (gridSize - 1)) / gridSize);
   const showDetails = get(SettingKeys.deviceShowDetails);
+  const progressIndicators = libraryProgressIndicators[get(SettingKeys.deviceLibraryProgress)];
   const orderMode = get(SettingKeys.libraryOrderMode);
   const sort = get(SettingKeys.librarySort);
   const sortDirection = get(SettingKeys.librarySortDirection);
@@ -349,6 +351,7 @@ export default function LibraryScreen() {
           renderItem={({ item }) => (
             <BookRow
               book={item}
+              {...progressIndicators}
               selected={selecting ? selection.has(item.id) : undefined}
               onPress={selecting ? toggleBook : openBook}
               onLongPress={toggleBook}
@@ -368,6 +371,7 @@ export default function LibraryScreen() {
             <View style={{ width: cardWidth }}>
               <BookCard
                 book={item}
+                {...progressIndicators}
                 gridSize={gridSize}
                 showDetails={showDetails}
                 selected={selecting ? selection.has(item.id) : undefined}

@@ -1,27 +1,18 @@
+import { ThemePalettes } from '@/theme/palette';
+import { useAppTheme } from '@/theme/ThemeProvider';
+import { resolvePageColors } from './themeColor';
 import React from 'react';
 import { Platform, Text, View } from 'react-native';
 
 import {
-  Chip,
-  ColorSwatches,
   SectionDivider,
   SectionLabel,
   SegmentedControl,
   SliderRow,
 } from '@/components/ui/controls';
-import { contrastText } from '@/lib/color';
+import { defaultPresets, ReadingThemePicker } from './ReadingThemePicker';
 import { DEFAULT_PARAGRAPH_GAP_EM } from '@/formats/types';
 import type { ReadingStyle } from '@/lib/settingsKeys';
-
-/** Presets from the prototype: Dark / Light / Sepia. */
-export const STYLE_PRESETS: readonly (readonly [string, string, string])[] = [
-  ['Dark', '#121212', '#e6e6e6'],
-  ['Light', '#fafafa', '#1a1a1a'],
-  ['Sepia', '#f4ecd8', '#4a3a22'],
-];
-
-export const BG_SWATCHES = ['#121212', '#1e1e1e', '#0f1b2d', '#fafafa', '#f4ecd8', '#ffffff'];
-export const TX_SWATCHES = ['#e6e6e6', '#1a1a1a', '#4a3a22', '#ffd9a0', '#cfe4ff', '#d7ffd9'];
 
 export const FAMILIES: readonly (readonly [ReadingStyle['fam'], string])[] = [
   ['book', 'Book font'],
@@ -106,10 +97,13 @@ export function readingFontFamily(fam: ReadingStyle['fam']): string {
   }
 }
 
-/**
- * Reading display editor (prototype `rdc()`): presets, font, weight,
- * size / line height / margins sliders, and background/text color swatches.
- */
+export function FontChoice({ value, bookFont, onChange }: {
+  value: ReadingStyle['fam']; bookFont?: string; onChange(family: ReadingStyle['fam']): void;
+}) {
+  return <SegmentedControl options={FAMILIES} value={value} onChange={onChange}
+    fontForOption={family => family === 'book' && bookFont ? bookFont : readingFontFamily(family)} />;
+}
+
 export function ReadingStyleEditor({
   value,
   onChange,
@@ -119,24 +113,11 @@ export function ReadingStyleEditor({
 }) {
   return (
     <View>
-      <SectionLabel>Preset</SectionLabel>
-      <View className="flex-row flex-wrap">
-        {STYLE_PRESETS.map(([name, bg, tx]) => (
-          <Chip
-            key={name}
-            label={name}
-            onPress={() => onChange({ bg, tx })}
-          />
-        ))}
-      </View>
+      <ReadingThemePicker value={value} onChange={onChange} presets={defaultPresets} />
 
       <SectionDivider>Typography</SectionDivider>
       <SectionLabel>Font</SectionLabel>
-      <SegmentedControl
-        options={FAMILIES}
-        value={value.fam}
-        onChange={(fam) => onChange({ fam })}
-      />
+      <FontChoice value={value.fam} onChange={fam => onChange({ fam })} />
 
       <SectionLabel>Weight</SectionLabel>
       <SegmentedControl
@@ -187,25 +168,14 @@ export function ReadingStyleEditor({
       />
       <SectionDivider>Chapter headings</SectionDivider>
       <DividerControl style={value} onChange={onChange} />
-      <SectionDivider>Page colors</SectionDivider>
-      <ColorSwatches
-        label="Background color"
-        value={value.bg}
-        options={BG_SWATCHES}
-        onChange={(bg) => onChange({ bg, tx: contrastText(bg) })}
-      />
-      <ColorSwatches
-        label="Text color"
-        value={value.tx}
-        options={TX_SWATCHES}
-        onChange={(tx) => onChange({ tx })}
-      />
     </View>
   );
 }
 
 /** Live preview block (prototype `.rprev`). */
 export function StylePreview({ style }: { style: ReadingStyle }) {
+  const { name } = useAppTheme();
+  const preview = resolvePageColors(style, ThemePalettes[name].bg);
   const indent = style.indentParagraphs ? '\u2003'.repeat(style.indentLength) : '';
   const fontSize = BASE_FONT_SIZE * style.size / 100;
   const paragraphs = [
@@ -215,10 +185,10 @@ export function StylePreview({ style }: { style: ReadingStyle }) {
   return (
     <View
       className="rounded-xl my-3 p-4"
-      style={{ backgroundColor: style.bg }}>
+      style={{ backgroundColor: preview.bg }}>
       {paragraphs.map((text, index) => <Text key={text}
         style={{
-          color: style.tx,
+          color: preview.tx,
           fontFamily: readingFontFamily(style.fam),
           fontWeight: String(style.wt) as '400' | '500' | '700',
           fontSize, includeFontPadding: false,

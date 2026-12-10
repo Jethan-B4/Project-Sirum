@@ -2,6 +2,7 @@ import React from 'react';
 
 import { Section, SegmentedControl } from '@/components/ui/controls';
 import { useSettings } from './SettingsProvider';
+import { appFontFamily } from '@/theme/palette';
 import { SettingKeys } from '@/lib/settingsKeys';
 import { SettingsPage } from './SettingsPage';
 
@@ -50,6 +51,7 @@ export default function AppearanceSettings() {
             ['humanist', 'Humanist'],
             ['mono', 'Mono'],
           ]}
+          fontForOption={appFontFamily}
           value={get(SettingKeys.deviceAppFont)}
           onChange={(v) => set(SettingKeys.deviceAppFont, v)}
         />

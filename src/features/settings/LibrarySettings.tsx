@@ -56,15 +56,17 @@ export default function LibrarySettings() {
           onChange={v => set(SettingKeys.deviceShowFormatBadge, v)} />
       </Section>
       <Section
-        title="Progress badge"
-        description="Show the percentage read on library covers.">
+        title="Reading progress"
+        description="Choose which progress indicators appear in the library grid and list.">
         <SegmentedControl
           options={[
-            [true, 'Show'],
-            [false, 'Hide'],
+            ['both', 'Badge and bar'],
+            ['badge', 'Badge only'],
+            ['bar', 'Bar only'],
+            ['none', 'Hide both'],
           ]}
-          value={get(SettingKeys.deviceShowProgressBadge)}
-          onChange={(v) => set(SettingKeys.deviceShowProgressBadge, v)}
+          value={get(SettingKeys.deviceLibraryProgress)}
+          onChange={(v) => set(SettingKeys.deviceLibraryProgress, v)}
         />
       </Section>
       <Section

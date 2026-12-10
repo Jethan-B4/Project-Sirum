@@ -1,13 +1,17 @@
+import { BrightnessControl } from '@/features/reader/BrightnessControl';
+import { useReaderBrightness } from '@/features/reader/useReaderBrightness';
 import React from 'react';
 
-import { Section, SectionLabel, SegmentedControl, SliderRow } from '@/components/ui/controls';
+import { Section, SectionLabel, SegmentedControl } from '@/components/ui/controls';
 import { ReadingStyleEditor, StylePreview } from '@/features/reader/ReadingStyleEditor';
-import { DEFAULT_READING_STYLE, normalizeStylePatch, SettingKeys } from '@/lib/settingsKeys';
+import { DEFAULT_READING_STYLE, brightnessPreference, normalizeStylePatch, SettingKeys } from '@/lib/settingsKeys';
 import { useSettings } from './SettingsProvider';
 import { SettingsPage } from './SettingsPage';
 
 export default function ReaderSettings() {
   const { get, getJson, set, setJson } = useSettings();
+  const brightness = brightnessPreference(get(SettingKeys.deviceReaderBrightness));
+  const devicePercent = useReaderBrightness(brightness, false);
   const style = {
     ...DEFAULT_READING_STYLE,
     ...(normalizeStylePatch(
@@ -61,16 +65,8 @@ export default function ReaderSettings() {
       </Section>
       <Section
         title="Brightness"
-        description="Opening or returning to a book gradually adjusts from device brightness to this level. Leaving the reader restores device brightness.">
-        <SliderRow
-          label="Brightness"
-          value={get(SettingKeys.deviceReaderBrightness)}
-          display={`${get(SettingKeys.deviceReaderBrightness)}%`}
-          min={20}
-          max={100}
-          step={5}
-          onChange={(v) => set(SettingKeys.deviceReaderBrightness, v)}
-        />
+        description="Tap Auto to follow device brightness, or choose a level for reading. Levels below 10% add extra dimming.">
+        <BrightnessControl preference={brightness} devicePercent={devicePercent} onChange={v => set(SettingKeys.deviceReaderBrightness, v)} />
       </Section>
     </SettingsPage>
   );

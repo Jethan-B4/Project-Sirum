@@ -3,6 +3,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { settings } from '@/db/repositories';
 import {
   parseSetting,
+  resolveLibraryProgress,
   SettingDefaults,
   SettingKeys,
   type SettingKey,
@@ -76,6 +77,10 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     for (const key of [SettingKeys.deviceShowFormatBadge, SettingKeys.deviceShowProgressBadge] as const) {
       if (raw[key] === undefined) out[key] = out[SettingKeys.deviceShowBadges];
     }
+    out[SettingKeys.deviceLibraryProgress] = resolveLibraryProgress(
+      parseSetting(SettingKeys.deviceLibraryProgress, raw[SettingKeys.deviceLibraryProgress]),
+      out[SettingKeys.deviceShowProgressBadge]
+    );
     return out;
   }, [raw]);
 
