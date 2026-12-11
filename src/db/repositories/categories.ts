@@ -1,5 +1,5 @@
 import { getDb } from '../client';
-import type { LibraryDocument } from './documents';
+import { libraryOrderClause, type LibraryDocument, type ListDocumentsOptions } from './documents';
 import { uuid } from '@/lib/uuid';
 
 export type LibraryCategory = { id: string; name: string; total: number };
@@ -24,6 +24,18 @@ export const categories = {
     await db.runAsync(`INSERT INTO library_categories (id, name, position)
       SELECT ?, ?, COALESCE(MAX(position), -1) + 1 FROM library_categories`, uuid(), name.trim());
   },
+  async reorder(ids: string[]) {
+    const db = await getDb();
+    await db.withExclusiveTransactionAsync(async tx => {
+      const current = await tx.getAllAsync<{ id: string }>('SELECT id FROM library_categories ORDER BY position, id');
+      const live = new Set(current.map(row => row.id));
+      const order = new Set([...ids.filter(id => live.has(id)), ...live]);
+      let position = 0;
+      for (const id of order) {
+        await tx.runAsync('UPDATE library_categories SET position = ? WHERE id = ?', position++, id);
+      }
+    });
+  },
   async swap(first: string, second: string) {
     const db = await getDb();
     await db.runAsync(`WITH pair AS MATERIALIZED (
@@ -35,13 +47,13 @@ export const categories = {
     const db = await getDb();
     await db.runAsync('DELETE FROM library_categories WHERE id = ?', id);
   },
-  async books(id: string) {
+  async books(id: string, sort: ListDocumentsOptions = { sort: 'title', sortDirection: 'asc' }) {
     const db = await getDb();
     return db.getAllAsync<CategoryBook>(`
       SELECT d.*, p.percent, p.last_read_at, (? = 'all' OR b.document_id IS NOT NULL) AS included
       FROM documents d LEFT JOIN category_books b ON b.document_id = d.id AND b.category_id = ?
       LEFT JOIN reading_progress p ON p.document_id=d.id AND p.deleted_at IS NULL
-      WHERE d.deleted_at IS NULL ORDER BY d.title COLLATE NOCASE, d.id`, id, id);
+      WHERE d.deleted_at IS NULL ${libraryOrderClause(sort)}`, id, id);
   },
   async assignBooks(target: string, ids: string[], replaceMemberships: boolean) {
     if (target === 'all') throw new Error('Choose a custom category.');

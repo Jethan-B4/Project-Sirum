@@ -1,3 +1,4 @@
+import { SkeletonWave } from '@/components/ui/SkeletonWave';
 import { useFocusEffect, useIsFocused } from 'expo-router';
 import { useCallback, useLayoutEffect, useState, type ReactNode } from 'react';
 import { Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -14,6 +15,7 @@ export function SettingsPlaceholder() {
         <View className="h-3 w-1/3 bg-surface-2 rounded" /><View className="h-4 w-2/3 bg-surface-2 rounded" />
       </View>
     ))}
+    <SkeletonWave />
   </View>;
 }
 

@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useWelcomeTour } from './WelcomeTour';
 import { useState } from 'react';
 import { Pressable, Text } from 'react-native';
 import { PrimaryButton, Section } from '@/components/ui/controls';
@@ -14,10 +14,10 @@ const questions = [
   ['How do I check for updates?', 'Open Settings → About → App updates. You can read the last release notes offline. Production Android builds can download and open the verified APK.'],
 ];
 export default function HelpSettings() {
-  const router = useRouter();
+  const { replay } = useWelcomeTour();
   const [open, setOpen] = useState('');
   return <SettingsPage title="Help">
-    <Section title="Getting started"><PrimaryButton label="Replay welcome tour" onPress={() => router.navigate({ pathname: '/', params: { tour: 'welcome' } })} /></Section>
+    <Section title="Getting started"><PrimaryButton label="Replay welcome tour" onPress={replay} /></Section>
     <Section title="Frequently asked questions">{questions.map(([q,a]) => <Pressable key={q} accessibilityRole="button"
       accessibilityState={{ expanded: open === q }} onPress={() => setOpen(open === q ? '' : q)} className="border-b border-line py-3">
       <Text className="font-ui text-tx font-semibold">{q}</Text>{open === q && <Text className="mt-2 font-ui text-mu">{a}</Text>}

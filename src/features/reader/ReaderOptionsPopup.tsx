@@ -15,7 +15,7 @@ export function ReaderOptionsPopup({ visible, onClose, toolbarHeight, wide, chil
       <View pointerEvents="box-none" style={{ flex: 1, alignItems: 'flex-end', marginLeft: insets.left + 12,
         marginRight: insets.right + 12, marginTop: toolbarHeight + 4, marginBottom: insets.bottom + 8 }}>
         <View className="rounded-xl bg-surface-2 overflow-hidden border border-line"
-          style={{ width: '100%', maxWidth: wide ? 326 : 260, maxHeight: '100%' }}>
+          style={{ width: '100%', maxWidth: wide ? 310 : 260, maxHeight: wide ? '78%' : '100%' }}>
           {children}
         </View>
       </View>

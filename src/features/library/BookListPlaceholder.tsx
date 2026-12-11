@@ -1,3 +1,4 @@
+import { SkeletonWave } from '@/components/ui/SkeletonWave';
 import { useWindowDimensions, View } from 'react-native';
 
 export function BookListPlaceholder({ columns }: { columns?: number }) {
@@ -19,5 +20,6 @@ export function BookListPlaceholder({ columns }: { columns?: number }) {
           </View>
           <View className="w-16 h-24 rounded-md bg-surface-2" />
         </View>)}
+    <SkeletonWave />
   </View>;
 }

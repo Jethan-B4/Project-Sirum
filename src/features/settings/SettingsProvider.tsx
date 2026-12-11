@@ -20,6 +20,7 @@ interface SettingsContextValue {
   get<K extends SettingKey>(key: K): SettingValues[K];
   /** Persist a typed setting value. */
   set<K extends SettingKey>(key: K, value: SettingValues[K]): Promise<void>;
+  setMany(values: Partial<SettingValues>): Promise<void>;
   /** Read + parse a JSON value for an arbitrary key (e.g. `reader.book.<id>`). */
   getJson<T>(key: string): T | undefined;
   /** Persist a JSON-serializable value for an arbitrary key. */
@@ -43,10 +44,21 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     let cancelled = false;
     settings
       .listAll()
-      .then((rows) => {
+      .then(async (rows) => {
         if (cancelled) return;
         const map: Record<string, string> = {};
         for (const row of rows) map[row.key] = row.value;
+        if (map[SettingKeys.libraryOrderMode] === JSON.stringify('manual')) {
+          const legacy = parseSetting(SettingKeys.libraryManualIds, map[SettingKeys.libraryManualIds]) ?? [];
+          const migrated = {
+            [SettingKeys.libraryOrderMode]: JSON.stringify('recent'),
+            [SettingKeys.libraryPlacements]: JSON.stringify(legacy.map((id, slot) => ({ id, slot }))),
+          };
+          Object.assign(map, migrated);
+          try { await settings.setRawValues(migrated); }
+          catch (err) { logger.error('Could not persist library order migration', err); }
+          if (cancelled) return;
+        }
         setRaw(map);
         setReady(true);
       })
@@ -91,6 +103,11 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
       get: <K extends SettingKey>(key: K): SettingValues[K] => resolved[key] as SettingValues[K],
       set: async <K extends SettingKey>(key: K, v: SettingValues[K]) => {
         await persist(key, JSON.stringify(v));
+      },
+      setMany: async (values) => {
+        const serialized = Object.fromEntries(Object.entries(values).map(([key, val]) => [key, JSON.stringify(val)]));
+        await settings.setRawValues(serialized);
+        setRaw(prev => ({ ...prev, ...serialized }));
       },
       getJson: <T,>(key: string): T | undefined => {
         const s = raw[key];

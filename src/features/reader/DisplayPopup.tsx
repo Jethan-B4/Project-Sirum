@@ -9,7 +9,7 @@ import { useAppTheme } from '@/theme/ThemeProvider';
 import { ReadingThemePicker } from './ReadingThemePicker';
 import { type BrightnessPreference, SettingKeys, type ReadingStyle } from '@/lib/settingsKeys';
 import { useScrollIndicator, useSettings } from '@/features/settings/SettingsProvider';
-import { DividerControl, FontChoice, LineHeightControl, ParagraphControls, WEIGHTS } from './ReadingStyleEditor';
+import { DividerControl, FontChoice, LineHeightControl, ParagraphControls, TEXT_SIZE_STEP, WEIGHTS } from './ReadingStyleEditor';
 
 const FLOWS = [
   ['auto', 'Auto', 'phone-portrait-outline'], ['paged', 'Paged', 'book-outline'], ['scrolled', 'Scrolled', 'reorder-three-outline'],
@@ -56,12 +56,11 @@ export function DisplayPopup({ visible, toolbarHeight, onClose, style, bookFont,
         contentContainerStyle={{ paddingHorizontal: 14, paddingVertical: 8 }}>
         {page === 'main' && <>
           <Text className="text-center font-ui text-mu text-xs mb-1">Reading flow</Text>
-          <View className="flex-row rounded-xl bg-bg p-1">
+          <View className="flex-row pb-1 border-b border-line">
             {FLOWS.map(([flow, name, icon]) => {
               const selected = style.flow === flow;
               return <Pressable key={flow} accessibilityRole="radio" aria-checked={selected} accessibilityLabel={name + ' reading flow'}
-                onPress={() => onPatch({ flow })} className={`flex-1 items-center py-2 rounded-lg ${pressFeedback}`}
-                style={{ backgroundColor: selected ? colors.sf2 : 'transparent' }}>
+                onPress={() => onPatch({ flow })} className={`flex-1 items-center py-2 ${pressFeedback}`}>
                 <Icon name={icon} size={22} tone={selected ? 'accent' : 'muted'} />
                 <Text className="mt-1 font-ui text-xs" style={{ color: selected ? accent.hex : colors.mu }}>{name}</Text>
               </Pressable>;
@@ -70,7 +69,7 @@ export function DisplayPopup({ visible, toolbarHeight, onClose, style, bookFont,
           <BrightnessControl preference={brightness} devicePercent={devicePercent} onChange={onBrightness} />
           <ReadingThemePicker value={style} onChange={onPatch} />
           <StepRow label="Text size" value={style.size + '%'} atMin={style.size <= 60} atMax={style.size >= 200}
-            onStep={d => onPatch({ size: Math.min(200, Math.max(60, style.size + 10 * d)) })} />
+            onStep={d => onPatch({ size: Math.min(200, Math.max(60, style.size + TEXT_SIZE_STEP * d)) })} />
           <View className="flex-row items-center">
             <Text className="flex-1 font-ui text-tx text-[14px] font-medium">Text alignment</Text>
             {(['left','justify'] as const).map(align => <Pressable key={align} accessibilityRole="radio" aria-checked={style.align === align}

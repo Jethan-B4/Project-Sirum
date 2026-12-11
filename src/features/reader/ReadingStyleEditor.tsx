@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/controls';
 import { defaultPresets, ReadingThemePicker } from './ReadingThemePicker';
 import { DEFAULT_PARAGRAPH_GAP_EM } from '@/formats/types';
-import type { ReadingStyle } from '@/lib/settingsKeys';
+import { dividerOrigins, dividerStyles, type ReadingStyle } from '@/lib/settingsKeys';
 
 export const FAMILIES: readonly (readonly [ReadingStyle['fam'], string])[] = [
   ['book', 'Book font'],
@@ -32,6 +32,7 @@ export const WEIGHTS: readonly (readonly [400 | 500 | 700, string])[] = [
 
 /** Base reading font size in pt; `style.size` is a percentage of this. */
 export const BASE_FONT_SIZE = 17;
+export const TEXT_SIZE_STEP = 5;
 
 export function ParagraphControls({ style, onChange }: {
   style: ReadingStyle; onChange(patch: Partial<ReadingStyle>): void;
@@ -53,18 +54,21 @@ export function DividerControl({ style, onChange }: {
 }) {
   return <>
     <SectionLabel>Customize header divider</SectionLabel>
-    <SegmentedControl options={[[false, 'Book default'], [true, 'Customize']]} value={style.customizeDivider}
-      onChange={enabled => onChange({ customizeDivider: enabled,
-        headingDivider: style.headingDivider === 'publisher' ? 'inset' : style.headingDivider })} />
-    {style.customizeDivider && <>
-      <SegmentedControl options={[['inset','Inset'], ['full','Edge to edge'], ['none','None']]} value={style.headingDivider}
-        onChange={headingDivider => onChange({ headingDivider })} />
-      {style.headingDivider !== 'none' && <>
+    <SegmentedControl options={[['book', 'Book default'], ['custom', 'Customize'], ['none', 'None']]}
+      value={!style.customizeDivider ? 'book' : style.headingDivider === 'none' ? 'none' : 'custom'}
+      onChange={value => onChange({ customizeDivider: value !== 'book', headingDivider: value === 'none' ? 'none' : 'inset',
+        dividerLength: style.dividerLength })} />
+    {style.customizeDivider && style.headingDivider !== 'none' && <>
+        <SliderRow label="Divider length" min={1} max={100} step={1} value={style.dividerLength}
+          commitUnit=" vw" onChange={dividerLength => onChange({ dividerLength })} />
+        <SectionLabel>Start and direction</SectionLabel>
+        <SegmentedControl options={dividerOrigins} value={style.dividerOrigin} onChange={dividerOrigin => onChange({ dividerOrigin })} />
+        <SectionLabel>Divider style</SectionLabel>
+        <SegmentedControl options={dividerStyles} value={style.dividerStyle} onChange={dividerStyle => onChange({ dividerStyle })} />
         <SliderRow label="Space above divider" min={0} max={48} step={1} value={style.dividerTop}
           onChange={dividerTop => onChange({ dividerTop })} />
         <SliderRow label="Space below divider" min={0} max={48} step={1} value={style.dividerBottom}
           onChange={dividerBottom => onChange({ dividerBottom })} />
-      </>}
     </>}
   </>;
 }
@@ -132,7 +136,7 @@ export function ReadingStyleEditor({
         display={`${value.size}%`}
         min={60}
         max={200}
-        step={10}
+        step={TEXT_SIZE_STEP}
         onChange={(size) => onChange({ size })}
       />
       <LineHeightControl style={value} onChange={onChange} />

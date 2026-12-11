@@ -1,10 +1,12 @@
+import { SortableEntries } from '@/components/ui/SortableEntries';
+import { rankedEntries, mergeVisibleOrder } from './manualOrder';
 import { BookSelection, useBookSelection } from './BookSelection';
 import { ContentTransition } from '@/components/ui/ContentTransition';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useDeferredValue, useMemo, useState } from 'react';
-import { FlatList, Text, TextInput, View } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
 
-import { AppBar, Screen } from '@/components/chrome/app-bar';
+import { AppBar, Screen, useChrome } from '@/components/chrome/app-bar';
 import { IconButton } from '@/components/ui/icon';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { BookRow } from '@/components/ui/book';
@@ -20,7 +22,8 @@ export default function HistoryScreen() {
   const selection = useBookSelection();
   const showScrollbar = useScrollIndicator('main');
   const router = useRouter();
-  const { get } = useSettings();
+  const { get, set, setMany } = useSettings();
+  const { toast } = useChrome();
   const navMode = get(SettingKeys.deviceNavMode);
   const [books, setBooks] = useState<HistoryDocument[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -29,7 +32,8 @@ export default function HistoryScreen() {
   const [query, setQuery] = useState('');
   const term = useDeferredValue(query.trim().toLocaleLowerCase());
   const [showOptions, setShowOptions] = useState(false);
-  const [order, setOrder] = useState<'newest' | 'oldest'>('newest');
+  const order = get(SettingKeys.historyOrder);
+  const manualIds = get(SettingKeys.historyManualIds);
   const [filter, setFilter] = useState<'all' | 'reading' | 'finished'>('all');
 
   useFocusEffect(
@@ -58,8 +62,8 @@ export default function HistoryScreen() {
       const finished = (book.percent ?? 0) >= FINISHED_THRESHOLD;
       return filter === 'all' || (filter === 'finished' ? finished : !finished);
     });
-    return order === 'oldest' ? rows.reverse() : rows;
-  }, [books, filter, order, term]);
+    return order === 'manual' ? rankedEntries(rows, manualIds) : order === 'oldest' ? rows.reverse() : rows;
+  }, [books, filter, order, term, manualIds]);
 
   return (
     <Screen>
@@ -84,7 +88,14 @@ export default function HistoryScreen() {
         </View>
       )}
       <ContentTransition loading={books === null && !failed} placeholder={<BookListPlaceholder />}>
-      <FlatList showsVerticalScrollIndicator={showScrollbar}
+      <SortableEntries label={book => book.title} disabled={!!selection.ids} onDrop={async items => {
+          const base = order === 'manual' ? rankedEntries(books ?? [], manualIds) : [...(books ?? [])];
+          if (order === 'oldest') base.reverse();
+          try {
+            await setMany({ [SettingKeys.historyManualIds]: mergeVisibleOrder(base.map(b => b.id), items.map(b => b.id)),
+              [SettingKeys.historyOrder]: 'manual' });
+          } catch { toast('Could not save history order'); }
+        }} showsVerticalScrollIndicator={showScrollbar}
         data={visible}
         keyExtractor={(book) => book.id}
         contentContainerStyle={{ padding: 12, paddingBottom: 24 }}
@@ -125,14 +136,14 @@ export default function HistoryScreen() {
         onClose={() => setShowOptions(false)}
         title="Reading history"
       >
-        <SectionLabel>Sort by last read</SectionLabel>
+        <SectionLabel>History order</SectionLabel>
         <SegmentedControl
           options={[
             ['newest', 'Newest first'],
-            ['oldest', 'Oldest first'],
+            ['oldest', 'Oldest first'], ['manual', 'Manual order'],
           ]}
           value={order}
-          onChange={setOrder}
+          onChange={v => set(SettingKeys.historyOrder, v)}
         />
         <SectionLabel>Reading status</SectionLabel>
         <SegmentedControl

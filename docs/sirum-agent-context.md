@@ -10,6 +10,8 @@ Condensed from a 2.7 MB Codex session log (17 user prompts, 2026-12-06 to 2026-1
 - **Latest local build:** v1.2.0 (Android code 4), signed from the `testing` working tree on 2026-12-10. Prior releases were 1.0.0 (code 1), 1.0.1 (code 2) and 1.1.0 (code 3). The [Android release guide](./android-releases.md#v120-signed-android-build) records the APK and its verification.
 - **Branches:** development happens on `testing`. The packaging guide expects releases from a clean `master` checkout at a short path such as `C:\sirum`.
 
+The 2026-12-11 development patches add a live welcome tour, custom chapter dividers, a compact reader editor and animated loading placeholders. Library drags reserve individual slots on top of Recent or Sort by field. The shared sortable list keeps entries in their native cells during a drag and commits the new list order on release. See [development progress](./development-progress.md) and the [reader guide](./reader-guide.md) for the current behavior.
+
 ## 2. Owner's working rules (follow these)
 
 1. **Read the `.md` files first** (`AGENTS.md`, `README.md`, `docs/*.md`) before touching code.

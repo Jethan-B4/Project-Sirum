@@ -574,9 +574,9 @@ test('EPUB 2 standard NCX declaration can be read locally', () => {
 
 test('stored header underline settings become divider preferences', async () => {
   const { normalizeStylePatch } = await import('../src/lib/settingsKeys.ts');
-  assert.deepEqual(normalizeStylePatch({ headingUnderline: 'on' }), { headingDivider: 'inset', customizeDivider: true });
+  assert.deepEqual(normalizeStylePatch({ headingUnderline: 'on' }), { headingDivider: 'inset', customizeDivider: true, dividerLength: 80 });
   assert.deepEqual(normalizeStylePatch({ headingUnderline: 'off' }), { headingDivider: 'none', customizeDivider: true });
-  assert.deepEqual(normalizeStylePatch({ headingUnderline: 'on', headingDivider: 'full' }), { headingDivider: 'full', customizeDivider: true });
+  assert.deepEqual(normalizeStylePatch({ headingUnderline: 'on', headingDivider: 'full' }), { headingDivider: 'full', customizeDivider: true, dividerLength: 100 });
 });
 
 
@@ -704,4 +704,43 @@ test('library progress modes preserve old badge settings and control each indica
   for (const [mode, badge, bar] of [['both', true, true], ['badge', true, false], ['bar', false, true], ['none', false, false]]) {
     assert.deepEqual(libraryProgressIndicators[resolveLibraryProgress(mode, !badge)], { showProgressBadge: badge, showProgressBar: bar });
   }
+});
+
+test('divider geometry uses window units and clips only at available edges', async () => {
+  const { dividerGeometry } = await import('../src/features/reader/dividerGeometry.ts');
+  assert.deepEqual(dividerGeometry(400, 360, 25, 'left'), { left: 0, length: 100 });
+  assert.deepEqual(dividerGeometry(400, 360, 25, 'right'), { left: 260, length: 100 });
+  assert.deepEqual(dividerGeometry(400, 360, 25, 'center'), { left: 130, length: 100 });
+  assert.deepEqual(dividerGeometry(400, 360, 100, 'centerLeft'), { left: 0, length: 180 });
+  assert.deepEqual(dividerGeometry(400, 360, 1, 'centerRight'), { left: 180, length: 4 });
+});
+
+test('dragging filtered books preserves hidden slots and appends new books', async () => {
+  const { rankedEntries, mergeVisibleOrder } = await import('../src/features/library/manualOrder.ts');
+  const saved = mergeVisibleOrder(['a', 'b', 'c', 'd'], ['d', 'b']);
+  assert.deepEqual(saved, ['a', 'd', 'c', 'b']);
+  assert.deepEqual(rankedEntries(['e','d','a','f'].map(id => ({ id })), saved).map(b => b.id), ['a','d','e','f']);
+});
+
+test('dragging a book reserves its slot while recent and field sorts keep ordering other books', async () => {
+  const { applyLibraryPlacements: apply, moveLibraryBook: move } = await import('../src/features/library/manualOrder.ts');
+  const base = ['a', 'b', 'c', 'd', 'e'];
+  const first = move(base, [], 'e', 'b');
+  assert.deepEqual(first, [{ id: 'e', slot: 1 }]);
+  assert.deepEqual(apply(base, first), ['a', 'e', 'b', 'c', 'd']);
+  assert.deepEqual(apply(['new', 'd', 'b', 'a', 'e', 'c'], first), ['new', 'e', 'd', 'b', 'a', 'c']);
+  const next = move(apply(base, first), first, 'c', 'a');
+  assert.deepEqual(apply(base, next), ['c', 'a', 'e', 'b', 'd']);
+  assert.deepEqual(apply(base, []), base);
+});
+
+test('filtered drops use global slots, and removals clamp saved placements without losing books', async () => {
+  const { applyLibraryPlacements: apply, moveLibraryBook: move } = await import('../src/features/library/manualOrder.ts');
+  const all = ['a', 'hidden', 'b', 'c', 'd'];
+  const pins = move(all, [], 'a', 'c');
+  assert.deepEqual(apply(all, pins).filter(id => ['a', 'b', 'c'].includes(id)), ['b', 'c', 'a']);
+  assert.deepEqual(apply(['d', 'b', 'a'], pins), ['d', 'b', 'a']);
+  const legacy = ['d', 'c', 'b', 'hidden', 'a'].map((id, slot) => ({ id, slot }));
+  assert.deepEqual(apply(all, legacy), ['d', 'c', 'b', 'hidden', 'a']);
+  assert.deepEqual(apply(['a', 'hidden'], legacy), ['hidden', 'a']);
 });

@@ -3,6 +3,7 @@ import { type ComponentRef, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppTheme } from '@/theme/ThemeProvider';
+import { contrastText } from '@/lib/color';
 import { Icon } from './icon';
 
 export type ChoiceProps<T extends string | number | boolean> = {
@@ -38,7 +39,7 @@ export function ChoiceDropdown<T extends string | number | boolean>({
   const menuWidth = Math.min(anchor?.width ?? 0, width - insets.left - insets.right - 12);
   return <>
     <Pressable ref={trigger} accessibilityRole="combobox" accessibilityLabel={current}
-      accessibilityState={{ expanded: !!anchor, disabled }} disabled={disabled} onPress={measure}
+      accessibilityState={{ expanded: !!anchor, disabled }} disabled={disabled} onPress={measure} style={{ borderColor: anchor ? accent.hex : colors.ln, backgroundColor: colors.sf }}
       className="my-1 min-h-11 rounded-xl border border-line px-3 flex-row items-center justify-between">
       <Text style={textStyle(value)}>{current}</Text><Icon name={anchor ? 'chevron-up' : 'chevron-down'} size={17} />
     </Pressable>
@@ -49,16 +50,16 @@ export function ChoiceDropdown<T extends string | number | boolean>({
         <View accessibilityViewIsModal style={{
           position: 'absolute', left: Math.max(insets.left + 6, Math.min(anchor.x, width - insets.right - menuWidth - 6)),
           ...(up ? { bottom: height - anchor.y + 4 } : { top: anchor.y + anchor.height + 4 }),
-          width: menuWidth, maxHeight: up ? above : below, backgroundColor: colors.sf, borderColor: colors.ln,
+          width: menuWidth, maxHeight: up ? above : below, backgroundColor: colors.sf, borderColor: colors.mu,
           borderWidth: 1, borderRadius: 12, overflow: 'hidden', elevation: 8,
         }}>
           <ScrollView keyboardShouldPersistTaps="handled" bounces={false}>
             {options.map(([key, label]) => <Pressable key={String(key)} accessibilityRole="radio"
               accessibilityState={{ checked: key === value }} onPress={() => { close(); onChange(key); }}
               style={{ minHeight: rowHeight, paddingHorizontal: 12, paddingVertical: 6, flexDirection: 'row',
-                alignItems: 'center', gap: 8, backgroundColor: key === value ? colors.sf2 : colors.sf }}>
-              <Text style={[textStyle(key), { flex: 1 }]}>{label}</Text>
-              {key === value && <Icon name="checkmark" size={18} tone={accent.hex} />}
+                alignItems: 'center', gap: 8, borderRadius: 8, margin: 3, backgroundColor: key === value ? accent.hex : colors.sf }}>
+              <Text style={[textStyle(key), { flex: 1 }, key === value && { color: contrastText(accent.hex), fontWeight: 'bold' }]}>{label}</Text>
+              {key === value && <Icon name="checkmark" size={18} tone={contrastText(accent.hex)} />}
             </Pressable>)}
           </ScrollView>
           <ReadingDimmer />

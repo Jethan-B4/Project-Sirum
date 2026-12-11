@@ -1,12 +1,15 @@
+import { SortableEntries } from '@/components/ui/SortableEntries';
+import { useLibraryOrder } from './useLibraryOrder';
+import { useWelcomeTour } from '@/features/settings/WelcomeTour';
 import { ContentTransition } from '@/components/ui/ContentTransition';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useDeferredValue, useMemo, useRef, useState } from 'react';
-import { BackHandler, FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { BackHandler, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppBar, Screen, useChrome } from '@/components/chrome/app-bar';
-import { BookCard, BookRow } from '@/components/ui/book';
-import { SirumIllustration, SirumLogo } from '@/components/ui/sirum-art';
+import { BookCard, BookCover, BookRow } from '@/components/ui/book';
+import { SirumIllustration } from '@/components/ui/sirum-art';
 import { BookSelection } from './BookSelection';
 import { SelectionButton, SelectionToolbar, SelectionTools, type SelectionAction } from './SelectionTools';
 import { removeDeviceFiles } from './removeFiles';
@@ -55,9 +58,11 @@ export default function LibraryScreen() {
   const showDetails = get(SettingKeys.deviceShowDetails);
   const progressIndicators = libraryProgressIndicators[get(SettingKeys.deviceLibraryProgress)];
   const orderMode = get(SettingKeys.libraryOrderMode);
+  const hasOrder = has(SettingKeys.libraryOrderMode);
   const sort = get(SettingKeys.librarySort);
   const sortDirection = get(SettingKeys.librarySortDirection);
-  const filters = get(SettingKeys.libraryFilters);
+  const filterKey = JSON.stringify(get(SettingKeys.libraryFilters));
+  const filters = useMemo<LibraryFilters>(() => JSON.parse(filterKey), [filterKey]);
   const onboardingSeen = get(SettingKeys.deviceOnboardingSeen);
 
   const [tab, setTab] = useState('all');
@@ -67,12 +72,13 @@ export default function LibraryScreen() {
   const [findOpen, setFindOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [books, setBooks] = useState<LibraryDocument[]>([]);
+  const [baseIds, setBaseIds] = useState<string[]>([]);
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const reload = useRef<(() => void) | null>(null);
   const [orderPrompt, setOrderPrompt] = useState(false);
   const [orderPromptDismissed, setOrderPromptDismissed] = useState(false);
   const [alwaysUseChoice, setAlwaysUseChoice] = useState(true);
-  const [onboardingDismissed, setOnboardingDismissed] = useState(false);
+  const { active: tourActive } = useWelcomeTour();
   const [selection, setSelection] = useState<Set<string> | null>(null);
   const [action, setAction] = useState<'delete' | 'category' | null>(null);
   const [purge, setPurge] = useState(false);
@@ -94,21 +100,19 @@ export default function LibraryScreen() {
   }, [selecting]));
   useFocusEffect(useCallback(() => () => { setAction(null); }, []));
 
-  const { tour } = useLocalSearchParams<{ tour?: string }>();
-  const showOnboarding = tour === 'welcome' || (!onboardingSeen && !onboardingDismissed);
-
   const load = useCallback(async (active: () => boolean) => {
-    const [list, groups] = await Promise.all([
+    const filtered = tab !== 'all' || !!(searchTerm || filters.formats?.length || filters.status?.length);
+    const sorting = { orderMode, sort, sortDirection };
+    const [list, groups, allIds] = await Promise.all([
       documents.list({
         categoryId: tab,
         search: searchTerm || undefined,
-        orderMode,
-        sort,
-        sortDirection,
+        ...sorting,
         formats: filters.formats,
         status: filters.status,
       }),
       categories.list(),
+      filtered ? documents.listOrderIds(sorting) : null,
     ]);
     if (!active()) return;
     setCategoryTabs(groups);
@@ -118,13 +122,14 @@ export default function LibraryScreen() {
       return;
     }
     setBooks(list);
+    setBaseIds(allIds ?? list.map(book => book.id));
     setLoadState('ready');
 
     // Ask-once library order prompt (plan 5.9): two or more books, no stored choice.
-    if (groups[0].total >= 2 && !has(SettingKeys.libraryOrderMode) && !orderPromptDismissed && onboardingSeen) {
+    if (groups[0].total >= 2 && !hasOrder && !orderPromptDismissed && onboardingSeen) {
       setOrderPrompt(true);
     }
-  }, [tab, searchTerm, orderMode, sort, sortDirection, filters, has, orderPromptDismissed, onboardingSeen]);
+  }, [tab, searchTerm, orderMode, sort, sortDirection, filters, hasOrder, orderPromptDismissed, onboardingSeen]);
 
   useFocusEffect(
     useCallback(() => {
@@ -160,14 +165,14 @@ export default function LibraryScreen() {
     [alwaysUseChoice, set]
   );
 
-  const dismissOnboarding = useCallback(async () => {
-    if (tour === 'welcome') router.setParams({ tour: undefined });
-    setOnboardingDismissed(true);
-    await set(SettingKeys.deviceOnboardingSeen, true);
-    if (books.length >= 2 && !has(SettingKeys.libraryOrderMode) && !orderPromptDismissed) {
-      setOrderPrompt(true);
-    }
-  }, [books.length, has, orderPromptDismissed, set, router, tour]);
+  const { ids: orderedIds, move: moveBook } = useLibraryOrder(baseIds);
+  const displayed = useMemo(() => {
+    const visible = new Map(books.map(book => [book.id, book]));
+    return orderedIds.flatMap(id => visible.get(id) ?? []);
+  }, [books, orderedIds]);
+  function reorder(_items: LibraryDocument[], moved: LibraryDocument, target: LibraryDocument) {
+    moveBook(moved.id, target.id);
+  }
 
   const filtered = !!(searchTerm || filters.status?.length || filters.formats?.length || tab !== 'all');
   const emptyCategory = tab !== 'all' && categoryTabs.find(category => category.id === tab)?.total === 0;
@@ -345,8 +350,8 @@ export default function LibraryScreen() {
           )}
         </ScrollView>
       ) : viewMode === 'list' ? (
-        <FlatList showsVerticalScrollIndicator={showScrollbar}
-          data={books}
+        <SortableEntries label={book => book.title} disabled={selecting || busy} onDrop={reorder} showsVerticalScrollIndicator={showScrollbar}
+          data={displayed}
           keyExtractor={(b) => b.id}
           renderItem={({ item }) => (
             <BookRow
@@ -360,8 +365,10 @@ export default function LibraryScreen() {
           contentContainerStyle={styles.listContent}
         />
       ) : (
-        <FlatList showsVerticalScrollIndicator={showScrollbar}
-          data={books}
+        <SortableEntries label={book => book.title} disabled={selecting || busy} onDrop={reorder} showsVerticalScrollIndicator={showScrollbar}
+          data={displayed}
+          renderCover={(book, width, height) => <BookCover title={book.title} author={book.author} coverUri={book.cover_uri}
+            width={width} height={height} />}
           key={`grid-${gridSize}`}
           keyExtractor={(b) => b.id}
           numColumns={gridSize}
@@ -424,100 +431,10 @@ export default function LibraryScreen() {
         <PrimaryButton ghost disabled={busy} label="Close" onPress={() => setAction(null)} />
       </BottomSheet>
 
-      {/* First-run Onboarding Modal */}
-      <Modal
-        supportedOrientations={['portrait', 'landscape']}
-        visible={showOnboarding}
-        transparent
-        animationType="fade"
-        onRequestClose={dismissOnboarding}>
-        <View style={styles.modalOverlay}>
-          <ScrollView showsVerticalScrollIndicator={showScrollbar}
-            style={{ maxHeight: '92%', flexGrow: 0, width: '100%', maxWidth: 360 }}
-            contentContainerStyle={[
-              styles.modalBox,
-              {
-                backgroundColor: isDark ? '#1d1d22' : '#ffffff',
-                borderColor: isDark ? '#32323c' : '#e4e4ec',
-                padding: 24,
-                maxWidth: 360,
-              },
-            ]}>
-            <View style={{ alignItems: 'center', marginBottom: 16 }}>
-              <SirumLogo />
-              <Text style={[styles.modalTitle, { fontSize: 21, fontWeight: '800', marginTop: 12, textAlign: 'center', color: isDark ? '#ffffff' : '#111111' }]}>
-                Welcome to Sirum
-              </Text>
-              <Text style={{ fontSize: 13.5, color: isDark ? '#92929e' : '#64646e', textAlign: 'center', marginTop: 4 }}>
-                Private, local-first reading for all your books
-              </Text>
-            </View>
-
-            <View style={{ gap: 14, marginVertical: 8 }}>
-              <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
-                <SirumIllustration name="offline" size={52} />
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: 14, fontWeight: '700', color: isDark ? '#f4f4f6' : '#18181b' }}>
-                    100% Offline by Default
-                  </Text>
-                  <Text style={{ fontSize: 12.5, lineHeight: 17, color: isDark ? '#92929e' : '#5e5e68', marginTop: 2 }}>
-                    Import EPUB and TXT books and read offline. Your books and annotations stay on this device.
-                  </Text>
-                </View>
-              </View>
-
-              <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
-                <SirumIllustration name="sync" size={52} />
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: 14, fontWeight: '700', color: isDark ? '#f4f4f6' : '#18181b' }}>
-                    No account needed
-                  </Text>
-                  <Text style={{ fontSize: 12.5, lineHeight: 17, color: isDark ? '#92929e' : '#5e5e68', marginTop: 2 }}>
-                    You can read and take notes without signing in. Optional sync is planned for a future release.
-                  </Text>
-                </View>
-              </View>
-
-              <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
-                <View style={[styles.modalIconBox, { width: 32, height: 32, borderRadius: 8, backgroundColor: isDark ? '#262630' : '#eef2ff' }]}>
-                  <Icon name="shield-checkmark-outline" size={17} tone={accent.hex} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: 14, fontWeight: '700', color: isDark ? '#f4f4f6' : '#18181b' }}>
-                    Private & Tracker-Free
-                  </Text>
-                  <Text style={{ fontSize: 12.5, lineHeight: 17, color: isDark ? '#92929e' : '#5e5e68', marginTop: 2 }}>
-                    No analytics, telemetry, or reading surveillance. Your library remains completely your own.
-                  </Text>
-                </View>
-              </View>
-            </View>
-
-            <Pressable
-              className={pressFeedback}
-              style={[
-                styles.modalPrimaryButton,
-                {
-                  backgroundColor: accent.hex,
-                  marginTop: 20,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  paddingVertical: 12,
-                },
-              ]}
-              onPress={dismissOnboarding}>
-              <Text style={[styles.modalPrimaryButtonText, { color: contrastText(accent.hex), fontSize: 15, fontWeight: '700' }]}>
-                Get Started
-              </Text>
-            </Pressable>
-          </ScrollView>
-        </View>
-      </Modal>
-
       {/* Ask-once: library order (plan 5.9) */}
       <Modal
         supportedOrientations={['portrait', 'landscape']}
-        visible={orderPrompt && !orderPromptDismissed}
+        visible={orderPrompt && !orderPromptDismissed && !tourActive}
         transparent
         animationType="fade"
         onRequestClose={() => {
@@ -548,10 +465,10 @@ export default function LibraryScreen() {
 
             <View style={styles.modalOptionsContainer}>
               <Text style={[styles.modalOptionDesc, { color: isDark ? '#92929e' : '#5e5e68' }]}>
-                • <Text style={{ fontWeight: '700', color: isDark ? '#f0f0f5' : '#1a1a20' }}>Recent first:</Text> Opening a book moves it to the top.
+                • <Text style={{ fontWeight: '700', color: isDark ? '#f0f0f5' : '#1a1a20' }}>Recent first:</Text> Most recently opened books come first.
               </Text>
               <Text style={[styles.modalOptionDesc, { color: isDark ? '#92929e' : '#5e5e68' }]}>
-                • <Text style={{ fontWeight: '700', color: isDark ? '#f0f0f5' : '#1a1a20' }}>Keep my order:</Text> Preserves your sort & filter order without rearranging.
+                • <Text style={{ fontWeight: '700', color: isDark ? '#f0f0f5' : '#1a1a20' }}>Keep my order:</Text> Books follow the selected field. You can drag books into position with either choice.
               </Text>
             </View>
 
@@ -626,7 +543,7 @@ function FilterSheet({
   const { get, set } = useSettings();
   const viewMode = get(SettingKeys.deviceViewMode);
   const gridSize = get(SettingKeys.deviceGridSize);
-  const sortDisabled = orderMode === 'recent';
+  const sortDisabled = orderMode !== 'fixed';
 
   const toggle = <T,>(list: T[] | undefined, v: T): T[] => {
     const arr = list ?? [];
@@ -672,7 +589,13 @@ function FilterSheet({
         onChange={value => set(SettingKeys.deviceShowFormatBadge, value)} />
 
       <SectionLabel>
-        Sort Order{sortDisabled ? ' (Disabled while Recently Opened is active)' : ''}
+        Library order
+      </SectionLabel>
+      <SegmentedControl options={[['recent', 'Recent'], ['fixed', 'Sort by field']]} value={orderMode}
+        onChange={value => set(SettingKeys.libraryOrderMode, value)} />
+      {get(SettingKeys.libraryPlacements).length > 0 && <PrimaryButton ghost label="Clear manual placements"
+        onPress={() => set(SettingKeys.libraryPlacements, [])} />}
+      <SectionLabel>Sort by
       </SectionLabel>
       <SegmentedControl
         options={[

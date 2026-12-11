@@ -29,17 +29,20 @@ export const settings = {
    * `device.*` keys are device-local: they are written with dirty = 0 so they never sync.
    */
   async setRaw(key: string, serialized: string): Promise<void> {
+    await this.setRawValues({ [key]: serialized });
+  },
+
+  async setRawValues(values: Record<string, string>): Promise<void> {
+    const entries = Object.entries(values);
+    if (!entries.length) return;
     const db = await getDb();
     const now = new Date().toISOString();
-    const dirty = isDeviceLocalKey(key) ? 0 : 1;
+    const params = entries.flatMap(([key, value]) => [key, value, now, isDeviceLocalKey(key) ? 0 : 1]);
     await db.runAsync(
       `INSERT INTO settings (key, value, updated_at, dirty)
-       VALUES (?, ?, ?, ?)
-       ON CONFLICT(key) DO UPDATE SET
-         value = excluded.value,
-         updated_at = excluded.updated_at,
-         dirty = excluded.dirty`,
-      [key, serialized, now, dirty]
+       VALUES ${entries.map(() => '(?, ?, ?, ?)').join(', ')}
+       ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at, dirty=excluded.dirty`,
+      params
     );
   },
 

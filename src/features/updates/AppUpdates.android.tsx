@@ -113,12 +113,13 @@ export function UpdatePrompt() {
       {busy && <ActivityIndicator />}
       <Text accessibilityLiveRegion="polite" className="flex-1 font-ui text-mu">{message}</Text>
     </View>}
+    <View className="flex-row flex-wrap gap-x-2">
     <PrimaryButton disabled={busy} label={downloaded ? 'Open installer' : 'Download update'} onPress={() => void downloadAndInstall(apk)} />
     <PrimaryButton ghost label={busy ? "Hide" : "Later"} onPress={close} />
+    </View>
   </View>;
   return <BottomSheet visible onClose={close} title={'Sirum ' + apk.version + ' is available'} footer={actions}>
     <Text className="font-ui text-mu mt-1">{'Installed ' + nativeApplicationVersion + '  ·  ' + (apk.size / 1_000_000).toFixed(1) + ' MB'}</Text>
-    <Text accessibilityRole="header" className="font-ui text-tx font-semibold mt-5 mb-2">Release notes</Text>
     <ReleaseNotes body={apk.notes ?? 'No release notes were supplied.'} version={apk.version} />
   </BottomSheet>;
 }

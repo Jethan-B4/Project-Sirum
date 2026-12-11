@@ -1,3 +1,4 @@
+import { WelcomeTour } from '@/features/settings/WelcomeTour';
 import { Tabs } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { useReducedMotion } from 'react-native-reanimated';
@@ -11,13 +12,13 @@ export default function MainLayout() {
   const { colors } = useAppTheme();
   const reducedMotion = useReducedMotion();
   return (
-    <Tabs backBehavior="history" tabBar={renderTabBar}
+    <WelcomeTour><Tabs backBehavior="history" tabBar={renderTabBar}
       screenOptions={{ headerShown: false, lazy: true, animation: reducedMotion ? 'none' : 'fade',
         sceneStyle: { backgroundColor: colors.bg } }}>
       <Tabs.Screen name="index" />
       <Tabs.Screen name="history" />
       <Tabs.Screen name="import" />
       <Tabs.Screen name="(preferences)" options={{ popToTopOnBlur: true }} />
-    </Tabs>
+    </Tabs></WelcomeTour>
   );
 }

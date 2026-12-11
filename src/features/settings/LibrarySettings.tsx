@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { Section, SegmentedControl } from '@/components/ui/controls';
+import { PrimaryButton, Section, SegmentedControl } from '@/components/ui/controls';
 import { useSettings } from './SettingsProvider';
 import { SettingKeys } from '@/lib/settingsKeys';
 import { SettingsPage } from './SettingsPage';
@@ -38,15 +38,17 @@ export default function LibrarySettings() {
       </Section>
       <Section
         title="Library order"
-        description="Whether opening a book moves it to the top of the library.">
+        description="Drag a book to keep it in position. Other books follow the selected order.">
         <SegmentedControl
           options={[
             ['recent', 'Recently opened first'],
-            ['fixed', 'Fixed order'],
+            ['fixed', 'Sort by field'],
           ]}
           value={get(SettingKeys.libraryOrderMode)}
           onChange={(v) => set(SettingKeys.libraryOrderMode, v)}
         />
+        {get(SettingKeys.libraryPlacements).length > 0 && <PrimaryButton ghost label="Clear manual placements"
+          onPress={() => set(SettingKeys.libraryPlacements, [])} />}
       </Section>
       <Section
         title="Book type label"

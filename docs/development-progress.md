@@ -2,9 +2,27 @@
 
 Tracks implementation status against `offline-reader-dev-plan.md`. Update this file as milestones complete.
 
-**Last updated:** 2026-12-10
+**Last updated:** 2026-12-11
 
 ---
+
+## Unreleased editor, loading and library ordering refinements (2026-12-11)
+
+- Compared the reader editor and option controls with both local references. Short choices share a pill. The editor panel uses subtle rules and plain step buttons, while opened dropdowns keep their checked accent row. The scrollable style panel is capped at 78% of the space below the toolbar. Both text-size controls use 5% steps.
+- Book, settings and chapter placeholders share a native-driven shimmer that stops when the screen loses focus. Reduced motion shows the static shapes.
+- A library drag reserves the moved book’s slot. Recent and field sorts continue to order the other books. Category and filtered views map drops back to full-library positions. The previous development version’s active manual order carries forward, and **Clear manual placements** restores the base sort.
+- Grid previews reuse the book cover and title, including generated covers. Lists show the entry title. The Drax compatibility patch positions the preview with React Native 0.88’s absolute-fill style. This keeps the preview out of the list layout so lifting a card cannot shrink the viewport. A grip uses the finger’s position within the whole card for the preview and the finger’s location to choose the drop target. Entries stay in their native cells while the preview moves. Dropping on another entry commits the order to the virtualized list.
+
+Android Expo Go checks covered dragging a book across grid rows, reopening the Library to verify its position, clearing its placement, and increasing and decreasing the reader text from 100% to 105% and back. The Layout footer ended at pixel 1,735 on a 2,400-pixel portrait screen. Expo lint, TypeScript and all 60 automated tests passed.
+
+## Unreleased reader controls, tour and manual ordering (2026-12-11)
+
+- Dropdown selections use an accent fill, contrasting text and a check. The reading style editor has stronger section lines and control outlines.
+- Custom chapter dividers support 1–100 vw, five origins and six line styles. Publisher rules and hidden dividers are still available. Existing inset and full-width settings map to 80 and 100 vw.
+- The update prompt uses the release Markdown’s title and section hierarchy. Major headings have rules, code blocks scroll horizontally, and wide tables have alternating row backgrounds.
+- The welcome tour visits the four main screens and can be replayed from Help. Long-hold drag grips reorder library grids and lists, category tabs and books, reading history, and import review. Library and History each retain their manual sort preference.
+- The highlight palette scrolls horizontally, includes four additional colors, and starts with a remove button for saved highlights. The active underline label follows the highlight color.
+- Expo lint, TypeScript and all 58 automated tests passed. New regressions cover viewport-based divider lengths, edge clipping and reordering a filtered list. On the Android emulator, the tour visited all four tabs, a dragged category kept its position after reopening Settings, the divider origin and style could be changed and reopened, and About displayed the bundled Markdown headings. The production update prompt, highlight gestures and drag gestures on the other lists were outside this device check.
 
 ## v1.2.0 signed Android build (2026-12-10)
 

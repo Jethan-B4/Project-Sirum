@@ -1,3 +1,4 @@
+import { SkeletonWave } from '@/components/ui/SkeletonWave';
 import { ReadingDim, ReadingDimmer } from '@/components/ui/ReadingDimmer';
 import { resolvePageColors } from './themeColor';
 import { ContentTransition } from '@/components/ui/ContentTransition';
@@ -904,10 +905,11 @@ function BookReader({ id }: { id: string }) {
       <Text accessibilityRole="header" style={{ color: style.tx, fontFamily, fontSize: fontSize * 1.2 }}>
         {chs[index]?.title || 'Chapter ' + (index + 1)}
       </Text>
-      {buffering && <View accessible accessibilityRole="progressbar" accessibilityLabel="Loading chapter" style={{ width: '100%', gap: 12 }}>
+      {buffering && <View accessible accessibilityRole="progressbar" accessibilityLabel="Loading chapter" style={{ width: '100%', gap: 12, overflow: 'hidden' }}>
         {Array.from({ length: Math.ceil(viewportHeight / 22) }, (_, i) => (
           <View key={i} style={{ width: `${[65, 92, 84, 96, 72, 88, 57][i % 7]}%`, height: 10, borderRadius: 3, backgroundColor: style.tx, opacity: 0.12 }} />
         ))}
+        <SkeletonWave tint={style.tx} />
       </View>}
     </View>;
   }
@@ -1015,7 +1017,7 @@ function BookReader({ id }: { id: string }) {
             }) }] }}>
               <BookPassage key={[chIdx, navigationRevision, winWidth, style.fam, style.size, style.lh,
                 style.wt, style.mar, style.align, style.indentParagraphs, style.indentLength, style.paragraphSpacing,
-                style.headingAlign, style.headingDivider, style.customizeDivider, style.dividerTop, style.dividerBottom, style.bookLineHeight].join('/')}
+                style.headingAlign, style.headingDivider, style.customizeDivider, style.dividerLength, style.dividerOrigin, style.dividerStyle, style.dividerTop, style.dividerBottom, style.bookLineHeight].join('/')}
                 {...passageProps(loaded!)} selectionLayoutRef={selectionLayoutRef} onImage={setReaderImage} page={loaded!}
                 onPresented={swipeTarget?.ticket === navigationRevision ? () => {
                   setSwipeTarget(current => current?.ticket === navigationRevision ? null : current);
@@ -1146,11 +1148,11 @@ function BookReader({ id }: { id: string }) {
                   <IconButton icon="close" label="Back to previous passage" tone={style.tx} onPress={returnToPassage} />
                 </View>
                 <ChunkedChapter key={[supplement.revision, style.indentParagraphs, style.indentLength, style.paragraphSpacing,
-                  style.headingAlign, style.headingDivider, style.customizeDivider, style.dividerTop, style.dividerBottom, style.bookLineHeight].join('/')} chunks={supplementChunks}
+                  style.headingAlign, style.headingDivider, style.customizeDivider, style.dividerLength, style.dividerOrigin, style.dividerStyle, style.dividerTop, style.dividerBottom, style.bookLineHeight].join('/')} chunks={supplementChunks}
                   onImage={setReaderImage} pageColor={style.bg} linkText={supplement.section.text}
                   publisherStyles={supplement.section.navigation.styles} paragraphs={supplement.section.navigation.paragraphs} mediaDir={doc?.text_dir}
                   headingAlign={style.headingAlign} headingDivider={style.customizeDivider ? style.headingDivider : 'publisher'}
-                  paragraphSpacing={style.paragraphSpacing} dividerTop={style.dividerTop} dividerBottom={style.dividerBottom} bookLineHeight={style.bookLineHeight}
+                  dividerAppearance={style} paragraphSpacing={style.paragraphSpacing} dividerTop={style.dividerTop} dividerBottom={style.dividerBottom} bookLineHeight={style.bookLineHeight}
                   length={supplement.section.text.length} links={supplement.section.navigation.links}
                   linkColor={linkColor(style.bg)} onLink={followLink} initialOffset={supplement.offset}
                   margin={winWidth * style.mar / 100} textStyle={{ color: style.tx, fontFamily, fontSize, lineHeight: Math.round(fontSize * (style.bookLineHeight ? 1.25 : style.lh)) }}

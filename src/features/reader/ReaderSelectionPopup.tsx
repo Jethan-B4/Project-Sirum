@@ -16,6 +16,7 @@ import { usePassageSpeech } from './usePassageSpeech';
 const COLORS = [
   ['Yellow', '#f4e88b'], ['Green', '#c8ef9b'], ['Mint', '#70d5b1'],
   ['Blue', '#83c4ed'], ['Pink', '#ef8e91'], ['Purple', '#c2a0ef'],
+  ['Amber', '#ffc65c'], ['Coral', '#ff9872'], ['Sky', '#9fdaff'], ['Lavender', '#d8c7ff'],
 ] as const;
 export type SelectionAction = 'copy' | 'share' | 'search' | 'ask' | 'reddit' | 'dictionary' | 'apps';
 
@@ -184,8 +185,14 @@ export function ReaderSelectionPopup({
                 </Pressable>
               </View>
               <View className="flex-row items-center border-t border-line px-1">
-                <ScrollView horizontal accessibilityRole="radiogroup" accessibilityLabel="Highlight color" keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={{ flexGrow: 1, justifyContent: 'space-around' }}>
+                <ScrollView horizontal nestedScrollEnabled accessibilityLabel="Highlight color" keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false}
+                  style={{ flex: 1 }} contentContainerStyle={{ alignItems: 'center' }}>
+                  {onRemove && <Pressable accessibilityRole="button" accessibilityLabel="Remove highlight" disabled={busy}
+                    className={`h-11 w-11 items-center justify-center ${pressFeedback}`} onPress={onRemove}>
+                    <View className="h-6 w-6 items-center justify-center rounded-full" style={{ borderWidth: 1.5, borderColor: colors.mu }}>
+                      <Icon name="close" size={17} tone={colors.tx} />
+                    </View>
+                  </Pressable>}
                   {COLORS.map(([name, swatch]) => (
                     <Pressable key={swatch} accessibilityRole="radio" accessibilityLabel={name + ' highlight'}
                       aria-checked={color === swatch} onPress={() => onColor(swatch)}
@@ -197,8 +204,8 @@ export function ReaderSelectionPopup({
                   ))}
                 </ScrollView>
                 <Pressable accessibilityRole="switch" accessibilityLabel="Underline" aria-checked={underline}
-                  onPress={onUnderline} className={`h-11 w-11 items-center justify-center border-l border-line ${underline ? 'bg-bg' : ''} ${pressFeedback}`}>
-                  <Text className="font-ui text-[18px] font-semibold" style={{ color: underline ? colors.tx : colors.mu }}>U</Text>
+                  onPress={onUnderline} className={`h-11 w-11 items-center justify-center border-l border-line ${pressFeedback}`}>
+                  <Text className="font-ui text-[18px] font-semibold" style={{ color: underline ? color : colors.mu }}>U</Text>
                   <View style={{ height: underline ? 3 : 1, width: 18, backgroundColor: underline ? color : colors.mu }} />
                 </Pressable>
               </View>

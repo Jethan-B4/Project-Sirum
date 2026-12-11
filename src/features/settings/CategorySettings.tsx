@@ -1,11 +1,14 @@
-import { useScrollIndicator } from '@/features/settings/SettingsProvider';
+import { SortableEntries } from '@/components/ui/SortableEntries';
+import { useLibraryOrder } from '@/features/library/useLibraryOrder';
+import { SettingKeys } from '@/lib/settingsKeys';
+import { useScrollIndicator, useSettings } from '@/features/settings/SettingsProvider';
 import { ContentTransition, SettingsPlaceholder } from '@/components/ui/ContentTransition';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { BookListPlaceholder } from '@/features/library/BookListPlaceholder';
 import { BookSelection, useBookSelection } from '@/features/library/BookSelection';
 import { EntryDetails, ViewChoice, type EntryView } from '@/features/library/EntryView';
-import { FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import { AppBar, Screen, useChrome } from '@/components/chrome/app-bar';
 import { Icon, IconButton } from '@/components/ui/icon';
 import { PrimaryButton } from '@/components/ui/controls';
@@ -34,10 +37,14 @@ function CategoryPage({ id, from }: { id?: string; from?: string }) {
   const writing = useRef(false);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const revision = useRef(0);
+  const { get } = useSettings();
+  const orderMode = get(SettingKeys.libraryOrderMode);
+  const sort = get(SettingKeys.librarySort);
+  const sortDirection = get(SettingKeys.librarySortDirection);
   const refresh = useCallback(async () => {
     const request = ++revision.current;
     try {
-      const [rows, members] = await Promise.all([categories.list(), id ? categories.books(id) : []]);
+      const [rows, members] = await Promise.all([categories.list(), id ? categories.books(id, { orderMode, sort, sortDirection }) : []]);
       if (request !== revision.current) return;
       setGroups(rows);
       setBooks(members);
@@ -45,7 +52,7 @@ function CategoryPage({ id, from }: { id?: string; from?: string }) {
     } catch {
       if (request === revision.current) setStatus('error');
     }
-  }, [id]);
+  }, [id, orderMode, sort, sortDirection]);
   useFocusEffect(useCallback(() => {
     void refresh();
     return () => { revision.current++; };
@@ -74,7 +81,12 @@ function CategoryPage({ id, from }: { id?: string; from?: string }) {
     }
     void change(async () => { await categories.create(trimmed); setName(''); });
   }
-  const visible = editingBooks ? books : books.filter(book => book.included);
+  const baseIds = useMemo(() => books.map(book => book.id), [books]);
+  const { ids, move: moveBook } = useLibraryOrder(baseIds);
+  const visible = useMemo(() => {
+    const byId = new Map(books.map(book => [book.id, book]));
+    return ids.map(key => byId.get(key)!).filter(book => editingBooks || book.included);
+  }, [books, ids, editingBooks]);
   const current = groups.find(group => group.id === id);
   return <Screen showNav={false}>
     {id && selection.ids ? <BookSelection selection={selection} visible={visible} category={id} refresh={refresh} /> :
@@ -82,7 +94,8 @@ function CategoryPage({ id, from }: { id?: string; from?: string }) {
     <ContentTransition loading={status === 'loading'} placeholder={
       id ? <BookListPlaceholder /> : <SettingsPlaceholder />}>
       {status === 'error' ? <PrimaryButton label="Retry loading categories" onPress={refresh} /> :
-      id ? <FlatList showsVerticalScrollIndicator={showScrollbar} data={visible} keyExtractor={book => book.id}
+      id ? <SortableEntries label={book => book.title} disabled={busy || editingBooks || !!selection.ids}
+        onDrop={(_items, moved, target) => moveBook(moved.id, target.id)} showsVerticalScrollIndicator={showScrollbar} data={visible} keyExtractor={book => book.id}
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }}
         ListHeaderComponent={<View><ViewChoice value={entryView} onChange={setEntryView} />
           {id !== 'all' && !selection.ids && <PrimaryButton ghost label={editingBooks ? 'Done' : 'Edit books'}
@@ -104,14 +117,23 @@ function CategoryPage({ id, from }: { id?: string; from?: string }) {
               name={item.import_name} path={item.local_uri} size={item.size_bytes} format={item.format} />
           </Pressable>;
         }} /> :
-      <ScrollView showsVerticalScrollIndicator={showScrollbar} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
-        <View className="mb-4 flex-row items-center gap-2">
+      <SortableEntries data={groups.slice(1)} keyExtractor={group => group.id} label={group => group.name} disabled={busy}
+        onDrop={items => void change(() => categories.reorder(items.map(group => group.id)))}
+        showsVerticalScrollIndicator={showScrollbar} keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
+        ListHeaderComponent={<View><View className="mb-4 flex-row items-center gap-2">
           <TextInput accessibilityLabel="New category name" placeholder="New category name" placeholderTextColor={colors.mu}
             returnKeyType="done" value={name} onChangeText={setName} onSubmitEditing={add} maxLength={80}
             className="min-h-11 flex-1 rounded-xl border border-line px-3 font-ui text-tx" />
           <PrimaryButton label="Add" onPress={add} disabled={busy || !name.trim()} />
         </View>
-        {groups.map((group, i) => <View key={group.id} className="border-b border-line">
+          <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/settings-categories', params: { category: 'all', ...(from && { from }) } })}
+            className="min-h-14 justify-center border-b border-line">
+            <Text className="font-ui text-base text-tx">All</Text><Text className="font-ui text-sm text-mu">{groups[0]?.total ?? 0} books</Text>
+          </Pressable></View>}
+        renderItem={({ item: group, index }) => {
+          const i = index + 1;
+          return <View key={group.id} className="border-b border-line">
           <View className="min-h-14 flex-row items-center">
             <Pressable accessibilityRole="button" disabled={busy} className={`flex-1 py-3 ${pressFeedback}`}
               onPress={() => router.push({ pathname: '/settings-categories', params: { category: group.id, ...(from && { from }) } })}>
@@ -131,8 +153,8 @@ function CategoryPage({ id, from }: { id?: string; from?: string }) {
                 await categories.remove(group.id); setRemove(undefined);
               })} /></View>
           </View>}
-        </View>)}
-      </ScrollView>}
+        </View>;
+        }} />}
     </ContentTransition>
   </Screen>;
 }

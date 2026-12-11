@@ -18,7 +18,7 @@ import { useSwipeTurn, type Direction, type TurnDestination } from './useSwipeTu
 import { linksInRange } from '@/text/links';
 import { passageScrollEnd, visibleReadingOffset } from '@/text/position';
 import type { BookLink, ChapterNavigation } from '@/formats/types';
-import type { HeadingAlignment, HeadingDivider } from '@/lib/settingsKeys';
+import type { DividerAppearance, HeadingAlignment, HeadingDivider } from '@/lib/settingsKeys';
 import { type Chunk, findChunkForOffset, paragraphRows } from '@/text/chunk';
 import type { HighlightRow } from '@/db/repositories/highlights';
 import { decodeHighlightStyle, DRAFT_HIGHLIGHT_ID, offsetOnLine, passageTokens } from './textSelection';
@@ -245,6 +245,7 @@ type ChapterProps = {
   edgeTaps?: boolean;
   indent?: number;
   headingAlign?: HeadingAlignment;
+  dividerAppearance?: DividerAppearance;
   headingDivider?: HeadingDivider;
   dividerTop?: number;
   dividerBottom?: number;
@@ -271,7 +272,7 @@ export function ChunkedChapter(props: ChapterProps) {
     onChapterSwipe,
     paged = false,
     onPageTurn, edgeTaps, indent = 0, prepareChapter, headingAlign = 'publisher',
-    headingDivider = 'publisher', dividerTop = 4, dividerBottom = 0, bookLineHeight, paragraphSpacing = 0, safeTop = 0, safeBottom = 0,
+    dividerAppearance, headingDivider = 'publisher', dividerTop = 4, dividerBottom = 0, bookLineHeight, paragraphSpacing = 0, safeTop = 0, safeBottom = 0,
     margin,
     textStyle,
     publisherStyles,
@@ -659,7 +660,7 @@ export function ChunkedChapter(props: ChapterProps) {
                       onLines={(lines) => updateRow(chunk.chunkIndex, row.startOffset, { lines })} />
                   </View>
                   {endsBlock && customDivider &&
-                    <HeaderDivider mode={headingDivider} margin={margin} color={textStyle.color} top={dividerTop} bottom={dividerBottom} thickness={block.ruleBelow} />}
+                    <HeaderDivider appearance={dividerAppearance} mode={headingDivider} margin={margin} color={textStyle.color} top={dividerTop} bottom={dividerBottom} thickness={block.ruleBelow} />}
                 </React.Fragment>
               );
             }) : <PassageText pageColor={props.pageColor} part={chunk} linkText={linkText} styles={publisherStyles} links={links} highlights={highlights} textStyle={textStyle} color={linkColor} onLink={handleLink} nativeSelection={!props.onHoldRange} onPickRange={pickWord} onSelectHighlight={handleSelectHighlight}

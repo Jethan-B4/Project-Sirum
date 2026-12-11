@@ -1,3 +1,4 @@
+import { SortableEntries } from '@/components/ui/SortableEntries';
 import { Directory, type File } from 'expo-file-system';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -47,7 +48,7 @@ interface ScanFile {
 }
 
 interface ScanState {
-  files: ScanFile[];
+  files: (ScanFile & { reviewId: string })[];
   errors: string[];
 }
 
@@ -176,7 +177,7 @@ export default function ImportScreen() {
       setScan(null);
       const errors: string[] = [];
       const files = await scanTree(folder, 0, new Set(), errors);
-      setScan({ files, errors });
+      setScan({ files: files.map((f, i) => ({ ...f, reviewId: String(i) })), errors });
     });
   }
 
@@ -233,12 +234,12 @@ export default function ImportScreen() {
       });
       if (res.canceled) return;
       setRun(null);
-      const files = res.assets.map(asset => {
+      const files = res.assets.map((asset, index) => {
         const suffix = asset.name.match(ACCEPTED_RE)?.[1].toLowerCase();
         const ext = suffix ?? MIME_EXTENSIONS[asset.mimeType ?? ''];
         return {
           name: !suffix && ext ? asset.name + '.' + ext : asset.name, originalName: asset.name,
-          path: asset.uri, size: asset.size, ext: ext ?? '', selected: true,
+          reviewId: String(index), path: asset.uri, size: asset.size, ext: ext ?? '', selected: true,
         };
       });
       setScan({ errors: [], files });
@@ -351,11 +352,12 @@ export default function ImportScreen() {
               }))} />}
             </SelectionToolbar>
             <ViewChoice value={entryView} onChange={setEntryView} />
-            <FlatList showsVerticalScrollIndicator={showScrollbar}
+            <SortableEntries label={file => file.name} disabled={busy} onDrop={files => setScan(previous => previous && ({ ...previous, files }))}
+              showsVerticalScrollIndicator={showScrollbar}
               style={{ flex: 1 }}
               className="rounded-xl bg-surface"
               data={scan.files}
-              keyExtractor={(file, index) => file.path + index}
+              keyExtractor={file => file.reviewId}
               ListHeaderComponent={
                 scan.errors.length ? (
                   <Text className="font-ui text-mu px-4 py-2">{scan.errors.join('\n')}</Text>

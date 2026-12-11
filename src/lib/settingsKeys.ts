@@ -20,6 +20,10 @@ export const SettingKeys = {
 
   // Library (synced)
   libraryOrderMode: 'library.orderMode',
+  libraryPlacements: 'device.libraryPlacements',
+  libraryManualIds: 'device.libraryManualIds', // Previous development version
+  historyManualIds: 'device.historyManualIds',
+  historyOrder: 'device.historyOrder',
   librarySort: 'library.sort',
   librarySortDirection: 'library.sortDirection',
   libraryFilters: 'library.filters',
@@ -63,6 +67,19 @@ export function isDeviceLocalKey(key: string): boolean {
 /** Reader progress label: percentage of the whole book, or of the current chapter only. */
 export type PercentageMode = 'book' | 'chapter';
 export type HeadingAlignment = 'publisher' | 'left' | 'center' | 'right';
+export const dividerOrigins = [
+  ['left', 'Left to right'], ['right', 'Right to left'], ['center', 'Center to both edges'],
+  ['centerLeft', 'Center to left edge'], ['centerRight', 'Center to right edge'],
+] as const;
+export const dividerStyles = [
+  ['solid', 'Default'], ['double', 'Double line'], ['wave', 'Wavy'], ['diamond', 'Stylish diamond'],
+  ['circles', 'Circles at the ends'], ['dashed', 'Dashed'],
+] as const;
+export type DividerAppearance = {
+  dividerLength: number;
+  dividerOrigin: typeof dividerOrigins[number][0];
+  dividerStyle: typeof dividerStyles[number][0];
+};
 export type HeadingDivider = 'publisher' | 'inset' | 'full' | 'none';
 
 /**
@@ -71,6 +88,7 @@ export type HeadingDivider = 'publisher' | 'inset' | 'full' | 'none';
  *  - 'fixed' : order comes only from the chosen sort and filters; opening never moves a book
  */
 export type LibraryOrderMode = 'recent' | 'fixed';
+export type LibraryPlacement = { id: string; slot: number };
 
 export type LibrarySort = 'title' | 'author' | 'added' | 'lastRead' | 'progress';
 export type SortDirection = 'asc' | 'desc';
@@ -116,7 +134,7 @@ export type TextAlign = 'left' | 'justify';
  * `size` is a percentage of the base font size (60–200, default 100) and
  * `mar` is horizontal margin as a percentage of the reading width (0–10).
  */
-export interface ReadingStyle {
+export interface ReadingStyle extends DividerAppearance {
   fam: 'lato' | 'literata' | 'atkinson' | 'book' | 'serif' | 'sans' | 'mono' | 'condensed' | 'casual' | 'light';
   wt: 400 | 500 | 700;
   size: number; // percent of base size
@@ -147,6 +165,10 @@ export interface SettingValues {
   [SettingKeys.readerProgressChapterCount]: boolean;
   [SettingKeys.readerStyle]: ReadingStyle;
   [SettingKeys.libraryOrderMode]: LibraryOrderMode;
+  [SettingKeys.libraryPlacements]: LibraryPlacement[];
+  [SettingKeys.libraryManualIds]: string[];
+  [SettingKeys.historyManualIds]: string[];
+  [SettingKeys.historyOrder]: 'newest' | 'oldest' | 'manual';
   [SettingKeys.librarySort]: LibrarySort;
   [SettingKeys.librarySortDirection]: SortDirection;
   [SettingKeys.libraryFilters]: LibraryFilters;
@@ -204,6 +226,9 @@ export const DEFAULT_READING_STYLE: ReadingStyle = {
   headingAlign: 'publisher',
   headingDivider: 'publisher',
   customizeDivider: false,
+  dividerLength: 80,
+  dividerOrigin: 'center',
+  dividerStyle: 'solid',
   dividerTop: 4,
   dividerBottom: 0,
   bookLineHeight: true,
@@ -219,6 +244,10 @@ export const SettingDefaults: SettingValues = {
   [SettingKeys.readerProgressChapterCount]: true,
   [SettingKeys.readerStyle]: DEFAULT_READING_STYLE,
   [SettingKeys.libraryOrderMode]: 'recent',
+  [SettingKeys.libraryPlacements]: [],
+  [SettingKeys.libraryManualIds]: [],
+  [SettingKeys.historyManualIds]: [],
+  [SettingKeys.historyOrder]: 'newest',
   [SettingKeys.librarySort]: 'added',
   [SettingKeys.librarySortDirection]: 'desc',
   [SettingKeys.libraryFilters]: {},
@@ -305,6 +334,15 @@ export function normalizeStylePatch(
     if (headingUnderline === 'publisher') out.headingDivider = 'publisher';
   }
   if (out.customizeDivider === undefined && out.headingDivider) out.customizeDivider = out.headingDivider !== 'publisher';
+  if (out.dividerLength === undefined && (out.headingDivider === 'full' || out.headingDivider === 'inset')) {
+    out.dividerLength = out.headingDivider === 'full' ? 100 : 80;
+  }
+  if (out.dividerLength !== undefined) {
+    if (Number.isFinite(out.dividerLength)) out.dividerLength = Math.max(1, Math.min(100, Math.round(out.dividerLength)));
+    else delete out.dividerLength;
+  }
+  if (!dividerOrigins.some(([key]) => key === out.dividerOrigin)) delete out.dividerOrigin;
+  if (!dividerStyles.some(([key]) => key === out.dividerStyle)) delete out.dividerStyle;
   if (out.bookLineHeight === undefined && out.lh !== undefined) out.bookLineHeight = false;
   for (const key of ['dividerTop', 'dividerBottom'] as const) {
     const value = out[key];

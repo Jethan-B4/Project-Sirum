@@ -41,7 +41,7 @@ export function BookPassage({ page, style, viewportHeight, coverUri, bookTitle, 
     coverHeight={embeddedCover ? viewportHeight : undefined} paragraphs={paragraphs} publisherStyles={nav?.styles}
     leadingCover={index === 0 && !embeddedCover && coverUri ? { uri: coverUri, label: bookTitle + ' cover', height: viewportHeight } : undefined}
     headingAlign={style.headingAlign} headingDivider={style.customizeDivider ? style.headingDivider : 'publisher'}
-    paragraphSpacing={style.paragraphSpacing} dividerTop={style.dividerTop} dividerBottom={style.dividerBottom} bookLineHeight={style.bookLineHeight}
+    dividerAppearance={style} paragraphSpacing={style.paragraphSpacing} dividerTop={style.dividerTop} dividerBottom={style.dividerBottom} bookLineHeight={style.bookLineHeight}
     highlights={highlights} onSelectHighlight={onSelectHighlight}
     indent={style.indentParagraphs ? style.indentLength : 0} textStyle={{ color: style.tx, fontFamily, fontSize,
       fontWeight: String(style.wt) as '400', lineHeight: Math.round(fontSize * (style.bookLineHeight ? 1.25 : style.lh)), textAlign: style.align }}>
@@ -50,7 +50,7 @@ export function BookPassage({ page, style, viewportHeight, coverUri, bookTitle, 
         <Text accessibilityRole="header" style={{ color: style.tx, fontFamily, fontWeight: '600',
           fontSize: fontSize * 1.3,
           ...(style.headingAlign !== 'publisher' && { textAlign: style.headingAlign }) }}>{fallbackTitle}</Text>
-        <HeaderDivider mode={style.customizeDivider ? style.headingDivider : 'publisher'} top={style.dividerTop} bottom={style.dividerBottom} margin={reader.margin ?? 0} color={style.tx} />
+        <HeaderDivider appearance={style} mode={style.customizeDivider ? style.headingDivider : 'publisher'} top={style.dividerTop} bottom={style.dividerBottom} margin={reader.margin ?? 0} color={style.tx} />
       </View>}
   </ChunkedChapter>;
 }

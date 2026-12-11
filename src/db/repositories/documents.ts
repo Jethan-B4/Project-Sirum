@@ -85,6 +85,27 @@ const UPDATABLE_COLUMNS = new Set<keyof DocumentRow>([
   'last_opened_at',
 ]);
 
+export function libraryOrderClause(opts?: ListDocumentsOptions) {
+  let orderBy: string;
+  if (opts?.orderMode === 'recent') {
+    // Recency = latest of device-local last_opened_at, synced last_read_at, created_at.
+    // ISO 8601 UTC strings compare correctly as text.
+    orderBy =
+      'ORDER BY MAX(COALESCE(d.last_opened_at, \'\'), COALESCE(p.last_read_at, \'\'), d.created_at) DESC';
+  } else {
+    const dir = opts?.sortDirection === 'asc' ? 'ASC' : 'DESC';
+    const colMap: Record<NonNullable<ListDocumentsOptions['sort']>, string> = {
+      title: 'd.title COLLATE NOCASE',
+      author: 'COALESCE(d.author, \'\') COLLATE NOCASE',
+      added: 'd.created_at',
+      lastRead: 'COALESCE(p.last_read_at, \'\')',
+      progress: 'COALESCE(p.percent, 0)',
+    };
+    orderBy = `ORDER BY ${colMap[opts?.sort ?? 'added']} ${dir}`;
+  }
+  return orderBy + ', d.id ASC';
+}
+
 export const documents = {
   /**
    * Library listing. Always LEFT JOINs reading_progress so each row carries the
@@ -132,24 +153,6 @@ export const documents = {
 
     const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
-    let orderBy: string;
-    if (opts?.orderMode === 'recent') {
-      // Recency = latest of device-local last_opened_at, synced last_read_at, created_at.
-      // ISO 8601 UTC strings compare correctly as text.
-      orderBy =
-        'ORDER BY MAX(COALESCE(d.last_opened_at, \'\'), COALESCE(p.last_read_at, \'\'), d.created_at) DESC';
-    } else {
-      const dir = opts?.sortDirection === 'asc' ? 'ASC' : 'DESC';
-      const colMap: Record<NonNullable<ListDocumentsOptions['sort']>, string> = {
-        title: 'd.title COLLATE NOCASE',
-        author: 'COALESCE(d.author, \'\') COLLATE NOCASE',
-        added: 'd.created_at',
-        lastRead: 'COALESCE(p.last_read_at, \'\')',
-        progress: 'COALESCE(p.percent, 0)',
-      };
-      orderBy = `ORDER BY ${colMap[opts?.sort ?? 'added']} ${dir}`;
-    }
-
     return db.getAllAsync<LibraryDocument>(
       `SELECT d.*,
               p.percent       AS percent,
@@ -158,9 +161,17 @@ export const documents = {
        LEFT JOIN reading_progress p
          ON p.document_id = d.id AND p.deleted_at IS NULL
        ${where}
-       ${orderBy}`,
+       ${libraryOrderClause(opts)}`,
       params
     );
+  },
+
+  async listOrderIds(opts: ListDocumentsOptions): Promise<string[]> {
+    const db = await getDb();
+    const rows = await db.getAllAsync<{ id: string }>(`SELECT d.id FROM documents d
+      LEFT JOIN reading_progress p ON p.document_id = d.id AND p.deleted_at IS NULL
+      WHERE d.deleted_at IS NULL ${libraryOrderClause(opts)}`);
+    return rows.map(row => row.id);
   },
 
   async listHistory(): Promise<HistoryDocument[]> {

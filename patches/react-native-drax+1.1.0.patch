@@ -1,0 +1,132 @@
+diff --git a/node_modules/react-native-drax/src/HoverLayer.tsx b/node_modules/react-native-drax/src/HoverLayer.tsx
+--- a/node_modules/react-native-drax/src/HoverLayer.tsx
++++ b/node_modules/react-native-drax/src/HoverLayer.tsx
+@@ -152,7 +152,7 @@
+ 
+ const styles = StyleSheet.create({
+   container: {
+-    ...StyleSheet.absoluteFillObject,
++    ...StyleSheet.absoluteFill,
+     // Default hidden — useAnimatedStyle overrides to opacity:1 when dragging.
+     // Prevents a one-frame flash on first mount before the animated style evaluates.
+     opacity: 0,
+diff --git a/node_modules/react-native-drax/lib/module/HoverLayer.js b/node_modules/react-native-drax/lib/module/HoverLayer.js
+--- a/node_modules/react-native-drax/lib/module/HoverLayer.js
++++ b/node_modules/react-native-drax/lib/module/HoverLayer.js
+@@ -136,7 +136,7 @@
+ });
+ const styles = StyleSheet.create({
+   container: {
+-    ...StyleSheet.absoluteFillObject,
++    ...StyleSheet.absoluteFill,
+     // Default hidden — useAnimatedStyle overrides to opacity:1 when dragging.
+     // Prevents a one-frame flash on first mount before the animated style evaluates.
+     opacity: 0,
+diff --git a/node_modules/react-native-drax/src/DraxView.tsx b/node_modules/react-native-drax/src/DraxView.tsx
+--- a/node_modules/react-native-drax/src/DraxView.tsx
++++ b/node_modules/react-native-drax/src/DraxView.tsx
+@@ -355,7 +355,8 @@
+     lockDragYPosition,
+     dragBoundsSV,
+     props.dragActivationFailOffset,
+-    scrollHorizontal
++    scrollHorizontal,
++    dragHandle
+   );
+ 
+   // ── Animated styles ────────────────────────────────────────────────
+diff --git a/node_modules/react-native-drax/lib/module/DraxView.js b/node_modules/react-native-drax/lib/module/DraxView.js
+--- a/node_modules/react-native-drax/lib/module/DraxView.js
++++ b/node_modules/react-native-drax/lib/module/DraxView.js
+@@ -273,7 +273,7 @@
+       dragBoundsSV.value = null;
+     }
+   }, [dragBoundsRef, rootViewRef, dragBoundsSV]);
+-  const gesture = useDragGesture(id, spatialIndexSV, draggableSV, longPressDelaySV, lockDragXPosition, lockDragYPosition, dragBoundsSV, props.dragActivationFailOffset, scrollHorizontal);
++  const gesture = useDragGesture(id, spatialIndexSV, draggableSV, longPressDelaySV, lockDragXPosition, lockDragYPosition, dragBoundsSV, props.dragActivationFailOffset, scrollHorizontal, dragHandle);
+ 
+   // ── Animated styles ────────────────────────────────────────────────
+   const {
+diff --git a/node_modules/react-native-drax/src/hooks/useDragGesture.ts b/node_modules/react-native-drax/src/hooks/useDragGesture.ts
+--- a/node_modules/react-native-drax/src/hooks/useDragGesture.ts
++++ b/node_modules/react-native-drax/src/hooks/useDragGesture.ts
+@@ -25,7 +25,8 @@
+   lockDragYPosition?: boolean,
+   dragBoundsSV?: SharedValue<{ x: number; y: number; width: number; height: number } | null>,
+   dragActivationFailOffset?: number,
+-  scrollHorizontal?: boolean
++  scrollHorizontal?: boolean,
++  dragHandle?: boolean
+ ) => {
+   const {
+     draggedIdSV,
+@@ -78,15 +79,17 @@
+       // event.x/y = touch relative to the view's bounds (accounts for transforms).
+       // This is more accurate than the spatial index for sortable items where
+       // permanent shifts move views via CSS transform without updating layout.
+-      const viewAbsPos: Position = {
++      const viewAbsPos: Position = dragHandle ? computeAbsolutePositionWorklet(
++        viewSpatialIndexSV.value, spatialIndexSV.value, scrollOffsetsSV.value
++      ) : {
+         x: rootRelX - event.x,
+         y: rootRelY - event.y,
+       };
+ 
+       // Grab offset = touch position within the view
+       const grabOffset: Position = {
+-        x: event.x,
+-        y: event.y,
++        x: rootRelX - viewAbsPos.x,
++        y: rootRelY - viewAbsPos.y,
+       };
+ 
+       // Store shared state (all positions in root-relative space).
+@@ -167,7 +170,7 @@
+       // Hit-test at the center of the hover view (not at the raw finger position)
+       // so that receiving activates when the dragged item visually overlaps the receiver.
+       const viewEntry = entries[spatialIndex];
+-      const hitTestPos: Position = {
++      const hitTestPos: Position = dragHandle ? rootRelPos : {
+         x: hoverX + (viewEntry ? viewEntry.width / 2 : 0),
+         y: hoverY + (viewEntry ? viewEntry.height / 2 : 0),
+       };
+diff --git a/node_modules/react-native-drax/lib/module/hooks/useDragGesture.js b/node_modules/react-native-drax/lib/module/hooks/useDragGesture.js
+--- a/node_modules/react-native-drax/lib/module/hooks/useDragGesture.js
++++ b/node_modules/react-native-drax/lib/module/hooks/useDragGesture.js
+@@ -15,7 +15,7 @@
+  * reconfigure the native gesture handler on the UI thread — zero JS bridge.
+  * On RNGH v2, they are mirrored to plain values with gesture recreation on change.
+  */
+-export const useDragGesture = (id, viewSpatialIndexSV, enabledSV, longPressDelaySV, lockDragXPosition, lockDragYPosition, dragBoundsSV, dragActivationFailOffset, scrollHorizontal) => {
++export const useDragGesture = (id, viewSpatialIndexSV, enabledSV, longPressDelaySV, lockDragXPosition, lockDragYPosition, dragBoundsSV, dragActivationFailOffset, scrollHorizontal, dragHandle) => {
+   const {
+     draggedIdSV,
+     receiverIdSV,
+@@ -61,15 +61,15 @@
+       // event.x/y = touch relative to the view's bounds (accounts for transforms).
+       // This is more accurate than the spatial index for sortable items where
+       // permanent shifts move views via CSS transform without updating layout.
+-      const viewAbsPos = {
++      const viewAbsPos = dragHandle ? computeAbsolutePositionWorklet(viewSpatialIndexSV.value, spatialIndexSV.value, scrollOffsetsSV.value) : {
+         x: rootRelX - event.x,
+         y: rootRelY - event.y
+       };
+ 
+       // Grab offset = touch position within the view
+       const grabOffset = {
+-        x: event.x,
+-        y: event.y
++        x: rootRelX - viewAbsPos.x,
++        y: rootRelY - viewAbsPos.y
+       };
+ 
+       // Store shared state (all positions in root-relative space).
+@@ -156,7 +156,7 @@
+       // Hit-test at the center of the hover view (not at the raw finger position)
+       // so that receiving activates when the dragged item visually overlaps the receiver.
+       const viewEntry = entries[spatialIndex];
+-      const hitTestPos = {
++      const hitTestPos = dragHandle ? rootRelPos : {
+         x: hoverX + (viewEntry ? viewEntry.width / 2 : 0),
+         y: hoverY + (viewEntry ? viewEntry.height / 2 : 0)
+       };
