@@ -6,7 +6,7 @@ import { SettingKeys } from '@/lib/settingsKeys';
 import { SettingsPage } from './SettingsPage';
 
 export default function LibrarySettings() {
-  const { get, set } = useSettings();
+  const { get, set, setMany } = useSettings();
   return (
     <SettingsPage title="Library">
       <Section title="Navigation layout" description="Bottom bar, or a hidden side drawer.">
@@ -38,7 +38,7 @@ export default function LibrarySettings() {
       </Section>
       <Section
         title="Library order"
-        description="Drag a book to keep it in position. Other books follow the selected order.">
+        description="Drag to rearrange books temporarily. A new read updates Recent. Changes to the selected field update field order.">
         <SegmentedControl
           options={[
             ['recent', 'Recently opened first'],
@@ -48,7 +48,7 @@ export default function LibrarySettings() {
           onChange={(v) => set(SettingKeys.libraryOrderMode, v)}
         />
         {get(SettingKeys.libraryPlacements).length > 0 && <PrimaryButton ghost label="Clear manual placements"
-          onPress={() => set(SettingKeys.libraryPlacements, [])} />}
+          onPress={() => setMany({ [SettingKeys.libraryPlacements]: [], [SettingKeys.libraryPlacementBasis]: '' })} />}
       </Section>
       <Section
         title="Book type label"

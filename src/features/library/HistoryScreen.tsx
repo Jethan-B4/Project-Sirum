@@ -88,7 +88,7 @@ export default function HistoryScreen() {
         </View>
       )}
       <ContentTransition loading={books === null && !failed} placeholder={<BookListPlaceholder />}>
-      <SortableEntries label={book => book.title} disabled={!!selection.ids} onDrop={async items => {
+      <SortableEntries label={book => book.title} onEntryLift={() => selection.setIds(null)} onDrop={async items => {
           const base = order === 'manual' ? rankedEntries(books ?? [], manualIds) : [...(books ?? [])];
           if (order === 'oldest') base.reverse();
           try {
@@ -113,7 +113,7 @@ export default function HistoryScreen() {
             </View>
           )
         }
-        renderItem={({ item }) => (
+        renderItem={({ item }, moveBy) => (
           <BookRow
             book={item}
             position={
@@ -121,7 +121,7 @@ export default function HistoryScreen() {
                 ? item.chapter_title
                 : 'Chapter ' + (item.chapter_index + 1)
             }
-            selected={selection.ids?.has(item.id)} onLongPress={selection.toggle}
+            selected={selection.ids?.has(item.id)} onLongPress={selection.toggle} moveBy={moveBy}
             onPress={(book) => {
               if (selection.ids) { selection.toggle(book); return; }
               if (book.local_uri) documents.touchOpened(book.id).catch(() => {});

@@ -1,3 +1,4 @@
+import { ThemedScrollView } from '@/components/ui/ThemedScrollView';
 import { useScrollIndicator } from '@/features/settings/SettingsProvider';
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type TextStyle, type NativeScrollEvent, type LayoutChangeEvent } from 'react-native';
@@ -8,7 +9,6 @@ import { ReaderCover } from './ReaderCover';
 import { PassageUnderline } from './PassageUnderline';
 import {
   GestureDetector,
-  ScrollView as GestureScrollView,
   useSimultaneousGestures,
   useCompetingGestures,
   usePanGesture,
@@ -549,9 +549,8 @@ export function ChunkedChapter(props: ChapterProps) {
 
   // Keep the current passage mounted while an overlay temporarily disables reader taps.
   const interactivePassage = !!props.onHoldRange || !!onToggleControls;
-  const Scroller = interactivePassage ? GestureScrollView : ScrollView;
   const content = (
-    <Scroller showsVerticalScrollIndicator={showScrollbar}
+    <ThemedScrollView gestureScroll={interactivePassage} pageColor={props.pageColor} showsVerticalScrollIndicator={showScrollbar}
       ref={scroll}
       {...(interactivePassage && { requireToFail: [hold, swipe.pan] })}
       style={{ flex: 1, marginTop: safeTop, marginBottom: safeBottom }}
@@ -670,7 +669,7 @@ export function ChunkedChapter(props: ChapterProps) {
         );
       })}
       {footer}
-    </Scroller>
+    </ThemedScrollView>
   );
   if (!interactivePassage) return content;
   return (

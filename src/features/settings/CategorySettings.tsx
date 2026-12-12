@@ -55,7 +55,7 @@ function CategoryPage({ id, from }: { id?: string; from?: string }) {
   }, [id, orderMode, sort, sortDirection]);
   useFocusEffect(useCallback(() => {
     void refresh();
-    return () => { revision.current++; };
+    return () => { revision.current++; setStatus('loading'); };
   }, [refresh]));
 
   async function change(write: () => Promise<void>) {
@@ -81,8 +81,7 @@ function CategoryPage({ id, from }: { id?: string; from?: string }) {
     }
     void change(async () => { await categories.create(trimmed); setName(''); });
   }
-  const baseIds = useMemo(() => books.map(book => book.id), [books]);
-  const { ids, move: moveBook } = useLibraryOrder(baseIds);
+  const { ids, move: moveBook } = useLibraryOrder(books, status === 'ready');
   const visible = useMemo(() => {
     const byId = new Map(books.map(book => [book.id, book]));
     return ids.map(key => byId.get(key)!).filter(book => editingBooks || book.included);

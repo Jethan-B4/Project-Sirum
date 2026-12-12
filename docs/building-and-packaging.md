@@ -13,6 +13,8 @@ node --test scripts/*.test.mjs
 
 Use `npx expo start` for interactive development. Development changes can accumulate at the current app version. Start the following steps when a release is requested.
 
+Sirum’s native builds include the local `sirum-text-actions` module. Use a development build to exercise installed Android text processors or iOS system dictionary lookup. Expo Go can exercise Google Search, the browser fallback and device speech voices.
+
 In Expo Go, verify **Settings → About → App updates** can read the latest stable release from GitHub. **Last release notes** also works offline. Verify the APK download and installer handoff in the signed Android app.
 
 Runtime images live in `assets/images/`. The launcher, favicon and splash configuration is in `app.json`. Original artwork lives in [assets/design](../assets/design), and store graphics and splash previews live in [assets/store](../assets/store). Check the launcher and the light and dark splash screens in a native release build.

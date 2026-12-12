@@ -36,6 +36,8 @@ export interface LibraryDocument extends DocumentRow {
   last_read_at: string | null;
 }
 
+export type LibrarySortEntry = Pick<LibraryDocument, 'id' | 'created_at' | 'last_opened_at' | 'last_read_at' | 'percent' | 'title' | 'author'>;
+
 export interface HistoryDocument extends LibraryDocument {
   chapter_index: number;
   chapter_title: string | null;
@@ -166,12 +168,12 @@ export const documents = {
     );
   },
 
-  async listOrderIds(opts: ListDocumentsOptions): Promise<string[]> {
+  async listOrderRows(opts: ListDocumentsOptions) {
     const db = await getDb();
-    const rows = await db.getAllAsync<{ id: string }>(`SELECT d.id FROM documents d
+    return db.getAllAsync<LibrarySortEntry>(
+      `SELECT d.id, d.created_at, d.last_opened_at, p.last_read_at, p.percent, d.title, d.author FROM documents d
       LEFT JOIN reading_progress p ON p.document_id = d.id AND p.deleted_at IS NULL
       WHERE d.deleted_at IS NULL ${libraryOrderClause(opts)}`);
-    return rows.map(row => row.id);
   },
 
   async listHistory(): Promise<HistoryDocument[]> {

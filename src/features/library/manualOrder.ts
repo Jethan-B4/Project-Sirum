@@ -1,4 +1,22 @@
+import type { LibrarySortEntry, ListDocumentsOptions } from '../../db/repositories/documents';
 import type { LibraryPlacement } from '../../lib/settingsKeys';
+
+/** A manual arrangement lasts until its active sorting inputs change, even when the leading ID stays the same. */
+export function librarySortBasis(books: LibrarySortEntry[], mode: 'recent' | 'fixed', sort: NonNullable<ListDocumentsOptions['sort']>,
+  direction: 'asc' | 'desc') {
+  return JSON.stringify([mode === 'recent' ? 'recent' : sort + '/' + direction, books.map(book => {
+    let value: string | number;
+    if (mode === 'recent') {
+      value = book.created_at;
+      if (book.last_read_at && book.last_read_at > value) value = book.last_read_at;
+      if (book.last_opened_at && book.last_opened_at > value) value = book.last_opened_at;
+    } else if (sort === 'progress') value = book.percent ?? 0;
+    else if (sort === 'lastRead') value = book.last_read_at ?? '';
+    else if (sort === 'added') value = book.created_at;
+    else value = book[sort] ?? '';
+    return [book.id, value];
+  })]);
+}
 
 /** Leave unranked entries in their existing relative order at the end. */
 export function rankedEntries<T extends { id: string }>(items: T[], ids: readonly string[]): T[] {

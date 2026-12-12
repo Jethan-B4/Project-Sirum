@@ -1,7 +1,8 @@
+import { ThemedScrollView as ScrollView, renderThemedScroll } from '@/components/ui/ThemedScrollView';
 import { useScrollIndicator } from '@/features/settings/SettingsProvider';
 import { ReaderOverlay } from './ReaderOverlay';
 import React, { useEffect, useState } from 'react';
-import { FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAppTheme } from '@/theme/ThemeProvider';
@@ -135,7 +136,7 @@ export function SearchOverlay({
             <Text className="font-ui text-mu">{status || 'No matches in this book.'}</Text>
           </View>
         ) : (
-          <FlatList showsVerticalScrollIndicator={showScrollbar}
+          <FlatList renderScrollComponent={renderThemedScroll} showsVerticalScrollIndicator={showScrollbar}
             ListFooterComponent={
               status ? <Text className="font-ui text-mu px-6 py-3">{status}</Text> : undefined
             }

@@ -1,10 +1,11 @@
+import { ThemedScrollView as ScrollView } from '@/components/ui/ThemedScrollView';
 import { SortableEntries } from '@/components/ui/SortableEntries';
 import { useLibraryOrder } from './useLibraryOrder';
 import { useWelcomeTour } from '@/features/settings/WelcomeTour';
 import { ContentTransition } from '@/components/ui/ContentTransition';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useDeferredValue, useMemo, useRef, useState } from 'react';
-import { BackHandler, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { BackHandler, Modal, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppBar, Screen, useChrome } from '@/components/chrome/app-bar';
@@ -19,7 +20,7 @@ import { pressFeedback } from '@/components/ui/press-feedback';
 import { Chip, PrimaryButton, SectionLabel, SegmentedControl } from '@/components/ui/controls';
 import { BottomSheet } from '@/components/ui/sheet';
 import { categories, type LibraryCategory } from '@/db/repositories/categories';
-import { documents, type LibraryDocument } from '@/db/repositories/documents';
+import { documents, type LibraryDocument, type LibrarySortEntry } from '@/db/repositories/documents';
 import { useScrollIndicator, useSettings } from '@/features/settings/SettingsProvider';
 import { type AppTheme, useAppTheme } from '@/theme/ThemeProvider';
 import { contrastText } from '@/lib/color';
@@ -72,7 +73,7 @@ export default function LibraryScreen() {
   const [findOpen, setFindOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [books, setBooks] = useState<LibraryDocument[]>([]);
-  const [baseIds, setBaseIds] = useState<string[]>([]);
+  const [baseRows, setBaseRows] = useState<LibrarySortEntry[]>([]);
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const reload = useRef<(() => void) | null>(null);
   const [orderPrompt, setOrderPrompt] = useState(false);
@@ -103,7 +104,7 @@ export default function LibraryScreen() {
   const load = useCallback(async (active: () => boolean) => {
     const filtered = tab !== 'all' || !!(searchTerm || filters.formats?.length || filters.status?.length);
     const sorting = { orderMode, sort, sortDirection };
-    const [list, groups, allIds] = await Promise.all([
+    const [list, groups, allRows] = await Promise.all([
       documents.list({
         categoryId: tab,
         search: searchTerm || undefined,
@@ -112,7 +113,7 @@ export default function LibraryScreen() {
         status: filters.status,
       }),
       categories.list(),
-      filtered ? documents.listOrderIds(sorting) : null,
+      filtered ? documents.listOrderRows(sorting) : null,
     ]);
     if (!active()) return;
     setCategoryTabs(groups);
@@ -122,7 +123,7 @@ export default function LibraryScreen() {
       return;
     }
     setBooks(list);
-    setBaseIds(allIds ?? list.map(book => book.id));
+    setBaseRows(allRows ?? list);
     setLoadState('ready');
 
     // Ask-once library order prompt (plan 5.9): two or more books, no stored choice.
@@ -142,7 +143,7 @@ export default function LibraryScreen() {
         });
       };
       reload.current();
-      return () => { version++; reload.current = null; };
+      return () => { version++; reload.current = null; setLoadState('loading'); };
     }, [load])
   );
 
@@ -165,7 +166,7 @@ export default function LibraryScreen() {
     [alwaysUseChoice, set]
   );
 
-  const { ids: orderedIds, move: moveBook } = useLibraryOrder(baseIds);
+  const { ids: orderedIds, move: moveBook } = useLibraryOrder(baseRows, loadState === 'ready');
   const displayed = useMemo(() => {
     const visible = new Map(books.map(book => [book.id, book]));
     return orderedIds.flatMap(id => visible.get(id) ?? []);
@@ -350,22 +351,22 @@ export default function LibraryScreen() {
           )}
         </ScrollView>
       ) : viewMode === 'list' ? (
-        <SortableEntries label={book => book.title} disabled={selecting || busy} onDrop={reorder} showsVerticalScrollIndicator={showScrollbar}
+        <SortableEntries label={book => book.title} disabled={busy} onEntryLift={() => setSelection(null)} onDrop={reorder} showsVerticalScrollIndicator={showScrollbar}
           data={displayed}
           keyExtractor={(b) => b.id}
-          renderItem={({ item }) => (
+          renderItem={({ item }, moveBy) => (
             <BookRow
               book={item}
               {...progressIndicators}
               selected={selecting ? selection.has(item.id) : undefined}
               onPress={selecting ? toggleBook : openBook}
-              onLongPress={toggleBook}
+              onLongPress={toggleBook} moveBy={moveBy}
             />
           )}
           contentContainerStyle={styles.listContent}
         />
       ) : (
-        <SortableEntries label={book => book.title} disabled={selecting || busy} onDrop={reorder} showsVerticalScrollIndicator={showScrollbar}
+        <SortableEntries label={book => book.title} disabled={busy} onEntryLift={() => setSelection(null)} onDrop={reorder} showsVerticalScrollIndicator={showScrollbar}
           data={displayed}
           renderCover={(book, width, height) => <BookCover title={book.title} author={book.author} coverUri={book.cover_uri}
             width={width} height={height} />}
@@ -374,7 +375,7 @@ export default function LibraryScreen() {
           numColumns={gridSize}
           columnWrapperStyle={gridSize > 1 ? { gap: 12 } : undefined}
           contentContainerStyle={styles.gridContent}
-          renderItem={({ item }) => (
+          renderItem={({ item }, moveBy) => (
             <View style={{ width: cardWidth }}>
               <BookCard
                 book={item}
@@ -383,7 +384,7 @@ export default function LibraryScreen() {
                 showDetails={showDetails}
                 selected={selecting ? selection.has(item.id) : undefined}
                 onPress={selecting ? toggleBook : openBook}
-                onLongPress={toggleBook}
+                onLongPress={toggleBook} moveBy={moveBy}
               />
             </View>
           )}
@@ -540,10 +541,9 @@ function FilterSheet({
   sortDirection: 'asc' | 'desc';
 }) {
   const styles = useLibraryStyles();
-  const { get, set } = useSettings();
+  const { get, set, setMany } = useSettings();
   const viewMode = get(SettingKeys.deviceViewMode);
   const gridSize = get(SettingKeys.deviceGridSize);
-  const sortDisabled = orderMode !== 'fixed';
 
   const toggle = <T,>(list: T[] | undefined, v: T): T[] => {
     const arr = list ?? [];
@@ -594,9 +594,9 @@ function FilterSheet({
       <SegmentedControl options={[['recent', 'Recent'], ['fixed', 'Sort by field']]} value={orderMode}
         onChange={value => set(SettingKeys.libraryOrderMode, value)} />
       {get(SettingKeys.libraryPlacements).length > 0 && <PrimaryButton ghost label="Clear manual placements"
-        onPress={() => set(SettingKeys.libraryPlacements, [])} />}
-      <SectionLabel>Sort by
-      </SectionLabel>
+        onPress={() => setMany({ [SettingKeys.libraryPlacements]: [], [SettingKeys.libraryPlacementBasis]: '' })} />}
+      {orderMode === 'fixed' && <>
+      <SectionLabel>Sort by</SectionLabel>
       <SegmentedControl
         options={[
           ['title', 'Title'],
@@ -606,7 +606,6 @@ function FilterSheet({
           ['progress', 'Progress'],
         ]}
         value={sort}
-        disabled={sortDisabled}
         onChange={(v) => set(SettingKeys.librarySort, v)}
       />
       <SegmentedControl
@@ -615,10 +614,10 @@ function FilterSheet({
           ['desc', 'Descending (Z–A)'],
         ]}
         value={sortDirection}
-        disabled={sortDisabled}
         onChange={(v) => set(SettingKeys.librarySortDirection, v)}
       />
 
+      </>}
       <SectionLabel>Format Filter</SectionLabel>
       <View style={styles.chipRow}>
         {FORMATS.map((f) => (
@@ -643,9 +642,6 @@ function FilterSheet({
         ))}
       </View>
 
-      <View style={styles.sheetDoneRow}>
-        <Chip label="Done" selected onPress={onClose} />
-      </View>
     </BottomSheet>
   );
 }
@@ -787,10 +783,6 @@ const createStyles = ({ colors, accent }: AppTheme) => StyleSheet.create({
     flexWrap: 'wrap',
     gap: 8,
     marginVertical: 4,
-  },
-  sheetDoneRow: {
-    alignItems: 'flex-end',
-    marginTop: 16,
   },
   modalOverlay: {
     flex: 1,

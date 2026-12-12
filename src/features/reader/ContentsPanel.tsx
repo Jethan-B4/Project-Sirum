@@ -1,7 +1,8 @@
+import { ThemedScrollView as ScrollView, renderThemedScroll } from '@/components/ui/ThemedScrollView';
 import { useScrollIndicator } from '@/features/settings/SettingsProvider';
 import { ReaderOverlay } from './ReaderOverlay';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAppTheme } from '@/theme/ThemeProvider';
@@ -258,7 +259,7 @@ export function ContentsPanel({
           )}
 
           {tab === 'toc' ? (
-            <FlatList showsVerticalScrollIndicator={showScrollbar}
+            <FlatList renderScrollComponent={renderThemedScroll} showsVerticalScrollIndicator={showScrollbar}
               key="chapters"
               keyboardShouldPersistTaps="handled"
               data={tocItems}
@@ -289,7 +290,7 @@ export function ContentsPanel({
                 );
               }} />
           ) : tab === 'ann' ? (
-            <FlatList showsVerticalScrollIndicator={showScrollbar}
+            <FlatList renderScrollComponent={renderThemedScroll} showsVerticalScrollIndicator={showScrollbar}
               key="annotations"
               data={annItems}
               keyExtractor={item => item.id}

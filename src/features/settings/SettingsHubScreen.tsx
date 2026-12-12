@@ -1,10 +1,11 @@
+import { ThemedScrollView as ScrollView } from '@/components/ui/ThemedScrollView';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import Constants from 'expo-constants';
 import { ContentTransition, SettingsPlaceholder } from '@/components/ui/ContentTransition';
 import { SectionDivider } from '@/components/ui/controls';
 import { SirumLogo } from '@/components/ui/sirum-art';
 import React from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { AppBar, Screen } from '@/components/chrome/app-bar';
 import { pressFeedback } from '@/components/ui/press-feedback';

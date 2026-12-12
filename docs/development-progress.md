@@ -2,9 +2,27 @@
 
 Tracks implementation status against `offline-reader-dev-plan.md`. Update this file as milestones complete.
 
-**Last updated:** 2026-12-11
+**Last updated:** 2026-12-12
 
 ---
+
+## Unreleased dropdowns, highlight actions and scroll indicators (2026-12-12)
+
+- The dropdown trigger keeps its dimensions and drops the colored outline while open. The menu waits for the modal, trigger and menu layout before appearing above or below the control.
+- Highlight Search passes the selection to Google Search with a browser fallback. The compact More menu checks for compatible installed text handlers and speech voices when opened. The Android module queries text-processing activities and specific Reddit and Gemini intents. On iOS, system dictionary lookup checks the selected term.
+- Android scroll indicators use a contrasting thumb and edge. The reader uses the resolved page background, and iOS uses the corresponding native indicator color.
+- Expo Go completed an Android folder scan with an EPUB and a nested TXT, including a repeat with the saved folder grant. The crash buffer was empty. The original device failure remains undiagnosed.
+
+On the Android emulator, all six divider choices appeared below a mid-screen trigger and above a lower trigger. Selecting an option applied it. The bright scrollbar was visible against the dark reader editor, and Search opened the Google app with the selected word. Expo lint, TypeScript, all 64 automated tests and compilation of the Android text-action module passed. iOS device behavior and launching third-party text handlers on a native build remain unverified.
+
+## Unreleased reader chrome, sheets and ordering (2026-12-12)
+
+- The reader shows the system status bar with its controls and overlays. Returning to the page hides it with the system transition. Android retains its top-edge reveal gesture.
+- Library and History use the entry itself for selection and dragging. A continued hold lifts the entry and closes selection. Surrounding entries shift to preview the drop position. Category management and import review retain their dedicated grips.
+- A manual library arrangement now belongs to a snapshot of the active sort. A new read in Recent, a changed field value in field order, or an import or removal restores the natural order. Search and category filters share the full-library snapshot.
+- Shared bottom sheets support tapping or dragging the handle between compact and expanded heights. Field and direction appear only for field order, library filters apply immediately, and the theme editor keeps Cancel and Apply together in a spaced footer. Closed dropdowns inherit the parent background and the open menu has a gap from the trigger.
+
+Android emulator checks covered short-hold selection, dragging the first grid book to the last slot, and reopening it to restore Recent order. A continuous drag also exchanged two History rows. The sheet expanded on tap and collapsed on drag. Switching between Recent and field order hid and showed the field controls. The native status bar followed the reader controls and appeared on a top-edge swipe. Expo lint, TypeScript and all 61 automated tests passed.
 
 ## Unreleased editor, loading and library ordering refinements (2026-12-11)
 

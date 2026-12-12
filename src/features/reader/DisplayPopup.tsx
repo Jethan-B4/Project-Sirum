@@ -1,5 +1,6 @@
+import { ThemedScrollView as ScrollView } from '@/components/ui/ThemedScrollView';
 import React, { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { BrightnessControl } from './BrightnessControl';
 import { ReaderOptionsPopup } from './ReaderOptionsPopup';
 import { Icon, IconButton } from '@/components/ui/icon';

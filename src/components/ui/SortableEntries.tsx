@@ -1,55 +1,65 @@
+import { renderThemedScroll } from '@/components/ui/ThemedScrollView';
 import type { FlatListProps, ListRenderItemInfo } from 'react-native';
-import { FlatList, Text, View } from 'react-native';
+import { useCallback, useLayoutEffect, useRef } from 'react';
+import { Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { DraxHandle, DraxProvider, DraxScrollView, DraxSnapbackTargetPreset, DraxView } from 'react-native-drax';
-import { useReducedMotion } from 'react-native-reanimated';
+import { DraxHandle, DraxList, DraxProvider } from 'react-native-drax';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { Icon } from './icon';
 
 type Props<T> = Omit<FlatListProps<T>, 'data' | 'renderItem' | 'keyExtractor'> & {
   data: T[];
-  renderItem(info: ListRenderItemInfo<T>): React.ReactElement | null;
+  renderItem(info: ListRenderItemInfo<T>, moveBy?: (step: number) => void): React.ReactElement | null;
   keyExtractor(item: T): string;
   onDrop(items: T[], moved: T, target: T): void;
   label(item: T): string;
   renderCover?(item: T, width: number, height: number): React.ReactNode;
   disabled?: boolean;
+  onEntryLift?(): void;
 };
 
-export function SortableEntries<T>({ data, renderItem, onDrop, label, renderCover, keyExtractor, disabled, numColumns = 1, ...list }: Props<T>) {
+export function SortableEntries<T>({ data, renderItem, onDrop, label, renderCover, keyExtractor, disabled, onEntryLift, numColumns = 1, ...list }: Props<T>) {
   const { accent, colors } = useAppTheme();
-  const reduced = useReducedMotion();
+  const held = useRef<T | null>(null);
+  const extractor = useRef(keyExtractor);
+  useLayoutEffect(() => { extractor.current = keyExtractor; }, [keyExtractor]);
+  const stableKey = useCallback((item: T) => extractor.current(item), []);
   const grid = numColumns > 1;
   const canDrag = !disabled && data.length > 1;
   function move(from: number, to: number) {
-    if (!canDrag || from < 0 || to < 0 || from === to) return;
+    if (!canDrag || from < 0 || to < 0 || to >= data.length || from === to) return;
     const next = data.slice();
     next.splice(to, 0, ...next.splice(from, 1));
     onDrop(next, data[from], data[to]);
   }
 
   return <GestureHandlerRootView style={{ flex: 1 }}><DraxProvider>
-    <FlatList {...list} data={data} keyExtractor={keyExtractor} numColumns={numColumns} removeClippedSubviews={false}
-      renderScrollComponent={props => <DraxScrollView {...props} style={[props.style, { flex: 1 }]} autoScrollJumpRatio={0.06} />}
-      renderItem={info => <DraxView dragHandle draggable={canDrag} receptive={canDrag} longPressDelay={350}
-        payload={keyExtractor(info.item)} snapDuration={reduced ? 0 : 140}
-        draggingStyle={{ opacity: 0.65 }} receivingStyle={{ opacity: 0.78, backgroundColor: accent.acb }}
-        onReceiveDragDrop={({ dragged }) => {
-          move(data.findIndex(item => keyExtractor(item) === dragged.payload), info.index);
-          return DraxSnapbackTargetPreset.None;
-        }}
-        renderHoverContent={({ dimensions }) => {
-          const cover = grid && dimensions && renderCover?.(info.item, dimensions.width - 4, Math.min(dimensions.width * 1.5, dimensions.height - 4));
+    <DraxList renderScrollComponent={renderThemedScroll} {...list} containerStyle={{ flex: 1 }} data={data} keyExtractor={stableKey} numColumns={numColumns}
+      removeClippedSubviews={false} longPressDelay={onEntryLift ? 850 : 350} lockToMainAxis={!grid}
+      onReorder={({ data: ordered, fromItem, toIndex }) => {
+        if (canDrag && data[toIndex] !== undefined) onDrop(ordered, fromItem, data[toIndex]);
+      }}
+      itemDraxViewProps={{ accessible: false, dragHandle: !onEntryLift, draggable: canDrag,
+        onDragStart: ({ dragged }) => {
+          held.current = (dragged.payload as { item: T }).item;
+          onEntryLift?.();
+        },
+        renderHoverContent: ({ dimensions }) => {
+          const item = held.current;
+          if (item === null) return null;
+          const cover = grid && dimensions && renderCover?.(item, dimensions.width - 4, Math.min(dimensions.width * 1.5, dimensions.height - 4));
           return <View pointerEvents="none" style={{ width: dimensions?.width, height: dimensions?.height,
             backgroundColor: colors.sf2, borderColor: accent.hex, borderWidth: 2, borderRadius: 10,
             padding: cover ? 0 : 8, justifyContent: 'center', alignItems: 'center', overflow: 'hidden' }}>
             {cover}
-            <Text numberOfLines={2} className="font-ui text-tx text-center font-semibold px-1">{label(info.item)}</Text>
+            <Text numberOfLines={2} className="font-ui text-tx text-center font-semibold px-1">{label(item)}</Text>
           </View>;
-        }}>
-        <View style={grid ? undefined : { flexDirection: 'row', alignItems: 'center' }}>
-          <View style={grid ? undefined : { flex: 1 }}>{renderItem(info)}</View>
-          {canDrag && <DraxHandle style={grid ? { position: 'absolute', bottom: 4, right: 3 } : undefined}>
+        } }}
+      renderItem={info => (
+        <View style={grid || onEntryLift ? undefined : { flexDirection: 'row', alignItems: 'center' }}>
+          <View style={grid || onEntryLift ? undefined : { flex: 1 }}>{renderItem(info,
+            canDrag && onEntryLift ? step => move(info.index, info.index + step) : undefined)}</View>
+          {canDrag && !onEntryLift && <DraxHandle style={grid ? { position: 'absolute', bottom: 4, right: 3 } : undefined}>
             <View accessible accessibilityRole="adjustable" accessibilityLabel={'Reorder ' + label(info.item)}
               accessibilityHint="Hold and drag to move this entry" accessibilityValue={{ min: 1, max: data.length, now: info.index + 1 }}
               accessibilityActions={[{ name: 'decrement', label: 'Move earlier' }, { name: 'increment', label: 'Move later' }]}
@@ -64,7 +74,6 @@ export function SortableEntries<T>({ data, renderItem, onDrop, label, renderCove
               </View>
             </View>
           </DraxHandle>}
-        </View>
-      </DraxView>} />
+        </View>)} />
   </DraxProvider></GestureHandlerRootView>;
 }

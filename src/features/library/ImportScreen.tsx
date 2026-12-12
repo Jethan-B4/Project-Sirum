@@ -1,3 +1,4 @@
+import { ThemedScrollView as ScrollView, renderThemedScroll } from '@/components/ui/ThemedScrollView';
 import { SortableEntries } from '@/components/ui/SortableEntries';
 import { Directory, type File } from 'expo-file-system';
 import * as DocumentPicker from 'expo-document-picker';
@@ -9,7 +10,6 @@ import {
   FlatList,
   Platform,
   Pressable,
-  ScrollView,
   Share,
   Text,
   View,
@@ -408,7 +408,7 @@ export default function ImportScreen() {
               {counts.added} imported · {counts.duplicate} duplicates · {counts.skipped} skipped ·{' '}
               {counts.failed} failed
             </Text>
-            <FlatList showsVerticalScrollIndicator={showScrollbar}
+            <FlatList renderScrollComponent={renderThemedScroll} showsVerticalScrollIndicator={showScrollbar}
               style={{ flex: 1 }}
               data={run}
               keyExtractor={(item, index) => item.uri + index}

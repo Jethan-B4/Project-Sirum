@@ -1,6 +1,7 @@
+import { ThemedScrollView as ScrollView } from '@/components/ui/ThemedScrollView';
 import { useScrollIndicator } from '@/features/settings/SettingsProvider';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -11,6 +12,8 @@ import { useAppTheme } from '@/theme/ThemeProvider';
 import { contrastText } from '@/lib/color';
 import { ReaderOverlay } from './ReaderOverlay';
 import { offsetOnLine, selectionEndpoints, type RangeEdge, type SelectionAnchor, type SelectionLayout, type SelectionLine } from './textSelection';
+import { selectionApps, type SelectionAction, type SelectionApp } from './selectionApps';
+import { getAvailableVoicesAsync } from 'expo-speech';
 import { usePassageSpeech } from './usePassageSpeech';
 
 const COLORS = [
@@ -18,7 +21,6 @@ const COLORS = [
   ['Blue', '#83c4ed'], ['Pink', '#ef8e91'], ['Purple', '#c2a0ef'],
   ['Amber', '#ffc65c'], ['Coral', '#ff9872'], ['Sky', '#9fdaff'], ['Lavender', '#d8c7ff'],
 ] as const;
-export type SelectionAction = 'copy' | 'share' | 'search' | 'ask' | 'reddit' | 'dictionary' | 'apps';
 
 export function ReaderSelectionPopup({
   text, anchor, start, end, layoutRef, onDragEdge, color, underline, note, picking, busy, onClose, onSelectAll, onAction, onColor, onUnderline, onPickEdge, onRemove, onSave,
@@ -47,6 +49,22 @@ export function ReaderSelectionPopup({
   const { accent, colors } = useAppTheme();
   const { height, width } = useWindowDimensions();
   const [more, setMore] = useState(false);
+  const [apps, setApps] = useState<SelectionApp[]>([]);
+  const [canSpeak, setCanSpeak] = useState(false);
+  useEffect(() => {
+    if (!more) return;
+    let active = true;
+    void selectionApps(text.trim()).then(list => { if (active) setApps(list); })
+      .catch(() => { if (active) setApps([]); });
+    return () => { active = false; };
+  }, [more, text]);
+  useEffect(() => {
+    if (!more) return;
+    let active = true;
+    void getAvailableVoicesAsync().then(voices => { if (active) setCanSpeak(voices.length > 0); })
+      .catch(() => { if (active) setCanSpeak(false); });
+    return () => { active = false; };
+  }, [more]);
   const [draftNote, setDraftNote] = useState(note);
   const [editingNote, setEditingNote] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -153,15 +171,14 @@ export function ReaderSelectionPopup({
           <View accessibilityViewIsModal pointerEvents={busy || dragging ? 'none' : 'auto'}
             onLayout={e => setPopupHeight(e.nativeEvent.layout.height)}
             className="absolute overflow-hidden rounded-xl border border-line bg-surface-2 shadow-lg"
-            style={{ top, left, opacity: dragging ? 0 : 1, width: popupWidth, maxHeight: Math.max(1, bottom - minTop) }}>
+            style={{ top, left, opacity: dragging ? 0 : 1, width: popupWidth, maxHeight: Math.max(1, Math.min(bottom - minTop, more ? 264 : Infinity)) }}>
             <ScrollView showsVerticalScrollIndicator={showScrollbar} keyboardShouldPersistTaps="handled" bounces={false}>
               {more ? <View className="px-2 py-1">
                 <Action label="Select all" onPress={() => { setMore(false); onSelectAll(); }} />
-                <Action label="Ask Gemini" onPress={() => onAction('ask')} />
-                <Action label={speech.speaking ? 'Stop reading' : 'Read aloud'} onPress={speech.toggle} />
-                <Action label="Reddit search" onPress={() => onAction('reddit')} />
-                <Action label="Dictionary" onPress={() => onAction('dictionary')} />
-                <Action label="More apps" onPress={() => onAction('apps')} />
+                {apps.map(app => <Action key={'className' in app ? app.kind + app.packageName + app.className : app.kind}
+                  label={app.label} onPress={() => onAction(app)} />)}
+                {canSpeak && <Action label={speech.speaking ? 'Stop reading' : 'Read aloud'} onPress={speech.toggle} />}
+                <Action label="More apps" onPress={() => onAction('share')} />
                 {onRemove && <Action label="Remove highlight" onPress={onRemove} />}
                 <Action label="Back" onPress={() => setMore(false)} />
               </View> : <>

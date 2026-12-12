@@ -31,7 +31,7 @@ function ColorEditor({ initial, onApply, onClose }: {
   const [dragging, setDragging] = useState(false);
   const preview = resolvePageColors(draft, ThemePalettes[name].bg);
   return <BottomSheet visible avoidKeyboard scrollEnabled={!dragging} onClose={onClose} title="Customize reading theme" footer={
-    <View className="flex-row flex-wrap justify-end gap-2 px-4">
+    <View className="flex-row flex-wrap items-center justify-end gap-x-3 gap-y-2 px-4 pt-3 pb-1 border-t border-line">
       <PrimaryButton ghost label="Cancel" onPress={onClose} />
       <PrimaryButton disabled={!valid} label="Apply colors" onPress={() => { onApply(draft); onClose(); }} />
     </View>}>

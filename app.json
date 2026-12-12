@@ -8,6 +8,7 @@
     "scheme": "sirum",
     "userInterfaceStyle": "automatic",
     "ios": {
+      "infoPlist": { "LSApplicationQueriesSchemes": ["reddit", "dictcc", "dictccplus"] },
       "icon": {
         "light": "./assets/images/icon.png",
         "dark": "./assets/images/ios-icon-dark.png"

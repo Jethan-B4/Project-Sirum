@@ -1,7 +1,7 @@
+import { ThemedScrollView as ScrollView } from '@/components/ui/ThemedScrollView';
 import { useScrollIndicator } from '@/features/settings/SettingsProvider';
 import React from 'react';
 import { ContentTransition, SettingsPlaceholder } from '@/components/ui/ContentTransition';
-import { ScrollView } from 'react-native';
 
 import { AppBar, Screen } from '@/components/chrome/app-bar';
 

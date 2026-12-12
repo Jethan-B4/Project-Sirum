@@ -6,9 +6,9 @@ On first launch, the tour shows the actual Library, Import, History and Settings
 
 ## Importing and organizing books
 
-Hold the grip beside a row or on a book cover until it lifts, then drag it to the new position. Hold near the list edge to scroll farther. Holding the book itself still starts bulk selection. Screen readers can use the grip’s **Move earlier** and **Move later** actions.
+In Library and History, hold a book to enter selection. Lift your finger to keep selecting, or keep holding the same book until the selection toolbar closes and the book lifts. Drag across entries to preview their new positions, then release to place the book. In category management and import review, use the grip. Hold near the list edge to scroll farther. Screen readers offer **Move earlier** and **Move later** actions.
 
-Dragging a library book keeps it at the position where you drop it. The other books continue to follow **Recent** or **Sort by field**, including newly imported books. Grid, list and category views share these positions. To return all books to the selected sort, tap **Clear manual placements** in the library filter sheet or **Settings → Library**. Dragging a History entry saves a separate manual order. Use the sort controls to return to a field or date order. In **Settings → Categories**, drag a category to rearrange the tabs. **All** stays first. In import review, drag to set the processing order for the current batch.
+A library drag temporarily rearranges the current sort. Opening a book in **Recent** returns it to the top. Under **Sort by field**, changing the sort field, direction or a book’s value for that field restores the field order. Changes to library membership also refresh the order. Grid, list and category views share the arrangement. Use **Clear manual placements** to restore the selected sort immediately. Dragging a History entry saves a separate manual order. Choose **Newest first** or **Oldest first** in History to restore date order. In **Settings → Categories**, drag a category to rearrange the tabs. **All** stays first. In import review, drag to set the processing order for the current batch.
 
 Open **Settings → Library → Reading progress** to show the percentage badge, the progress bar, both, or neither in the library grid and list. Reading positions are saved in every mode.
 
@@ -18,15 +18,23 @@ Manual import and folder scans both let you review the selected files before tap
 
 Import review and category management offer **Book View** for covers, titles and authors, and **File View** for filenames, locations, formats and sizes. The location is the one available to Sirum, which can be a provider URI or an app-managed copy. In a custom category, bulk removal defaults to removing the membership. In History, **Hide from history** keeps the reading position and annotations, and reading the book again brings it back. **Erase reading data** clears progress, bookmarks, highlights and notes while keeping the book.
 
+In the library filter sheet, field and direction appear when you choose **Sort by field**. Tap a sheet handle to switch between compact and expanded heights, or drag it up or down. Drag down again from compact height or tap outside the sheet to dismiss it. Sort and filter changes apply immediately.
+
 Settings and the reading style editor group two or three choices in a single pill. Longer lists open as dropdowns with a checked, highlighted choice. **Settings → Appearance** lets you adjust transition timing. **Settings → Help** includes the welcome tour, import troubleshooting and answers about reading, storage and updates. On every platform, **Settings → About → App updates** can check GitHub and reopen the last release notes offline. APK installation is available in the production Android app.
 
 ## Highlights and notes
 
 Hold a word and slide the same finger to the other end of the passage. Lift to open the highlight toolbar. You can fine-tune either handle, choose a color, toggle **Underline**, and tap **Save**. Scrolling the passage dismisses the toolbar. **Adjust range** lets you tap the first and last words separately.
 
+**Search** sends the selected passage to the Google app. If it is unavailable, your browser opens the same Google query. **More** scrolls within a compact menu. On Android, compatible installed apps can offer actions such as dictionary lookup, Reddit search, or sharing a passage to Gemini. **Read aloud** appears when the device reports an available voice. On iOS, **Dictionary** appears when the system has a definition for the selection. **More apps** opens the system share sheet.
+
 Tap **Tap to add a note** to open a separate editor with the selected excerpt. **Save** stores the note with the highlight. **Cancel** discards the note edit and returns to the selection. Swipe the color row for more swatches. The **U** takes the chosen color when underline is active. To delete a saved highlight, tap it and then tap the circled **×** at the start of the color row. Tap a saved highlight to reopen it, or find it under **Contents → Annotations**.
 
 ## Reading display
+
+The status bar follows the reading controls and reader popups. Tap to hide the controls for uninterrupted reading. On Android, swipe down from the top edge to reveal the system bar temporarily.
+
+Scroll indicators follow the app theme. On the reading page, the indicator follows the page background, including custom reading colors.
 
 The **Aa** panel scrolls within a compact window. **Text size** changes in 5% steps from 60% to 200%, both here and in Reader settings. Loading placeholders show a gentle moving highlight while books, settings or a chapter opens. The device’s reduced-motion setting keeps the placeholders still.
 

@@ -1,6 +1,7 @@
+import { ThemedScrollView as ScrollView } from '@/components/ui/ThemedScrollView';
 import { ReadingDimmer } from '@/components/ui/ReadingDimmer';
 import { type ComponentRef, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { contrastText } from '@/lib/color';
@@ -18,38 +19,64 @@ export function ChoiceDropdown<T extends string | number | boolean>({
   options, value, onChange, disabled, fontForOption,
 }: ChoiceProps<T>) {
   const trigger = useRef<ComponentRef<typeof View>>(null);
-  const [anchor, setAnchor] = useState<{ x: number; y: number; width: number; height: number }>();
-  const { width, height, fontScale } = useWindowDimensions();
+  const [open, setOpen] = useState(false);
+  type Rect = { x: number; y: number; width: number; height: number };
+  const [placement, setPlacement] = useState<{ anchor: Rect; frame: Rect }>();
+  const generation = useRef(0);
+  const shown = useRef(false);
+  const [menuReady, setMenuReady] = useState(false);
+  const { fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const { colors, accent, appFont } = useAppTheme();
   const current = options.find(([key]) => key === value)?.[1] ?? String(value);
   const textStyle = (key: T) => ({ fontFamily: fontForOption?.(key) ?? appFont, color: colors.tx, fontSize: 16 });
-  function measure() {
-    trigger.current?.measureInWindow((x, y, w, h) => {
-      if (w && h) setAnchor({ x, y, width: w, height: h });
+  const overlayRoot = useRef<ComponentRef<typeof View>>(null);
+  function measureOverlay() {
+    if (!shown.current) return;
+    const request = ++generation.current;
+    overlayRoot.current?.measureInWindow((x, y, width, height) => {
+      if (!width || !height || generation.current !== request) return;
+      const frame = { x, y, width, height };
+      trigger.current?.measureInWindow((x, y, width, height) => {
+        if (width && height && generation.current === request) {
+          setPlacement({ frame, anchor: { x, y, width, height } });
+        }
+      });
     });
   }
-  const close = () => setAnchor(undefined);
+  function close() {
+    generation.current++;
+    shown.current = false;
+    setMenuReady(false);
+    setOpen(false);
+    setPlacement(undefined);
+  }
+  const { anchor, frame } = placement ?? {};
+  const gap = 8;
+  const triggerTop = (anchor?.y ?? 0) - (frame?.y ?? 0);
+  const triggerBottom = triggerTop + (anchor?.height ?? 0);
   const topLimit = insets.top + 6;
-  const bottomLimit = height - insets.bottom - 6;
-  const below = Math.max(0, bottomLimit - (anchor ? anchor.y + anchor.height + 4 : 0));
-  const above = Math.max(0, (anchor?.y ?? 0) - 4 - topLimit);
+  const bottomLimit = (frame?.height ?? 0) - insets.bottom - 6;
+  const below = Math.max(0, bottomLimit - triggerBottom - gap);
+  const above = Math.max(0, triggerTop - gap - topLimit);
   const rowHeight = Math.max(44, Math.ceil(24 * fontScale) + 16);
-  const up = below < options.length * rowHeight + 2 && above > below;
-  const menuWidth = Math.min(anchor?.width ?? 0, width - insets.left - insets.right - 12);
+  const up = below < options.length * (rowHeight + 6) + 2 && above > below;
+  const menuWidth = Math.min(anchor?.width ?? 0, (frame?.width ?? 0) - insets.left - insets.right - 12);
   return <>
     <Pressable ref={trigger} accessibilityRole="combobox" accessibilityLabel={current}
-      accessibilityState={{ expanded: !!anchor, disabled }} disabled={disabled} onPress={measure} style={{ borderColor: anchor ? accent.hex : colors.ln, backgroundColor: colors.sf }}
+      accessibilityState={{ expanded: open, disabled }} disabled={disabled} onPress={() => setOpen(true)} style={{ borderColor: open ? 'transparent' : colors.ln, backgroundColor: 'transparent' }}
       className="my-1 min-h-11 rounded-xl border border-line px-3 flex-row items-center justify-between">
-      <Text style={textStyle(value)}>{current}</Text><Icon name={anchor ? 'chevron-up' : 'chevron-down'} size={17} />
+      <Text style={[textStyle(value), { flex: 1 }]}>{current}</Text><Icon name={open ? 'chevron-up' : 'chevron-down'} size={17} />
     </Pressable>
-    {anchor && <Modal transparent visible animationType="none" statusBarTranslucent navigationBarTranslucent
+    {open && <Modal onShow={() => { shown.current = true; measureOverlay(); }} transparent visible animationType="none" statusBarTranslucent navigationBarTranslucent
       supportedOrientations={['portrait', 'landscape']} onRequestClose={close}>
-      <View style={{ flex: 1 }} onLayout={measure} onAccessibilityEscape={close}>
+      <View ref={overlayRoot} collapsable={false} style={{ flex: 1 }} onLayout={measureOverlay} onAccessibilityEscape={close}>
         <Pressable accessibilityRole="button" accessibilityLabel="Dismiss choices" onPress={close} style={StyleSheet.absoluteFill} />
-        <View accessibilityViewIsModal style={{
-          position: 'absolute', left: Math.max(insets.left + 6, Math.min(anchor.x, width - insets.right - menuWidth - 6)),
-          ...(up ? { bottom: height - anchor.y + 4 } : { top: anchor.y + anchor.height + 4 }),
+        {frame && anchor && <View accessibilityViewIsModal accessibilityElementsHidden={!menuReady}
+          importantForAccessibility={menuReady ? 'auto' : 'no-hide-descendants'}
+          onLayout={e => setMenuReady(e.nativeEvent.layout.height > 2)} style={{ opacity: menuReady ? 1 : 0,
+          position: 'absolute', left: Math.max(insets.left + 6, Math.min(anchor.x - frame.x, frame.width - insets.right - menuWidth - 6)),
+          ...(up ? { bottom: frame.height - triggerTop + gap } : { top: triggerBottom + gap }),
           width: menuWidth, maxHeight: up ? above : below, backgroundColor: colors.sf, borderColor: colors.mu,
           borderWidth: 1, borderRadius: 12, overflow: 'hidden', elevation: 8,
         }}>
@@ -63,7 +90,7 @@ export function ChoiceDropdown<T extends string | number | boolean>({
             </Pressable>)}
           </ScrollView>
           <ReadingDimmer />
-        </View>
+        </View>}
       </View>
     </Modal>}
   </>;

@@ -184,9 +184,10 @@ interface CardProps {
   onPress: (book: LibraryDocument) => void;
   selected?: boolean;
   onLongPress?: (book: LibraryDocument) => void;
+  moveBy?: (step: number) => void;
 }
 
-export function BookCard({ book, gridSize, showDetails, showProgressBadge, showProgressBar, onPress, onLongPress, selected }: CardProps) {
+export function BookCard({ book, gridSize, showDetails, showProgressBadge, showProgressBar, onPress, onLongPress, moveBy, selected }: CardProps) {
   const overlay = gridSize >= 3;
   const p = pct(book);
   const { isDark, accent } = useAppTheme();
@@ -201,7 +202,12 @@ export function BookCard({ book, gridSize, showDetails, showProgressBadge, showP
       accessibilityRole={selected == null ? 'button' : 'checkbox'}
       accessibilityState={selected == null ? undefined : { checked: selected }}
       accessibilityLabel={accessibilityLabel}
-      accessibilityHint={selected != null ? 'Toggle selection' : onLongPress ? 'Hold to select this book' : undefined}
+      accessibilityActions={moveBy ? [{ name: 'earlier', label: 'Move earlier' }, { name: 'later', label: 'Move later' }] : undefined}
+      onAccessibilityAction={moveBy ? ({ nativeEvent }) => {
+        if (nativeEvent.actionName === 'earlier') moveBy(-1);
+        if (nativeEvent.actionName === 'later') moveBy(1);
+      } : undefined}
+      accessibilityHint={moveBy ? 'Hold to select. Keep holding to drag.' : selected != null ? 'Toggle selection' : onLongPress ? 'Hold to select this book' : undefined}
       onPress={() => onPress(book)}
       onLongPress={() => onLongPress?.(book)}
       className={pressFeedback} style={[
@@ -264,7 +270,7 @@ const readDate = new Intl.DateTimeFormat(undefined, {
   month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit',
 });
 
-export function BookRow({ book, position, onPress, onLongPress, selected, showProgressBadge = true, showProgressBar = true }: {
+export function BookRow({ book, position, onPress, onLongPress, moveBy, selected, showProgressBadge = true, showProgressBar = true }: {
   book: LibraryDocument;
   position?: string;
   showProgressBadge?: boolean;
@@ -272,6 +278,7 @@ export function BookRow({ book, position, onPress, onLongPress, selected, showPr
   onPress: (book: LibraryDocument) => void;
   selected?: boolean;
   onLongPress?: (book: LibraryDocument) => void;
+  moveBy?: (step: number) => void;
 }) {
   const { get } = useSettings();
   const p = pct(book);
@@ -293,7 +300,12 @@ export function BookRow({ book, position, onPress, onLongPress, selected, showPr
       accessibilityRole={selected == null ? 'button' : 'checkbox'}
       accessibilityState={selected == null ? undefined : { checked: selected }}
       accessibilityLabel={accessibilityLabel}
-      accessibilityHint={selected != null ? 'Toggle selection' : onLongPress ? 'Hold to select this book' : undefined}
+      accessibilityActions={moveBy ? [{ name: 'earlier', label: 'Move earlier' }, { name: 'later', label: 'Move later' }] : undefined}
+      onAccessibilityAction={moveBy ? ({ nativeEvent }) => {
+        if (nativeEvent.actionName === 'earlier') moveBy(-1);
+        if (nativeEvent.actionName === 'later') moveBy(1);
+      } : undefined}
+      accessibilityHint={moveBy ? 'Hold to select. Keep holding to drag.' : selected != null ? 'Toggle selection' : onLongPress ? 'Hold to select this book' : undefined}
       onPress={() => onPress(book)}
       onLongPress={() => onLongPress?.(book)}
       style={selected ? { borderWidth: 2, borderColor: selectedColor } : undefined}

@@ -21,6 +21,7 @@ export const SettingKeys = {
   // Library (synced)
   libraryOrderMode: 'library.orderMode',
   libraryPlacements: 'device.libraryPlacements',
+  libraryPlacementBasis: 'device.libraryPlacementBasis',
   libraryManualIds: 'device.libraryManualIds', // Previous development version
   historyManualIds: 'device.historyManualIds',
   historyOrder: 'device.historyOrder',
@@ -166,6 +167,7 @@ export interface SettingValues {
   [SettingKeys.readerStyle]: ReadingStyle;
   [SettingKeys.libraryOrderMode]: LibraryOrderMode;
   [SettingKeys.libraryPlacements]: LibraryPlacement[];
+  [SettingKeys.libraryPlacementBasis]: string;
   [SettingKeys.libraryManualIds]: string[];
   [SettingKeys.historyManualIds]: string[];
   [SettingKeys.historyOrder]: 'newest' | 'oldest' | 'manual';
@@ -245,6 +247,7 @@ export const SettingDefaults: SettingValues = {
   [SettingKeys.readerStyle]: DEFAULT_READING_STYLE,
   [SettingKeys.libraryOrderMode]: 'recent',
   [SettingKeys.libraryPlacements]: [],
+  [SettingKeys.libraryPlacementBasis]: '',
   [SettingKeys.libraryManualIds]: [],
   [SettingKeys.historyManualIds]: [],
   [SettingKeys.historyOrder]: 'newest',

@@ -9,9 +9,10 @@ import { LinkPreview } from './LinkPreview';
 import { createChapterCache } from './chapterCache';
 import { consumePassage, rememberPassage, type ReaderLocation } from './readerHistory';
 import type { Direction } from './useSwipeTurn';
-import { useFocusEffect, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { Stack, useIsFocused, useFocusEffect, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from 'react';
-import { ActivityIndicator, AccessibilityInfo, Animated, BackHandler, Easing, Linking, AppState, Pressable, Share, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, AccessibilityInfo, Animated, BackHandler, Easing, Linking, AppState, Platform, Pressable, Share, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -59,7 +60,8 @@ import { DisplayPopup } from './DisplayPopup';
 import { BASE_FONT_SIZE, readingFontFamily } from './ReadingStyleEditor';
 import { useReadingFont } from './useReadingFont';
 import { resumePosition } from './resume';
-import { ReaderSelectionPopup, type SelectionAction } from './ReaderSelectionPopup';
+import { openSelectionApp, searchSelection, type SelectionAction } from './selectionApps';
+import { ReaderSelectionPopup } from './ReaderSelectionPopup';
 import { characterRangeAt, DRAFT_HIGHLIGHT_ID, encodeHighlightStyle, heldPassage, moveRangeEdge, selectionStyle, wordRangeAt, type RangeEdge, type SelectionAnchor, type SelectionLayout } from './textSelection';
 import { SearchOverlay } from './SearchOverlay';
 import type { ReaderChapter, SearchResult } from './types';
@@ -706,6 +708,7 @@ function BookReader({ id }: { id: string }) {
   const fontFamily = style.fam === 'book' ? bookFont : readingFontFamily(style.fam);
   const fontSize = BASE_FONT_SIZE * (style.size / 100);
   const marginH = (winWidth * style.mar) / 100 + Math.max(insets.left, insets.right);
+  const focused = useIsFocused();
   const showControls = controlsVisible || screenReader || !!loadError || missingLocalFile;
   const canTapReader = overlay === 'none' && !selection && !linkPopup && !readerImage && !supplementVisible && !chapterLoading && !renderingChapter;
   const transition = get(SettingKeys.readerTransition);
@@ -824,19 +827,13 @@ function BookReader({ id }: { id: string }) {
         setSelection(null);
         return;
       }
-      if (action === 'share' || action === 'apps') {
+      if (action === 'share') {
         await Share.share({ message: text });
         setSelection(null);
         return;
       }
-      const query = encodeURIComponent(text.trim());
-      const destinations: Record<Exclude<SelectionAction, 'copy' | 'share' | 'apps'>, string> = {
-        search: `https://www.google.com/search?q=${query}`,
-        ask: `https://gemini.google.com/app?prompt=${query}`,
-        reddit: `https://www.reddit.com/search/?q=${query}`,
-        dictionary: `https://www.google.com/search?q=${encodeURIComponent(`define ${text.trim()}`)}`,
-      };
-      await Linking.openURL(destinations[action]);
+      if (action === 'search') await searchSelection(text.trim());
+      else await openSelectionApp(action, text.trim());
       setSelection(null);
     } catch {
       toast('This action could not be opened');
@@ -924,6 +921,10 @@ function BookReader({ id }: { id: string }) {
 
   return (
     <ReadingDim.Provider value={readingDimOpacity(brightnessSetting)}><ReaderMotion.Provider value={{ duration, slide: transition === 'slide' }}>
+      {Platform.OS === 'ios' ? <Stack.Screen options={{ statusBarHidden: !showControls && !hasReaderLayer,
+        statusBarAnimation: reducedMotion ? 'none' : 'fade', statusBarStyle: themeName === 'dark' ? 'light' : 'dark' }} />
+        : focused && <StatusBar style={themeName === 'dark' ? 'light' : 'dark'} hidden={!showControls && !hasReaderLayer}
+          animated={!reducedMotion} hideTransitionAnimation="fade" />}
       <Animated.View pointerEvents={leavingForLibrary ? 'none' : 'auto'} className="flex-1" style={{ opacity: exitOpacity, backgroundColor: style.bg }} onLayout={e => setViewportHeight(e.nativeEvent.layout.height)}>
         <Animated.View className="absolute top-0 left-0 right-0 z-10 bg-surface border-b border-line"
           pointerEvents={showControls ? 'auto' : 'none'} accessibilityElementsHidden={!showControls}

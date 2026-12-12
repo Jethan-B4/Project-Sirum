@@ -10,7 +10,9 @@ Condensed from a 2.7 MB Codex session log (17 user prompts, 2026-12-06 to 2026-1
 - **Latest local build:** v1.2.0 (Android code 4), signed from the `testing` working tree on 2026-12-10. Prior releases were 1.0.0 (code 1), 1.0.1 (code 2) and 1.1.0 (code 3). The [Android release guide](./android-releases.md#v120-signed-android-build) records the APK and its verification.
 - **Branches:** development happens on `testing`. The packaging guide expects releases from a clean `master` checkout at a short path such as `C:\sirum`.
 
-The 2026-12-11 development patches add a live welcome tour, custom chapter dividers, a compact reader editor and animated loading placeholders. Library drags reserve individual slots on top of Recent or Sort by field. The shared sortable list keeps entries in their native cells during a drag and commits the new list order on release. See [development progress](./development-progress.md) and the [reader guide](./reader-guide.md) for the current behavior.
+The 2026-12-11 development patches add a live welcome tour, custom chapter dividers, a compact reader editor and animated loading placeholders. The December 12 patch lets a continuous hold on a Library or History book transition from selection to dragging. Neighbors shift during hover. Library placements expire when the active sort data changes. The shared sheets resize from their handles, and reader chrome controls status-bar visibility. See [development progress](./development-progress.md) and the [reader guide](./reader-guide.md) for the current behavior.
+
+The latest December 12 work also covers the dropdown opening flash, theme-aware scroll indicators, Google Search and installed highlight actions. Native app discovery lives in `modules/sirum-text-actions`. The reported Scan Now crash stopped occurring on the owner’s device and did not reproduce in the Android emulator. See the latest entry in [development progress](./development-progress.md).
 
 ## 2. Owner's working rules (follow these)
 

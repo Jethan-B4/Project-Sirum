@@ -130,3 +130,65 @@ diff --git a/node_modules/react-native-drax/lib/module/hooks/useDragGesture.js b
          x: hoverX + (viewEntry ? viewEntry.width / 2 : 0),
          y: hoverY + (viewEntry ? viewEntry.height / 2 : 0)
        };
+diff --git a/node_modules/react-native-drax/src/hooks/useSortableList.ts b/node_modules/react-native-drax/src/hooks/useSortableList.ts
+--- a/node_modules/react-native-drax/src/hooks/useSortableList.ts
++++ b/node_modules/react-native-drax/src/hooks/useSortableList.ts
+@@ -2,2 +2,3 @@
+ import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
++import { Platform } from 'react-native';
+ import { useSharedValue } from 'react-native-reanimated';
+@@ -174,5 +175,4 @@
+       if (matches) {
+-        // Parent accepted our reorder — stableData stays unchanged.
+-        // FlatList keeps rendering the original data order; permanent shifts
+-        // handle the visual reorder. No Fabric commit → no race → no blink.
++        // Native cells and their touch targets must end at the displayed positions.
++        if (Platform.OS !== 'web') flushVisualOrder();
+         return;
+diff --git a/node_modules/react-native-drax/lib/module/hooks/useSortableList.js b/node_modules/react-native-drax/lib/module/hooks/useSortableList.js
+--- a/node_modules/react-native-drax/lib/module/hooks/useSortableList.js
++++ b/node_modules/react-native-drax/lib/module/hooks/useSortableList.js
+@@ -3,2 +3,3 @@
+ import { useCallback, useLayoutEffect, useRef, useState } from 'react';
++import { Platform } from 'react-native';
+ import { useSharedValue } from 'react-native-reanimated';
+@@ -155,5 +156,4 @@
+       if (matches) {
+-        // Parent accepted our reorder — stableData stays unchanged.
+-        // FlatList keeps rendering the original data order; permanent shifts
+-        // handle the visual reorder. No Fabric commit → no race → no blink.
++        // Native cells and their touch targets must end at the displayed positions.
++        if (Platform.OS !== 'web') flushVisualOrder();
+         return;
+diff --git a/node_modules/react-native-drax/src/SortableItem.tsx b/node_modules/react-native-drax/src/SortableItem.tsx
+--- a/node_modules/react-native-drax/src/SortableItem.tsx
++++ b/node_modules/react-native-drax/src/SortableItem.tsx
+@@ -127,5 +127,4 @@
+     originalIndexes,
+     scrollPosition,
+-    onItemSnapEnd,
+     fixedKeys,
+   } = sortable._internal;
+@@ -222,5 +221,5 @@
+         }}
+         onSnapEnd={(snapData) => {
+-          onItemSnapEnd?.();
++          sortable._internal.onItemSnapEnd?.();
+           draxViewProps.onSnapEnd?.(snapData);
+         }}
+diff --git a/node_modules/react-native-drax/lib/module/SortableItem.js b/node_modules/react-native-drax/lib/module/SortableItem.js
+--- a/node_modules/react-native-drax/lib/module/SortableItem.js
++++ b/node_modules/react-native-drax/lib/module/SortableItem.js
+@@ -89,5 +89,4 @@
+     originalIndexes,
+     scrollPosition,
+-    onItemSnapEnd,
+     fixedKeys
+   } = sortable._internal;
+@@ -183,5 +182,5 @@
+         },
+         onSnapEnd: snapData => {
+-          onItemSnapEnd?.();
++          sortable._internal.onItemSnapEnd?.();
+           draxViewProps.onSnapEnd?.(snapData);
+         },
