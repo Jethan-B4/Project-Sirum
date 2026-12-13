@@ -1,10 +1,10 @@
 # Using Sirum
 
-## Moving from the original Android app
+## Updating on Android
 
-1. Keep v1.2.0 installed. When Sirum offers the update, download it and open the new version.
-2. When Android asks to update **Sirum Library Transfer**, approve it and tap **Done**. Your library opens automatically. If the transfer is interrupted, keep both apps installed and tap **Continue update** to retry.
-3. Open a familiar book and check its saved position and bookmarks. After that, you can remove **Sirum Library Transfer** in Android Settings. If you scan a folder, select it again in Import settings. Sign in again if prompted.
+When Sirum offers v1.3.1, tap the download button, then choose **Update** in Android’s installer. Open Sirum and continue reading. Your library, reading positions and bookmarks stay in your existing installation.
+
+If you installed the separate v1.3.0 reader, v1.3.1 updates the original Sirum installation, including one labeled **Sirum Library Transfer**. Books or notes added only in the separate reader stay there. Keep that copy if it contains anything you still need.
 
 ## Welcome tour
 

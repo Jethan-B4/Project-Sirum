@@ -4,11 +4,19 @@ Sirum distributes Android releases as signed APKs. Each release record includes 
 
 The [1.0.0 APK](../releases/android/sirum-1.0.0.apk) weighs **51,257,109 bytes**. Its file SHA-256 is `3e5c89045068e42c198d52a4603b9909d67cf6ac8704b7d35399d962d8f0ae2d`. Compare this value with `Get-FileHash releases/android/sirum-1.0.0.apk` to verify a copy.
 
+## v1.3.1 signed Android build
+
+The corrected release uses the original Android identity and version code 6. Android can install it directly over v1.2.0 or earlier releases. It can also update the original installation if the v1.3.0 transfer component was installed. [Release notes](./changelog-v1.3.1.md)
+
+The signed APK, `sirum-1.3.1.apk`, weighs **54,665,426 bytes**. Its SHA-256 is `9d2dd1e247fe09043034bef9c529ee951ed744fdbeb081abc746b2da7ec6b676`. It passed the 16 KB ZIP alignment check and uses the same release certificate as v1.2.0.
+
+On the Android emulator seeded with v1.2.0, the installed APK matched this checksum. Android reported one Sirum package, `com.jethan44.sirum`, with its first installation predating the update. The imported TXT reopened at the recorded **11%** of the book, and the Bookmarks panel still showed the saved entry at **11%** of the chapter.
+
 ## v1.3.0 signed Android build
 
 `sirum-1.3.0.apk` is **55,312,671 bytes**. Its SHA-256 is `4cbb0fe4f52d51b92845e2fc376dde88fe2eb15551451b935599b44b221413e0`.
 
-The signed v1.2.0 upgrade test preserved a book, its reading position and its bookmark. A second launch opened the library directly. The existing update prompt can offer v1.3.0 once the APK is published as the latest stable GitHub release. [Release notes](./changelog-v1.3.0.md) · [Reader guide](./reader-guide.md#moving-from-the-original-android-app)
+This version installed a separate reader and offered a one-time library transfer. Version 1.3.1 restores the original in-place update path. [Historical release notes](./changelog-v1.3.0.md)
 
 ## v1.2.0 signed Android build
 
@@ -61,14 +69,14 @@ Follow the [build and packaging guide](./building-and-packaging.md) for the Wind
 
 ## Publish through GitHub
 
-1. Push the release commit, tag that commit with its version (for example `v1.3.0`), and push the tag.
-2. Create a GitHub Release for that tag. Attach the matching signed APK, use the versioned Markdown changelog as the description, and mark the stable release **Latest**. The update prompt and **About → App updates** display the same formatted notes. To publish v1.3.0 with an authenticated GitHub CLI, run
+1. Push the reviewed release commit and its version tag (for example `v1.3.1`).
+2. Create a GitHub Release for that tag. Attach the matching signed APK, use the versioned Markdown changelog as the description, and mark the stable release **Latest**. The update prompt and **About → App updates** display the same formatted notes. To publish v1.3.1 with an authenticated GitHub CLI, run
 
    ```sh
-   gh release create v1.3.0 releases/android/sirum-1.3.0.apk --repo Jethan-B4/Project-Sirum --verify-tag --latest --notes-file docs/changelog-v1.3.0.md
+   gh release create v1.3.1 releases/android/sirum-1.3.1.apk --repo Jethan-B4/Project-Sirum --verify-tag --latest --notes-file docs/changelog-v1.3.1.md
    ```
 
-   The updater matches the APK by filename and tagged download URL, and verifies its digest. Attach the signed file under the exact name `sirum-1.3.0.apk`. [GitHub Releases API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)
-3. From a test installation of v1.2.0, install the offered reader, approve Android’s bundled transfer update and verify that the library opens automatically. Reopen the same book and verify the saved position and annotations. Future updates to the new package use the normal in-place update flow.
+   The updater matches the APK by filename and tagged download URL, and verifies its digest. Attach the signed file under the exact name `sirum-1.3.1.apk`. [GitHub Releases API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)
+3. From v1.2.0, install the offered update. Check that Android updated the existing installation and reopen a book to verify its saved position and bookmark.
 
 Checks run when the standalone Android app starts and when the user taps the settings button. Users can dismiss the prompt, continue reading offline, or retry an interrupted download. The updater only opens files matching the expected GitHub asset URL, size and SHA-256. Android verifies the package signature before replacing the installed app. To roll back a faulty release for devices that already installed it, publish a corrected build with higher version numbers.

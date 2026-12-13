@@ -6,6 +6,12 @@ Tracks implementation status against `offline-reader-dev-plan.md`. Update this f
 
 ---
 
+## v1.3.1 Android update
+
+The reader uses the original application ID and deep links again. Android updates the existing installation, and the reader opens its existing library directly. The release check now verifies that future builds keep the original ID. [Release notes](./changelog-v1.3.1.md)
+
+The signed v1.2.0 to v1.3.1 emulator upgrade preserved the test book’s 11% reading position and bookmark. Expo lint, TypeScript and all 66 automated tests passed. [APK checksum and upgrade verification](./android-releases.md#v131-signed-android-build)
+
 ## v1.3.0 signed Android build (2026-12-13)
 
 - Built the Android release and bundled the [changes since v1.2.0](./changelog-v1.3.0.md) for offline reading. The build uses fewer bundled assets, and the release checks verify that the notes match the app version.

@@ -7,7 +7,7 @@ Condensed from a 2.7 MB Codex session log (17 user prompts, 2026-12-06 to 2026-1
 - **App:** Sirum, an offline EPUB and TXT reader for Android. Developer: JB Barcenas. Repo: `github.com/Jethan-B4/Project-Sirum`.
 - **Stack:** Expo SDK 58 (pinned 58.1.0; 58.1.1 is available), React Native, Expo Router (`src/app/`), NativeWind v4, SQLite (`expo-sqlite`), TypeScript, Node 24. Pure-JS EPUB parsing (`fflate`, `fast-xml-parser`, `htmlparser2`). Supabase and Google sign-in were planned; the log shows no auth or sync work, so check the plan and progress docs.
 - **Environment:** Windows and PowerShell. Reference images and the test book are in `/local`.
-- **Latest local build:** Signed v1.3.0 on 2026-12-13. The upgrade from v1.2.0 preserved a book, its reading position and its bookmark. [Android release record](./android-releases.md#v130-signed-android-build)
+- **Current release:** v1.3.1 returns to the original Android identity for in-place upgrades from v1.2.0. The tagged v1.3.0 built a separate reader. [Android release record](./android-releases.md#v131-signed-android-build)
 - **Branches:** development happens on `testing`. Publish the reviewed release source on `master`. Local Windows packaging uses a short path such as `C:\sirum`.
 - **Update availability:** The existing update prompt uses the latest stable release on GitHub. [Publication instructions](./android-releases.md#publish-through-github)
 
@@ -36,7 +36,7 @@ The latest December 12 work also covers the dropdown opening flash, theme-aware 
 | `docs/reader-guide.md` | User-facing reader instructions |
 | `docs/building-and-packaging.md` | Android build, sign, verify, and upgrade-test steps |
 | `docs/android-releases.md` | Release identity, signing continuity, GitHub publishing |
-| `docs/changelog-v1.3.0.md` | Release notes covering changes since v1.2.0 |
+| `docs/changelog-v1.3.1.md` | Current Android release notes and instructions for existing installations |
 
 ## 4. Code map (key files)
 
@@ -93,7 +93,7 @@ The latest December 12 work also covers the dropdown opening flash, theme-aware 
 
 Follow the [build and packaging guide](./building-and-packaging.md) for EAS or local Windows packaging, signing and verification. Release APKs use `sirum-<version>.apk` regardless of the Android application ID.
 
-The v1.3.0 upgrade check is complete. When publication is requested, attach the single reader APK and use the [versioned release notes](./changelog-v1.3.0.md).
+Publish the signed v1.3.1 APK when requested and use the [versioned release notes](./changelog-v1.3.1.md).
 
 ## 9. Testing notes
 

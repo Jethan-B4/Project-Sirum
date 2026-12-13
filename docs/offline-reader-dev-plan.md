@@ -1460,7 +1460,7 @@ These are local-data rules for an app that stores books, notes, and (later) an a
 | **M8** | Sync v1 | ⬜ Not started | Push/pull, "Not on this device", status UI, two-device test. |
 | **M9** | Hardening | Partial | Large-book regression tests and Android emulator coverage are in place. Profile release builds on lower-end physical devices and expand the EPUB corpus (9.2). |
 | **M10** | Beta | ⬜ Not started | TestFlight / Play internal testing. |
-| **M11** | Release | Partial | The [signed v1.3.0 build](./android-releases.md#v130-signed-android-build) passed the v1.2.0 library transfer test on Android. GitHub publication, store submission and production monitoring remain open. |
+| **M11** | Release | Partial | The [v1.3.1 Android build](./android-releases.md#v131-signed-android-build) restores direct updates over v1.2.0. Store submission and production monitoring remain open. |
 
 ---
 

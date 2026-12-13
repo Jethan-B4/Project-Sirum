@@ -26,7 +26,7 @@ Runtime images live in `assets/images/`. The launcher, favicon and splash config
 3. For the authorized version, update `expo.version` and increment `expo.android.versionCode` in `app.json`. Match the version in `package.json` and the root entries of `package-lock.json`. Write the versioned release notes in `docs/changelog-v<version>.md` before running Expo. The app configuration bundles this Markdown into the release for offline use.
 4. Use the project’s existing release signing identity. [Release signing](./android-releases.md#preserve-the-release-identity)
 
-The reader includes the [v1.3.0 release notes](./changelog-v1.3.0.md) for offline use. Use the signed v1.2.0 release for the upgrade check.
+The reader includes the [v1.3.1 release notes](./changelog-v1.3.1.md) for offline use. Use the signed v1.2.0 release for the upgrade check.
 
 ## Build a signed APK with EAS
 
@@ -36,10 +36,10 @@ The `production` profile in `eas.json` builds a signed APK using the version in 
 npx eas-cli@latest build --platform android --profile production
 ~~~
 
-Save the signed artifact as `releases/android/sirum-1.3.0.apk`. Inspect it with Android Build Tools before the upgrade test.
+Save the signed artifact as `releases/android/sirum-1.3.1.apk`. Inspect it with Android Build Tools before the upgrade test.
 
 ~~~powershell
-$apk = 'releases/android/sirum-1.3.0.apk'
+$apk = 'releases/android/sirum-1.3.1.apk'
 $tools = Join-Path $env:ANDROID_HOME 'build-tools/37.0.0'
 & (Join-Path $tools 'aapt2.exe') dump badging $apk | Select-Object -First 1
 & (Join-Path $tools 'apksigner.bat') verify --verbose --print-certs $apk
@@ -48,7 +48,7 @@ npm run check:package-size -- $apk
 Get-FileHash $apk -Algorithm SHA256
 ~~~
 
-Compare the package, version code and signer with the [Android release record](./android-releases.md). Record the signed APK’s exact size and SHA-256 there after packaging.
+Compare the package ID and signing certificate with the last original-package release. Confirm the version code increased. Record the exact size and SHA-256 in the [Android release record](./android-releases.md).
 
 ## Build and sign locally on Windows
 
@@ -63,13 +63,9 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\sign-and
 
 Prebuild generates the native Android project. Review any tracked changes it proposes. The signing script checks the package ID, version name and code, certificate, ZIP alignment and 100,000,000-byte limit. It writes `releases/android/sirum-<version>.apk` and prints its SHA-256. Record the exact size and checksum in the Android release guide.
 
-## Package the library transfer
-
-The release build includes **Sirum Library Transfer** in the reader APK. If the transfer component changes, rebuild and sign it before assembling the reader. Distribute the single reader APK.
-
 ## Check installation and distribute
 
-1. In signed v1.2.0 import a book, save a reading position and annotation, and assign it to a category. Install `sirum-1.3.0.apk` and launch it. Verify it detects the old app. Approve Android’s installation prompt for the bundled helper. Verify that copying starts automatically and check the book opens at its saved position with its annotation, category and reading settings. Restart the reader to confirm the copy happens once. Keep the helper until verification finishes.
+1. In signed v1.2.0, import a book and save a position and bookmark. Install `sirum-1.3.1.apk` over it. Check that Android kept the original app and that the book reopens with its saved progress and bookmark.
 2. Commit the reviewed source, version metadata and documentation. Keep the APK as a local release artifact. The repository tracks the initial 1.0.0 APK and ignores subsequent APKs.
-3. Tag the reviewed source, attach the single signed `sirum-1.3.0.apk` to the v1.3.0 GitHub Release, and use the versioned changelog as the description. Mark the release **Latest**. [Publication command](./android-releases.md#publish-through-github)
+3. Tag the reviewed source, attach the single signed `sirum-1.3.1.apk` to the v1.3.1 GitHub Release, and use the versioned changelog as the description. Mark the release **Latest**. [Publication command](./android-releases.md#publish-through-github)
 4. After publication, check that **Settings → About → App updates** in v1.2.0 offers the published APK.

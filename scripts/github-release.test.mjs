@@ -10,8 +10,9 @@ const digest = 'a'.repeat(64);
 const asset = { name, browser_download_url: url, state: 'uploaded', size: 5000, digest: 'sha256:' + digest };
 const release = { tag_name: 'v1.10.0', assets: [asset] };
 
-test('the reader uses the destination Android ID for the library transfer', () => {
-  assert.equal(applicationId, 'com.tanjiballs.sirum');
+test('Android releases update the original Sirum installation', () => {
+  assert.equal(applicationId, 'com.jethan44.sirum');
+  assert.ok(config.expo.android.versionCode > 5);
 });
 
 test('compares stable native versions numerically and skips drafts and prereleases', () => {
