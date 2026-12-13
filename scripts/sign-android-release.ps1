@@ -1,8 +1,13 @@
-param([Parameter(Mandatory)][string]$Apk)
+param([Parameter(Mandatory)][string]$Apk, [switch]$MigrationHelper)
 $ErrorActionPreference = 'Stop'
 $apkPath = (Resolve-Path -LiteralPath $Apk).Path
 $root = Split-Path $PSScriptRoot -Parent
 $config = (Get-Content -Raw -LiteralPath (Join-Path $root 'app.json') | ConvertFrom-Json).expo
+$asset = "sirum-$($config.version).apk"
+if ($MigrationHelper) {
+  $config = @{ version = '1.3.0'; android = @{ package = 'com.jethan44.sirum'; versionCode = 5 } }
+  $asset = 'sirum-transfer-1.3.0.apk'
+}
 $key = (Get-Content -Raw -LiteralPath (Join-Path $root 'credentials.json') | ConvertFrom-Json).android.keystore
 $buildTools = Join-Path $env:ANDROID_HOME 'build-tools/37.0.0'
 $signer = Join-Path $buildTools 'apksigner.bat'
@@ -16,8 +21,9 @@ if ($LASTEXITCODE -or ($badging -contains 'application-debuggable') -or
   throw 'Build a release APK matching the package, version and versionCode in app.json.'
 }
 $directory = Join-Path $root 'releases/android'
+if ($MigrationHelper) { $directory = Join-Path $root 'modules/sirum-text-actions/android/src/main/assets' }
 [IO.Directory]::CreateDirectory($directory) | Out-Null
-$output = Join-Path $directory "sirum-$($config.version).apk"
+$output = Join-Path $directory $asset
 if (Test-Path -LiteralPath $output) { throw "A signed APK already exists at $output." }
 $pending = Join-Path $directory ("." + [Guid]::NewGuid() + ".apk")
 $keyPath = (Resolve-Path -LiteralPath (Join-Path $root $key.keystorePath)).Path

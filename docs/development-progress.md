@@ -2,9 +2,14 @@
 
 Tracks implementation status against `offline-reader-dev-plan.md`. Update this file as milestones complete.
 
-**Last updated:** 2026-12-12
+**Last updated:** 2026-12-13
 
 ---
+
+## v1.3.0 signed Android build (2026-12-13)
+
+- Built the Android release and bundled the [changes since v1.2.0](./changelog-v1.3.0.md) for offline reading. The build uses fewer bundled assets, and the release checks verify that the notes match the app version.
+- Verified that a signed v1.2.0 installation restored a book, its reading position and its bookmark after the one-time Android approval. Relaunch opened the library directly. Lint, type checking and all 66 automated tests passed. [Release record](./android-releases.md#v130-signed-android-build)
 
 ## Unreleased dropdowns, highlight actions and scroll indicators (2026-12-12)
 
@@ -44,7 +49,7 @@ Android Expo Go checks covered dragging a book across grid rows, reopening the L
 
 ## v1.2.0 signed Android build (2026-12-10)
 
-Reused the previous changelog for the [v1.2.0 release notes](./changelog-v1.2.0.md) and built Android version code 4. Expo lint, TypeScript and all 56 automated tests passed. The signed APK contains the full versioned notes for offline use. The [Android release guide](./android-releases.md#v120-signed-android-build) records its size, checksum and signing checks.
+Reused the previous changelog for the [v1.2.0 release notes](https://github.com/Jethan-B4/Project-Sirum/blob/v1.2.0/docs/changelog-v1.2.0.md) and built Android version code 4. Expo lint, TypeScript and all 56 automated tests passed. The signed APK contains the full versioned notes for offline use. The [Android release guide](./android-releases.md#v120-signed-android-build) records its size, checksum and signing checks.
 
 ## Android verification of the color picker and library progress (2026-12-10)
 

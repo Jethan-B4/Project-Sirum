@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import { version as packageVersion } from '../../../package.json';
 import { ReleaseNotes } from './ReleaseNotes';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -10,7 +11,7 @@ import { compareVersions, latestReleaseUrl } from './githubRelease';
 type Notes = { version: string; body: string };
 const key = 'updates.latestStableNotes';
 const bundled: Notes = {
-  version: Constants.expoConfig?.version ?? '1.2.0',
+  version: Constants.expoConfig?.version ?? packageVersion,
   body: Constants.expoConfig?.extra?.releaseNotes ?? 'No release notes were supplied.',
 };
 let latestInMemory: Notes | undefined;

@@ -1,5 +1,11 @@
 # Using Sirum
 
+## Moving from the original Android app
+
+1. Keep v1.2.0 installed. When Sirum offers the update, download it and open the new version.
+2. When Android asks to update **Sirum Library Transfer**, approve it and tap **Done**. Your library opens automatically. If the transfer is interrupted, keep both apps installed and tap **Continue update** to retry.
+3. Open a familiar book and check its saved position and bookmarks. After that, you can remove **Sirum Library Transfer** in Android Settings. If you scan a folder, select it again in Import settings. Sign in again if prompted.
+
 ## Welcome tour
 
 On first launch, the tour shows the actual Library, Import, History and Settings pages. Tap **Visit** to move to the next page, use **Back** to revisit a stop, or **Skip** to return to Library. You can also use the main navigation while the tour is open. Replay it from **Settings → Help**.

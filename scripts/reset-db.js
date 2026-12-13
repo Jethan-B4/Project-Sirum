@@ -24,7 +24,7 @@ const path = require('path');
 const fs = require('fs');
 
 const DB_NAME = 'reader.db';
-const APP_BUNDLE = 'com.jethan44.sirum'; // must match app.json android.package
+const APP_BUNDLE = require('../app.json').expo.android.package;
 
 const platform = process.argv[2] ?? (os.platform() === 'darwin' ? 'ios' : 'android');
 

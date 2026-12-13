@@ -1,6 +1,6 @@
 import { ThemedScrollView as ScrollView } from '@/components/ui/ThemedScrollView';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
-import Constants from 'expo-constants';
+import { version } from '../../../package.json';
 import { ContentTransition, SettingsPlaceholder } from '@/components/ui/ContentTransition';
 import { SectionDivider } from '@/components/ui/controls';
 import { SirumLogo } from '@/components/ui/sirum-art';
@@ -62,7 +62,7 @@ export default function SettingsHubScreen() {
         ))}
         <View className="items-center gap-2 py-6">
           <SirumLogo />
-          <Text className="font-ui text-mu text-sm">Version {Constants.expoConfig?.version}</Text>
+          <Text className="font-ui text-mu text-sm">Version {version}</Text>
         </View>
       </ScrollView>
       </ContentTransition>

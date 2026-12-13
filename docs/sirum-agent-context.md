@@ -4,11 +4,12 @@ Condensed from a 2.7 MB Codex session log (17 user prompts, 2026-12-06 to 2026-1
 
 ## 1. Snapshot
 
-- **App:** Sirum, an offline EPUB and TXT reader (Android first; iOS never verified on a device). Developer: JB Barcenas. Repo: `github.com/Jethan-B4/Project-Sirum`. Android ID `com.jethan44.sirum`.
+- **App:** Sirum, an offline EPUB and TXT reader for Android. Developer: JB Barcenas. Repo: `github.com/Jethan-B4/Project-Sirum`.
 - **Stack:** Expo SDK 58 (pinned 58.1.0; 58.1.1 is available), React Native, Expo Router (`src/app/`), NativeWind v4, SQLite (`expo-sqlite`), TypeScript, Node 24. Pure-JS EPUB parsing (`fflate`, `fast-xml-parser`, `htmlparser2`). Supabase and Google sign-in were planned; the log shows no auth or sync work, so check the plan and progress docs.
-- **Environment:** Windows, PowerShell, project at `C:\Coding Files\fresh_grad\Project Sirum\sirum` (path has spaces). Reference images and the test book live in `/local`.
-- **Latest local build:** v1.2.0 (Android code 4), signed from the `testing` working tree on 2026-12-10. Prior releases were 1.0.0 (code 1), 1.0.1 (code 2) and 1.1.0 (code 3). The [Android release guide](./android-releases.md#v120-signed-android-build) records the APK and its verification.
-- **Branches:** development happens on `testing`. The packaging guide expects releases from a clean `master` checkout at a short path such as `C:\sirum`.
+- **Environment:** Windows and PowerShell. Reference images and the test book are in `/local`.
+- **Latest local build:** Signed v1.3.0 on 2026-12-13. The upgrade from v1.2.0 preserved a book, its reading position and its bookmark. [Android release record](./android-releases.md#v130-signed-android-build)
+- **Branches:** development happens on `testing`. Publish the reviewed release source on `master`. Local Windows packaging uses a short path such as `C:\sirum`.
+- **Update availability:** The existing update prompt uses the latest stable release on GitHub. [Publication instructions](./android-releases.md#publish-through-github)
 
 The 2026-12-11 development patches add a live welcome tour, custom chapter dividers, a compact reader editor and animated loading placeholders. The December 12 patch lets a continuous hold on a Library or History book transition from selection to dragging. Neighbors shift during hover. Library placements expire when the active sort data changes. The shared sheets resize from their handles, and reader chrome controls status-bar visibility. See [development progress](./development-progress.md) and the [reader guide](./reader-guide.md) for the current behavior.
 
@@ -35,7 +36,7 @@ The latest December 12 work also covers the dropdown opening flash, theme-aware 
 | `docs/reader-guide.md` | User-facing reader instructions |
 | `docs/building-and-packaging.md` | Android build, sign, verify, and upgrade-test steps |
 | `docs/android-releases.md` | Release identity, signing continuity, GitHub publishing |
-| `docs/changelog-v1.2.0.md` | Current release notes (changes since the v1.1.0 tag) |
+| `docs/changelog-v1.3.0.md` | Release notes covering changes since v1.2.0 |
 
 ## 4. Code map (key files)
 
@@ -90,13 +91,13 @@ The latest December 12 work also covers the dropdown opening flash, theme-aware 
 
 ## 8. Build and release (only when asked)
 
-Follow `docs/building-and-packaging.md`. In short: clean checkout at a short space-free path; `JAVA_HOME` and `ANDROID_HOME` set (SDK Platform 37, Build Tools 37.0.0, NDK 27.1.12297006); `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` set; bump `expo.version`, `android.versionCode`, `package.json`, and the lockfile root; `npx expo prebuild --platform android --no-install`; Gradle `assembleRelease` with `scripts/windows-android-link.gradle`; then `scripts/sign-android-release.ps1`. It checks package ID, version, certificate, alignment, and the 100,000,000-byte cap, and writes `releases/android/sirum-<version>.apk`.
+Follow the [build and packaging guide](./building-and-packaging.md) for EAS or local Windows packaging, signing and verification. Release APKs use `sirum-<version>.apk` regardless of the Android application ID.
 
-The signing key (`.release-signing/sirum.jks`) and `credentials.json` must be restored from the owner's encrypted backup. Never commit them, print their contents, or regenerate them: a different signer breaks in-place upgrades. Test the upgrade with `adb install -r` over the previous APK. Only the 1.0.0 APK is tracked in Git, and later APKs are ignored and uploaded to GitHub Releases as `sirum-<version>.apk`. Mark the release **Latest** so installed apps can see it.
+The v1.3.0 upgrade check is complete. When publication is requested, attach the single reader APK and use the [versioned release notes](./changelog-v1.3.0.md).
 
 ## 9. Testing notes
 
-- **Commands:** `npx expo lint`, `npx tsc --noEmit`, `node --test scripts/*.test.mjs` (56 passing at last count).
+- **Commands:** `npx expo lint`, `npx tsc --noEmit`, `node --test scripts/*.test.mjs`.
 - **Regression anchor:** the Overgeared EPUB (`/local/9kafe_com-overgeared-c1-c2059.epub`) must import with 2,062 entries and 24,596,948 UTF-16 units. A host integration run uses the real importer with SQLite and filesystem adapters.
 - **Android QA:** emulator AVD `Medium_Phone_API_37.0` (port 5562) running Expo Go. Helper scripts lived in `%TEMP%`, not the repo. UI automation sometimes returns no view hierarchy or times out.
 - **Reference images in `/local`:** `reference_chapterHeaderDivider`, `reference_spacing_lithium`, `reference_spacing_sirum`, `reference_readingStyleEditor`.

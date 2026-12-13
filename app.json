@@ -2,12 +2,12 @@
   "expo": {
     "name": "Sirum",
     "slug": "sirum",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
-    "scheme": "sirum",
     "userInterfaceStyle": "automatic",
     "ios": {
+      "scheme": "sirum",
       "infoPlist": { "LSApplicationQueriesSchemes": ["reddit", "dictcc", "dictccplus"] },
       "icon": {
         "light": "./assets/images/icon.png",
@@ -15,7 +15,8 @@
       }
     },
     "android": {
-      "versionCode": 4,
+      "scheme": "com.tanjiballs.sirum",
+      "versionCode": 5,
       "permissions": ["android.permission.REQUEST_INSTALL_PACKAGES"],
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
@@ -23,7 +24,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.jethan44.sirum"
+      "package": "com.tanjiballs.sirum"
     },
     "web": {
       "output": "server",

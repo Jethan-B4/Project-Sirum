@@ -52,9 +52,15 @@ example
 # generated native folders
 /ios
 /android
+/modules/*/android/build/
+/migration-helper/
 
 # local directory used for testing
 /local
+
+# Design originals and store previews are separate from runtime assets.
+/assets/design/
+/assets/store/
 
 # Signed APKs are published separately on GitHub Releases.
 /releases/

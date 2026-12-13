@@ -1,0 +1,8 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <queries><package android:name="com.tanjiballs.sirum" /></queries>
+  <application android:label="Sirum Library Transfer" android:allowBackup="false"
+      android:theme="@android:style/Theme.Material.Light">
+    <provider android:name=".LibraryProvider" android:exported="true"
+        android:authorities="com.jethan44.sirum.librarytransfer" />
+  </application>
+</manifest>

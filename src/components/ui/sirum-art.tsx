@@ -6,8 +6,6 @@ const illustrations = {
   history: require('@/assets/images/states/empty-history.png'),
   search: require('@/assets/images/states/no-search-results.png'),
   missing: require('@/assets/images/states/missing-local-file.png'),
-  offline: require('@/assets/images/onboarding/offline-reading.png'),
-  sync: require('@/assets/images/onboarding/optional-sync.png'),
 };
 
 /** Decorative artwork paired with a live heading or status message. */

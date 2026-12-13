@@ -1,5 +1,5 @@
 {
   "platforms": ["android", "apple"],
-  "android": { "modules": ["expo.modules.sirum.TextActionsModule"] },
+  "android": { "modules": ["expo.modules.sirum.TextActionsModule", "expo.modules.sirum.LibraryMigrationModule"] },
   "apple": { "modules": ["TextActionsModule"] }
 }

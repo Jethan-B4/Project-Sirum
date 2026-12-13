@@ -14,6 +14,7 @@ import { SettingsProvider, useSettings } from '@/features/settings/SettingsProvi
 import { AppThemeProvider, useAppTheme } from '@/theme/ThemeProvider';
 import { logger } from '@/lib/logger';
 import { checkOnLaunch, UpdatePrompt } from '@/features/updates/AppUpdates';
+import { LibraryMigration } from '@/features/updates/LibraryMigration';
 
 void SplashScreen.preventAutoHideAsync();
 SplashScreen.setOptions({ fade: true, duration: 180 });
@@ -40,7 +41,7 @@ function RootNavigation() {
   </View>;
 }
 
-export default function RootLayout() {
+function ReaderApp() {
   useEffect(() => {
     getDb().catch((err) => logger.error('DB init failed', err));
   }, []);
@@ -56,4 +57,8 @@ export default function RootLayout() {
       </AppThemeProvider>
     </SettingsProvider>
   );
+}
+
+export default function RootLayout() {
+  return <LibraryMigration><ReaderApp /></LibraryMigration>;
 }

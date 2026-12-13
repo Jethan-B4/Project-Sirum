@@ -1,4 +1,4 @@
-import Constants from 'expo-constants';
+import { version } from '../../../package.json';
 import React, { useState } from 'react';
 import { Text } from 'react-native';
 import fontNotices from '../../../assets/fonts/notices.json';
@@ -11,7 +11,6 @@ import { SettingsPage } from './SettingsPage';
 
 export default function AboutSettings() {
   const [showLicenses, setShowLicenses] = useState(false);
-  const version = Constants.expoConfig?.version ?? '1.0.0';
   return (
     <SettingsPage title="About">
       <Section title="Sirum" description={`Offline reader for EPUB and TXT. Version ${version}.`} />

@@ -1,11 +1,18 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { availableApk } from '../src/features/updates/githubRelease.ts';
+import config from '../app.json' with { type: 'json' };
 
-const url = 'https://github.com/Jethan-B4/Project-Sirum/releases/download/v1.10.0/sirum-1.10.0.apk';
+const applicationId = config.expo.android.package;
+const name = 'sirum-1.10.0.apk';
+const url = 'https://github.com/Jethan-B4/Project-Sirum/releases/download/v1.10.0/' + name;
 const digest = 'a'.repeat(64);
-const asset = { name: 'sirum-1.10.0.apk', browser_download_url: url, state: 'uploaded', size: 5000, digest: 'sha256:' + digest };
+const asset = { name, browser_download_url: url, state: 'uploaded', size: 5000, digest: 'sha256:' + digest };
 const release = { tag_name: 'v1.10.0', assets: [asset] };
+
+test('the reader uses the destination Android ID for the library transfer', () => {
+  assert.equal(applicationId, 'com.tanjiballs.sirum');
+});
 
 test('compares stable native versions numerically and skips drafts and prereleases', () => {
   assert.deepEqual(availableApk(release, '1.9.20'), { version: '1.10.0', url, size: 5000, digest });
@@ -21,6 +28,13 @@ test('requires a complete, size-limited APK from the tagged repository with a SH
   assert.throws(() => availableApk({ ...release, assets: [] }, '1.0.0'));
 });
 
+test('the updater selects the conventional release filename independently of the Android application ID', () => {
+  const packageName = applicationId + '-1.10.0.apk';
+  const renamed = { ...asset, name: packageName, browser_download_url: url.replace(name, packageName) };
+  assert.throws(() => availableApk({ ...release, assets: [renamed] }, '1.3.0'));
+  assert.equal(availableApk({ ...release, assets: [renamed, asset] }, '1.3.0').url, url);
+});
+
 test('the update preserves the complete GitHub Markdown body', () => {
   const body = '## Reader\r\n\r\n- **New** divider\n* [Details](https://example.org/notes)';
   assert.equal(availableApk({ ...release, body }, '1.0.0').notes, body);
@@ -31,6 +45,10 @@ test('the installed release includes its complete changelog offline', async () =
   const { readFile } = await import('node:fs/promises');
   const { default: configure } = await import('../app.config.js');
   const { expo } = JSON.parse(await readFile(new URL('../app.json', import.meta.url), 'utf8'));
+  const pkg = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
+  const lock = JSON.parse(await readFile(new URL('../package-lock.json', import.meta.url), 'utf8'));
+  for (const version of [pkg.version, lock.version, lock.packages[''].version]) assert.equal(version, expo.version);
   const markdown = await readFile(new URL('../docs/changelog-v' + expo.version + '.md', import.meta.url), 'utf8');
+  assert.equal(markdown.split(/\r?\n/, 1)[0], '# Sirum v' + expo.version);
   assert.equal(configure({ config: expo }).extra.releaseNotes, markdown.trim());
 });

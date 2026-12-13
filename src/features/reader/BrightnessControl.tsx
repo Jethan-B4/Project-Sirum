@@ -1,5 +1,5 @@
 import Slider from '@react-native-community/slider';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useState } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
 import { Icon } from '@/components/ui/icon';

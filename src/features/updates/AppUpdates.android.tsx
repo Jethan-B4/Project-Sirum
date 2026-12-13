@@ -1,7 +1,7 @@
 import { ReleaseNotes } from './ReleaseNotes';
+import { expo } from '../../../app.json';
 import { applicationId, nativeApplicationVersion } from 'expo-application';
-import { File, Paths } from 'expo-file-system';
-import { startActivityAsync } from 'expo-intent-launcher';
+import { verifiedApkFile, openApkInstaller } from './androidInstaller';
 import { useSyncExternalStore } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
@@ -10,7 +10,7 @@ import { ReleasePanel, rememberNotes } from './ReleasePanel';
 import { PrimaryButton } from '@/components/ui/controls';
 import { availableApk, latestReleaseUrl, type ReleaseApk } from './githubRelease';
 
-const supported = applicationId === 'com.jethan44.sirum' && !!nativeApplicationVersion && !__DEV__;
+const supported = applicationId === expo.android.package && !!nativeApplicationVersion && !__DEV__;
 type State = { message: string; apk?: ReleaseApk; busy?: boolean; downloaded?: boolean; prompt?: boolean; transfer?: boolean };
 let state: State = { message: 'Check GitHub for a new version of Sirum.' };
 const listeners = new Set<() => void>();
@@ -61,29 +61,12 @@ export function checkOnLaunch() { void check(); }
 async function downloadAndInstall(apk: ReleaseApk) {
   if (state.busy) return;
   publish({ apk, prompt: state.prompt, transfer: true, busy: true, message: 'Preparing the update…' });
-  const file = new File(Paths.cache, 'sirum-update.apk');
   let verified = false;
   try {
-    verified = file.exists && file.size === apk.size && await file.digest('SHA-256') === apk.digest;
-    if (!verified) {
-      if (file.exists) file.delete();
-      let percent = -1;
-      await File.downloadFileAsync(apk.url, file, {
-        onProgress: ({ bytesWritten }) => {
-          const next = Math.min(100, Math.floor(100 * bytesWritten / apk.size));
-          if (percent !== next) {
-            percent = next;
-            publish({ apk, prompt: state.prompt, transfer: true, busy: true, message: `Downloading Sirum ${apk.version}… ${percent}%` });
-          }
-        },
-      });
-      publish({ apk, prompt: state.prompt, transfer: true, busy: true, message: 'Verifying the downloaded APK…' });
-      verified = file.size === apk.size && await file.digest('SHA-256') === apk.digest;
-      if (!verified) throw new Error('Incomplete or invalid APK');
-    }
-    await startActivityAsync('android.intent.action.VIEW', {
-      data: file.contentUri, type: 'application/vnd.android.package-archive', flags: 1,
-    });
+    const file = await verifiedApkFile(apk, 'sirum-update.apk', message =>
+      publish({ apk, prompt: state.prompt, transfer: true, busy: true, message }));
+    verified = true;
+    await openApkInstaller(file);
     publish({ apk, downloaded: true, message: 'Update downloaded. You can reopen the Android installer here.' });
   } catch {
     const message = verified
