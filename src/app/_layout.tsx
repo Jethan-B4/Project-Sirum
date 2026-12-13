@@ -8,6 +8,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 
 import '../../global.css';
 import { ChromeProvider } from '@/components/chrome/app-bar';
+import { watchBackupSchedule } from '@/features/backup/schedule';
 import { getDb } from '@/db/client';
 import { AuthProvider } from '@/auth/session';
 import { SettingsProvider, useSettings } from '@/features/settings/SettingsProvider';
@@ -29,6 +30,7 @@ function RootNavigation() {
   const duration = { fast: 180, balanced: 280, relaxed: 400 }[get(SettingKeys.motionTiming)];
   const reducedMotion = useReducedMotion();
   useEffect(() => { if (ready) checkOnLaunch(); }, [ready]);
+  useEffect(() => { if (ready) return watchBackupSchedule(); }, [ready]);
   if (!ready || (!fontsReady && !fontError)) return null;
   return <View style={{ flex: 1, backgroundColor: colors.bg }} onLayout={() => { void SplashScreen.hideAsync(); }}>
     <Stack screenOptions={{ headerShown: false, animation: reducedMotion ? 'none' : 'default',

@@ -20,6 +20,7 @@ interface SettingsContextValue {
   get<K extends SettingKey>(key: K): SettingValues[K];
   /** Persist a typed setting value. */
   set<K extends SettingKey>(key: K, value: SettingValues[K]): Promise<void>;
+  reload(): Promise<void>;
   setMany(values: Partial<SettingValues>): Promise<void>;
   /** Read + parse a JSON value for an arbitrary key (e.g. `reader.book.<id>`). */
   getJson<T>(key: string): T | undefined;
@@ -99,6 +100,10 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<SettingsContextValue>(
     () => ({
       ready,
+      reload: async () => {
+        const rows = await settings.listAll();
+        setRaw(Object.fromEntries(rows.map(row => [row.key, row.value])));
+      },
       has: (key) => raw[key] !== undefined,
       get: <K extends SettingKey>(key: K): SettingValues[K] => resolved[key] as SettingValues[K],
       set: async <K extends SettingKey>(key: K, v: SettingValues[K]) => {

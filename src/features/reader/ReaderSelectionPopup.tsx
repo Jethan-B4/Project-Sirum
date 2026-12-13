@@ -112,7 +112,7 @@ export function ReaderSelectionPopup({
   const above = (points.start?.top ?? anchor.y) - 24 - popupHeight;
   const below = (points.end?.bottom ?? anchor.y) + 24;
   const top = Math.max(minTop, Math.min(above >= minTop ? above : below, bottom - popupHeight));
-  const popupWidth = Math.min(more ? 210 : 350, width - insets.left - insets.right - 16);
+  const popupWidth = Math.min(more ? 248 : 350, width - insets.left - insets.right - 16);
   const center = (points.start && points.end) ? (points.start.x + points.end.x) / 2 : anchor.x;
   const left = Math.max(insets.left + 8, Math.min(center - popupWidth / 2, width - insets.right - 8 - popupWidth));
 
@@ -171,12 +171,13 @@ export function ReaderSelectionPopup({
           <View accessibilityViewIsModal pointerEvents={busy || dragging ? 'none' : 'auto'}
             onLayout={e => setPopupHeight(e.nativeEvent.layout.height)}
             className="absolute overflow-hidden rounded-xl border border-line bg-surface-2 shadow-lg"
-            style={{ top, left, opacity: dragging ? 0 : 1, width: popupWidth, maxHeight: Math.max(1, Math.min(bottom - minTop, more ? 264 : Infinity)) }}>
+            style={{ top, left, opacity: dragging ? 0 : 1, width: popupWidth, maxHeight: Math.max(1, Math.min(bottom - minTop, more ? Math.max(176, (bottom - minTop) * 0.55) : Infinity)) }}>
             <ScrollView showsVerticalScrollIndicator={showScrollbar} keyboardShouldPersistTaps="handled" bounces={false}>
               {more ? <View className="px-2 py-1">
                 <Action label="Select all" onPress={() => { setMore(false); onSelectAll(); }} />
                 {apps.map(app => <Action key={'className' in app ? app.kind + app.packageName + app.className : app.kind}
-                  label={app.label} onPress={() => onAction(app)} />)}
+                  label={('actionLabel' in app && app.actionLabel) || app.label}
+                  detail={'providerLabel' in app ? app.providerLabel : undefined} onPress={() => onAction(app)} />)}
                 {canSpeak && <Action label={speech.speaking ? 'Stop reading' : 'Read aloud'} onPress={speech.toggle} />}
                 <Action label="More apps" onPress={() => onAction('share')} />
                 {onRemove && <Action label="Remove highlight" onPress={onRemove} />}
@@ -300,9 +301,11 @@ function SelectionHandle({ edge, point, color, onDrag, onDragging }: {
   </Animated.View></GestureDetector>;
 }
 
-function Action({ label, onPress, selected }: { label: string; onPress(): void; selected?: boolean }) {
-  return <Pressable accessibilityRole="button" aria-selected={selected} onPress={onPress}
-    className={`min-h-11 grow items-center justify-center px-2 ${pressFeedback}`}>
-    <Text className={`font-ui text-[13px] ${selected ? 'text-accent font-semibold' : 'text-tx'}`}>{label}</Text>
+function Action({ label, detail, onPress, selected }: { label: string; detail?: string; onPress(): void; selected?: boolean }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={detail ? label + ', ' + detail : label}
+    aria-selected={selected} onPress={onPress}
+    className={`min-h-11 grow items-center justify-center px-2 py-2 ${pressFeedback}`}>
+    <Text className={`font-ui text-center text-[13px] ${selected ? 'text-accent font-semibold' : 'text-tx'}`}>{label}</Text>
+    {!!detail && <Text className="font-ui text-center text-xs text-mu">{detail}</Text>}
   </Pressable>;
 }

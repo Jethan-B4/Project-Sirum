@@ -6,6 +6,18 @@ Tracks implementation status against `offline-reader-dev-plan.md`. Update this f
 
 ---
 
+## Import history, storage and backups (unreleased)
+
+The idle Import screen shows recent file outcomes, timestamps and failure details. Bulk selection sits beside the Import title. About pairs the update check with a borderless release-notes link. The highlight More menu gives wrapped actions room and shows provider names below their action labels.
+
+Import and storage shows installation, data and cache measurements where available, free space, library totals and per-book sizes. Older imports without recorded sizes use the locally stored file when available.
+
+The first manual export asks for a dedicated backup directory. Settings displays the selected path and can change it. Import backup lists detected files there and also offers the system file picker. Each directory tracks its own rotating copies. Android checks worker registration before displaying a schedule as active. Native iOS builds use a security-scoped directory bookmark for manual exports and restore discovery after relaunch. Restore validates reader-style values, supports legacy text-size units, and matches reimported originals by content hash. [Reader guide](../guide/reader-guide.md#import-history-storage-and-backups)
+
+Android Expo Go verification covered selecting a backup directory separate from the scan folder, displaying its full path and exporting twice. After a cold restart, both files were listed and the latest opened for restore review. Selecting Daily in that environment displayed the unavailable-scheduler message and kept Off selected.
+
+A native Android debug build reported installation, user-data and cache sizes. Emulator checks covered scan selection, idle history, release-action placement, provider labels in the highlight menu and restoring a backup containing a position, a bookmark and a highlight. Android’s job scheduler invoked the registered background task and scheduled its next check. Automated tests cover directory switching, worker availability, weekly timing, interrupted writes, restore validation and repeated restores. iOS device behavior remains unverified.
+
 ## v1.3.1 Android update
 
 The reader uses the original application ID and deep links again. Android updates the existing installation, and the reader opens its existing library directly. The release check now verifies that future builds keep the original ID. [Release notes](./changelog-v1.3.1.md)
@@ -72,7 +84,7 @@ Reused the previous changelog for the [v1.2.0 release notes](https://github.com/
 - The Android update prompt and **About → App updates** render the same GitHub Markdown with native headings, lists, emphasis, code and links. Saved notes remain available offline. A fresh install reads its bundled versioned changelog.
 - Android Expo Go checks verified the complete offline changelog, applying a pasted eight-digit hex color, and reopening the picker with the saved opacity. Inside a book, the 1% setting applied a native window override and Auto handed control back to Android. Expo lint, TypeScript and all 54 automated tests passed.
 - On a 346 dp-wide Android screen with text scaled to 140%, dragging the color square updated the hex field and the full Green label fit above its slider.
-- The repository overview now covers the public app, downloads and support. Detailed usage lives in the [reader guide](./reader-guide.md).
+- The repository overview now covers the public app, downloads and support. Detailed usage lives in the [reader guide](../guide/reader-guide.md).
 
 ## Unreleased reader style patch (2026-12-09)
 

@@ -14,6 +14,10 @@ export interface ImportLogRow {
 
 /** Local-only diagnostics for import runs (plan 4.8 / 5.1.1). Never synced. */
 export const importLog = {
+  async recent() {
+    const db = await getDb();
+    return db.getAllAsync<ImportLogRow>('SELECT * FROM import_log ORDER BY created_at DESC, rowid DESC LIMIT 200');
+  },
   async add(input: {
     fileName: string;
     sourceUri?: string;

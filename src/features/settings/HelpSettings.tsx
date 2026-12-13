@@ -7,9 +7,11 @@ import { SettingsPage } from './SettingsPage';
 
 const questions = [
   ['Which books can I import?', 'Sirum reads reflowable, DRM-free EPUB and plain TXT files. Choose files in Import, review the selection, then tap Add to library. Android also supports folder scans.'],
-  ['Why did an import fail?', 'Open the import results to see the reason. For a cloud file, download a local copy first. DRM-protected books and PDF text extraction are unsupported.'],
+  ['Why did an import fail?', 'Open Import history below the scan or file picker controls to see the filename, time, outcome and reason. For a cloud file, download a local copy first. DRM-protected books and PDF text extraction are unsupported.'],
   ['How do I organize several books?', 'Hold a book, then tap more entries. Hold a toolbar icon for its description. Add to keeps other categories. Move to replaces them.'],
   ['Where are my books and notes stored?', 'Books, progress and annotations are stored locally. Uninstalling Sirum or clearing app storage can erase them. Keep your original book files backed up.'],
+  ['Where does Sirum save backups?', 'In Settings → Import and storage, tap Export backup and choose a folder on your first save. Reading data backup shows the remembered path. Change backup folder switches destinations. Each folder keeps its own rotating copies. On Android, Daily and Weekly use a registered background task. Off keeps backups manual.'],
+  ['How do I restore my reading data?', 'Import the original books, choose the folder containing your backups, and tap Import backup. Select a detected file or browse for another copy. Review its details and tap Restore backup. Identical books match even when renamed. If books are missing, import them and restore again.'],
   ['How do I change the reading layout?', 'Tap the passage, then Aa. Choose Typography or Layout for per-book settings. Settings → Reader controls the defaults.'],
   ['How do I check for updates?', 'Open Settings → About → App updates. You can read the last release notes offline. Production Android builds can download and open the verified APK.'],
 ];

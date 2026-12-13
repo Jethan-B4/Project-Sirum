@@ -15,6 +15,8 @@ Use `npx expo start` for interactive development. Development changes can accumu
 
 Sirum’s native builds include the local `sirum-text-actions` module. Use a development build to exercise installed Android text processors or iOS system dictionary lookup. Expo Go can exercise Google Search, the browser fallback and device speech voices.
 
+Use a native Android development build to check installed storage usage and scheduled backups. Choose a dedicated directory on the first export, confirm its displayed path after relaunch, enable Daily and verify the registered task. Switch between backup directories and check that each keeps its own two copies. Open Import backup and restore a detected file after importing the matching original books. Check a saved position, a bookmark and an annotation. On a native iOS build, relaunch before testing manual export and restore from a bookmarked Files directory.
+
 In Expo Go, verify **Settings → About → App updates** can read the latest stable release from GitHub. **Last release notes** also works offline. Verify the APK download and installer handoff in the signed Android app.
 
 Runtime images live in `assets/images/`. The launcher, favicon and splash configuration is in `app.json`. Original artwork lives in [assets/design](../assets/design), and store graphics and splash previews live in [assets/store](../assets/store). Check the launcher and the light and dark splash screens in a native release build.

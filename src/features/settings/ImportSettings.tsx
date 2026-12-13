@@ -1,5 +1,6 @@
 import * as FileSystem from 'expo-file-system/legacy';
-import React, { useCallback, useEffect, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import React, { useCallback, useState } from 'react';
 import { Platform, Text } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -8,8 +9,9 @@ import { useChrome } from '@/components/chrome/app-bar';
 import { SettingKeys, type ImportMethod } from '@/lib/settingsKeys';
 import { useSettings } from './SettingsProvider';
 import { SettingsPage } from './SettingsPage';
-
-const SCAN_URI_KEY = 'sirum.scanFolderUri';
+import { SCAN_URI_KEY, folderName } from '../backup/files';
+import { BackupSettings } from './BackupSettings';
+import { StorageUsage } from './StorageUsage';
 
 export default function ImportSettings() {
   const { get, set } = useSettings();
@@ -17,9 +19,11 @@ export default function ImportSettings() {
   const [scanUri, setScanUri] = useState<string | null>(null);
   const scanSupported = Platform.OS === 'android';
 
-  useEffect(() => {
-    AsyncStorage.getItem(SCAN_URI_KEY).then(setScanUri).catch(() => {});
-  }, []);
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    AsyncStorage.getItem(SCAN_URI_KEY).then(uri => { if (active) setScanUri(uri); }).catch(() => {});
+    return () => { active = false; };
+  }, []));
 
   const requestAccess = useCallback(async () => {
     try {
@@ -58,7 +62,7 @@ export default function ImportSettings() {
         title="Storage access"
         description={
           scanSupported
-            ? `Status: ${scanUri ? 'granted' : 'not granted'}. On Android this is a folder you pick.`
+            ? scanUri ? 'Book scans use ' + folderName(scanUri) + '.' : 'Choose a folder for book scans.'
             : 'iOS has no folder scan, so use manual import.'
         }>
         {scanSupported ? (
@@ -71,6 +75,8 @@ export default function ImportSettings() {
           <Text className="font-ui text-mu text-[13px]">Manual import is the only option on iOS.</Text>
         )}
       </Section>
+      {Platform.OS !== 'web' && <BackupSettings />}
+      <StorageUsage />
     </SettingsPage>
   );
 }

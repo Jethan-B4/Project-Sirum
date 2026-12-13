@@ -3,7 +3,7 @@ import { SortableEntries } from '@/components/ui/SortableEntries';
 import { Directory, type File } from 'expo-file-system';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   BackHandler,
@@ -18,11 +18,13 @@ import { useFocusEffect, useIsFocused, useRouter } from 'expo-router';
 import { ContentTransition, SettingsPlaceholder } from '@/components/ui/ContentTransition';
 import { BookListPlaceholder } from './BookListPlaceholder';
 import { ImportEntryDetails, ViewChoice, type EntryView } from './EntryView';
-import { SelectionButton, SelectionToolbar, SelectionTools } from './SelectionTools';
+import { SelectionButton, SelectionToolbar, SelectionTools, type SelectionAction } from './SelectionTools';
 import { Icon } from '@/components/ui/icon';
 import { pressFeedback } from '@/components/ui/press-feedback';
 import { contrastText } from '@/lib/color';
 import { useAppTheme } from '@/theme/ThemeProvider';
+import { ImportHistory } from './ImportHistory';
+import { SCAN_URI_KEY } from '../backup/files';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { AppBar, Screen, useChrome } from '@/components/chrome/app-bar';
@@ -31,7 +33,6 @@ import { useScrollIndicator, useSettings } from '@/features/settings/SettingsPro
 import type { ImportResult, PickedFile } from './importer';
 import { SettingKeys, type ImportMethod } from '@/lib/settingsKeys';
 
-const SCAN_URI_KEY = 'sirum.scanFolderUri';
 const ACCEPTED_RE = /\.(txt|epub|pdf)$/i;
 const MIME_EXTENSIONS: Record<string, string> = {
   'application/epub+zip': 'epub', 'text/plain': 'txt', 'application/pdf': 'pdf',
@@ -125,7 +126,7 @@ export default function ImportScreen() {
   const method = get(SettingKeys.deviceImportMethod);
 
   const [entryView, setEntryView] = useState<EntryView>('book');
-  const [tab, setTab] = useState<ImportMethod>(method);
+  const [reviewMethod, setReviewMethod] = useState<ImportMethod>(method);
   const [scanUri, setScanUri] = useState<string | null>(null);
   const [scan, setScan] = useState<ScanState | null>(null);
   const [run, setRun] = useState<RunItem[] | null>(null);
@@ -134,11 +135,13 @@ export default function ImportScreen() {
   const busy = activity.length > 0;
   const { accent } = useAppTheme();
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
+    let active = true;
     AsyncStorage.getItem(SCAN_URI_KEY)
-      .then((v) => setScanUri(v))
+      .then((v) => { if (active) setScanUri(v); })
       .catch(() => {});
-  }, []);
+    return () => { active = false; };
+  }, []));
 
   async function perform(label: string, task: () => Promise<void>) {
     if (locked.current) return;
@@ -177,6 +180,7 @@ export default function ImportScreen() {
       setScan(null);
       const errors: string[] = [];
       const files = await scanTree(folder, 0, new Set(), errors);
+      setReviewMethod('scan');
       setScan({ files: files.map((f, i) => ({ ...f, reviewId: String(i) })), errors });
     });
   }
@@ -233,6 +237,7 @@ export default function ImportScreen() {
         multiple: true,
       });
       if (res.canceled) return;
+      setReviewMethod('manual');
       setRun(null);
       const files = res.assets.map((asset, index) => {
         const suffix = asset.name.match(ACCEPTED_RE)?.[1].toLowerCase();
@@ -287,7 +292,7 @@ export default function ImportScreen() {
   const failedItems = run?.filter((r) => r.status === 'error') ?? [];
 
   const scanSupported = Platform.OS === 'android';
-  const effectiveTab: ImportMethod = scanSupported ? tab : 'manual';
+  const effectiveTab: ImportMethod = scanSupported ? (scan ? reviewMethod : method) : 'manual';
 
   const reviewing = scan != null;
   useFocusEffect(useCallback(() => {
@@ -300,9 +305,21 @@ export default function ImportScreen() {
   }, [reviewing]));
   const selected = scan?.files.filter((file) => file.selected) ?? [];
 
+  function changeSelection(action: SelectionAction) {
+    setScan(previous => previous && ({
+      ...previous,
+      files: previous.files.map(file => ({
+        ...file, selected: action === 'all' || (action === 'invert' && !file.selected),
+      })),
+    }));
+  }
+
   return (
     <Screen>
-      <AppBar title="Import" leading={navMode === 'side' ? 'menu' : 'none'} />
+      <SelectionToolbar>
+        <AppBar title="Import" leading={navMode === 'side' ? 'menu' : 'none'}
+          customAction={reviewing && !busy ? <SelectionTools onChange={changeSelection} /> : undefined} />
+      </SelectionToolbar>
       <ContentTransition loading={false} placeholder={reviewing || run ? <BookListPlaceholder /> : <SettingsPlaceholder />}>
       <View className="flex-1 px-3 pt-2 pb-3">
         {scanSupported && !reviewing && (
@@ -315,8 +332,7 @@ export default function ImportScreen() {
               disabled={busy}
               value={effectiveTab}
               onChange={async (v) => {
-                if (v === tab) return;
-                setTab(v);
+                if (v === method) return;
                 setScan(null);
                 setRun(null);
                 await set(SettingKeys.deviceImportMethod, v);
@@ -346,10 +362,6 @@ export default function ImportScreen() {
                   {effectiveTab === 'scan' ? 'Scanned books' : 'Chosen files'} ({scan.files.length})
                 </Text>
               </View>
-              {!busy && <SelectionTools onChange={action => setScan(previous => previous && ({
-                ...previous, files: previous.files.map(file => ({ ...file,
-                  selected: action === 'all' || (action === 'invert' && !file.selected) })),
-              }))} />}
             </SelectionToolbar>
             <ViewChoice value={entryView} onChange={setEntryView} />
             <SortableEntries label={file => file.name} disabled={busy} onDrop={files => setScan(previous => previous && ({ ...previous, files }))}
@@ -481,6 +493,7 @@ export default function ImportScreen() {
                 <PrimaryButton label="Choose files" onPress={pickFiles} disabled={busy} />
               </Section>
             )}
+            {!busy && <ImportHistory />}
           </ScrollView>
         )}
       </View>

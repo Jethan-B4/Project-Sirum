@@ -23,7 +23,7 @@ const CATEGORIES: {
   { route: '/settings-library', icon: 'library', title: 'Library', description: 'Layout, order, display' },
   { route: '/settings-categories', icon: 'pricetags-outline', title: 'Categories', description: 'Organize books and manage categories' },
   { route: '/settings-reader', icon: 'book', title: 'Reader', description: 'Reading display, progress' },
-  { route: '/settings-import', icon: 'server-outline', title: 'Import and storage', description: 'Import method, storage access' },
+  { route: '/settings-import', icon: 'server-outline', title: 'Import and storage', description: 'Import method, storage usage and backups' },
   { route: '/settings-sync', icon: 'sync', title: 'Sync', description: 'Account, sync status' },
   { route: '/settings-help', icon: 'help-circle-outline', title: 'Help', description: 'Welcome tour and frequently asked questions' },
   { route: '/settings-about', icon: 'information-circle', title: 'About', description: 'App version, updates and licenses' },

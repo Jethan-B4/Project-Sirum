@@ -3,7 +3,7 @@ import { version as packageVersion } from '../../../package.json';
 import { ReleaseNotes } from './ReleaseNotes';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Text } from 'react-native';
+import { Text, View } from 'react-native';
 import { BottomSheet } from '@/components/ui/sheet';
 import { PrimaryButton, Section } from '@/components/ui/controls';
 import { compareVersions, latestReleaseUrl } from './githubRelease';
@@ -63,9 +63,11 @@ export function ReleasePanel({ children, description }: { children?: ReactNode; 
     finally { clearTimeout(timeout); request.current = null; setChecking(false); }
   }
   return <Section title="App updates" description={description ?? 'Check published releases here. In-app APK installation is available in production Android builds.'}>
-    {children ?? <PrimaryButton label={checking ? 'Checking…' : 'Check for updates'} disabled={checking} onPress={scan} />}
+    <View className="flex-row flex-wrap items-center justify-between gap-x-2">
+      {children ?? <PrimaryButton label={checking ? 'Checking…' : 'Check for updates'} disabled={checking} onPress={scan} />}
+      <PrimaryButton ghost label="Last release notes" onPress={showNotes} />
+    </View>
     {!!message && <Text accessibilityLiveRegion="polite" className="font-ui text-mu mt-2">{message}</Text>}
-    <PrimaryButton ghost label="Last release notes" onPress={showNotes} />
     <BottomSheet visible={visible} onClose={() => setVisible(false)} title={'Sirum ' + notes.version + ' release notes'}>
       {visible && <ReleaseNotes body={notes.body} version={notes.version} />}
     </BottomSheet>

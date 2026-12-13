@@ -1,3 +1,4 @@
+import { formatBytes } from '@/lib/formatBytes';
 import { useEffect, useState, type ComponentProps } from 'react';
 import { Text, View } from 'react-native';
 import { BookCover } from '@/components/ui/book';
@@ -37,7 +38,7 @@ export function EntryDetails({ view, name, path, size, format, title, author, co
   </View>;
   let location = path;
   try { if (path) location = decodeURIComponent(path); } catch { /* Keep literal provider paths. */ }
-  const bytes = size == null ? 'Size unavailable' : size < 1024 ? size + ' B' : size < 1048576 ? (size / 1024).toFixed(1) + ' KB' : (size / 1048576).toFixed(1) + ' MB';
+  const bytes = formatBytes(size);
   return <View className="flex-1 gap-1"><Text numberOfLines={2} className="font-ui text-tx font-semibold">{name || path?.split('/').pop() || displayTitle}</Text>
     <Text className="font-ui text-mu text-xs">{format.toUpperCase()} · {bytes}</Text>
     <Text numberOfLines={2} ellipsizeMode="middle" className="font-ui text-mu text-xs">{location || 'File unavailable on this device'}</Text></View>;

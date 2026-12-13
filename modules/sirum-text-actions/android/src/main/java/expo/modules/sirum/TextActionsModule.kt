@@ -10,6 +10,15 @@ class TextActionsModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("SirumTextActions")
 
+    AsyncFunction("getStorageUsage") {
+      val context = requireNotNull(appContext.reactContext)
+      if (android.os.Build.VERSION.SDK_INT < 26) return@AsyncFunction null
+      val manager = context.getSystemService(android.app.usage.StorageStatsManager::class.java)
+      val app = context.applicationInfo
+      val stats = manager.queryStatsForUid(app.storageUuid, app.uid)
+      mapOf("app" to stats.appBytes, "data" to stats.dataBytes, "cache" to stats.cacheBytes)
+    }
+
     AsyncFunction("listHandlers") {
       val context = requireNotNull(appContext.reactContext)
       val pm = context.packageManager
@@ -23,6 +32,7 @@ class TextActionsModule : Module() {
           val appName = activity.applicationInfo.loadLabel(pm).toString()
           val title = label ?: if (actionName == appName) appName else "$actionName · $appName"
           handlers.add(mapOf("kind" to kind, "label" to title,
+            "actionLabel" to (label ?: actionName), "providerLabel" to (if (label == null && actionName != appName) appName else ""),
             "packageName" to activity.packageName, "className" to activity.name))
         }
       }

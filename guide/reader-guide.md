@@ -28,6 +28,20 @@ In the library filter sheet, field and direction appear when you choose **Sort b
 
 Settings and the reading style editor group two or three choices in a single pill. Longer lists open as dropdowns with a checked, highlighted choice. **Settings → Appearance** lets you adjust transition timing. **Settings → Help** includes the welcome tour, import troubleshooting and answers about reading, storage and updates. On every platform, **Settings → About → App updates** can check GitHub and reopen the last release notes offline. APK installation is available in the production Android app.
 
+## Import history, storage and backups
+
+These controls are available in development builds after v1.3.1.
+
+While Import is idle, **Import history** shows recent filenames, timestamps and outcomes from both import methods. A failed or skipped file includes the recorded reason. In file review, the three icons beside **Import** select all files, invert the selection or clear it.
+
+**Settings → Import and storage** lists library books by original file size and shows free device space. On supported native installations it also shows the installed app, its data and the cache portion of that data. Book files are part of user data. Extracted chapters and covers take additional space.
+
+Open **Settings → Import and storage → Reading data backup** and tap **Export backup**. On the first export, choose where to save the JSON file. Sirum remembers the directory and shows its path under **Backup folder**. Use **Change backup folder** to choose another destination. Each folder keeps its own rotating pair of verified exports. You can select a folder that contains backups from an earlier version, including your old book scan folder.
+
+On Android, choose **Daily** or **Weekly** for automatic backups, or **Off** for manual exports. Android controls background timing. Returning to Sirum checks a registered schedule for overdue backups even offline. On iOS, use manual export. If folder access expires, select the directory again.
+
+The file contains reading positions, bookmarks, highlights and notes, categories, and reading and appearance preferences. Keep your original EPUB and TXT files separately. Anyone who can read the backup can read its notes. Each backup supports up to 32 MiB of reading data. On a new device, import the originals, then use **Choose backup folder** to select the folder containing the backup. Tap **Import backup**, select a detected file, review its details and tap **Restore backup**. **Browse other files** lets you open a renamed backup or a file in another directory. Identical book files match even when renamed. The restore merges annotations and categories and applies the saved positions and preferences. If some books are missing, import those files and restore again.
+
 ## Highlights and notes
 
 Hold a word and slide the same finger to the other end of the passage. Lift to open the highlight toolbar. You can fine-tune either handle, choose a color, toggle **Underline**, and tap **Save**. Scrolling the passage dismisses the toolbar. **Adjust range** lets you tap the first and last words separately.

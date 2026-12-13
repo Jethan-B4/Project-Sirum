@@ -2,7 +2,7 @@ import { requireOptionalNativeModule } from 'expo';
 import * as IntentLauncher from 'expo-intent-launcher';
 import { Linking, Platform } from 'react-native';
 
-type Handler = { kind: 'process' | 'reddit' | 'gemini'; label: string; packageName: string; className: string };
+type Handler = { kind: 'process' | 'reddit' | 'gemini'; label: string; actionLabel?: string; providerLabel?: string; packageName: string; className: string };
 export type SelectionApp = Handler | { kind: 'lookup' | 'redditLink' | 'dictcc' | 'dictccplus'; label: string };
 export type SelectionAction = 'copy' | 'share' | 'search' | SelectionApp;
 

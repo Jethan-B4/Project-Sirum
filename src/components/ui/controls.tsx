@@ -148,16 +148,16 @@ export function PrimaryButton({
   disabled?: boolean;
   ghost?: boolean;
 }) {
-  const { accent, colors } = useAppTheme();
+  const { accent } = useAppTheme();
   return (
     <Pressable
       accessibilityRole="button"
       disabled={disabled}
       onPress={onPress}
-      className={`rounded-full px-5 py-2.5 self-start mt-1 ${disabled ? 'opacity-40' : ''} ${pressFeedback}`}
-      style={{ backgroundColor: ghost ? 'transparent' : accent.hex, borderWidth: ghost ? 1 : 0, borderColor: colors.ln }}>
+      className={`min-h-11 justify-center self-start mt-1 ${ghost ? 'px-2' : 'rounded-full px-5'} ${disabled ? 'opacity-40' : ''} ${pressFeedback}`}
+      style={{ backgroundColor: ghost ? 'transparent' : accent.hex }}>
       <Text
-        className={ghost ? 'font-ui text-accent font-semibold' : 'font-ui font-semibold'}
+        className={ghost ? 'font-ui text-accent font-semibold underline' : 'font-ui font-semibold'}
         style={ghost ? undefined : { color: contrastText(accent.hex) }}>
         {label}
       </Text>

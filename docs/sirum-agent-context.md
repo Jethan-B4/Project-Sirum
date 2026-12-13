@@ -11,7 +11,7 @@ Condensed from a 2.7 MB Codex session log (17 user prompts, 2026-12-06 to 2026-1
 - **Branches:** development happens on `testing`. Publish the reviewed release source on `master`. Local Windows packaging uses a short path such as `C:\sirum`.
 - **Update availability:** The existing update prompt uses the latest stable release on GitHub. [Publication instructions](./android-releases.md#publish-through-github)
 
-The 2026-12-11 development patches add a live welcome tour, custom chapter dividers, a compact reader editor and animated loading placeholders. The December 12 patch lets a continuous hold on a Library or History book transition from selection to dragging. Neighbors shift during hover. Library placements expire when the active sort data changes. The shared sheets resize from their handles, and reader chrome controls status-bar visibility. See [development progress](./development-progress.md) and the [reader guide](./reader-guide.md) for the current behavior.
+The 2026-12-11 development patches add a live welcome tour, custom chapter dividers, a compact reader editor and animated loading placeholders. The December 12 patch lets a continuous hold on a Library or History book transition from selection to dragging. Neighbors shift during hover. Library placements expire when the active sort data changes. The shared sheets resize from their handles, and reader chrome controls status-bar visibility. See [development progress](./development-progress.md) and the [reader guide](../guide/reader-guide.md) for the current behavior.
 
 The latest December 12 work also covers the dropdown opening flash, theme-aware scroll indicators, Google Search and installed highlight actions. Native app discovery lives in `modules/sirum-text-actions`. The reported Scan Now crash stopped occurring on the owner’s device and did not reproduce in the Android emulator. See the latest entry in [development progress](./development-progress.md).
 
@@ -19,11 +19,13 @@ The latest December 12 work also covers the dropdown opening flash, theme-aware 
 
 1. **Read the `.md` files first** (`AGENTS.md`, `README.md`, `docs/*.md`) before touching code.
 2. **Never build, tag, or publish a release unless the owner says so.** Features are "development-only" until a release is requested ("Prep for release vX").
-3. **Update docs after every change.** `README.md` stays public and general (what the app is, download, contact). Details and progress go in `docs/`, mainly `development-progress.md`, `reader-guide.md`, and `building-and-packaging.md`.
+3. **Update docs after every change.** `README.md` stays public and general (what the app is, download, contact). Details and progress go in `docs/`, with public instructions in `guide/reader-guide.md` and implementation notes in `docs/development-progress.md` and `docs/building-and-packaging.md`.
 4. Run `npx expo lint`, `npx tsc --noEmit`, and `node --test scripts/*.test.mjs` before calling a task done. Check on an Android emulator when a UI behavior can be checked.
 5. Follow `AGENTS.md`: Expo APIs change per SDK, so read the versioned docs (`docs.expo.dev/versions/v58.0.0/`) before using an Expo or RN API. Use `npx expo install` for packages. Never hand-edit generated `android/` or `ios/`. Use `bunx` only if `bun.lock` exists.
 6. The owner sends numbered change lists. Address every item, state how each was verified, and say plainly what could not be verified (no device, iOS, final visuals). Ask a short question only when a fact is truly missing (for example, the credited development location). The owner answered "just use the GitHub repository".
 7. UI details the owner cares about: compact and consistent controls, theme-aware colors, press and hold feedback, responsive layouts (small screens and 140% text), reduced-motion support, and smooth transitions.
+
+The development branch adds persistent import history, storage measurements and local reading-data backups. A dedicated backup directory is selected on the first export or in Settings. Its path and detected backup files are available under Import and storage. The versioned format matches reimported books by content hash. See the [reader guide](../guide/reader-guide.md#import-history-storage-and-backups).
 
 ## 3. Docs map
 
@@ -33,7 +35,7 @@ The latest December 12 work also covers the dropdown opening flash, theme-aware 
 | `README.md` | Public overview, download, contact only |
 | `docs/offline-reader-dev-plan.md` | Original plan, decisions, milestones |
 | `docs/development-progress.md` | Dated change log of what is built or unreleased |
-| `docs/reader-guide.md` | User-facing reader instructions |
+| `guide/reader-guide.md` | User-facing reader instructions |
 | `docs/building-and-packaging.md` | Android build, sign, verify, and upgrade-test steps |
 | `docs/android-releases.md` | Release identity, signing continuity, GitHub publishing |
 | `docs/changelog-v1.3.1.md` | Current Android release notes and instructions for existing installations |
