@@ -12,9 +12,9 @@ On first launch, the tour shows the actual Library, Import, History and Settings
 
 ## Importing and organizing books
 
-In Library and History, hold a book to enter selection. Lift your finger to keep selecting, or keep holding the same book until the selection toolbar closes and the book lifts. Drag across entries to preview their new positions, then release to place the book. In category management and import review, use the grip. Hold near the list edge to scroll farther. Screen readers offer **Move earlier** and **Move later** actions.
+Hold a book in Library or History to enter selection. In Library you can also rearrange books. Lift your finger to keep selecting, or keep holding the same book until the selection toolbar closes and the book lifts. Drag across entries to preview their new positions, then release to place the book. In category management and import review, use the grip. Hold near the list edge to scroll farther. Screen readers offer **Move earlier** and **Move later** actions.
 
-A library drag temporarily rearranges the current sort. Opening a book in **Recent** returns it to the top. Under **Sort by field**, changing the sort field, direction or a book’s value for that field restores the field order. Changes to library membership also refresh the order. Grid, list and category views share the arrangement. Use **Clear manual placements** to restore the selected sort immediately. Dragging a History entry saves a separate manual order. Choose **Newest first** or **Oldest first** in History to restore date order. In **Settings → Categories**, drag a category to rearrange the tabs. **All** stays first. In import review, drag to set the processing order for the current batch.
+A library drag temporarily rearranges the current sort. Opening a book in **Recent** returns it to the top. Under **Sort by field**, changing the sort field, direction or a book’s value for that field restores the field order. Changes to library membership also refresh the order. Grid, list and category views share the arrangement. Use **Clear manual placements** to restore the selected sort immediately. History sorts by **Newest first** or **Oldest first**. Tap a category tab or swipe across the Library title bar to move between categories. Library reopens in the last category you used. If you delete that category, Library opens in **All**. In **Settings → Categories**, drag a category to rearrange the tabs. **All** stays first. In import review, drag to set the processing order for the current batch.
 
 Open **Settings → Library → Reading progress** to show the percentage badge, the progress bar, both, or neither in the library grid and list. Reading positions are saved in every mode.
 
@@ -36,7 +36,7 @@ While Import is idle, **Import history** shows recent filenames, timestamps and 
 
 **Settings → Import and storage** lists library books by original file size and shows free device space. On supported native installations it also shows the installed app, its data and the cache portion of that data. Book files are part of user data. Extracted chapters and covers take additional space.
 
-Open **Settings → Import and storage → Reading data backup** and tap **Export backup**. On the first export, choose where to save the JSON file. Sirum remembers the directory and shows its path under **Backup folder**. Use **Change backup folder** to choose another destination. Each folder keeps its own rotating pair of verified exports. You can select a folder that contains backups from an earlier version, including your old book scan folder.
+Open **Settings → Import and storage → Reading data backup** and tap **Export backup**. On the first Android export, the picker suggests your book scan folder when available. Tap **Use this folder** to keep backups with your books, or choose another destination. Sirum remembers the directory and shows its path under **Backup folder**. Use **Change backup folder** to choose another destination. Each folder keeps its own rotating pair of verified exports. You can select a folder that contains backups from an earlier version, including your old book scan folder.
 
 On Android, choose **Daily** or **Weekly** for automatic backups, or **Off** for manual exports. Android controls background timing. Returning to Sirum checks a registered schedule for overdue backups even offline. On iOS, use manual export. If folder access expires, select the directory again.
 
@@ -44,7 +44,7 @@ The file contains reading positions, bookmarks, highlights and notes, categories
 
 ## Highlights and notes
 
-Hold a word and slide the same finger to the other end of the passage. Lift to open the highlight toolbar. You can fine-tune either handle, choose a color, toggle **Underline**, and tap **Save**. Scrolling the passage dismisses the toolbar. **Adjust range** lets you tap the first and last words separately.
+Hold a word and slide the same finger to the other end of the passage. Lift to open the highlight toolbar. You can fine-tune either handle, choose a color, toggle **Underline**, and tap **Save**. Scrolling hides the toolbar while preserving the selection. It returns when scrolling settles and the selected text is visible. Drag either handle across the other to extend the selection in the opposite direction. **Adjust range** lets you tap the first and last words separately.
 
 **Search** sends the selected passage to the Google app. If it is unavailable, your browser opens the same Google query. **More** scrolls within a compact menu. On Android, compatible installed apps can offer actions such as dictionary lookup, Reddit search, or sharing a passage to Gemini. **Read aloud** appears when the device reports an available voice. On iOS, **Dictionary** appears when the system has a definition for the selection. **More apps** opens the system share sheet.
 
@@ -72,9 +72,20 @@ Tap a theme swatch to change the page and text colors together. The adjacent **�
 
 Open **Settings → Appearance → Show scrollbars** to choose Main menu, Reader, Both or Neither. Settings opens at the main options each time.
 
+## Reading flow
+
+Tap the passage to show the toolbar, then open **Aa** and choose a flow.
+
+- **Scrolled** lets you scroll vertically inside a chapter. Swipe sideways or tap **Next chapter** to continue.
+- **Paged** fits a page to the reading area. Swipe sideways to turn one page, or enable **Turn with edge taps**. Turning past the final page opens the next chapter. In **Settings → Reader → Progress display**, choose chapter or whole-book page numbers and either **1/10** or **Page 1 of 10**. A tilde marks a whole-book total that includes estimates for chapters you have yet to open at this layout.
+- **Continuous** lets you scroll up or down across chapter boundaries. The optional down-arrow button names the next chapter.
+- **Auto** uses Paged at window widths of 700 logical pixels or more and Scrolled on smaller windows. Screen readers retain vertical scrolling.
+
+To open **Contents**, drag inward from the right end of the visible top toolbar. You can also open it from **More**. Android native builds reserve that small section of the edge while the toolbar is available.
+
 ## Chapter turns and images
 
-Swipe between chapters to see the destination chapter name. Release to turn. The title and a loading indicator stay visible while the reader lays out the passage. A backward swipe opens at the end of the previous chapter.
+In **Scrolled**, swipe horizontally between chapters to see the destination chapter name. Release to turn. The title and a loading indicator stay visible while the reader lays out the passage. A backward swipe opens at the end of the previous chapter.
 
 Tap the reader toolbar’s **Return to Library** arrow to go straight to Library, including when you opened the book from History.
 

@@ -13,7 +13,7 @@ import { useScrollIndicator, useSettings } from '@/features/settings/SettingsPro
 import { DividerControl, FontChoice, LineHeightControl, ParagraphControls, TEXT_SIZE_STEP, WEIGHTS } from './ReadingStyleEditor';
 
 const FLOWS = [
-  ['auto', 'Auto', 'phone-portrait-outline'], ['paged', 'Paged', 'book-outline'], ['scrolled', 'Scrolled', 'reorder-three-outline'],
+  ['auto', 'Auto', 'phone-portrait-outline'], ['paged', 'Paged', 'book-outline'], ['scrolled', 'Scrolled', 'reorder-three-outline'], ['continuous', 'Continuous', 'swap-vertical-outline'],
 ] as const;
 type Page = 'main' | 'type' | 'layout';
 
@@ -36,14 +36,15 @@ function StepRow({ label, value, atMin, atMax, onStep }: {
   </View>;
 }
 
-export function DisplayPopup({ visible, toolbarHeight, onClose, style, bookFont, hasOverride, headingDetected, onResetBook, brightness, devicePercent, onBrightness, onPatch }: {
-  visible: boolean; toolbarHeight: number; onClose(): void; style: ReadingStyle; bookFont: string; hasOverride: boolean; headingDetected: boolean;
+export function DisplayPopup({ visible, toolbarHeight, onClose, style, paged, bookFont, hasOverride, headingDetected, onResetBook, brightness, devicePercent, onBrightness, onPatch }: {
+  visible: boolean; toolbarHeight: number; onClose(): void; style: ReadingStyle; paged: boolean; bookFont: string; hasOverride: boolean; headingDetected: boolean;
   onResetBook(): void; brightness: BrightnessPreference; devicePercent: number | null; onBrightness(value: BrightnessPreference): void; onPatch(patch: Partial<ReadingStyle>): void;
 }) {
   const showScrollbar = useScrollIndicator('reader');
   const [page, setPage] = useState<Page>('main');
   const { accent, colors } = useAppTheme();
   const { get, set } = useSettings();
+  const progressKey = paged ? SettingKeys.pageScope : SettingKeys.readerPercentageMode;
   const title = { main: 'Reading style', type: 'Typography', layout: 'Layout' }[page];
   function close() { setPage('main'); onClose(); }
   return (
@@ -110,8 +111,8 @@ export function DisplayPopup({ visible, toolbarHeight, onClose, style, bookFont,
             <DividerControl style={style} onChange={onPatch} />
           </>}
           <SectionDivider>Progress bar (all books)</SectionDivider>
-          <SegmentedControl options={[['book','Whole book'],['chapter','Current chapter']]} value={get(SettingKeys.readerPercentageMode)}
-            onChange={v => set(SettingKeys.readerPercentageMode,v)} />
+          <SegmentedControl options={[['book','Whole book'],['chapter','Current chapter']]} value={get(progressKey)}
+            onChange={v => set(progressKey,v)} />
         </>}
       </ScrollView>
       <View className="border-t border-line px-2">

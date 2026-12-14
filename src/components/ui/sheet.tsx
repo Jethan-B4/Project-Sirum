@@ -17,7 +17,8 @@ interface SheetProps {
 }
 
 export function BottomSheet({ visible, ...props }: SheetProps) {
-  return <Modal supportedOrientations={['portrait', 'landscape']} visible={visible} transparent animationType="slide"
+  const reduced = useReducedMotion();
+  return <Modal supportedOrientations={['portrait', 'landscape']} visible={visible} transparent animationType={reduced ? "none" : "fade"}
     onRequestClose={props.onClose} statusBarTranslucent navigationBarTranslucent>
     <KeyboardAvoidingView style={{ flex: 1 }} enabled={props.avoidKeyboard && Platform.OS === 'ios'} behavior="padding">
       <SheetPanel {...props} />

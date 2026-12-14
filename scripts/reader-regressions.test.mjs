@@ -23,7 +23,15 @@ test('book typography resolves the body face relative to its stylesheet without 
 });
 import { chunkChapter, findChunkForOffset, paragraphRows, plainParagraphs } from '../src/text/chunk.ts';
 import { resumePosition } from '../src/features/reader/resume.ts';
-import { bookSliderDestination, chapterTurnDestination, displayPercent, passageScrollEnd, visibleReadingOffset, progressLabel } from '../src/text/position.ts';
+import { bookSliderDestination, chapterTurnDestination, displayPercent, pageLayout, passageScrollEnd, visibleReadingOffset, progressLabel } from '../src/text/position.ts';
+
+test('paged layout pads only the partial final screen and stays stable after padding', () => {
+  assert.deepEqual(pageLayout(245, 700, 20), { stride: 680, total: 1, padding: 0 });
+  assert.deepEqual(pageLayout(1380, 700, 20), { stride: 680, total: 2, padding: 0 });
+  const partial = pageLayout(1384, 700, 20);
+  assert.deepEqual(partial, { stride: 680, total: 3, padding: 676 });
+  assert.deepEqual(pageLayout(1384 + partial.padding, 700, 20), { stride: 680, total: 3, padding: 0 });
+});
 
 test('the final reading position depends only on content and the viewport', () => {
   assert.equal(passageScrollEnd({ top: 800, height: 140 }, 600), 340);

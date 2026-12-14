@@ -2,9 +2,17 @@
 
 Tracks implementation status against `offline-reader-dev-plan.md`. Update this file as milestones complete.
 
-**Last updated:** 2026-12-13
+**Last updated:** 2026-12-14
 
 ---
+
+## Reader navigation and Library preferences (unreleased)
+
+Paged turns and the progress slider use the viewport and the chapter layout. Whole-book pagination refines its estimated total as chapters are measured. Continuous scroll previews the neighboring passage above and below the current chapter. Auto selects Paged at 700 logical pixels. The visible reader toolbar supports dragging Contents in from its right edge, with a limited Android system gesture exclusion. [Reader guide](../guide/reader-guide.md#reading-flow)
+
+Scrolling temporarily hides the highlight toolbar. Either handle can cross its fixed endpoint. Reader backdrops and shared sheets fade. Library restores its last category, and History offers newest or oldest first. Reader and Library binary preferences use labeled native switches. [Android switch guidance](https://developer.android.com/develop/ui/compose/components/switch)
+
+Missing EPUB presentations are repaired individually. Links reuse a per-spine path index. On the Windows test host, the 2,062-entry Overgeared EPUB took 11.52 ms to read chapter index 2 and 1.58 ms to read index 1900 from imported files. The first link lookup took 4.02 ms and rebuilding the distant chapter's missing presentation took 35.45 ms. These timings cover local reads, parsing and lookup. Screen rendering is measured separately.
 
 ## Import history, storage and backups (unreleased)
 

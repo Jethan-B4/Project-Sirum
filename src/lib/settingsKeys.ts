@@ -9,6 +9,8 @@
 
 export const SettingKeys = {
   // Reader (synced)
+  pageLabel: 'reader.pageLabel',
+  pageScope: 'reader.pageScope',
   readerPercentageMode: 'reader.percentageMode',
   readerProgressChapterCount: 'reader.progressChapterCount',
   readerStyle: 'reader.style',
@@ -30,6 +32,7 @@ export const SettingKeys = {
   libraryFilters: 'library.filters',
 
   // Device-local (prefixed `device.` — stored with dirty = 0, never pushed)
+  activeCategory: 'device.activeCategory',
   deviceNavMode: 'device.navMode',
   deviceScrollbars: 'device.scrollbars',
   deviceLibraryLayout: 'device.libraryLayout',
@@ -126,8 +129,8 @@ export type AccentChoice = 'green' | 'purple' | 'blue';
 export type AppFontChoice = 'system' | 'serif' | 'humanist' | 'mono';
 export type CoverFit = 'full' | 'crop';
 
-/** Reading flow: continuous scroll (v1), paged, or auto (paged on wide screens). */
-export type ReadingFlow = 'auto' | 'paged' | 'scrolled';
+/** Auto pages on wide screens and scrolls by chapter on narrow screens. */
+export type ReadingFlow = 'auto' | 'paged' | 'scrolled' | 'continuous';
 export type TextAlign = 'left' | 'justify';
 
 /**
@@ -174,6 +177,9 @@ export interface SettingValues {
   [SettingKeys.librarySort]: LibrarySort;
   [SettingKeys.librarySortDirection]: SortDirection;
   [SettingKeys.libraryFilters]: LibraryFilters;
+  [SettingKeys.activeCategory]: string;
+  [SettingKeys.pageLabel]: 'fraction' | 'words';
+  [SettingKeys.pageScope]: PercentageMode;
   [SettingKeys.deviceNavMode]: NavMode;
   [SettingKeys.deviceScrollbars]: 'both' | 'main' | 'reader' | 'none';
   [SettingKeys.deviceLibraryLayout]: LibraryLayout;
@@ -254,6 +260,9 @@ export const SettingDefaults: SettingValues = {
   [SettingKeys.librarySort]: 'added',
   [SettingKeys.librarySortDirection]: 'desc',
   [SettingKeys.libraryFilters]: {},
+  [SettingKeys.activeCategory]: 'all',
+  [SettingKeys.pageLabel]: 'fraction',
+  [SettingKeys.pageScope]: 'chapter',
   [SettingKeys.deviceNavMode]: 'bottom',
   [SettingKeys.deviceScrollbars]: 'both',
   [SettingKeys.deviceLibraryLayout]: 'cols2',

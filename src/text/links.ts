@@ -26,6 +26,24 @@ export function linkedPassage(text: string, offset: number, paragraphs: readonly
   return text.slice(start, end < 0 ? undefined : end).trim();
 }
 
+const sourceIndexes = new WeakMap<(string | null)[], { base: string; paths: Map<string, number> }>();
+
+function sourceIndex(sources: (string | null)[], base: URL) {
+  const cached = sourceIndexes.get(sources);
+  if (cached?.base === base.href) return cached.paths;
+  const paths = new Map<string, number>();
+  sources.forEach((item, index) => {
+    if (!item) return;
+    try {
+      const path = /^[\w-][\w./-]*$/.test(item) && !item.split('/').some(part => part === '..' || part === '.')
+        ? decodeURIComponent(base.pathname) + item : decodeURIComponent(new URL(item, base).pathname);
+      if (!paths.has(path)) paths.set(path, index);
+    } catch { /* A malformed href does not invalidate other spine entries. */ }
+  });
+  sourceIndexes.set(sources, { base: base.href, paths });
+  return paths;
+}
+
 export function resolveBookLink(href: string, source: string, sources: (string | null)[], dir = '') {
   if (/^(https?:|mailto:|tel:|\/\/)/i.test(href)) {
     const address = href.startsWith('//') ? 'https:' + href : href;
@@ -38,7 +56,7 @@ export function resolveBookLink(href: string, source: string, sources: (string |
     const base = new URL(dir.split('/').filter(Boolean).map(encodeURIComponent).join('/') + '/', root);
     const target = new URL(href, new URL(source, base));
     const path = decodeURIComponent(target.pathname);
-    const index = sources.findIndex((item) => item != null && decodeURIComponent(new URL(item, base).pathname) === path);
+    const index = sourceIndex(sources, base).get(path) ?? -1;
     if (target.origin !== new URL(root).origin) return { kind: 'missing', address: href } as const;
     if (index < 0) {
       if (!/\.x?html?$/i.test(path)) return { kind: 'missing', address: href } as const;

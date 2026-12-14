@@ -16,7 +16,7 @@ import {
 } from 'react-native-gesture-handler';
 import { useSwipeTurn, type Direction, type TurnDestination } from './useSwipeTurn';
 import { linksInRange } from '@/text/links';
-import { passageScrollEnd, visibleReadingOffset } from '@/text/position';
+import { pageLayout, passageScrollEnd, visibleReadingOffset } from '@/text/position';
 import type { BookLink, ChapterNavigation } from '@/formats/types';
 import type { DividerAppearance, HeadingAlignment, HeadingDivider } from '@/lib/settingsKeys';
 import { type Chunk, findChunkForOffset, paragraphRows } from '@/text/chunk';
@@ -206,7 +206,7 @@ function PassageText({ part, linkText, styles, links, highlights, textStyle, col
 type ChapterProps = {
   onHoldRange?: (origin: number, end: number, anchor: SelectionAnchor) => void;
   onHoldEnd?: () => void;
-  onDismissSelection?: () => void;
+  onPassageScroll?: () => void;
   pageColor: string;
   onImage?: (image: ReaderImage) => void;
   onPresented?: () => void;
@@ -225,6 +225,10 @@ type ChapterProps = {
   onScrollStart?: () => void;
   onChapterSwipe?: (direction: -1 | 1, atEnd?: boolean) => void;
   paged?: boolean;
+  preview?: boolean;
+  initialPage?: number;
+  onPageMetrics?: (page: number, total: number) => void;
+  continuation?: { previous?: React.ReactNode; next?: React.ReactNode; height: number; cross(step: Direction): Promise<boolean> };
   onPageTurn?: (direction: -1 | 1) => void;
   margin: number;
   textStyle: TextStyle;
@@ -322,7 +326,10 @@ export function ChunkedChapter(props: ChapterProps) {
   const interactivePress = useRef(false);
   const frames = useRef(new Map<number, Frame>());
   const dimensions = useRef({ viewport: 0, content: 0 });
-  const seeking = useRef(initialOffset > 0);
+  const previousHeight = props.continuation?.previous ? props.continuation.height : 0;
+  const nextBoundary = useRef(Infinity);
+  const crossing = useRef(false);
+  const seeking = useRef(initialOffset > 0 || previousHeight > 0 || !!props.initialPage);
   const revealAtY = useRef<number | undefined>(undefined);
   const revealFrame = useRef<number | undefined>(undefined);
   useLayoutEffect(() => () => {
@@ -332,18 +339,35 @@ export function ChunkedChapter(props: ChapterProps) {
   const scrollY = useRef(0);
   const [visibleSlots, setVisibleSlots] = useState({ first: target, last: target + 1 });
   const lastReported = useRef<{ anchor: number; display: number } | undefined>(undefined);
-  // A null destination crosses a chapter boundary; undefined means layout is not ready.
-  function nextScrollY(step: Direction) {
+  const [pageTail, setPageTail] = useState(0);
+  const naturalHeight = useRef(0);
+  function alignLastPage() {
+    const viewport = dimensions.current.viewport;
+    if (!paged || !viewport || !naturalHeight.current) return;
+    setPageTail(pageLayout(naturalHeight.current, viewport, startPadding + endPadding + (textStyle.lineHeight ?? 24)).padding);
+  }
+  const measuredPages = useRef('');
+  function pages(y: number) {
     const { content, viewport } = dimensions.current;
-    if (!paged || (coverHeight && !length)) return null;
-    if (!viewport || !content) return undefined;
-    const stride = Math.max(1, viewport - startPadding - endPadding - (textStyle.lineHeight ?? 24));
-    const last = slots.current.get(chunks.length - 1);
-    const lastY = last ? passageScrollEnd(last, viewport) : content - viewport;
-    if (step > 0 && scrollY.current >= lastY - 1) return null;
-    const next = Math.max(0, Math.min(lastY, scrollY.current + step * stride));
-    if (Math.abs(next - scrollY.current) > 1) return next;
-    return null;
+    if (!paged || !content || !viewport) return;
+    const { stride, total } = pageLayout(content, viewport, startPadding + endPadding + (textStyle.lineHeight ?? 24));
+    const end = Math.max(0, content - viewport);
+    const current = y >= end - 1 ? total : Math.min(total, 1 + Math.floor((y + 1) / stride));
+    return { current, total, stride, end };
+  }
+  function reportPage(y: number) {
+    const page = pages(y);
+    if (!page || measuredPages.current === page.current + '/' + page.total) return;
+    measuredPages.current = page.current + '/' + page.total;
+    props.onPageMetrics?.(page.current, page.total);
+  }
+  function nextScrollY(step: Direction) {
+    if (!paged) return null;
+    const page = pages(scrollY.current);
+    if (!page) return undefined;
+    const next = page.current + step;
+    if (next < 1 || next > page.total) return null;
+    return Math.min(page.end, (next - 1) * page.stride);
   }
   function scrollToPage(y: number) {
     seeking.current = false;
@@ -355,9 +379,9 @@ export function ChunkedChapter(props: ChapterProps) {
     if (y === null) onChapterSwipe?.(step, step < 0);
     else if (y !== undefined) { onPageTurn?.(step); scrollToPage(y); }
   }
-  const swipe = useSwipeTurn(width, !!onChapterSwipe && !!onToggleControls,
+  const swipe = useSwipeTurn(width, (paged || !!onChapterSwipe) && !!onToggleControls,
     step => prepareChapter?.(step, step < 0) ?? null,
-    step => onChapterSwipe?.(step, step < 0), onScrollStart);
+    step => turn(step), onScrollStart, paged);
   const tap = useTapGesture({
     enabled: !!onToggleControls,
     runOnJS: true,
@@ -392,7 +416,8 @@ export function ChunkedChapter(props: ChapterProps) {
       const last = slots.current.get(chunks.length - 1);
       if (initialOffset === length && chunks.length && !last) return;
       let y = last ? passageScrollEnd(last, viewport) : content - viewport;
-      if (initialOffset !== length) {
+      if (initialOffset === 0) y = previousHeight;
+      else if (initialOffset !== length) {
         if (!frame) return;
         if (targetRow !== undefined) {
           const row = frame.rows?.get(targetRow);
@@ -402,7 +427,12 @@ export function ChunkedChapter(props: ChapterProps) {
         if (!line) return;
         y = line.y - startPadding;
       }
-      y = Math.max(0, Math.min(y, content - viewport));
+      const page = pages(y);
+      if (page && props.initialPage) {
+        y = Math.min(page.end, (props.initialPage - 1) * page.stride);
+        moving.current = true;
+      } else if (page && initialOffset !== length) y = (page.current - 1) * page.stride;
+      y = Math.max(0, Math.min(Math.max(previousHeight, y), content - viewport));
       if (last) {
         const end = passageScrollEnd(last, viewport);
         props.onDisplayPosition?.(end ? visibleReadingOffset(initialOffset, length, y, end, viewport) : length);
@@ -511,9 +541,18 @@ export function ChunkedChapter(props: ChapterProps) {
     return lo;
   }
   function track(event: NativeScrollEvent) {
-    if (!seeking.current && Math.abs(scrollY.current - event.contentOffset.y) >= 1) props.onDismissSelection?.();
+    if (!seeking.current && Math.abs(scrollY.current - event.contentOffset.y) >= 1) props.onPassageScroll?.();
     selectionLayoutRef?.current.onChange?.();
     const y = scrollY.current = Math.max(0, event.contentOffset.y);
+    reportPage(y);
+    if (props.continuation && moving.current && !crossing.current && !seeking.current) {
+      const step = previousHeight && y < 2 ? -1 : y >= nextBoundary.current - 1 ? 1 : 0;
+      if (step) {
+        crossing.current = true;
+        void props.continuation.cross(step).then(opened => { if (!opened) crossing.current = false; });
+        return;
+      }
+    }
     if (onPresented && revealAtY.current !== undefined && revealFrame.current === undefined) restore();
     if (seeking.current || !chunks.length || !slots.current.size) return;
     const visible = slotAt(y + 1);
@@ -530,7 +569,7 @@ export function ChunkedChapter(props: ChapterProps) {
         setRange({ ...next, heights });
       }
     }
-    if (!moving.current) return;
+    if (!moving.current || crossing.current || y < previousHeight) return;
     const frame = frames.current.get(visible);
     const line = frame && passageLine(frame, y + 1, false);
     const last = slots.current.get(chunks.length - 1);
@@ -540,7 +579,7 @@ export function ChunkedChapter(props: ChapterProps) {
     const anchor = line?.offset ?? chunks[visible].startOffset;
     const atEnd = scrollEnd !== undefined && y >= scrollEnd - 1;
     const offset = atEnd ? length : anchor;
-    const display = atEnd ? length : visibleReadingOffset(anchor, length, y, scrollEnd ?? Infinity, viewport);
+    const display = atEnd ? length : visibleReadingOffset(anchor, length, Math.max(0, y - previousHeight), Math.max(0, (scrollEnd ?? Infinity) - previousHeight), viewport);
     if (lastReported.current?.anchor !== offset || lastReported.current.display !== display) {
       lastReported.current = { anchor: offset, display };
       onMove(offset, display);
@@ -554,16 +593,20 @@ export function ChunkedChapter(props: ChapterProps) {
       ref={scroll}
       {...(interactivePassage && { requireToFail: [hold, swipe.pan] })}
       style={{ flex: 1, marginTop: safeTop, marginBottom: safeBottom }}
-      scrollEventThrottle={16}
+      contentOffset={previousHeight ? { x: 0, y: previousHeight } : undefined}
+      scrollEnabled={!paged && !props.preview} scrollEventThrottle={16}
       maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
       contentContainerStyle={{ paddingTop: startPadding, paddingBottom: endPadding }}
       onLayout={(e) => {
         dimensions.current.viewport = e.nativeEvent.layout.height;
+        alignLastPage();
+        reportPage(scrollY.current);
         if (revealAtY.current !== undefined && revealFrame.current === undefined) seeking.current = true;
         restore();
       }}
       onContentSizeChange={(_, height) => {
         dimensions.current.content = height;
+        reportPage(scrollY.current);
         if (revealAtY.current !== undefined && revealFrame.current === undefined) seeking.current = true;
         restore();
       }}
@@ -585,6 +628,7 @@ export function ChunkedChapter(props: ChapterProps) {
       }}
       onScroll={(e) => track(e.nativeEvent)}
     >
+      {props.continuation?.previous}
       {leadingCover && <Pressable accessibilityRole="imagebutton" accessibilityLabel={'View ' + leadingCover.label}
         disabled={!onImage} onPress={e => {
           e.stopPropagation();
@@ -669,6 +713,13 @@ export function ChunkedChapter(props: ChapterProps) {
         );
       })}
       {footer}
+      {paged && <View collapsable={false} style={{ height: pageTail }} onLayout={e => {
+        naturalHeight.current = e.nativeEvent.layout.y + endPadding;
+        alignLastPage();
+      }} />}
+      {props.continuation?.next && <View onLayout={e => { nextBoundary.current = e.nativeEvent.layout.y; }}>
+        {props.continuation.next}
+      </View>}
     </ThemedScrollView>
   );
   if (!interactivePassage) return content;

@@ -2,7 +2,7 @@ import { BrightnessControl } from '@/features/reader/BrightnessControl';
 import { useReaderBrightness } from '@/features/reader/useReaderBrightness';
 import React from 'react';
 
-import { Section, SectionLabel, SegmentedControl } from '@/components/ui/controls';
+import { Section, SectionLabel, SegmentedControl, ToggleRow } from '@/components/ui/controls';
 import { ReadingStyleEditor, StylePreview } from '@/features/reader/ReadingStyleEditor';
 import { DEFAULT_READING_STYLE, brightnessPreference, normalizeStylePatch, SettingKeys } from '@/lib/settingsKeys';
 import { useSettings } from './SettingsProvider';
@@ -22,11 +22,9 @@ export default function ReaderSettings() {
   return (
     <SettingsPage title="Reader">
       <Section title="Chapter navigation">
-        <SectionLabel>Turn with edge taps</SectionLabel>
-        <SegmentedControl options={[[true, 'On'], [false, 'Off']]} value={get(SettingKeys.readerEdgeTaps)}
+        <ToggleRow label="Turn with edge taps" value={get(SettingKeys.readerEdgeTaps)}
           onChange={(value) => set(SettingKeys.readerEdgeTaps, value)} />
-        <SectionLabel>Next chapter button</SectionLabel>
-        <SegmentedControl options={[[true, 'Show'], [false, 'Hide']]} value={get(SettingKeys.readerNextButton)}
+        <ToggleRow label="Next chapter button" value={get(SettingKeys.readerNextButton)}
           onChange={(value) => set(SettingKeys.readerNextButton, value)} />
         <SectionLabel>Transition style</SectionLabel>
         <SegmentedControl options={[['fade', 'Fade'], ['slide', 'Slide'], ['none', 'None']]} value={get(SettingKeys.readerTransition)}
@@ -47,10 +45,13 @@ export default function ReaderSettings() {
           value={get(SettingKeys.readerPercentageMode)}
           onChange={(v) => set(SettingKeys.readerPercentageMode, v)}
         />
-        <SectionLabel>Chapter count in the progress bar</SectionLabel>
-        <SegmentedControl
-          options={[[false, 'Simple'], [true, 'Show chapter count']]}
-          value={get(SettingKeys.readerProgressChapterCount)}
+        <SectionLabel>Paged progress</SectionLabel>
+        <SegmentedControl options={[[ 'chapter', 'Current chapter'], ['book', 'Whole book']]}
+          value={get(SettingKeys.pageScope)} onChange={v => set(SettingKeys.pageScope, v)} />
+        <SectionLabel>Page label</SectionLabel>
+        <SegmentedControl options={[[ 'fraction', '1/10'], ['words', 'Page 1 of 10']]}
+          value={get(SettingKeys.pageLabel)} onChange={v => set(SettingKeys.pageLabel, v)} />
+        <ToggleRow label="Chapter count in the progress bar" value={get(SettingKeys.readerProgressChapterCount)}
           onChange={(v) => set(SettingKeys.readerProgressChapterCount, v)}
         />
       </Section>

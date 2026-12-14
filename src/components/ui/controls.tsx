@@ -1,12 +1,25 @@
 import Slider from '@react-native-community/slider';
 import React from 'react';
 import { ChoiceDropdown, type ChoiceProps } from './ChoiceDropdown';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Switch, Text, View } from 'react-native';
 
 import { contrastText } from '@/lib/color';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { Icon } from './icon';
 import { pressFeedback } from './press-feedback';
+
+export function ToggleRow({ label, value, onChange, disabled = false }: {
+  label: string; value: boolean; onChange(value: boolean): void; disabled?: boolean;
+}) {
+  const { accent } = useAppTheme();
+  return <Pressable accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: value, disabled }}
+    disabled={disabled} onPress={() => onChange(!value)} className="flex-row items-center justify-between gap-3 min-h-12">
+    <Text className="flex-1 font-ui text-tx">{label}</Text>
+    <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Switch accessible={false} disabled={disabled} value={value} trackColor={{ true: accent.hex }} />
+    </View>
+  </Pressable>;
+}
 
 /** Selectable chip (prototype `.chip`). */
 export function Chip({

@@ -23,13 +23,14 @@ const COLORS = [
 ] as const;
 
 export function ReaderSelectionPopup({
-  text, anchor, start, end, layoutRef, onDragEdge, color, underline, note, picking, busy, onClose, onSelectAll, onAction, onColor, onUnderline, onPickEdge, onRemove, onSave,
+  text, anchor, start, end, scrolling, layoutRef, onDragEdge, color, underline, note, picking, busy, onClose, onSelectAll, onAction, onColor, onUnderline, onPickEdge, onRemove, onSave,
 }: {
   text: string;
   anchor: SelectionAnchor;
   layoutRef: React.RefObject<SelectionLayout>;
   start: number; end: number;
-  onDragEdge(edge: RangeEdge, offset: number): void;
+  scrolling: boolean;
+  onDragEdge(fixed: number, offset: number): void;
   color: string;
   underline: boolean;
   note: string;
@@ -95,14 +96,19 @@ export function ReaderSelectionPopup({
     };
   }, [layoutRef, width, height, picking, editingNote]);
   const points = selectionEndpoints(lines, start, end);
-  function drag(edge: RangeEdge, x: number, y: number) {
+  const [swapped, setSwapped] = useState(false);
+  function drag(handle: RangeEdge, fixed: number, x: number, y: number) {
     let closest: SelectionLine | undefined;
     let distance = Infinity;
     for (const line of lines) {
       const dy = Math.abs(y - line.y - line.height / 2);
       if (dy < distance) { closest = line; distance = dy; }
     }
-    if (closest) onDragEdge(edge, offsetOnLine(closest, x));
+    if (closest) {
+      const offset = offsetOnLine(closest, x);
+      if (offset !== fixed) setSwapped(handle === 'start' ? offset > fixed : offset < fixed);
+      onDragEdge(fixed, offset);
+    }
   }
   const speech = usePassageSpeech(text);
   const [popupHeight, setPopupHeight] = useState(160);
@@ -116,9 +122,8 @@ export function ReaderSelectionPopup({
   const center = (points.start && points.end) ? (points.start.x + points.end.x) / 2 : anchor.x;
   const left = Math.max(insets.left + 8, Math.min(center - popupWidth / 2, width - insets.right - 8 - popupWidth));
 
-  if (editingNote) {
-    const cancel = () => { if (!busy) { Keyboard.dismiss(); setDraftNote(note); setEditingNote(false); } };
-    return <ReaderOverlay visible onClose={cancel}>
+  const cancel = () => { if (!busy) { Keyboard.dismiss(); setDraftNote(note); setEditingNote(false); } };
+  const noteEditor = <ReaderOverlay visible={editingNote} onClose={cancel}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         className="flex-1 justify-center bg-black/55" style={{ paddingHorizontal: 24, paddingTop: insets.top, paddingBottom: insets.bottom }}>
         <Pressable accessibilityLabel="Cancel note" onPress={cancel} style={StyleSheet.absoluteFill} />
@@ -142,7 +147,6 @@ export function ReaderSelectionPopup({
         </View>
       </KeyboardAvoidingView>
     </ReaderOverlay>;
-  }
 
   if (picking) return <ReaderOverlay inline visible onClose={() => onPickEdge()}>
     <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { justifyContent: 'flex-end', paddingBottom: insets.bottom + 6,
@@ -160,18 +164,21 @@ export function ReaderSelectionPopup({
     </View>
   </ReaderOverlay>;
 
+  const hideToolbar = dragging || scrolling || (lines.length > 0 && !lines.some(line => line.offset < end && line.offset + line.length > start));
   return (
-    <ReaderOverlay inline visible onClose={onClose}>
+    <>{noteEditor}<ReaderOverlay inline visible={!editingNote} onClose={onClose}>
         <View pointerEvents="box-none" className="flex-1" onLayout={e => setAvailableHeight(e.nativeEvent.layout.height)}>
-          {(['start', 'end'] as const).map(edge => {
+          {!scrolling && (['start', 'end'] as const).map(handle => {
+            const edge = swapped ? (handle === 'start' ? 'end' : 'start') : handle;
             const point = points[edge];
-            return point && <SelectionHandle key={edge} edge={edge} point={point} color={color}
-              onDrag={(x, y) => drag(edge, x, y)} onDragging={setDragging} />;
+            return point && <SelectionHandle key={handle} edge={edge} point={point} color={color}
+              opposite={edge === 'start' ? end - 1 : start}
+              onDrag={(pivot, x, y) => drag(handle, pivot, x, y)} onDragging={setDragging} />;
           })}
-          <View accessibilityViewIsModal pointerEvents={busy || dragging ? 'none' : 'auto'}
+          <View accessibilityViewIsModal={!hideToolbar} accessibilityElementsHidden={hideToolbar} importantForAccessibility={hideToolbar ? "no-hide-descendants" : "auto"} pointerEvents={busy || hideToolbar ? 'none' : 'auto'}
             onLayout={e => setPopupHeight(e.nativeEvent.layout.height)}
             className="absolute overflow-hidden rounded-xl border border-line bg-surface-2 shadow-lg"
-            style={{ top, left, opacity: dragging ? 0 : 1, width: popupWidth, maxHeight: Math.max(1, Math.min(bottom - minTop, more ? Math.max(176, (bottom - minTop) * 0.55) : Infinity)) }}>
+            style={{ top, left, opacity: hideToolbar ? 0 : 1, width: popupWidth, maxHeight: Math.max(1, Math.min(bottom - minTop, more ? Math.max(176, (bottom - minTop) * 0.55) : Infinity)) }}>
             <ScrollView showsVerticalScrollIndicator={showScrollbar} keyboardShouldPersistTaps="handled" bounces={false}>
               {more ? <View className="px-2 py-1">
                 <Action label="Select all" onPress={() => { setMore(false); onSelectAll(); }} />
@@ -242,55 +249,55 @@ export function ReaderSelectionPopup({
             </ScrollView>
           </View>
         </View>
-    </ReaderOverlay>
+    </ReaderOverlay></>
   );
 }
 
-function SelectionHandle({ edge, point, color, onDrag, onDragging }: {
+function SelectionHandle({ edge, point, color, opposite, onDrag, onDragging }: {
   edge: RangeEdge; point: { x: number; top: number; bottom: number }; color: string;
-  onDrag(x: number, y: number): void; onDragging(active: boolean): void;
+  opposite: number; onDrag(pivot: number, x: number, y: number): void; onDragging(active: boolean): void;
 }) {
   const leading = edge === 'start';
   const targetTop = leading ? point.top - 33 : point.bottom - 11;
   const finger = useSharedValue<{ left: number; top: number } | null>(null);
-  const origin = useSharedValue({ x: 0, y: 0, top: 0 });
-  const pending = useRef<{ x: number; y: number } | null>(null);
+  const origin = useSharedValue({ x: 0, y: 0, top: 0, pivot: 0 });
+  const pending = useRef<{ pivot: number; x: number; y: number } | null>(null);
   const frame = useRef<number | undefined>(undefined);
   useEffect(() => () => { if (frame.current !== undefined) cancelAnimationFrame(frame.current); }, []);
   function flush() {
     frame.current = undefined;
     const next = pending.current;
     pending.current = null;
-    if (next) onDrag(next.x, next.y);
+    if (next) onDrag(next.pivot, next.x, next.y);
   }
-  function move(x: number, y: number) {
-    pending.current = { x, y };
+  function move(pivot: number, x: number, y: number) {
+    pending.current = { pivot, x, y };
     frame.current ??= requestAnimationFrame(flush);
   }
-  function finish(x: number, y: number, canceled: boolean) {
+  function finish(pivot: number, x: number, y: number, canceled: boolean) {
     if (frame.current !== undefined) cancelAnimationFrame(frame.current);
     frame.current = undefined;
     pending.current = null;
-    if (!canceled) onDrag(x, y);
+    if (!canceled) onDrag(pivot, x, y);
     onDragging(false);
   }
   const pan = usePanGesture({
     minDistance: 1, maxPointers: 1, shouldCancelWhenOutside: false,
     onActivate: () => {
       'worklet';
-      origin.value = { x: point.x, y: (point.top + point.bottom) / 2, top: targetTop };
+      origin.value = { x: point.x, y: (point.top + point.bottom) / 2, top: targetTop, pivot: opposite };
       scheduleOnRN(onDragging, true);
     },
     onUpdate: e => {
       'worklet';
       const x = origin.value.x + e.translationX;
       finger.value = { left: x - 22, top: origin.value.top + e.translationY };
-      scheduleOnRN(move, x, origin.value.y + e.translationY);
+      scheduleOnRN(move, origin.value.pivot, x, origin.value.y + e.translationY);
     },
     onDeactivate: e => {
       'worklet';
       finger.value = null;
-      scheduleOnRN(finish, origin.value.x + e.translationX, origin.value.y + e.translationY, e.canceled);
+      scheduleOnRN(finish, origin.value.pivot, origin.value.x + e.translationX, origin.value.y + e.translationY, e.canceled);
     },
   });
   const position = useAnimatedStyle(() => finger.value ?? { left: point.x - 22, top: targetTop });

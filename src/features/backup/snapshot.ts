@@ -23,7 +23,7 @@ function check(condition: unknown): asserts condition {
 
 function portableKey(key: string) {
   return (Object.hasOwn(SettingDefaults, key) || key.startsWith('reader.book.')) &&
-    key !== SettingKeys.libraryPlacementBasis;
+    key !== SettingKeys.libraryPlacementBasis && key !== SettingKeys.activeCategory;
 }
 
 export async function snapshot(tx: SQLiteDatabase): Promise<Snapshot> {
@@ -42,6 +42,7 @@ export async function snapshot(tx: SQLiteDatabase): Promise<Snapshot> {
 }
 
 const enums: Record<string, string[]> = {
+  'reader.pageLabel': ['fraction','words'], 'reader.pageScope': ['book','chapter'],
   'device.theme': ['dark','light','sepia','system'], 'device.accent': ['green','purple','blue'],
   'device.appFont': ['system','serif','humanist','mono'], 'device.navMode': ['bottom','side'],
   'device.scrollbars': ['both','main','reader','none'], 'device.libraryLayout': ['cols2','cols3'],
@@ -55,7 +56,7 @@ const enums: Record<string, string[]> = {
 
 const styleChoices: Record<string, readonly (string | number)[]> = {
   fam: ['book', 'lato', 'literata', 'atkinson', 'serif', 'sans', 'mono', 'condensed', 'casual', 'light'],
-  wt: [400, 500, 700], align: ['left', 'justify'], flow: ['auto', 'scrolled', 'paged'],
+  wt: [400, 500, 700], align: ['left', 'justify'], flow: ['auto', 'scrolled', 'paged', 'continuous'],
   headingAlign: ['publisher', 'left', 'center', 'right'], headingDivider: ['publisher', 'inset', 'full', 'none'],
   dividerOrigin: dividerOrigins.map(([key]) => key), dividerStyle: dividerStyles.map(([key]) => key),
 };

@@ -5,7 +5,7 @@ import { useWelcomeTour } from '@/features/settings/WelcomeTour';
 import { ContentTransition } from '@/components/ui/ContentTransition';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useDeferredValue, useMemo, useRef, useState } from 'react';
-import { BackHandler, Modal, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { BackHandler, Modal, PanResponder, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppBar, Screen, useChrome } from '@/components/chrome/app-bar';
@@ -17,7 +17,7 @@ import { removeDeviceFiles } from './removeFiles';
 import { BookListPlaceholder } from './BookListPlaceholder';
 import { Icon, IconButton } from '@/components/ui/icon';
 import { pressFeedback } from '@/components/ui/press-feedback';
-import { Chip, PrimaryButton, SectionLabel, SegmentedControl } from '@/components/ui/controls';
+import { Chip, PrimaryButton, SectionLabel, SegmentedControl, ToggleRow } from '@/components/ui/controls';
 import { BottomSheet } from '@/components/ui/sheet';
 import { categories, type LibraryCategory } from '@/db/repositories/categories';
 import { documents, type LibraryDocument, type LibrarySortEntry } from '@/db/repositories/documents';
@@ -66,7 +66,7 @@ export default function LibraryScreen() {
   const filters = useMemo<LibraryFilters>(() => JSON.parse(filterKey), [filterKey]);
   const onboardingSeen = get(SettingKeys.deviceOnboardingSeen);
 
-  const [tab, setTab] = useState('all');
+  const tab = get(SettingKeys.activeCategory);
   const [categoryTabs, setCategoryTabs] = useState<LibraryCategory[]>([]);
   const [search, setSearch] = useState('');
   const searchTerm = useDeferredValue(search.trim());
@@ -75,6 +75,9 @@ export default function LibraryScreen() {
   const [books, setBooks] = useState<LibraryDocument[]>([]);
   const [baseRows, setBaseRows] = useState<LibrarySortEntry[]>([]);
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const setTab = useCallback((key: string) => {
+    void set(SettingKeys.activeCategory, key).catch(() => setLoadState('failed'));
+  }, [set]);
   const reload = useRef<(() => void) | null>(null);
   const [orderPrompt, setOrderPrompt] = useState(false);
   const [orderPromptDismissed, setOrderPromptDismissed] = useState(false);
@@ -130,7 +133,7 @@ export default function LibraryScreen() {
     if (groups[0].total >= 2 && !hasOrder && !orderPromptDismissed && onboardingSeen) {
       setOrderPrompt(true);
     }
-  }, [tab, searchTerm, orderMode, sort, sortDirection, filters, hasOrder, orderPromptDismissed, onboardingSeen]);
+  }, [setTab, tab, searchTerm, orderMode, sort, sortDirection, filters, hasOrder, orderPromptDismissed, onboardingSeen]);
 
   useFocusEffect(
     useCallback(() => {
@@ -238,6 +241,16 @@ export default function LibraryScreen() {
     }
   }
 
+  const categorySwipe = useMemo(() => PanResponder.create({
+    onMoveShouldSetPanResponderCapture: (_, g) => categoryTabs.length > 1 && g.numberActiveTouches === 1 &&
+      Math.abs(g.dx) > 14 && Math.abs(g.dx) > 2 * Math.abs(g.dy),
+    onPanResponderRelease: (_, g) => {
+      if (Math.abs(g.dx) < 48) return;
+      const index = categoryTabs.findIndex(group => group.id === tab);
+      const next = categoryTabs[index + (g.dx < 0 ? 1 : -1)];
+      if (next) { setLoadState('loading'); setTab(next.id); }
+    },
+  }), [categoryTabs, tab, setTab]);
   const header = selecting ? <SelectionToolbar><View className="px-3 py-1">
     <View className="flex-row items-center">
       <SelectionButton icon="close" label="Exit selection" onPress={() => setSelection(null)} />
@@ -277,7 +290,7 @@ export default function LibraryScreen() {
       />
     </View>
   ) : (
-    <AppBar
+    <View {...categorySwipe.panHandlers}><AppBar
       title={navMode === 'side' ? 'My Books' : 'Library'}
       count={loadState === 'ready' ? books.length : undefined}
       leading={navMode === 'side' ? 'menu' : 'none'}
@@ -285,7 +298,7 @@ export default function LibraryScreen() {
         { icon: 'search', label: 'Search', onPress: () => setFindOpen(true) },
         { icon: 'options-outline', label: 'View, sort and filter', onPress: () => setSheetOpen(true) },
       ]}
-    />
+    /></View>
   );
 
   const tabs = (
@@ -415,16 +428,8 @@ export default function LibraryScreen() {
           }} />}
         </> : <>
           <Text className="font-ui text-mu">Library removal can be undone. Choose which files to erase below.</Text>
-          <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: purge }} disabled={busy}
-            className="flex-row items-center gap-2 py-3" onPress={() => setPurge(!purge)}>
-            <Icon name={purge ? 'checkbox' : 'square-outline'} tone="accent" />
-            <Text className="flex-1 font-ui text-tx">Permanently delete Sirum’s copies from this device</Text>
-          </Pressable>
-          {purge && <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: originals }} disabled={busy}
-            className="flex-row items-center gap-2 py-3" onPress={() => setOriginals(!originals)}>
-            <Icon name={originals ? 'checkbox' : 'square-outline'} tone="accent" />
-            <Text className="flex-1 font-ui text-tx">Also delete matching originals from a folder I choose</Text>
-          </Pressable>}
+          <ToggleRow label="Permanently delete Sirum’s copies from this device" value={purge} disabled={busy} onChange={setPurge} />
+          {purge && <ToggleRow label="Also delete matching originals from a folder I choose" value={originals} disabled={busy} onChange={setOriginals} />}
           <PrimaryButton disabled={busy || !selectedBooks.length} label={busy ? 'Removing…' : purge && originals ? 'Choose folder and delete' : purge ? 'Permanently delete' : 'Remove from library'}
             onPress={() => void applyAction()} />
         </>}
@@ -473,24 +478,7 @@ export default function LibraryScreen() {
               </Text>
             </View>
 
-            {/* Always use this choice toggle */}
-            <Pressable
-              onPress={() => setAlwaysUseChoice((v) => !v)}
-              className={pressFeedback} style={styles.alwaysUseRow}>
-              <View
-                style={[
-                  styles.checkboxBox,
-                  {
-                    borderColor: alwaysUseChoice ? accent.hex : isDark ? '#484856' : '#bbbbc6',
-                    backgroundColor: alwaysUseChoice ? accent.hex : 'transparent',
-                  },
-                ]}>
-                {alwaysUseChoice && <Icon name="checkmark" size={13} tone={contrastText(accent.hex)} />}
-              </View>
-              <Text style={[styles.alwaysUseText, { color: isDark ? '#e4e4eb' : '#222226' }]}>
-                Always use this choice
-              </Text>
-            </Pressable>
+            <ToggleRow label="Always use this choice" value={alwaysUseChoice} onChange={setAlwaysUseChoice} />
 
             <Text style={[styles.modalNote, { color: isDark ? '#70707c' : '#888894' }]}>
               Note: You can change this choice anytime in Settings → Library.
@@ -583,8 +571,7 @@ function FilterSheet({
         }}
       />
 
-      <SectionLabel>Book type label</SectionLabel>
-      <SegmentedControl options={[[true, 'Show'], [false, 'Hide']]}
+      <ToggleRow label="Show book type label"
         value={get(SettingKeys.deviceShowFormatBadge)}
         onChange={value => set(SettingKeys.deviceShowFormatBadge, value)} />
 
@@ -832,25 +819,6 @@ const createStyles = ({ colors, accent }: AppTheme) => StyleSheet.create({
   modalOptionDesc: {
     fontSize: 13,
     lineHeight: 18,
-  },
-  alwaysUseRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    marginTop: 16,
-    paddingVertical: 4,
-  },
-  checkboxBox: {
-    width: 20,
-    height: 20,
-    borderRadius: 6,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  alwaysUseText: {
-    fontSize: 13.5,
-    fontWeight: '600',
   },
   modalNote: {
     fontSize: 12,

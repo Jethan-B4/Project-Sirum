@@ -8,8 +8,8 @@ import { packagePath, resolvePath } from './importEpub';
 import { chapterFileStem, PRESENTATION_VERSION, presentationFile, type ChapterNavigation } from '../types';
 import type { ChapterRow } from '@/db/repositories/chapters';
 
-type Rebuild = { done: Promise<void>; listeners: Set<(index: number) => void> };
-const rebuilding = new Map<string, Rebuild>();
+const repairs = new Map<string, Promise<ChapterNavigation>>();
+let lastPackage: { uri: string; directory: Promise<string> } | undefined;
 const preparingAssets = new Map<string, Promise<PublicationAssets>>();
 
 function cachePath(dir: string, index: number) {
@@ -40,79 +40,54 @@ export async function readSupplement(uri: string, path: string, dir: string) {
   return result;
 }
 
-async function rebuild(uri: string, dir: string, rows: ChapterRow[], published: (index: number) => void) {
-  const assets = await assetsFor(uri, dir);
-  let opf: string | undefined;
-  await scanEntries(uri, (name) => name === 'META-INF/container.xml'
-    ? (bytes) => { opf = packagePath(bytes); } : undefined, () => !!opf);
-  if (!opf) throw new Error('EPUB package could not be located');
-  const packageDir = opf.slice(0, Math.max(0, opf.lastIndexOf('/')));
-  const paths = new Map<string, ChapterRow[]>();
-  for (const row of rows) {
-    if (!row.source_href) continue;
-    const path = resolvePath(packageDir, row.source_href);
-    const same = paths.get(path) ?? [];
-    same.push(row);
-    paths.set(path, same);
+function packageDirectory(uri: string) {
+  if (lastPackage?.uri === uri) return lastPackage.directory;
+  const directory = (async () => {
+    let opf: string | undefined;
+    await scanEntries(uri, name => name === 'META-INF/container.xml'
+      ? bytes => { opf = packagePath(bytes); } : undefined, () => !!opf);
+    if (!opf) throw new Error('EPUB package could not be located');
+    return opf.slice(0, Math.max(0, opf.lastIndexOf('/')));
+  })();
+  lastPackage = { uri, directory };
+  void directory.catch(() => { if (lastPackage?.directory === directory) lastPackage = undefined; });
+  return directory;
+}
+
+async function repairChapter(uri: string, dir: string, row: ChapterRow) {
+  if (!row.source_href) throw new Error('Missing chapter source');
+  const [packageDir, assets] = await Promise.all([packageDirectory(uri), assetsFor(uri, dir)]);
+  const path = resolvePath(packageDir, row.source_href);
+  const image = assets.images.get(path);
+  let section: { text: string; navigation: ChapterNavigation } | undefined;
+  if (image) {
+    section = { text: '', navigation: { links: [], anchors: [], images: [{ ...image, offset: 0, alt: '' }] } };
+  } else {
+    await scanEntries(uri, name => name === path
+      ? bytes => { section = extractChapterHtml(strFromU8(bytes), path, assets); } : undefined, () => !!section);
   }
-  await scanEntries(uri, (name) => {
-    const matching = paths.get(name);
-    if (!matching) return;
-    return async (bytes) => {
-      paths.delete(name);
-      const image = assets.images.get(name);
-      const { text, navigation } = image
-        ? { text: '', navigation: { presentationVersion: PRESENTATION_VERSION, links: [], anchors: [], images: [{ ...image, offset: 0, alt: '' }] } }
-        : extractChapterHtml(strFromU8(bytes), name, assets);
-      for (const row of matching) {
-        const file = cachePath(dir, row.chapter_index);
-        if ((await FS.getInfoAsync(file)).exists) continue;
-        const stored = await FS.readAsStringAsync(dir + '/' + chapterFileStem(row.chapter_index) + '.txt');
-        if (text !== stored) continue;
-        await FS.writeAsStringAsync(file + '.tmp', JSON.stringify({ ...navigation, packageDir }));
-        await FS.moveAsync({ from: file + '.tmp', to: file });
-        published(row.chapter_index);
-      }
-    };
-  }, () => paths.size === 0);
+  const stem = dir + '/' + chapterFileStem(row.chapter_index);
+  if (!section || section.text !== await FS.readAsStringAsync(stem + '.txt')) throw new Error('Chapter offsets changed');
+  const navigation = { ...section.navigation, presentationVersion: PRESENTATION_VERSION, packageDir };
+  const file = cachePath(dir, row.chapter_index);
+  await FS.writeAsStringAsync(file + '.tmp', JSON.stringify(navigation));
+  await FS.moveAsync({ from: file + '.tmp', to: file });
+  return navigation;
 }
 
 export async function chapterNavigation(uri: string, dir: string, rows: ChapterRow[], index: number): Promise<ChapterNavigation> {
   const path = cachePath(dir, index);
-  const read = async (file = path) => JSON.parse(await FS.readAsStringAsync(file)) as ChapterNavigation;
-  try {
-    return await read();
-  } catch {
-    let work = rebuilding.get(dir);
-    if (!work) {
-      const listeners: Rebuild['listeners'] = new Set();
-      const done = rebuild(uri, dir, rows, index => listeners.forEach(listener => listener(index)))
-        .finally(() => rebuilding.delete(dir));
-      work = { done, listeners };
-      rebuilding.set(dir, work);
+  try { return JSON.parse(await FS.readAsStringAsync(path)); } catch {}
+  const pending = repairs.get(path);
+  if (pending) return pending;
+  const work = repairChapter(uri, dir, rows[index]).catch(async error => {
+    const stem = dir + '/' + chapterFileStem(index);
+    for (const suffix of ['.presentation-v7.json', '.presentation-v6.json', '.presentation-v5.json', '.presentation-v4.json',
+      '.presentation-v3.json', '.presentation-v2.json', '.presentation.json', '.links.json']) {
+      try { return JSON.parse(await FS.readAsStringAsync(stem + suffix)) as ChapterNavigation; } catch {}
     }
-    // Open this chapter as soon as its atomic write finishes. Other chapters can keep rebuilding.
-    const { listeners, done } = work;
-    let notify!: (publishedIndex: number) => void;
-    const available = new Promise<void>(resolve => {
-      notify = publishedIndex => { if (publishedIndex === index) resolve(); };
-      listeners.add(notify);
-    });
-    try {
-      await Promise.race([done, available]);
-      return await read();
-    } catch {
-      const stem = dir + '/' + chapterFileStem(index);
-      return read(stem + '.presentation-v7.json')
-        .catch(() => read(stem + '.presentation-v6.json'))
-        .catch(() => read(stem + '.presentation-v5.json'))
-        .catch(() => read(stem + '.presentation-v4.json'))
-        .catch(() => read(stem + '.presentation-v3.json'))
-        .catch(() => read(stem + '.presentation-v2.json'))
-        .catch(() => read(stem + '.presentation.json'))
-        .catch(() => read(stem + '.links.json'));
-    } finally {
-      listeners.delete(notify);
-    }
-  }
+    throw error;
+  }).finally(() => repairs.delete(path));
+  repairs.set(path, work);
+  return work;
 }

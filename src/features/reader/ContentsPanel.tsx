@@ -2,7 +2,7 @@ import { ThemedScrollView as ScrollView, renderThemedScroll } from '@/components
 import { useScrollIndicator } from '@/features/settings/SettingsProvider';
 import { ReaderOverlay } from './ReaderOverlay';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { Animated, FlatList, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAppTheme } from '@/theme/ThemeProvider';
@@ -33,7 +33,7 @@ const TABS: readonly (readonly [Tab, IconName, string])[] = [
  * Bookmarks tabs. Tapping an item jumps to that position in the book.
  */
 export function ContentsPanel({
-  visible,
+  visible, drag, panelWidth,
   onClose,
   chapters,
   currentIndex,
@@ -46,7 +46,7 @@ export function ContentsPanel({
   onDeleteHighlight,
   onUpdateHighlightNote,
 }: {
-  visible: boolean;
+  visible: boolean; drag?: Animated.Value; panelWidth: number;
   onClose: () => void;
   chapters: ReaderChapter[];
   currentIndex: number;
@@ -149,10 +149,11 @@ export function ContentsPanel({
   };
 
   const tocItems = useMemo(() => {
+    if (!visible || tab !== 'toc') return [];
     const rows = chapters.map((ch, index) => ({ ch, index }));
     const filtered = q ? rows.filter(({ ch }) => ch.title?.toLowerCase().includes(q)) : rows;
     return sort === 'desc' ? filtered.reverse() : filtered;
-  }, [chapters, q, sort]);
+  }, [chapters, q, sort, tab, visible]);
   const tocInitial =
     q || sort === 'desc'
       ? 0
@@ -172,17 +173,17 @@ export function ContentsPanel({
   return (
     <ReaderOverlay inline visible={visible} onClose={close}>
       <View pointerEvents="box-none" className="flex-1">
-        {/* Dimmed backdrop: tap the uncovered book area to dismiss. */}
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.45)', opacity: drag ?? 1 }]} />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Close contents"
           onPress={close}
-          style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.45)' }]}
+          style={StyleSheet.absoluteFill}
         />
         <View pointerEvents="box-none" className="flex-1 flex-row justify-end">
-        <View {...swipe}
+        <Animated.View {...swipe}
           className="bg-surface h-full"
-          style={{ width: '78%', maxWidth: 340, paddingTop: insets.top, paddingRight: insets.right, paddingBottom: insets.bottom }}>
+          style={{ width: panelWidth, transform: [{ translateX: drag ? drag.interpolate({ inputRange: [0, 1], outputRange: [panelWidth, 0] }) : 0 }], paddingTop: insets.top, paddingRight: insets.right, paddingBottom: insets.bottom }}>
           {/* Tab bar */}
           <View className="flex-row border-b border-line pt-3">
             {TABS.map(([key, icon, label]) => {
@@ -400,7 +401,7 @@ export function ContentsPanel({
                 })
               )}
           </ScrollView>)}
-        </View>
+        </Animated.View>
         </View>
       </View>
     </ReaderOverlay>

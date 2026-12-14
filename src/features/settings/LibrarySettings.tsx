@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { PrimaryButton, Section, SegmentedControl } from '@/components/ui/controls';
+import { PrimaryButton, Section, SegmentedControl, ToggleRow } from '@/components/ui/controls';
 import { useSettings } from './SettingsProvider';
 import { SettingKeys } from '@/lib/settingsKeys';
 import { SettingsPage } from './SettingsPage';
@@ -51,10 +51,8 @@ export default function LibrarySettings() {
           onPress={() => setMany({ [SettingKeys.libraryPlacements]: [], [SettingKeys.libraryPlacementBasis]: '' })} />}
       </Section>
       <Section
-        title="Book type label"
-        description="Show EPUB, TXT or PDF on library entries.">
-        <SegmentedControl options={[[true, 'Show'], [false, 'Hide']]}
-          value={get(SettingKeys.deviceShowFormatBadge)}
+        title="Book type label">
+        <ToggleRow label="Show file type on library entries" value={get(SettingKeys.deviceShowFormatBadge)}
           onChange={v => set(SettingKeys.deviceShowFormatBadge, v)} />
       </Section>
       <Section
@@ -72,14 +70,8 @@ export default function LibrarySettings() {
         />
       </Section>
       <Section
-        title="Title and author"
-        description="Shown under or over covers in grid view. List view always shows them.">
-        <SegmentedControl
-          options={[
-            [true, 'Show'],
-            [false, 'Hide'],
-          ]}
-          value={get(SettingKeys.deviceShowDetails)}
+        title="Title and author">
+        <ToggleRow label="Show title and author on grid covers" value={get(SettingKeys.deviceShowDetails)}
           onChange={(v) => set(SettingKeys.deviceShowDetails, v)}
         />
       </Section>

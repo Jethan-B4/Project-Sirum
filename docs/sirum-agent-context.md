@@ -15,6 +15,8 @@ The 2026-12-11 development patches add a live welcome tour, custom chapter divid
 
 The latest December 12 work also covers the dropdown opening flash, theme-aware scroll indicators, Google Search and installed highlight actions. Native app discovery lives in `modules/sirum-text-actions`. The reported Scan Now crash stopped occurring on the owner’s device and did not reproduce in the Android emulator. See the latest entry in [development progress](./development-progress.md).
 
+The December 14 reader patch adds viewport pagination, continuous chapter scrolling and a top-toolbar Contents gesture. History offers chronological ordering and Library remembers the active category. Android's toolbar exclusion uses the local native module and requires a new development build for device testing. [Development notes](./development-progress.md)
+
 ## 2. Owner's working rules (follow these)
 
 1. **Read the `.md` files first** (`AGENTS.md`, `README.md`, `docs/*.md`) before touching code.

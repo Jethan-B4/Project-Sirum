@@ -7,7 +7,7 @@ import { Platform, Text, View } from 'react-native';
 import {
   SectionDivider,
   SectionLabel,
-  SegmentedControl,
+  SegmentedControl, ToggleRow,
   SliderRow,
 } from '@/components/ui/controls';
 import { defaultPresets, ReadingThemePicker } from './ReadingThemePicker';
@@ -41,8 +41,7 @@ export function ParagraphControls({ style, onChange }: {
     <SliderRow label="Paragraph spacing adjustment" value={style.paragraphSpacing}
       display={style.paragraphSpacing === 0 ? 'Book default' : (style.paragraphSpacing > 0 ? '+' : '') + style.paragraphSpacing + ' em'}
       min={-1} max={2} step={0.25} onChange={paragraphSpacing => onChange({ paragraphSpacing })} />
-    <SectionLabel>First-line paragraph indent</SectionLabel>
-    <SegmentedControl options={[[false, 'Off'], [true, 'On']]} value={style.indentParagraphs}
+    <ToggleRow label="Indent the first line" value={style.indentParagraphs}
       onChange={indentParagraphs => onChange({ indentParagraphs })} />
     {style.indentParagraphs && <SliderRow label="Indent length" value={style.indentLength} display={style.indentLength + ' em'}
       min={1} max={4} step={1} onChange={indentLength => onChange({ indentLength })} />}
@@ -78,8 +77,7 @@ export function LineHeightControl({ style, onChange }: {
   onChange(patch: Partial<ReadingStyle>): void;
 }) {
   return <>
-    <SectionLabel>Line spacing</SectionLabel>
-    <SegmentedControl options={[[true, 'Book default'], [false, 'Custom']]} value={style.bookLineHeight}
+    <ToggleRow label="Use book line spacing" value={style.bookLineHeight}
       onChange={bookLineHeight => onChange({ bookLineHeight })} />
     {!style.bookLineHeight && <SliderRow label="Line height" value={style.lh} display={style.lh.toFixed(1) + '×'}
       min={1.2} max={2.2} step={0.1} onChange={(lh) => onChange({ lh: Number(lh.toFixed(1)) })} />}
@@ -156,7 +154,7 @@ export function ReadingStyleEditor({
         options={[
           ['auto', 'Auto'],
           ['paged', 'Paged'],
-          ['scrolled', 'Scrolled'],
+          ['scrolled', 'Scrolled'], ['continuous', 'Continuous'],
         ]}
         value={value.flow}
         onChange={(flow) => onChange({ flow })}

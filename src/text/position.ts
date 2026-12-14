@@ -21,6 +21,15 @@ export function progressLabel(percent: number, scope: 'book' | 'chapter', chapte
   return showChapterCount ? `Ch. ${chapterIndex + 1} of ${chapterCount} · ${percent}%` : `${percent}%`;
 }
 
+/** The last, possibly partial page starts on the same grid as the earlier pages. */
+export function pageLayout(content: number, viewport: number, reserved: number) {
+  const stride = Math.max(1, viewport - reserved);
+  const overflow = Math.max(0, content - viewport);
+  // Native layout can round by a fraction of a logical pixel.
+  const turns = Math.ceil(Math.max(0, overflow - 1) / stride);
+  return { stride, total: turns + 1, padding: Math.max(0, turns * stride - overflow) };
+}
+
 export function chapterTurnDestination(chapterIndex: number, step: -1 | 1, chapterCount: number, atEnd = step < 0) {
   const index = chapterIndex + step;
   if (index < 0 || index >= chapterCount) return null;

@@ -45,7 +45,8 @@ export async function chooseBackupDirectory(): Promise<BackupFolder | null> {
   const current = await backupDirectory();
   let chosen: BackupFolder | null;
   if (Platform.OS === 'android') {
-    const result = await FS.StorageAccessFramework.requestDirectoryPermissionsAsync(current?.uri);
+    const initialUri = current?.uri ?? await AsyncStorage.getItem(SCAN_URI_KEY);
+    const result = await FS.StorageAccessFramework.requestDirectoryPermissionsAsync(initialUri ?? undefined);
     chosen = result.granted ? { uri: result.directoryUri } : null;
   } else if (ios?.pickBackupDirectory) {
     chosen = await ios.pickBackupDirectory();

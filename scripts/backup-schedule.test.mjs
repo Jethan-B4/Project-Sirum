@@ -9,6 +9,7 @@ const snapshot = { books: [] };
 let failedWrite = false;
 let nextFile = 0;
 let picked;
+let pickerStart;
 let available = true;
 let registered = false;
 export const uuid = randomUUID;
@@ -44,7 +45,10 @@ export const mergeSnapshot = () => {};
 export const parseSnapshot = JSON.parse;
 export const deleteAsync = async uri => { files.delete(uri); };
 export const StorageAccessFramework = {
-  async requestDirectoryPermissionsAsync() { return { granted: !!picked, directoryUri: picked }; },
+  async requestDirectoryPermissionsAsync(initialUri) {
+    pickerStart = initialUri;
+    return { granted: !!picked, directoryUri: picked };
+  },
   async readDirectoryAsync(folder) { return [...files.keys()].filter(uri => uri.startsWith(folder + '/')); },
   async createFileAsync(folder, name) { const uri = folder + '/' + name + ' (' + ++nextFile + ').json'; files.set(uri, ''); return uri; },
   async writeAsStringAsync(uri, content) { files.set(uri, failedWrite ? '{' : content); },
@@ -72,6 +76,7 @@ test('choosing a separate backup directory preserves its rotation through folder
   await exportBackup(true);
   assert.equal(files.size, 0);
   assert.equal(await chooseBackupDirectory(), null);
+  assert.equal(pickerStart, 'scan-folder');
   await assert.rejects(exportBackup(), /backup folder/);
   picked = folder;
   await chooseBackupDirectory();
@@ -94,6 +99,7 @@ test('choosing a separate backup directory preserves its rotation through folder
   failedWrite = false;
   picked = 'second-folder';
   await chooseBackupDirectory();
+  assert.equal(pickerStart, folder);
   await exportBackup();
   picked = folder;
   await chooseBackupDirectory();

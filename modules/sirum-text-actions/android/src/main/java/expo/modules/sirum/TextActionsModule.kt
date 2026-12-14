@@ -1,5 +1,9 @@
 package expo.modules.sirum
 
+import android.graphics.Rect
+import android.os.Build
+import expo.modules.kotlin.functions.Queues
+import kotlin.math.roundToInt
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -7,8 +11,24 @@ import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
 class TextActionsModule : Module() {
+  private var readerRect: Rect? = null
+
   override fun definition() = ModuleDefinition {
     Name("SirumTextActions")
+
+    AsyncFunction("readerEdge") { top: Double, height: Double ->
+      if (Build.VERSION.SDK_INT >= 29) {
+        val view = appContext.currentActivity?.window?.decorView ?: return@AsyncFunction
+        val density = view.resources.displayMetrics.density
+        val rects = view.systemGestureExclusionRects.filter { it != readerRect }.toMutableList()
+        readerRect = if (height > 0 && view.width > 0) Rect(
+          (view.width - 44 * density).roundToInt().coerceAtLeast(0), (top * density).roundToInt(),
+          view.width, ((top + height) * density).roundToInt()
+        ) else null
+        readerRect?.let { rects.add(it) }
+        view.systemGestureExclusionRects = rects
+      }
+    }.runOnQueue(Queues.MAIN)
 
     AsyncFunction("getStorageUsage") {
       val context = requireNotNull(appContext.reactContext)
