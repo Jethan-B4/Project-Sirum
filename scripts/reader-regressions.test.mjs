@@ -23,7 +23,22 @@ test('book typography resolves the body face relative to its stylesheet without 
 });
 import { chunkChapter, findChunkForOffset, paragraphRows, plainParagraphs } from '../src/text/chunk.ts';
 import { resumePosition } from '../src/features/reader/resume.ts';
-import { bookSliderDestination, chapterTurnDestination, displayPercent, pageLayout, passageScrollEnd, visibleReadingOffset, progressLabel } from '../src/text/position.ts';
+import { bookSliderDestination, pagedSliderDestination, chapterTurnDestination, displayPercent, pageLayout, passageScrollEnd, visibleReadingOffset, progressLabel } from '../src/text/position.ts';
+import { formatBytes } from '../src/lib/formatBytes.ts';
+
+test('a chapter scrub stays in its chapter and a whole-book scrub lands on the matching local page', () => {
+  assert.deepEqual(pagedSliderDestination(50, 7, 9, []), { index: 7, page: 5, fraction: 0.5 });
+  assert.deepEqual(pagedSliderDestination(100, 7, 1, []), { index: 7, page: 1, fraction: 0 });
+  const ends = [3, 4, 11];
+  assert.deepEqual(pagedSliderDestination(20, 2, 7, ends), { index: 0, page: 3, fraction: 1 });
+  assert.deepEqual(pagedSliderDestination(30, 2, 7, ends), { index: 1, page: 1, fraction: 0 });
+  assert.deepEqual(pagedSliderDestination(100, 0, 3, ends), { index: 2, page: 7, fraction: 1 });
+});
+
+test('file sizes use decimal units and distinguish missing from empty files', () => {
+  assert.deepEqual([undefined, 0, 999, 1000, 1_500_000, 2_000_000_000].map(formatBytes),
+    ['Unavailable', '0 B', '999 B', '1.0 kB', '1.5 MB', '2.0 GB']);
+});
 
 test('paged layout pads only the partial final screen and stays stable after padding', () => {
   assert.deepEqual(pageLayout(245, 700, 20), { stride: 680, total: 1, padding: 0 });
@@ -321,6 +336,20 @@ test('search stops reading at the cap and when a newer query supersedes it', asy
     () => reads >= 1,
     () => assert.fail('stale result'),
   );
+  assert.equal(reads, 1);
+});
+
+test('the first selectable result is delivered before any later chapters are read', async () => {
+  let reads = 0;
+  let selected = false;
+  await searchBook(chapters, 'needle', async () => { reads++; return 'needle\nneedle'; },
+    () => selected, rows => {
+      assert.equal(reads, 1);
+      assert.equal(rows.length, 1);
+      assert.equal(rows[0].chapterOffset, 0);
+      selected = true;
+    });
+  assert.equal(selected, true);
   assert.equal(reads, 1);
 });
 

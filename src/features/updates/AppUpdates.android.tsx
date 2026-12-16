@@ -1,4 +1,5 @@
 import { ReleaseNotes } from './ReleaseNotes';
+import { formatBytes } from '@/lib/formatBytes';
 import { expo } from '../../../app.json';
 import { applicationId, nativeApplicationVersion } from 'expo-application';
 import { verifiedApkFile, openApkInstaller } from './androidInstaller';
@@ -47,7 +48,7 @@ async function check() {
       publish({ message: 'You have the latest stable version.' });
       return;
     }
-    const message = `Sirum ${apk.version} is available (${(apk.size / 1_000_000).toFixed(1)} MB).`;
+    const message = `Sirum ${apk.version} is available (${formatBytes(apk.size)}).`;
     publish({ apk, message, prompt: true });
   } catch {
     publish({ message: 'Could not check for a stable APK. Try again later.' });
@@ -102,7 +103,7 @@ export function UpdatePrompt() {
     </View>
   </View>;
   return <BottomSheet visible onClose={close} title={'Sirum ' + apk.version + ' is available'} footer={actions}>
-    <Text className="font-ui text-mu mt-1">{'Installed ' + nativeApplicationVersion + '  ·  ' + (apk.size / 1_000_000).toFixed(1) + ' MB'}</Text>
+    <Text className="font-ui text-mu mt-1">{'Installed ' + nativeApplicationVersion + '  ·  ' + formatBytes(apk.size)}</Text>
     <ReleaseNotes body={apk.notes ?? 'No release notes were supplied.'} version={apk.version} />
   </BottomSheet>;
 }

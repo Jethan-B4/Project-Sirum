@@ -23,6 +23,7 @@ type IOSFolderAccess = {
 };
 const ios = Platform.OS === 'ios' ? requireOptionalNativeModule<IOSFolderAccess>('SirumTextActions') : null;
 const maxBytes = 32 * 1024 * 1024;
+const sizeLimitLabel = maxBytes.toLocaleString() + ' B';
 let working = false;
 const listeners = new Set<() => void>();
 
@@ -141,7 +142,7 @@ export async function exportBackup(whenDue = false) {
     const db = await getDb();
     let content = '';
     await db.withExclusiveTransactionAsync(async tx => { content = JSON.stringify(await snapshot(tx)); });
-    if (new TextEncoder().encode(content).length > maxBytes) throw new Error('Reading data exceeds the 32 MiB backup limit.');
+    if (new TextEncoder().encode(content).length > maxBytes) throw new Error('Reading data exceeds the backup limit of ' + sizeLimitLabel + '.');
     const name = 'Sirum reading backup';
     let uri: string;
     const entries = await directoryEntries(folder);
@@ -179,13 +180,13 @@ export async function readDetectedBackup(folder: BackupFolder, uri: string) {
 }
 
 export async function readBackup(uri: string, reportedSize?: number) {
-  if (reportedSize != null && reportedSize > maxBytes) throw new Error('Choose a Sirum backup under 32 MiB.');
+  if (reportedSize != null && reportedSize > maxBytes) throw new Error('Choose a Sirum backup of at most ' + sizeLimitLabel + '.');
   const source = new File(uri);
   const staged = Platform.OS === 'android' ? new File(Paths.cache, 'sirum-restore-' + uuid() + '.json') : null;
   try {
     if (staged) await source.copy(staged);
     const file = staged ?? source;
-    if (!file.exists || file.size > maxBytes || file.size <= 0) throw new Error('Choose a nonempty Sirum backup under 32 MiB.');
+    if (!file.exists || file.size > maxBytes || file.size <= 0) throw new Error('Choose a nonempty Sirum backup of at most ' + sizeLimitLabel + '.');
     return parseSnapshot(await file.text());
   } finally {
     if (staged?.exists) staged.delete();

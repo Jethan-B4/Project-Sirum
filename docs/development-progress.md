@@ -2,9 +2,19 @@
 
 Tracks implementation status against `offline-reader-dev-plan.md`. Update this file as milestones complete.
 
-**Last updated:** 2026-12-14
+**Last updated:** 2026-12-16
 
 ---
+
+## Reader interaction follow-up (unreleased)
+
+The upper-right Contents gesture works with the reader toolbar hidden or visible. A fullscreen drag and a passage highlight preserve the hidden status bar. The Android note editor opens inside the reader and focuses the field immediately. On iOS the modal focuses the field when it appears. The editor centers above the keyboard and keeps its actions accessible. Shared bottom sheets track their grips on the UI thread and resume from their current height when a new drag interrupts a snap.
+
+Dragging the progress slider updates the passage before release. Paged previews snap to a viewport page. Scrolled and Continuous previews use measured text positions where available. Auto follows the flow selected for the current window. Current-chapter previews reuse the mounted passage. Whole-book previews coalesce chapter reads as the thumb moves. The final release adds a single navigation destination.
+
+Book search displays a skeleton during the scan and publishes the first selectable result immediately. Later matches arrive in batches, up to 200 matching lines. File details, storage totals and update sizes use decimal byte units. [Reader guide](../guide/reader-guide.md#reading-flow)
+
+December 16 verification passed Expo lint, TypeScript and all 74 automated tests. In Android Expo Go, chapter drags changed the visible passage before release in Paged, Scrolled and Continuous. A whole-book drag in Auto changed both the chapter and the passage before release. A highlight kept the status bar hidden. Add a note opened the keyboard with the field focused and Save above the keyboard in portrait and landscape. The upper-right drag opened Contents three times with the toolbar hidden, visible, then hidden again. Android reported the system bar hidden on both fullscreen checks. The Library sheet expanded and collapsed to its original height, and tapping a search result opened Chapter 2. [Agent testing notes](./sirum-agent-context.md#9-testing-notes)
 
 ## Reader navigation and Library preferences (unreleased)
 

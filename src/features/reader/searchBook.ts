@@ -16,6 +16,15 @@ export async function searchBook(
   const literal = term.replace(/[.*+?^$(){}|[\]\\]/g, '\\$&');
   const pattern = new RegExp(literal, 'iu');
   const found: SearchResult[] = [];
+  let published = 0;
+  let lastPublish = 0;
+  let lastYield = Date.now();
+  function flush() {
+    if (found.length === published || cancelled()) return;
+    publish(found.slice());
+    published = found.length;
+    lastPublish = Date.now();
+  }
   for (const [index, chapter] of chapters.entries()) {
     if (cancelled()) return skipped;
     let text: string;
@@ -26,7 +35,6 @@ export async function searchBook(
       continue;
     }
     let cursor = 0;
-    let published = found.length;
     while (cursor < text.length && !cancelled()) {
       const end = Math.min(text.length, cursor + BLOCK);
       const slice = text.slice(cursor, end + term.length - 1);
@@ -53,18 +61,25 @@ export async function searchBook(
           after: text.slice(offset + match[0].length, offset + match[0].length + 30).split('\n')[0],
         });
         if (found.length === RESULT_CAP) {
-          publish(found);
+          flush();
           return skipped;
+        }
+        if (found.length === 1) {
+          flush();
+          await new Promise<void>(resolve => setTimeout(resolve, 0));
+          if (cancelled()) return skipped;
         }
         pos = lineEnd < 0 ? text.length : lineEnd + 1;
       }
       cursor = pos;
-      if (found.length !== published) {
-        publish([...found]);
-        published = found.length;
+      const now = Date.now();
+      if (now - lastPublish >= 48) flush();
+      if (now - lastYield >= 12) {
+        await new Promise<void>(resolve => setTimeout(resolve, 0));
+        lastYield = Date.now();
       }
-      if (cursor < text.length) await new Promise<void>((resolve) => setTimeout(resolve, 0));
     }
   }
+  flush();
   return skipped;
 }

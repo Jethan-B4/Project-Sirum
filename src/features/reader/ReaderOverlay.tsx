@@ -10,8 +10,8 @@ const OverlayContents = React.memo(function OverlayContents({ children }: { visi
 }, (previous, next) => !next.visible || previous.children === next.children);
 
 /** Keep the surface mounted through dismissal so interrupted transitions reverse in place. */
-export function ReaderOverlay({ visible, inline, onClose, children }: {
-  visible: boolean; inline?: boolean; onClose(): void; children: React.ReactNode;
+export function ReaderOverlay({ visible, inline, onClose, onShow, children }: {
+  visible: boolean; inline?: boolean; onClose(): void; onShow?(): void; children: React.ReactNode;
 }) {
   const { duration } = useContext(ReaderMotion);
   const [mounted, setMounted] = useState(visible);
@@ -35,7 +35,7 @@ export function ReaderOverlay({ visible, inline, onClose, children }: {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => { onClose(); return true; });
     return () => sub.remove();
   }, [inline, visible, onClose]);
-  if (!inline) return <Modal visible={visible} transparent animationType={duration ? 'fade' : 'none'}
+  if (!inline) return <Modal visible={visible} onShow={onShow} transparent animationType={duration ? 'fade' : 'none'}
     statusBarTranslucent navigationBarTranslucent supportedOrientations={['portrait', 'landscape']} onRequestClose={onClose}>
     <View style={{ flex: 1 }} accessibilityViewIsModal>
       <OverlayContents visible={visible}>{children}</OverlayContents>

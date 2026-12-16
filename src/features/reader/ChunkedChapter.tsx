@@ -1,6 +1,6 @@
 import { ThemedScrollView } from '@/components/ui/ThemedScrollView';
 import { useScrollIndicator } from '@/features/settings/SettingsProvider';
-import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type TextStyle, type NativeScrollEvent, type LayoutChangeEvent } from 'react-native';
 import { Image } from 'expo-image';
 import type { ReaderImage } from './ReaderImagePopup';
@@ -15,6 +15,7 @@ import {
   useTapGesture,
 } from 'react-native-gesture-handler';
 import { useSwipeTurn, type Direction, type TurnDestination } from './useSwipeTurn';
+import { ReaderMotion } from './ReaderOverlay';
 import { linksInRange } from '@/text/links';
 import { pageLayout, passageScrollEnd, visibleReadingOffset } from '@/text/position';
 import type { BookLink, ChapterNavigation } from '@/formats/types';
@@ -227,6 +228,7 @@ type ChapterProps = {
   paged?: boolean;
   preview?: boolean;
   initialPage?: number;
+  scrubTarget?: { fraction: number; page?: number };
   onPageMetrics?: (page: number, total: number) => void;
   continuation?: { previous?: React.ReactNode; next?: React.ReactNode; height: number; cross(step: Direction): Promise<boolean> };
   onPageTurn?: (direction: -1 | 1) => void;
@@ -337,6 +339,9 @@ export function ChunkedChapter(props: ChapterProps) {
   }, []);
   const moving = useRef(false);
   const scrollY = useRef(0);
+  const { duration: motionDuration } = useContext(ReaderMotion);
+  const [scrubShift] = useState(() => new Animated.Value(0));
+  const lastSeek = useRef<{ y: number; time: number; page?: number } | null>(null);
   const [visibleSlots, setVisibleSlots] = useState({ first: target, last: target + 1 });
   const lastReported = useRef<{ anchor: number; display: number } | undefined>(undefined);
   const [pageTail, setPageTail] = useState(0);
@@ -402,7 +407,49 @@ export function ChunkedChapter(props: ChapterProps) {
       });
     },
   });
+  function previewScrub() {
+    const destination = props.scrubTarget;
+    if (!destination) { lastSeek.current = null; return false; }
+    const { content, viewport } = dimensions.current;
+    if (!content || !viewport) return true;
+    const last = slots.current.get(chunks.length - 1);
+    const end = last ? passageScrollEnd(last, viewport) : Math.max(0, content - viewport);
+    const offset = Math.round(length * destination.fraction);
+    let y = previousHeight + destination.fraction * Math.max(0, end - previousHeight);
+    if (destination.page !== undefined) {
+      const layout = pages(0);
+      if (!layout) return true;
+      y = Math.min(layout.end, (destination.page - 1) * layout.stride);
+    } else if (offset > 0 && offset < length && chunks.length) {
+      const index = findChunkForOffset(chunks, offset);
+      const frame = frames.current.get(index);
+      const line = frame && passageLine(frame, offset, true);
+      const slot = slots.current.get(index);
+      if (line) y = line.y - startPadding;
+      else if (slot) y = slot.top + slot.height * (offset - chunks[index].startOffset) / Math.max(1, chunks[index].text.length);
+      y = Math.max(previousHeight, Math.min(y, end));
+    }
+    const previous = lastSeek.current;
+    if (previous && Math.abs(previous.y - y) < 0.5) return true;
+    const now = Date.now();
+    const distance = y - (previous?.y ?? scrollY.current);
+    const elapsed = previous ? now - previous.time : Infinity;
+    seeking.current = false;
+    moving.current = false;
+    lastSeek.current = { y, time: now, page: destination.page };
+    // Closely spaced slider events supply their own scroll animation. Ease isolated short moves.
+    const easeScroll = !!motionDuration && !paged && elapsed > 100 && Math.abs(distance) < viewport * 0.6;
+    scroll.current?.scrollTo({ y, animated: easeScroll });
+    if (paged && motionDuration && distance && previous?.page !== destination.page) {
+      scrubShift.setValue(Math.sign(distance) * Math.min(24, width * 0.05));
+      Animated.timing(scrubShift, { toValue: 0, duration: Math.min(100, motionDuration, Math.max(45, elapsed)),
+        useNativeDriver: true, isInteraction: false }).start();
+    }
+    return true;
+  }
+  useLayoutEffect(() => { previewScrub(); });
   function restore() {
+    if (previewScrub()) return;
     const viewportHeight = dimensions.current.viewport;
     const lastSlot = slots.current.get(chunks.length - 1);
     if (viewportHeight && lastSlot && lastSlot.height > 0 && !passageScrollEnd(lastSlot, viewportHeight)) {
@@ -545,7 +592,7 @@ export function ChunkedChapter(props: ChapterProps) {
     selectionLayoutRef?.current.onChange?.();
     const y = scrollY.current = Math.max(0, event.contentOffset.y);
     reportPage(y);
-    if (props.continuation && moving.current && !crossing.current && !seeking.current) {
+    if (props.continuation && !props.scrubTarget && moving.current && !crossing.current && !seeking.current) {
       const step = previousHeight && y < 2 ? -1 : y >= nextBoundary.current - 1 ? 1 : 0;
       if (step) {
         crossing.current = true;
@@ -722,11 +769,13 @@ export function ChunkedChapter(props: ChapterProps) {
       </View>}
     </ThemedScrollView>
   );
-  if (!interactivePassage) return content;
+  const scrubStyle = { transform: [{ translateX: scrubShift }] };
+  if (!interactivePassage) return props.preview && paged
+    ? <Animated.View style={[{ flex: 1 }, scrubStyle]}>{content}</Animated.View> : content;
   return (
     <GestureDetector gesture={readerGestures} touchAction="pan-y">
       <View accessible={false} style={{ flex: 1, overflow: 'hidden' }}>
-        <Animated.View style={[{ flex: 1 }, swipe.activeStyle]}>{content}</Animated.View>
+        <Animated.View style={[{ flex: 1 }, swipe.activeStyle ?? scrubStyle]}>{content}</Animated.View>
         {swipe.preview && <Animated.View key={swipe.preview.step} pointerEvents="none" accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill, swipe.previewStyle]}>
           {swipe.preview.view}

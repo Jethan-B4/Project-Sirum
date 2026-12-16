@@ -12,6 +12,16 @@ import { pressFeedback } from '@/components/ui/press-feedback';
 import type { ReaderChapter, SearchResult } from './types';
 
 import { searchBook } from './searchBook';
+import { SkeletonWave } from '@/components/ui/SkeletonWave';
+
+function SearchPlaceholder({ rows }: { rows: number }) {
+  return <View accessible accessibilityRole="progressbar" accessibilityLabel="Searching book" className="overflow-hidden">
+    {Array.from({ length: rows }, (_, i) => <View key={i} className="gap-2 px-5 py-4 border-b border-line">
+      <View className="h-3 w-4/5 rounded bg-surface-2" /><View className="h-2 w-1/3 rounded bg-surface-2" />
+    </View>)}
+    <SkeletonWave />
+  </View>;
+}
 
 /**
  * Full-screen in-book search (prototype `.sv`): empty query shows recent
@@ -64,7 +74,7 @@ export function SearchOverlay({
           setScan((prev) => ({ query, results: prev.query === query ? prev.results : [], status }));
         })
         .catch(() => {
-          if (!cancelled) setScan({ query, results: [], status: 'Search could not finish.' });
+          if (!cancelled) setScan(prev => ({ query, results: prev.query === query ? prev.results : [], status: 'Search could not finish.' }));
         });
     }, 180);
     return () => {
@@ -130,7 +140,7 @@ export function SearchOverlay({
               </Pressable>
             )}
           </ScrollView>
-        ) : results.length === 0 ? (
+        ) : results.length === 0 && status !== 'Searching...' ? (
           <View className="items-center gap-3 px-6 py-8">
             {!status && <SirumIllustration name="search" />}
             <Text className="font-ui text-mu">{status || 'No matches in this book.'}</Text>
@@ -138,7 +148,8 @@ export function SearchOverlay({
         ) : (
           <FlatList renderScrollComponent={renderThemedScroll} showsVerticalScrollIndicator={showScrollbar}
             ListFooterComponent={
-              status ? <Text className="font-ui text-mu px-6 py-3">{status}</Text> : undefined
+              status === 'Searching...' ? <SearchPlaceholder rows={results.length ? 1 : 4} />
+                : status ? <Text className="font-ui text-mu px-6 py-3">{status}</Text> : undefined
             }
             data={results}
             keyboardShouldPersistTaps="handled"

@@ -14,7 +14,7 @@ import { Stack, useIsFocused, useFocusEffect, useLocalSearchParams, usePreventRe
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { ActivityIndicator, AccessibilityInfo, Animated, BackHandler, Easing, Linking, AppState, Platform, Pressable, Share, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import * as FileSystem from 'expo-file-system/legacy';
 import Slider from '@react-native-community/slider';
 import { useReaderBrightness } from './useReaderBrightness';
@@ -49,6 +49,7 @@ import { ThemePalettes } from '@/theme/palette';
 import {
   bookPercent,
   bookSliderDestination,
+  pagedSliderDestination, type SliderTarget,
   chapterTurnDestination,
   displayPercent,
   progressLabel,
@@ -159,6 +160,10 @@ function BookReader({ id }: { id: string }) {
   const loaded = activeChapter.page;
   const [frac, setFrac] = useState(0);
   const [scrub, setScrub] = useState<number | null>(null);
+  const [sliderStart, setSliderStart] = useState<number | null>(null);
+  const scrubFrame = useRef<number | undefined>(undefined);
+  const nextScrub = useRef(0);
+  useEffect(() => () => { if (scrubFrame.current !== undefined) cancelAnimationFrame(scrubFrame.current); }, []);
   const [bms, setBms] = useState<BookmarkRow[]>([]);
   const [hls, setHls] = useState<HighlightRow[]>([]);
   const [draftSelection, setSelection] = useState<ReaderSelection | null>(null);
@@ -363,10 +368,18 @@ function BookReader({ id }: { id: string }) {
   [supplementVisible, supplement, chIdx, ch]);
 
   const skipEntrance = useRef(false);
-  const jumpToChapter = useCallback(async (index: number, fraction = 0, prepared?: LoadedChapter, mode: 'jump' | 'swipe' | 'continuous' | { backTo: ReaderLocation } = 'jump', pageNumber?: number) => {
+  function restoreSliderOrigin(revision: number) {
+    setScrub(null);
+    setSliderStart(null);
+    skipEntrance.current = true;
+    passageRevision.current = revision;
+    setActiveChapter(current => ({ index: current.index, page: current.page }));
+    setNavigationRevision(revision);
+  }
+  const jumpToChapter = useCallback(async (index: number, fraction = 0, prepared?: LoadedChapter, mode: 'jump' | 'swipe' | 'continuous' | 'slider' | { backTo: ReaderLocation } = 'jump', pageNumber?: number) => {
     const row = chs[index];
     if (!row) return false;
-    setScrub(null);
+    if (mode !== 'slider') { setScrub(null); setSliderStart(null); }
     const ticket = ++request.current;
     const origin = currentLocation();
     setSwipeTarget(mode === 'swipe' ? { index, ticket } : null);
@@ -379,8 +392,10 @@ function BookReader({ id }: { id: string }) {
       if (request.current !== ticket) return false;
       const backwards = row.start_offset + offset < lastOffset.current || index < chIdx;
       const revision = passageRevision.current = ticket;
-      skipEntrance.current = mode === 'swipe' || mode === 'continuous';
+      skipEntrance.current = mode === 'swipe' || mode === 'continuous' || mode === 'slider';
       startChapterTransition(() => {
+        setScrub(null);
+        setSliderStart(null);
         setHistory(items => typeof mode === 'object' ? consumePassage(items, mode.backTo) : rememberPassage(items, origin, { chapter: index, offset }));
         setSupplementVisible(false);
         setDirection(backwards ? -1 : 1);
@@ -395,6 +410,7 @@ function BookReader({ id }: { id: string }) {
       return true;
     } catch {
       if (request.current === ticket) {
+        if (mode === 'slider') restoreSliderOrigin(ticket);
         setSwipeTarget(null);
         if (typeof mode === 'object') setHistory(items => consumePassage(items, mode.backTo));
         toast('This chapter could not be opened');
@@ -701,6 +717,7 @@ function BookReader({ id }: { id: string }) {
     else if (chapterLoading) {
       const canceled = ++request.current;
       setChapterLoading(false);
+      if (sliderStart !== null || scrub !== null) restoreSliderOrigin(canceled);
       if (swipeTarget) {
         // Release the settled gesture preview immediately, even if its disk read is still pending.
         skipEntrance.current = true;
@@ -759,6 +776,47 @@ function BookReader({ id }: { id: string }) {
     return chs.map((row, index) => total += pageCounts.get(index) ?? Math.max(1, Math.ceil(row.char_count / (columns * lines))));
   }, [turnByViewport, bookScope, chs, pageCounts, winWidth, marginH, fontSize, viewportHeight, insets.top, insets.bottom, style.bookLineHeight, style.lh]);
   const pageTotal = bookScope ? pageEnds.at(-1) ?? 1 : chapterPages;
+  const sliderDestination = useCallback((value: number): SliderTarget => {
+    if (turnByViewport) return pagedSliderDestination(value, chIdx, chapterPages, pageEnds);
+    return bookScope ? bookSliderDestination(value, chs, charCount) : { index: chIdx, fraction: value / 100 };
+  }, [turnByViewport, chIdx, chapterPages, pageEnds, bookScope, chs, charCount]);
+  const target = useMemo(() => scrub === null ? undefined : sliderDestination(scrub), [scrub, sliderDestination]);
+  const foreignIndex = target && target.index !== chIdx ? target.index : undefined;
+  const [previewPage, setPreviewPage] = useState<LoadedChapter | null>(null);
+  if (foreignIndex === undefined && previewPage !== null) setPreviewPage(null);
+  const previewRead = useRef<Promise<void>>(Promise.resolve());
+  useEffect(() => {
+    if (foreignIndex === undefined) return;
+    let active = true;
+    // Let the thumb pass over chapters. Queue only the latest destination behind an outstanding read.
+    const timer = setTimeout(() => {
+      previewRead.current = previewRead.current.then(async () => {
+        if (!active) return;
+        try {
+          const page = await loadChapter(foreignIndex);
+          if (active) setPreviewPage(page);
+        } catch { /* The final jump reports an unreadable chapter if the user releases here. */ }
+      });
+    }, 45);
+    return () => { active = false; clearTimeout(timer); };
+  }, [foreignIndex, loadChapter]);
+  const foreignPage = foreignIndex === undefined ? undefined :
+    (previewPage?.index === foreignIndex ? previewPage : chapterCache.peek(foreignIndex));
+  function previewSlider(value: number) {
+    nextScrub.current = value;
+    scrubFrame.current ??= requestAnimationFrame(() => {
+      scrubFrame.current = undefined;
+      setScrub(nextScrub.current);
+    });
+  }
+  function finishSlider(value: number) {
+    if (scrubFrame.current !== undefined) cancelAnimationFrame(scrubFrame.current);
+    scrubFrame.current = undefined;
+    setScrub(value);
+    const destination = sliderDestination(value);
+    void jumpToChapter(destination.index, destination.fraction,
+      foreignPage?.index === destination.index ? foreignPage : undefined, 'slider', destination.page);
+  }
   const pageNumber = scrub === null ? currentPage + (pageEnds[chIdx - 1] ?? 0) : 1 + Math.round(scrub / 100 * (pageTotal - 1));
   const displayedTotal = bookScope && pageCounts.size < chs.length ? '~' + pageTotal : String(pageTotal);
   const label = !turnByViewport ? percentLabel : get(SettingKeys.pageLabel) === 'words'
@@ -767,9 +825,14 @@ function BookReader({ id }: { id: string }) {
   const showControls = controlsVisible || screenReader || !!loadError || missingLocalFile;
   const canTapReader = overlay === 'none' && !selection && !linkPopup && !readerImage && !supplementVisible && !chapterLoading && !renderingChapter;
   const openContents = useCallback(() => setOverlay('panel'), []);
-  const openMenu = useCallback(() => setOverlay('menu'), []);
-  const contentsEdge = useContentsEdge(focused && showControls && canTapReader && !screenReader && !pmPrompt,
-    winWidth, insets.top, toolbarHeight, reducedMotion, openContents, openMenu);
+  const tapContentsEdge = useCallback(() => {
+    if (showControls) setOverlay('menu');
+    else setControlsVisible(true);
+  }, [showControls]);
+  const contentsEdge = useContentsEdge(focused && canTapReader && !!loaded && !screenReader && !pmPrompt && !holdingText,
+    winWidth, insets.top, toolbarHeight, reducedMotion, openContents, tapContentsEdge);
+  const hideStatusBar = !showControls && (overlay === 'none' || overlay === 'panel') &&
+    !readerImage && !linkPopup && !supplementVisible && !pmPrompt;
   const transition = get(SettingKeys.readerTransition);
   const duration = reducedMotion || transition === 'none' ? 0
     : { fast: 130, normal: 220, slow: 360 }[get(SettingKeys.readerTransitionSpeed)];
@@ -997,9 +1060,9 @@ function BookReader({ id }: { id: string }) {
 
   return (
     <ReadingDim.Provider value={readingDimOpacity(brightnessSetting)}><ReaderMotion.Provider value={{ duration, slide: transition === 'slide' }}>
-      {Platform.OS === 'ios' ? <Stack.Screen options={{ statusBarHidden: !showControls && !hasReaderLayer,
+      {Platform.OS === 'ios' ? <Stack.Screen options={{ statusBarHidden: hideStatusBar,
         statusBarAnimation: reducedMotion ? 'none' : 'fade', statusBarStyle: themeName === 'dark' ? 'light' : 'dark' }} />
-        : focused && <StatusBar style={themeName === 'dark' ? 'light' : 'dark'} hidden={!showControls && !hasReaderLayer}
+        : focused && <StatusBar style={themeName === 'dark' ? 'light' : 'dark'} hidden={hideStatusBar}
           animated={!reducedMotion} hideTransitionAnimation="fade" />}
       <Animated.View pointerEvents={leavingForLibrary ? 'none' : 'auto'} className="flex-1" style={{ opacity: exitOpacity, backgroundColor: style.bg }} onLayout={e => setViewportHeight(e.nativeEvent.layout.height)}>
         <Animated.View className="absolute top-0 left-0 right-0 z-10 bg-surface border-b border-line"
@@ -1037,8 +1100,6 @@ function BookReader({ id }: { id: string }) {
               </View>
             }
           />
-          {contentsEdge.enabled && <View {...contentsEdge.handlers} collapsable={false} accessible={false}
-            importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', right: 0, top: insets.top, bottom: 0, width: 40 }} />}
         </Animated.View>
 
         <ReaderOptionsPopup visible={overlay === 'menu'} onClose={() => setOverlay('none')} toolbarHeight={toolbarHeight}>
@@ -1098,15 +1159,16 @@ function BookReader({ id }: { id: string }) {
                 style.wt, style.mar, style.align, style.indentParagraphs, style.indentLength, style.paragraphSpacing,
                 style.headingAlign, style.headingDivider, style.customizeDivider, style.dividerLength, style.dividerOrigin, style.dividerStyle, style.dividerTop, style.dividerBottom, style.bookLineHeight].join('/')}
                 {...passageProps(loaded!)} selectionLayoutRef={selectionLayoutRef} onImage={setReaderImage} page={loaded!}
+                scrubTarget={target?.index === chIdx ? target : undefined}
                 onPresented={swipeTarget?.ticket === navigationRevision ? () => {
                   setSwipeTarget(current => current?.ticket === navigationRevision ? null : current);
                 } : undefined}
                 initialOffset={() => Math.max(0, Math.min(ch.char_count, lastOffset.current - ch.start_offset))}
                 onDisplayPosition={offset => {
-                  if (navigationRevision === passageRevision.current) showPosition(chIdx, offset);
+                  if (scrub === null && navigationRevision === passageRevision.current) showPosition(chIdx, offset);
                 }}
                 onMove={(offset, displayOffset) => {
-                  if (navigationRevision === passageRevision.current) recordPosition(chIdx, offset, displayOffset);
+                  if (scrub === null && navigationRevision === passageRevision.current) recordPosition(chIdx, offset, displayOffset);
                 }} onLink={followLink}
                 onHoldRange={holdRange} onHoldEnd={() => setHoldingText(false)} onPassageScroll={pauseSelectionToolbar}
                 onToggleControls={selection && !selection.picking ? dismissScrolledSelection : canTapReader ? () => setControlsVisible(value => !value) : undefined}
@@ -1127,6 +1189,11 @@ function BookReader({ id }: { id: string }) {
                   if (target) void jumpToChapter(target.index, target.fraction, undefined, 'swipe');
                 } : undefined}
                 footer={nextButtonFor(chIdx)} />
+              {foreignIndex !== undefined && target && <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: style.bg }]}>
+                {foreignPage ? <BookPassage key={foreignIndex} {...passageProps(foreignPage)} page={foreignPage}
+                  paged={turnByViewport} preview scrubTarget={target} initialOffset={Math.round(target.fraction * foreignPage.text.length)}
+                  onMove={() => {}} onLink={followLink} footer={nextButtonFor(foreignIndex)} /> : chapterTitlePage(foreignIndex, true)}
+              </View>}
 
             </Animated.View>
 
@@ -1140,7 +1207,7 @@ function BookReader({ id }: { id: string }) {
                 <Text
                   numberOfLines={1}
                   className="font-ui text-tx text-[15px] font-semibold flex-1">
-                  {ch.title ?? `Chapter ${chIdx + 1}`}
+                  {chs[target?.index ?? chIdx]?.title ?? `Chapter ${(target?.index ?? chIdx) + 1}`}
                 </Text>
                 <Text className="font-ui text-tx text-[15px] font-semibold">
                   {label}
@@ -1151,21 +1218,11 @@ function BookReader({ id }: { id: string }) {
                 style={{ width: '100%', height: 28 }}
                 minimumValue={0}
                 maximumValue={100}
-                value={turnByViewport ? (pageNumber - 1) / Math.max(1, pageTotal - 1) * 100 : progressFraction * 100}
+                value={sliderStart ?? (turnByViewport ? (pageNumber - 1) / Math.max(1, pageTotal - 1) * 100 : progressFraction * 100)}
                 disabled={bookScope ? charCount === 0 : ch.char_count === 0}
-                onValueChange={setScrub}
-                onSlidingComplete={(value) => {
-                  if (turnByViewport) {
-                    const number = 1 + Math.round(value / 100 * (pageTotal - 1));
-                    const index = bookScope ? pageEnds.findIndex(end => end >= number) : chIdx;
-                    const local = number - (pageEnds[index - 1] ?? 0);
-                    const count = bookScope ? pageEnds[index] - (pageEnds[index - 1] ?? 0) : chapterPages;
-                    void jumpToChapter(index, (local - 1) / Math.max(1, count - 1), undefined, 'jump', local);
-                    return;
-                  }
-                  const target = bookScope ? bookSliderDestination(value, chs, charCount) : { index: chIdx, fraction: value / 100 };
-                  void jumpToChapter(target.index, target.fraction);
-                }}
+                onSlidingStart={() => setSliderStart(turnByViewport ? (currentPage - 1 + (pageEnds[chIdx - 1] ?? 0)) / Math.max(1, pageTotal - 1) * 100 : progressFraction * 100)}
+                onValueChange={previewSlider}
+                onSlidingComplete={finishSlider}
                 minimumTrackTintColor={accent.hex}
                 maximumTrackTintColor={'rgb(' + ThemePalettes[themeName].sf2.replace(/ /g, ',') + ')'}
                 thumbTintColor={accent.hex}
@@ -1177,6 +1234,9 @@ function BookReader({ id }: { id: string }) {
         : (chapterLoading || (renderingChapter && !continuous)) && <View pointerEvents="none" className="absolute inset-0 items-center justify-center">
           <View className="rounded-full bg-surface p-3"><ActivityIndicator accessibilityLabel="Loading chapter" color={accent.hex} /></View>
         </View>}
+        {contentsEdge.enabled && <GestureDetector gesture={contentsEdge.gesture}><View collapsable={false} accessible={false}
+          testID="reader-contents-edge" importantForAccessibility="no" style={{ position: 'absolute', zIndex: 11,
+            right: 0, top: insets.top, width: 44, height: Math.max(44, toolbarHeight - insets.top) }} /></GestureDetector>}
         {/* Overflow panel: contents / annotations / bookmarks */}
         <ContentsPanel
           visible={overlay === 'panel' || !!contentsEdge.progress}

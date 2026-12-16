@@ -1,7 +1,7 @@
 import { ThemedScrollView as ScrollView } from '@/components/ui/ThemedScrollView';
 import { useScrollIndicator } from '@/features/settings/SettingsProvider';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Dimensions, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -68,6 +68,17 @@ export function ReaderSelectionPopup({
   }, [more]);
   const [draftNote, setDraftNote] = useState(note);
   const [editingNote, setEditingNote] = useState(false);
+  const noteInput = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const [imeHeight, setImeHeight] = useState(0);
+  useLayoutEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const show = Keyboard.addListener('keyboardDidShow', e => setImeHeight(e.endCoordinates.height));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setImeHeight(0));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
+  const noteHeight = Platform.OS === 'android' && imeHeight > 0
+    ? Math.max(1, Dimensions.get('screen').height - imeHeight - insets.bottom) : undefined;
+  const compactNote = noteHeight !== undefined && noteHeight - insets.top < 260;
   const [dragging, setDragging] = useState(false);
   const [preparing, setPreparing] = useState(false);
   const preparationFrame = useRef(0);
@@ -123,17 +134,19 @@ export function ReaderSelectionPopup({
   const left = Math.max(insets.left + 8, Math.min(center - popupWidth / 2, width - insets.right - 8 - popupWidth));
 
   const cancel = () => { if (!busy) { Keyboard.dismiss(); setDraftNote(note); setEditingNote(false); } };
-  const noteEditor = <ReaderOverlay visible={editingNote} onClose={cancel}>
+  const noteEditor = <ReaderOverlay inline={Platform.OS === 'android'} visible={editingNote} onClose={cancel} onShow={() => noteInput.current?.focus()}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        className="flex-1 justify-center bg-black/55" style={{ paddingHorizontal: 24, paddingTop: insets.top, paddingBottom: insets.bottom }}>
+        accessibilityViewIsModal className="flex-1 justify-center bg-black/55" style={{ maxHeight: noteHeight, paddingHorizontal: 24,
+          paddingTop: insets.top, paddingBottom: noteHeight === undefined ? insets.bottom : 0 }}>
         <Pressable accessibilityLabel="Cancel note" onPress={cancel} style={StyleSheet.absoluteFill} />
-        <View className="w-full max-w-[480px] self-center rounded-xl border border-line bg-surface-2 p-4" style={{ maxHeight: '100%' }}>
+        <View className="w-full max-w-[480px] self-center rounded-xl border border-line bg-surface-2" style={{ maxHeight: '100%', padding: compactNote ? 6 : 16 }}>
           <ScrollView showsVerticalScrollIndicator={showScrollbar} keyboardShouldPersistTaps="handled" bounces={false}>
             <Text accessibilityRole="header" className="font-ui text-lg font-semibold text-tx">Notes</Text>
-            <Text numberOfLines={2} className="mt-1 font-ui text-sm text-mu">{text.slice(0, 240)}</Text>
-            <TextInput autoFocus multiline editable={!busy} accessibilityLabel="Highlight note" placeholder="Write a note"
+            {!compactNote && <Text numberOfLines={2} className="mt-1 font-ui text-sm text-mu">{text.slice(0, 240)}</Text>}
+            <TextInput ref={noteInput} autoFocus={Platform.OS === 'android'} disableFullscreenUI multiline editable={!busy} accessibilityLabel="Highlight note" placeholder="Write a note"
               value={draftNote} onChangeText={setDraftNote} placeholderTextColor={colors.mu}
-              style={{ minHeight: 56, maxHeight: 120, textAlignVertical: 'top' }} className="my-2 font-ui text-base text-tx" />
+              style={{ minHeight: compactNote ? 40 : 56, maxHeight: 120, textAlignVertical: 'top' }} className="my-2 font-ui text-base text-tx" />
+          </ScrollView>
             <View className="flex-row justify-end">
               <Pressable accessibilityRole="button" disabled={busy} onPress={cancel} className={`min-h-11 justify-center px-3 ${pressFeedback}`}>
                 <Text className="font-ui text-mu">Cancel</Text>
@@ -143,7 +156,6 @@ export function ReaderSelectionPopup({
                 {busy ? <ActivityIndicator color={accent.hex} /> : <Text className="font-ui font-semibold text-accent">Save</Text>}
               </Pressable>
             </View>
-          </ScrollView>
         </View>
       </KeyboardAvoidingView>
     </ReaderOverlay>;

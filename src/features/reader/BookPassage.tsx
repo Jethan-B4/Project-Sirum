@@ -16,7 +16,7 @@ export type LoadedChapter = { index: number; text: string; nav: ChapterNavigatio
 type PassageProps = Pick<React.ComponentProps<typeof ChunkedChapter>, 'initialOffset' | 'onMove' | 'onDisplayPosition' | 'onToggleControls'
   | 'onPresented' | 'onImage' | 'onScrollStart' | 'onPageTurn' | 'onChapterSwipe' | 'prepareChapter' | 'edgeTaps' | 'footer' | 'paged' | 'onLink'
   | 'safeTop' | 'safeBottom' | 'margin' | 'mediaDir' | 'startPadding' | 'endPadding' | 'onPickRange' | 'selectionLayoutRef'
-  | 'onHoldRange' | 'onHoldEnd' | 'onPassageScroll' | 'onPageMetrics' | 'continuation' | 'preview' | 'initialPage'> & {
+  | 'onHoldRange' | 'onHoldEnd' | 'onPassageScroll' | 'onPageMetrics' | 'continuation' | 'preview' | 'initialPage' | 'scrubTarget'> & {
     page: LoadedChapter; style: ReadingStyle; viewportHeight: number; coverUri?: string | null;
     bookTitle: string; fallbackTitle?: string | null;
       highlights?: (Pick<HighlightRow, 'id' | 'start_offset' | 'end_offset' | 'color' | 'note'>)[];

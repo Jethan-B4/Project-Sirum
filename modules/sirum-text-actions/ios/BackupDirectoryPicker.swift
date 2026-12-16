@@ -8,7 +8,7 @@ enum BackupDirectoryError: LocalizedError {
   var errorDescription: String? {
     switch self {
     case .unavailable: return "Choose the backup folder again to grant access."
-    case .invalidSize: return "Choose a nonempty Sirum backup of at most 32 MiB."
+    case .invalidSize: return "Choose a nonempty Sirum backup of at most 33,554,432 B."
     case .verification: return "Could not verify the saved backup."
     }
   }

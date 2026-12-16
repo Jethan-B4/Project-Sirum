@@ -40,9 +40,36 @@ export function bookSliderDestination(value: number, chapters: readonly { start_
   if (!chapters.length || value <= 0) return { index: 0, fraction: 0 };
   if (value >= 100) return { index: chapters.length - 1, fraction: 1 };
   const offset = Math.round(count * value / 100);
-  const index = Math.max(0, chapters.findLastIndex(ch => ch.start_offset <= offset));
+  let low = 0, high = chapters.length - 1;
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2);
+    if (chapters[mid].start_offset <= offset) low = mid;
+    else high = mid - 1;
+  }
+  const index = low;
   const chapter = chapters[index];
   return { index, fraction: chapterPercent(offset - chapter.start_offset, chapter.char_count) };
+}
+
+export type SliderTarget = { index: number; fraction: number; page?: number };
+
+export function pagedSliderDestination(value: number, chapter: number, chapterPages: number, bookPageEnds: number[]): SliderTarget {
+  const total = bookPageEnds.at(-1) ?? chapterPages;
+  const number = 1 + Math.round(Math.max(0, Math.min(100, value)) / 100 * (total - 1));
+  let index = chapter;
+  if (bookPageEnds.length) {
+    let low = 0, high = bookPageEnds.length - 1;
+    while (low < high) {
+      const mid = Math.floor((low + high) / 2);
+      if (bookPageEnds[mid] < number) low = mid + 1;
+      else high = mid;
+    }
+    index = low;
+  }
+  const before = bookPageEnds[index - 1] ?? 0;
+  const page = number - before;
+  const count = bookPageEnds.length ? bookPageEnds[index] - before : chapterPages;
+  return { index, page, fraction: (page - 1) / Math.max(1, count - 1) };
 }
 
 /** Book-wide percentage */

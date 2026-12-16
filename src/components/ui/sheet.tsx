@@ -1,9 +1,11 @@
 import { ThemedScrollView as ScrollView } from '@/components/ui/ThemedScrollView';
 import { ReadingDimmer } from '@/components/ui/ReadingDimmer';
 import { useScrollIndicator } from '@/features/settings/SettingsProvider';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Animated, KeyboardAvoidingView, Modal, PanResponder, Platform, Pressable, Text, View, useWindowDimensions } from 'react-native';
-import { useReducedMotion } from 'react-native-reanimated';
+import React, { useEffect, useState } from 'react';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { GestureDetector, GestureHandlerRootView, useCompetingGestures, usePanGesture, useTapGesture } from 'react-native-gesture-handler';
+import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 interface SheetProps {
@@ -20,9 +22,9 @@ export function BottomSheet({ visible, ...props }: SheetProps) {
   const reduced = useReducedMotion();
   return <Modal supportedOrientations={['portrait', 'landscape']} visible={visible} transparent animationType={reduced ? "none" : "fade"}
     onRequestClose={props.onClose} statusBarTranslucent navigationBarTranslucent>
-    <KeyboardAvoidingView style={{ flex: 1 }} enabled={props.avoidKeyboard && Platform.OS === 'ios'} behavior="padding">
+    <GestureHandlerRootView style={{ flex: 1 }}><KeyboardAvoidingView style={{ flex: 1 }} enabled={props.avoidKeyboard && Platform.OS === 'ios'} behavior="padding">
       <SheetPanel {...props} />
-    </KeyboardAvoidingView>
+    </KeyboardAvoidingView></GestureHandlerRootView>
   </Modal>;
 }
 
@@ -38,39 +40,53 @@ function SheetPanel({ onClose, title, children, footer, scrollEnabled = true }: 
   const padding = Math.max(12, insets.bottom + 8);
   const maximum = Math.max(1, available - insets.top - 12);
   const compact = Math.min(maximum * 0.68, bodyHeight ? bodyHeight + 44 + footerHeight + padding : maximum * 0.68);
-  const [height] = useState(() => new Animated.Value(compact));
-  const snap = useCallback((target: number) => {
-    height.stopAnimation();
-    if (reduced) height.setValue(target);
-    else Animated.timing(height, { toValue: target, duration: 170, useNativeDriver: false }).start();
-  }, [height, reduced]);
-  useEffect(() => { snap(expanded ? maximum : compact); }, [compact, maximum, expanded, snap]);
-
-  const gesture = useMemo(() => {
-    let start = compact;
-    return PanResponder.create({
-      onMoveShouldSetPanResponderCapture: (_, g) => Math.abs(g.dy) > 5 && Math.abs(g.dy) > Math.abs(g.dx),
-      onPanResponderGrant: () => { height.stopAnimation(current => { start = current; }); },
-      onPanResponderMove: (_, g) => height.setValue(Math.max(44, Math.min(maximum, start - g.dy))),
-      onPanResponderRelease: (_, g) => {
-        if (!expanded && (g.dy > Math.min(92, compact * 0.25) || (g.dy > 26 && g.vy > 0.8))) { onClose(); return; }
-        const next = Math.abs(g.dy) < 15 ? expanded : g.dy < 0;
-        setExpanded(next);
-        snap(next ? maximum : compact);
-      },
-      onPanResponderTerminate: () => snap(expanded ? maximum : compact),
-    });
-  }, [compact, expanded, height, maximum, onClose, snap]);
+  const height = useSharedValue(compact);
+  const start = useSharedValue(0);
+  const dragging = useSharedValue(false);
+  const duration = reduced ? 0 : 170;
+  useEffect(() => {
+    if (!dragging.get()) height.set(withTiming(expanded ? maximum : compact, { duration }));
+  }, [compact, maximum, expanded, height, dragging, duration]);
+  const panelStyle = useAnimatedStyle(() => ({ height: height.get() }));
+  const pan = usePanGesture({
+    activeOffsetY: [-4, 4], maxPointers: 1, shouldCancelWhenOutside: false,
+    onActivate: () => {
+      'worklet';
+      dragging.set(true);
+      cancelAnimation(height);
+      start.set(height.get());
+    },
+    onUpdate: e => {
+      'worklet';
+      height.set(Math.min(maximum, Math.max(44, start.get() - e.translationY)));
+    },
+    onDeactivate: e => {
+      'worklet';
+      dragging.set(false);
+      const dy = e.translationY;
+      if (!e.canceled && !expanded && (dy > Math.min(92, compact * 0.25) || (dy > 26 && e.velocityY > 800))) {
+        scheduleOnRN(onClose);
+        return;
+      }
+      const next = e.canceled || Math.abs(dy) < 15 ? expanded : dy < 0;
+      height.set(withTiming(next ? maximum : compact, { duration }));
+      if (next !== expanded) scheduleOnRN(setExpanded, next);
+    },
+  });
+  const toggle = () => setExpanded(value => !value);
+  const tap = useTapGesture({ maxDistance: 6, onActivate: () => { 'worklet'; scheduleOnRN(toggle); } });
+  const grip = useCompetingGestures(pan, tap);
 
   return <View style={{ flex: 1, justifyContent: 'flex-end' }} onLayout={e => setAvailable(e.nativeEvent.layout.height)}>
     <Pressable accessibilityRole="button" accessibilityLabel="Close sheet" className="absolute inset-0 bg-black/55" onPress={onClose} />
-    <Animated.View className="bg-surface rounded-t-[20px] overflow-hidden" style={{ height, paddingBottom: padding }}>
-      <View {...gesture.panHandlers}>
-        <Pressable accessibilityRole="button" accessibilityLabel={expanded ? 'Collapse sheet' : 'Expand sheet'}
-          accessibilityState={{ expanded }} onPress={() => setExpanded(v => !v)} className="h-11 items-center justify-center">
+    <Animated.View className="bg-surface rounded-t-[20px] overflow-hidden" style={[panelStyle, { paddingBottom: padding }]}>
+      <GestureDetector gesture={grip}>
+        <View collapsable={false} accessible accessibilityRole="button" accessibilityLabel={expanded ? 'Collapse sheet' : 'Expand sheet'}
+          accessibilityState={{ expanded }} accessibilityActions={[{ name: 'activate' }]} onAccessibilityAction={toggle}
+          className="h-11 items-center justify-center">
           <View className="h-1 w-10 rounded-full bg-line" />
-        </Pressable>
-      </View>
+        </View>
+      </GestureDetector>
       <ScrollView style={{ flex: 1 }} scrollEnabled={scrollEnabled} showsVerticalScrollIndicator={showScrollbar}
         onContentSizeChange={(_, h) => setBodyHeight(h)} keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 12 }}>

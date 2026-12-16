@@ -34,13 +34,13 @@ These controls are available in development builds after v1.3.1.
 
 While Import is idle, **Import history** shows recent filenames, timestamps and outcomes from both import methods. A failed or skipped file includes the recorded reason. In file review, the three icons beside **Import** select all files, invert the selection or clear it.
 
-**Settings → Import and storage** lists library books by original file size and shows free device space. On supported native installations it also shows the installed app, its data and the cache portion of that data. Book files are part of user data. Extracted chapters and covers take additional space.
+**Settings → Import and storage** lists library books by original file size and shows free device space. On supported native installations it also shows the installed app, its data and the cache portion of that data. File sizes use decimal units. For example, 1 MB is 1,000,000 bytes. Book files are part of user data. Extracted chapters and covers take additional space.
 
 Open **Settings → Import and storage → Reading data backup** and tap **Export backup**. On the first Android export, the picker suggests your book scan folder when available. Tap **Use this folder** to keep backups with your books, or choose another destination. Sirum remembers the directory and shows its path under **Backup folder**. Use **Change backup folder** to choose another destination. Each folder keeps its own rotating pair of verified exports. You can select a folder that contains backups from an earlier version, including your old book scan folder.
 
 On Android, choose **Daily** or **Weekly** for automatic backups, or **Off** for manual exports. Android controls background timing. Returning to Sirum checks a registered schedule for overdue backups even offline. On iOS, use manual export. If folder access expires, select the directory again.
 
-The file contains reading positions, bookmarks, highlights and notes, categories, and reading and appearance preferences. Keep your original EPUB and TXT files separately. Anyone who can read the backup can read its notes. Each backup supports up to 32 MiB of reading data. On a new device, import the originals, then use **Choose backup folder** to select the folder containing the backup. Tap **Import backup**, select a detected file, review its details and tap **Restore backup**. **Browse other files** lets you open a renamed backup or a file in another directory. Identical book files match even when renamed. The restore merges annotations and categories and applies the saved positions and preferences. If some books are missing, import those files and restore again.
+The file contains reading positions, bookmarks, highlights and notes, categories, and reading and appearance preferences. Keep your original EPUB and TXT files separately. Anyone who can read the backup can read its notes. Each backup supports up to 33,554,432 bytes (about 33.6 MB) of reading data. On a new device, import the originals, then use **Choose backup folder** to select the folder containing the backup. Tap **Import backup**, select a detected file, review its details and tap **Restore backup**. **Browse other files** lets you open a renamed backup or a file in another directory. Identical book files match even when renamed. The restore merges annotations and categories and applies the saved positions and preferences. If some books are missing, import those files and restore again.
 
 ## Highlights and notes
 
@@ -48,11 +48,11 @@ Hold a word and slide the same finger to the other end of the passage. Lift to o
 
 **Search** sends the selected passage to the Google app. If it is unavailable, your browser opens the same Google query. **More** scrolls within a compact menu. On Android, compatible installed apps can offer actions such as dictionary lookup, Reddit search, or sharing a passage to Gemini. **Read aloud** appears when the device reports an available voice. On iOS, **Dictionary** appears when the system has a definition for the selection. **More apps** opens the system share sheet.
 
-Tap **Tap to add a note** to open a separate editor with the selected excerpt. **Save** stores the note with the highlight. **Cancel** discards the note edit and returns to the selection. Swipe the color row for more swatches. The **U** takes the chosen color when underline is active. To delete a saved highlight, tap it and then tap the circled **×** at the start of the color row. Tap a saved highlight to reopen it, or find it under **Contents → Annotations**.
+Tap **Tap to add a note** to open the editor and start typing. The editor centers above the keyboard. On Android, it hides the selected excerpt when space is tight so you can still reach **Save** and **Cancel**. **Save** stores the note with the highlight. **Cancel** discards the note edit and returns to the selection. Swipe the color row for more swatches. The **U** takes the chosen color when underline is active. To delete a saved highlight, tap it and then tap the circled **×** at the start of the color row. Tap a saved highlight to reopen it, or find it under **Contents → Annotations**.
 
 ## Reading display
 
-The status bar follows the reading controls and reader popups. Tap to hide the controls for uninterrupted reading. On Android, swipe down from the top edge to reveal the system bar temporarily.
+The status bar follows the reading controls. Highlighting and opening Contents from fullscreen keep the status bar hidden. Tap to hide the controls for uninterrupted reading. On Android, swipe down from the top edge to reveal the system bar temporarily.
 
 Scroll indicators follow the app theme. On the reading page, the indicator follows the page background, including custom reading colors.
 
@@ -81,7 +81,11 @@ Tap the passage to show the toolbar, then open **Aa** and choose a flow.
 - **Continuous** lets you scroll up or down across chapter boundaries. The optional down-arrow button names the next chapter.
 - **Auto** uses Paged at window widths of 700 logical pixels or more and Scrolled on smaller windows. Screen readers retain vertical scrolling.
 
-To open **Contents**, drag inward from the right end of the visible top toolbar. You can also open it from **More**. Android native builds reserve that small section of the edge while the toolbar is available.
+Drag the progress slider to preview a passage. **Current chapter** moves within the open chapter. **Whole book** can preview another chapter. Paged previews turn by page, Scrolled and Continuous previews move vertically, and Auto follows the active flow. Release to save that position. Back returns to where the drag started.
+
+To open **Contents**, drag inward from the upper-right edge at toolbar height, even when the controls are hidden. You can also open it from **More**.
+
+Tap **Search in book** on the toolbar and enter a word or phrase. Matches appear in reading order. You can open a match while the placeholders below it indicate that the search is continuing.
 
 ## Chapter turns and images
 
