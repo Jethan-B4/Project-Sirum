@@ -2,9 +2,21 @@
 
 Tracks implementation status against `offline-reader-dev-plan.md`. Update this file as milestones complete.
 
-**Last updated:** 2026-12-16
+**Last updated:** 2026-12-17
 
 ---
+
+## Loading on list and settings screens (unreleased)
+
+Settings and the Import controls render as soon as their tabs open. Library, History, category lists and reader passages keep their loading placeholders. Import review and results retain virtualized rows. Import history reads its first eight entries on focus, checks one additional row to decide whether to show **Show more imports**, and keeps the visible rows in place while loading more.
+
+## Selection precision, annotations and book covers (unreleased)
+
+Selection handles move by grapheme, including within words. A magnifier follows the initial hold and either handle. Highlight and note previews fold independently in the toolbar and Contents. Reader settings control the initial state of each annotation disclosure. The annotation actions open beside their trigger. A long press on the left grip resizes Contents, with the width stored per book on the device.
+
+Selecting one Library or History book exposes the cover picker. The reader can save a local cover or also export a separate EPUB with embedded artwork. TXT exports wrap the text in EPUB. The existing document ID, content hash and reading data stay with the Library entry. [Reader guide](../guide/reader-guide.md#change-a-book-cover)
+
+Android Expo Go showed the magnifier above the held word. The annotation disclosures operated independently, opening More left the row in place, and reopening Contents restored the saved width and disclosure defaults. An exported EPUB passed an independent archive integrity check, including its embedded replacement image. [Verification notes](./sirum-agent-context.md#9-testing-notes)
 
 ## Reader interaction follow-up (unreleased)
 

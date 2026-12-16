@@ -1,6 +1,7 @@
 export type HighlightStyle = { color: string | null; underline: boolean };
 export type SelectionLine = {
   offset: number; length: number; prefix: number; x: number; y: number; width: number; height: number;
+  advances?: number[];
 };
 export type SelectionAnchor = { x: number; y: number };
 export type SelectionLayout = { readLines?: () => SelectionLine[]; onChange?: () => void };
@@ -23,15 +24,76 @@ export function offsetOnLine(line: SelectionLine, x: number) {
   return line.offset + Math.max(0, Math.min(line.length - 1, column));
 }
 
+/** Normalized caret positions from native glyph measurements, including the display-only indent. */
+export function measuredLine(line: SelectionLine, text: string, widths: Map<string, number>): SelectionLine {
+  const indent = line.prefix * (widths.get('\u2003') ?? 1);
+  let total = indent;
+  const advances = [total];
+  for (const glyph of text.slice(line.offset, line.offset + line.length)) {
+    const width = widths.get(glyph) ?? widths.get('n') ?? 1;
+    if (glyph.length === 2) advances.push(total);
+    total += width;
+    advances.push(total);
+  }
+  if (!total) return line;
+  return { ...line, advances: advances.map(value => value / total) };
+}
+
+export function caretOnLine(line: SelectionLine, x: number) {
+  const fraction = Math.max(0, Math.min(1, (x - line.x) / Math.max(1, line.width)));
+  if (!line.advances) return line.offset + Math.max(0, Math.round(fraction * (line.length + line.prefix)) - line.prefix);
+  let nearest = 0;
+  for (let i = 1; i < line.advances.length; i++) {
+    if (Math.abs(fraction - line.advances[i]) < Math.abs(fraction - line.advances[nearest])) nearest = i;
+  }
+  return line.offset + nearest;
+}
+
 export function selectionEndpoints(lines: SelectionLine[], start: number, end: number) {
   function point(offset: number, trailing: boolean) {
     const hit = trailing ? offset - 1 : offset;
     const line = lines.find(l => hit >= l.offset && hit < l.offset + l.length);
     if (!line) return;
-    return { x: line.x + line.width * (offset - line.offset + line.prefix) / (line.length + line.prefix),
+    return { x: line.x + line.width * (line.advances?.[offset - line.offset] ?? (offset - line.offset + line.prefix) / (line.length + line.prefix)),
       top: line.y, bottom: line.y + line.height };
   }
   return { start: point(start, false), end: point(end, true) };
+}
+
+/** Compute the moving and fixed character without re-expanding either to its word. */
+export function characterSelection(text: string, fixed: number, offset: number) {
+  const first = graphemeAt(text, fixed);
+  const last = graphemeAt(text, offset);
+  return first && last ? { start: Math.min(first.start, last.start), end: Math.max(first.end, last.end) } : null;
+}
+
+// Keep only the active chapter's grapheme index. Older Hermes runtimes can lack Intl.Segmenter.
+let indexedText = '';
+let nativeSegments: Intl.Segments | undefined;
+let boundaries: number[] = [];
+export function graphemeAt(text: string, offset: number) {
+  if (offset < 0 || offset >= text.length) return null;
+  if (text !== indexedText) {
+    nativeSegments = typeof Intl.Segmenter === 'function'
+      ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text) : undefined;
+    boundaries = [];
+    if (!nativeSegments) {
+      const segments = text.matchAll(/\r\n|\p{Regional_Indicator}{2}|\P{Mark}(?:\p{Mark}|\p{Emoji_Modifier})*(?:\u200d.(?:\p{Mark}|\p{Emoji_Modifier})*)*|./gsu);
+      for (const segment of segments) boundaries.push(segment.index);
+      boundaries.push(text.length);
+    }
+    indexedText = text;
+  }
+  if (nativeSegments) {
+    const hit = nativeSegments.containing(offset);
+    return hit ? { start: hit.index, end: hit.index + hit.segment.length } : null;
+  }
+  let low = 0, high = boundaries.length - 1;
+  while (low + 1 < high) {
+    const mid = Math.floor((low + high) / 2);
+    if (boundaries[mid] <= offset) low = mid; else high = mid;
+  }
+  return { start: boundaries[low], end: boundaries[low + 1] };
 }
 
 export function moveRangeEdge(range: TextRange, edge: RangeEdge, word: TextRange): TextRange {

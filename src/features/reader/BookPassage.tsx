@@ -38,6 +38,7 @@ export function BookPassage({ page, style, viewportHeight, coverUri, bookTitle, 
   const fontSize = BASE_FONT_SIZE * style.size / 100;
   const fontFamily = useReadingFont(style.fam, nav?.bookFont, reader.mediaDir);
   return <ChunkedChapter key={fontFamily} {...reader} pageColor={style.bg} chunks={chunks} linkText={text} length={text.length} links={links} linkColor={linkColor(style.bg)}
+    customCoverUri={coverUri?.includes('/user-cover-') ? coverUri : undefined}
     coverHeight={embeddedCover ? viewportHeight : undefined} paragraphs={paragraphs} publisherStyles={nav?.styles}
     leadingCover={index === 0 && !embeddedCover && coverUri ? { uri: coverUri, label: bookTitle + ' cover', height: viewportHeight } : undefined}
     headingAlign={style.headingAlign} headingDivider={style.customizeDivider ? style.headingDivider : 'publisher'}

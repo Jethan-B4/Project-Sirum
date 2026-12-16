@@ -17,8 +17,8 @@ export default function MainLayout() {
         sceneStyle: { backgroundColor: colors.bg } }}>
       <Tabs.Screen name="index" />
       <Tabs.Screen name="history" />
-      <Tabs.Screen name="import" />
-      <Tabs.Screen name="(preferences)" options={{ popToTopOnBlur: true }} />
+      <Tabs.Screen name="import" options={{ lazy: false }} />
+      <Tabs.Screen name="(preferences)" options={{ lazy: false, popToTopOnBlur: true }} />
     </Tabs></WelcomeTour>
   );
 }

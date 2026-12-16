@@ -18,6 +18,7 @@ import { BookListPlaceholder } from './BookListPlaceholder';
 import { Icon, IconButton } from '@/components/ui/icon';
 import { pressFeedback } from '@/components/ui/press-feedback';
 import { Chip, PrimaryButton, SectionLabel, SegmentedControl, ToggleRow } from '@/components/ui/controls';
+import { CoverButton } from './CoverButton';
 import { BottomSheet } from '@/components/ui/sheet';
 import { categories, type LibraryCategory } from '@/db/repositories/categories';
 import { documents, type LibraryDocument, type LibrarySortEntry } from '@/db/repositories/documents';
@@ -258,6 +259,7 @@ export default function LibraryScreen() {
       <SelectionTools onChange={selectVisible} />
     </View>
     <View className="flex-row justify-end">
+      {selectedBooks.length === 1 && <CoverButton key={selectedBooks[0].id} book={selectedBooks[0]} refresh={() => reload.current?.()} />}
       <SelectionButton disabled={!selectedBooks.length} icon="pricetags-outline" label="Add or move to category" onPress={() => openAction('category')} />
       <SelectionButton disabled={!selectedBooks.length} icon="trash-outline" label="Delete selected books" onPress={() => openAction('delete')} />
     </View>

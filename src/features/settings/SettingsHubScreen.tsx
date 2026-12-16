@@ -1,7 +1,7 @@
 import { ThemedScrollView as ScrollView } from '@/components/ui/ThemedScrollView';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { version } from '../../../package.json';
-import { ContentTransition, SettingsPlaceholder } from '@/components/ui/ContentTransition';
+// import { ContentTransition, SettingsPlaceholder } from '@/components/ui/ContentTransition';
 import { SectionDivider } from '@/components/ui/controls';
 import { SirumLogo } from '@/components/ui/sirum-art';
 import React from 'react';
@@ -40,7 +40,7 @@ export default function SettingsHubScreen() {
   return (
     <Screen showNav={!fromReader}>
       <AppBar title="Settings" leading={fromReader ? 'back' : navMode === 'side' ? 'menu' : 'none'} />
-      <ContentTransition loading={false} placeholder={<SettingsPlaceholder />}>
+      {/* <ContentTransition loading={false} placeholder={<SettingsPlaceholder />}> */}
       <ScrollView showsVerticalScrollIndicator={showScrollbar} contentContainerStyle={{ padding: 12, paddingBottom: 24 }}>
         {CATEGORIES.map((c) => (
           <React.Fragment key={c.route}>
@@ -65,7 +65,7 @@ export default function SettingsHubScreen() {
           <Text className="font-ui text-mu text-sm">Version {version}</Text>
         </View>
       </ScrollView>
-      </ContentTransition>
+      {/* </ContentTransition> */}
     </Screen>
   );
 }

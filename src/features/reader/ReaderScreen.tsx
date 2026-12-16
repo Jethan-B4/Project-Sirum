@@ -64,8 +64,9 @@ import { BASE_FONT_SIZE, readingFontFamily } from './ReadingStyleEditor';
 import { useReadingFont } from './useReadingFont';
 import { resumePosition } from './resume';
 import { openSelectionApp, searchSelection, type SelectionAction } from './selectionApps';
+import { SelectionMagnifier } from './SelectionMagnifier';
 import { ReaderSelectionPopup } from './ReaderSelectionPopup';
-import { characterRangeAt, DRAFT_HIGHLIGHT_ID, encodeHighlightStyle, heldPassage, moveRangeEdge, selectionStyle, wordRangeAt, type RangeEdge, type SelectionAnchor, type SelectionLayout } from './textSelection';
+import { characterRangeAt, characterSelection, DRAFT_HIGHLIGHT_ID, encodeHighlightStyle, heldPassage, moveRangeEdge, selectionStyle, wordRangeAt, type RangeEdge, type SelectionAnchor, type SelectionLayout } from './textSelection';
 import { SearchOverlay } from './SearchOverlay';
 import type { ReaderChapter, SearchResult } from './types';
 import type { BookmarkRow } from '@/db/repositories/bookmarks';
@@ -91,6 +92,7 @@ type ReaderSelection = {
   startOffset: number;
   endOffset: number;
   anchor: SelectionAnchor;
+  heldOffset?: number;
   text: string;
   highlightId?: string;
   color: string;
@@ -829,8 +831,9 @@ function BookReader({ id }: { id: string }) {
     if (showControls) setOverlay('menu');
     else setControlsVisible(true);
   }, [showControls]);
+  const widthKey = 'device.contentsWidth.' + id;
   const contentsEdge = useContentsEdge(focused && canTapReader && !!loaded && !screenReader && !pmPrompt && !holdingText,
-    winWidth, insets.top, toolbarHeight, reducedMotion, openContents, tapContentsEdge);
+    winWidth, insets.top, toolbarHeight, reducedMotion, openContents, tapContentsEdge, getJson<number>(widthKey));
   const hideStatusBar = !showControls && (overlay === 'none' || overlay === 'panel') &&
     !readerImage && !linkPopup && !supplementVisible && !pmPrompt;
   const transition = get(SettingKeys.readerTransition);
@@ -884,7 +887,7 @@ function BookReader({ id }: { id: string }) {
     setHoldingText(true);
     setControlsVisible(false);
     setSelection({ chapterIndex: chIdx, startOffset: ch.start_offset + startOffset, endOffset: ch.start_offset + endOffset,
-      text: activeText.slice(startOffset, endOffset), anchor, ...selectionStyle(null, activeHighlightStyle), note: '' });
+      text: activeText.slice(startOffset, endOffset), anchor, heldOffset: end, ...selectionStyle(null, activeHighlightStyle), note: '' });
   }
   const openTextSelection = useCallback((page: LoadedChapter, offset: number, anchor: SelectionAnchor, highlightId?: string, picking?: RangeEdge) => {
     if (page.index !== chIdx) return;
@@ -937,7 +940,7 @@ function BookReader({ id }: { id: string }) {
 
   const dragRangeEdge = useCallback((fixed: number, offset: number) => {
     if (!ch || !activeText) return;
-    const range = heldPassage(activeText, fixed, offset);
+    const range = characterSelection(activeText, fixed, offset);
     if (!range) return;
     const startOffset = ch.start_offset + range.start;
     const endOffset = ch.start_offset + range.end;
@@ -1240,6 +1243,7 @@ function BookReader({ id }: { id: string }) {
         {/* Overflow panel: contents / annotations / bookmarks */}
         <ContentsPanel
           visible={overlay === 'panel' || !!contentsEdge.progress}
+          onSaveWidth={value => setJson(widthKey, value).catch(() => toast('Could not save the panel width'))}
           drag={contentsEdge.progress} panelWidth={contentsEdge.panelWidth}
           onClose={() => setOverlay('none')}
           chapters={chs}
@@ -1254,7 +1258,9 @@ function BookReader({ id }: { id: string }) {
           onUpdateHighlightNote={updateHighlightNote}
         />
 
-        {selection && !holdingText && <ReaderSelectionPopup
+        {selection && holdingText && activeText && <SelectionMagnifier chapter={activeText} offset={selection.heldOffset ?? 0}
+          anchor={selection.anchor} fontFamily={fontFamily} />}
+        {selection && !holdingText && <ReaderSelectionPopup chapter={activeText ?? ''} fontFamily={fontFamily}
           {...selection} scrolling={selectionScrolling}
           start={selection.startOffset - (ch?.start_offset ?? 0)} end={selection.endOffset - (ch?.start_offset ?? 0)}
           layoutRef={selectionLayoutRef} onDragEdge={dragRangeEdge} busy={savingAnnotation}

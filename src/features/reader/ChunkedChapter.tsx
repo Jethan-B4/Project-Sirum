@@ -243,6 +243,7 @@ type ChapterProps = {
   endPadding?: number;
   /** Full viewport for the opening illustration of an image-only cover chapter. */
   coverHeight?: number;
+  customCoverUri?: string;
   leadingCover?: { uri: string; label: string; height: number };
   children: React.ReactNode;
   footer: React.ReactNode;
@@ -699,14 +700,15 @@ export function ChunkedChapter(props: ChapterProps) {
         const illustration = chunk.image;
         if (illustration && mediaDir) {
           const fullCover = chunk.chunkIndex === 0 && coverHeight;
-          const picture = fullCover ? <ReaderCover uri={mediaDir + '/' + illustration.file} label={illustration.alt || 'Book cover'}
+          const uri = (fullCover && props.customCoverUri) || mediaDir + '/' + illustration.file;
+          const picture = fullCover ? <ReaderCover uri={uri} label={illustration.alt || 'Book cover'}
             height={fullCover} /> : <Image accessibilityLabel={illustration.alt || 'Illustration'} accessible
             source={{ uri: mediaDir + '/' + illustration.file }} contentFit="contain"
             style={{ width: '100%', height: Math.min(height * 0.75, (width - 2 * margin) / (illustration.aspect || 1.5)) }} />;
           return <View key={chunk.chunkIndex} style={{ marginHorizontal: fullCover ? 0 : margin, paddingVertical: fullCover ? 0 : 6 }}
             onLayout={(e) => { onLayout(e); updateFrame(index, { lines: [{ offset: chunk.startOffset, y: 0 }] }); }}>
             {onImage ? <Pressable accessibilityRole="imagebutton" accessibilityLabel={'View ' + (illustration.alt || 'illustration')}
-              onPress={e => { e.stopPropagation(); markInteractiveTap(); onImage({ uri: mediaDir + '/' + illustration.file,
+              onPress={e => { e.stopPropagation(); markInteractiveTap(); onImage({ uri,
                 label: illustration.alt || (fullCover ? 'Book cover' : 'Illustration'), href: illustration.href }); }}>{picture}</Pressable>
               : illustration.href ? <Pressable accessibilityRole="link" accessibilityLabel={illustration.alt || 'Linked illustration'}
               onPress={(e) => { e.stopPropagation(); handleLink(illustration.href!, illustration.alt || 'Linked illustration'); }}>{picture}</Pressable> : picture}

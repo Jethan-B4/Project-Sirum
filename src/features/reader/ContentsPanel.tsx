@@ -1,5 +1,9 @@
 import { ThemedScrollView as ScrollView, renderThemedScroll } from '@/components/ui/ThemedScrollView';
-import { useScrollIndicator } from '@/features/settings/SettingsProvider';
+import { Disclosure } from './Disclosure';
+import { contentsWidth } from './useContentsEdge';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import { SettingKeys } from '@/lib/settingsKeys';
+import { useSettings, useScrollIndicator } from '@/features/settings/SettingsProvider';
 import { ReaderOverlay } from './ReaderOverlay';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, FlatList, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
@@ -14,6 +18,15 @@ import type { BookmarkRow } from '@/db/repositories/bookmarks';
 import type { HighlightRow } from '@/db/repositories/highlights';
 import type { ReaderChapter } from './types';
 import { decodeHighlightStyle } from './textSelection';
+
+function AnnotationOptionsButton({ expanded, onOpen }: { expanded: boolean; onOpen(x: number, y: number, bottom: number): void }) {
+  const trigger = useRef<React.ComponentRef<typeof View>>(null);
+  return <Pressable ref={trigger} collapsable={false} accessibilityRole="button" accessibilityLabel="Highlight options" aria-expanded={expanded}
+    onPress={() => trigger.current?.measureInWindow((x, y, width, height) => onOpen(x + width, y, y + height))}
+    className="h-11 w-11 items-center justify-center active:opacity-70">
+    <Icon name="ellipsis-vertical" size={18} tone="muted" />
+  </Pressable>;
+}
 
 function snippetKey(h: HighlightRow) {
   return h.id + '/' + h.start_offset + '/' + h.end_offset;
@@ -33,7 +46,7 @@ const TABS: readonly (readonly [Tab, IconName, string])[] = [
  * Bookmarks tabs. Tapping an item jumps to that position in the book.
  */
 export function ContentsPanel({
-  visible, drag, panelWidth,
+  visible, drag, panelWidth, onSaveWidth,
   onClose,
   chapters,
   currentIndex,
@@ -46,7 +59,7 @@ export function ContentsPanel({
   onDeleteHighlight,
   onUpdateHighlightNote,
 }: {
-  visible: boolean; drag?: Animated.Value; panelWidth: number;
+  visible: boolean; drag?: Animated.Value; panelWidth: number; onSaveWidth(width: number): Promise<void>;
   onClose: () => void;
   chapters: ReaderChapter[];
   currentIndex: number;
@@ -64,12 +77,37 @@ export function ContentsPanel({
   const showScrollbar = useScrollIndicator('reader');
   const insets = useSafeAreaInsets();
   const { accent, colors } = useAppTheme();
-  const { fontScale } = useWindowDimensions();
+  const { fontScale, width, height } = useWindowDimensions();
+  const { get } = useSettings();
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const [draftWidth, setDraftWidth] = useState<number>();
+  const origin = useRef(panelWidth);
+  const displayedWidth = contentsWidth(width, draftWidth ?? panelWidth);
+  const resize = usePanGesture({
+    enabled: visible && !drag, activateAfterLongPress: 420, maxPointers: 1, runOnJS: true,
+    shouldCancelWhenOutside: false,
+    onActivate: () => { origin.current = displayedWidth; setDraftWidth(displayedWidth); },
+    onUpdate: e => setDraftWidth(contentsWidth(width, origin.current - e.translationX)),
+    onDeactivate: e => {
+      if (e.canceled) setDraftWidth(undefined);
+      else void onSaveWidth(contentsWidth(width, origin.current - e.translationX)).finally(() => setDraftWidth(undefined));
+    },
+  });
+  const panelRoot = useRef<React.ComponentRef<typeof View>>(null);
   const rowHeight = Math.max(52, Math.ceil(42 * fontScale + 12));
   const [tab, setTab] = useState<Tab>('toc');
-  const [menuId, setMenuId] = useState<string | null>(null);
+  const [menu, setMenu] = useState<{ row: HighlightRow; x: number; y: number; bottom: number }>();
+  const [frame, setFrame] = useState({ width, height });
+  if (frame.width !== width || frame.height !== height) {
+    setFrame({ width, height }); setMenu(undefined);
+  }
   const [editingId, setEditingId] = useState<string | null>(null);
   const [noteDraft, setNoteDraft] = useState('');
+  const [wasVisible, setWasVisible] = useState(visible);
+  if (wasVisible !== visible) {
+    setWasVisible(visible);
+    if (!visible) { setExpanded({}); setMenu(undefined); setEditingId(null); setDraftWidth(undefined); }
+  }
   // Collapsible search/filter/sort tools — toggled by tapping the active tab icon.
   const [toolsOpen, setToolsOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -81,7 +119,7 @@ export function ContentsPanel({
     setSort('asc');
     setToolsOpen(false);
     setEditingId(null);
-    setMenuId(null);
+    setMenu(undefined);
   }
   // Close also resets the tools so the panel reopens clean.
   const close = () => {
@@ -171,8 +209,8 @@ export function ContentsPanel({
     [tab, bookmarks, chapters, q, sort]);
 
   return (
-    <ReaderOverlay inline visible={visible} onClose={close}>
-      <View pointerEvents="box-none" className="flex-1">
+    <ReaderOverlay inline visible={visible} onClose={menu ? () => setMenu(undefined) : close}>
+      <View ref={panelRoot} collapsable={false} pointerEvents="box-none" className="flex-1">
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.45)', opacity: drag ?? 1 }]} />
         <Pressable
           accessibilityRole="button"
@@ -181,9 +219,10 @@ export function ContentsPanel({
           style={StyleSheet.absoluteFill}
         />
         <View pointerEvents="box-none" className="flex-1 flex-row justify-end">
-        <Animated.View {...swipe}
+        <Animated.View
           className="bg-surface h-full"
-          style={{ width: panelWidth, transform: [{ translateX: drag ? drag.interpolate({ inputRange: [0, 1], outputRange: [panelWidth, 0] }) : 0 }], paddingTop: insets.top, paddingRight: insets.right, paddingBottom: insets.bottom }}>
+          style={{ width: displayedWidth, transform: [{ translateX: drag ? drag.interpolate({ inputRange: [0, 1], outputRange: [panelWidth, 0] }) : 0 }], paddingTop: insets.top, paddingRight: insets.right, paddingBottom: insets.bottom }}>
+          <View {...swipe} className="flex-1">
           {/* Tab bar */}
           <View className="flex-row border-b border-line pt-3">
             {TABS.map(([key, icon, label]) => {
@@ -301,47 +340,34 @@ export function ContentsPanel({
               </Text>}
               renderItem={({ item: h }) => {
                   const snippet = snippets[snippetKey(h)];
-                  const { color, underline } = decodeHighlightStyle(h.color);
+                  const { color } = decodeHighlightStyle(h.color);
+                  const showHighlight = expanded[h.id + '/highlight'] ?? get(SettingKeys.expandHighlight);
+                  const showNote = expanded[h.id + '/note'] ?? get(SettingKeys.expandNote);
+                  const jump = () => { close(); onJumpOffset(h.start_offset); };
                   return (
                     <View className="px-4 pb-3 border-b border-line">
                       <View className="flex-row items-center min-h-11 gap-2">
                         <View className="h-4 w-4 rounded-full border border-line" style={{ backgroundColor: color ?? colors.mu }} />
-                        <Text numberOfLines={2} className="flex-1 font-ui text-tx text-[13px] font-semibold">
+                        <Pressable accessibilityRole="button" accessibilityLabel={'Open passage in ' + chapterTitle(h.chapter_index)}
+                          onPress={jump} className="flex-1 min-h-11 justify-center">
+                        <Text numberOfLines={2} className="font-ui text-tx text-[13px] font-semibold">
                           {chapterTitle(h.chapter_index)}
-                        </Text>
-                        <Pressable accessibilityRole="button" accessibilityLabel="Highlight options" aria-expanded={menuId === h.id}
-                          onPress={() => setMenuId(menuId === h.id ? null : h.id)}
-                          className={`h-11 w-11 items-center justify-center ${pressFeedback}`}>
-                          <Icon name="ellipsis-vertical" size={18} tone="muted" />
-                        </Pressable>
+                        </Text></Pressable>
+                        <AnnotationOptionsButton expanded={menu?.row.id === h.id} onOpen={(x, y, bottom) => {
+                          panelRoot.current?.measureInWindow((left, top) => setMenu({ row: h, x: x - left, y: y - top, bottom: bottom - top }));
+                        }} />
                       </View>
-                      <Pressable accessibilityRole="button" accessibilityLabel={(underline ? 'Open underlined passage' : 'Open highlighted passage') + ' in ' + chapterTitle(h.chapter_index)}
-                        onPress={() => { close(); onJumpOffset(h.start_offset); }} className={pressFeedback}>
-                        <Text numberOfLines={10} className="text-tx font-serif text-[16px] leading-[21px]">
-                          {snippet || 'Selected passage'}
-                        </Text>
-                        {!!h.note && <View className="mt-3 border-l-2 pl-2" style={{ borderLeftColor: color ?? colors.ln }}>
-                          <Text className="font-ui text-mu text-[11px] tracking-wide">YOUR NOTE</Text>
-                          <Text numberOfLines={5} className="font-ui text-tx text-[14px] mt-1">{h.note}</Text>
-                        </View>}
-                      </Pressable>
-                      {menuId === h.id && (
-                        <View className="mt-2 flex-row flex-wrap justify-end rounded-lg border border-line">
-                          <Pressable accessibilityRole="button" onPress={() => {
-                            setNoteDraft(h.note ?? '');
-                            setEditingId(h.id);
-                            setMenuId(null);
-                          }} className={`px-3 py-2 ${pressFeedback}`}>
-                            <Text className="font-ui text-tx text-[13px]">{h.note ? 'Edit note' : 'Add note'}</Text>
-                          </Pressable>
-                          <Pressable accessibilityRole="button" onPress={() => {
-                            onDeleteHighlight(h.id);
-                            setMenuId(null);
-                          }} className={`px-3 py-2 ${pressFeedback}`}>
-                            <Text className="font-ui text-tx text-[13px]">Delete highlight</Text>
-                          </Pressable>
-                        </View>
-                      )}
+                      <View className="flex-row">
+                        <Disclosure label="Highlight" expanded={showHighlight}
+                          onPress={() => setExpanded(old => ({ ...old, [h.id + '/highlight']: !showHighlight }))} />
+                        {!!h.note && <Disclosure label="Note" expanded={showNote}
+                          onPress={() => setExpanded(old => ({ ...old, [h.id + '/note']: !showNote }))} />}
+                      </View>
+                      {showHighlight && <Pressable accessibilityRole="button" onPress={jump} className={pressFeedback}>
+                        <Text className="text-tx font-serif text-[16px] leading-[21px]">{snippet || 'Selected passage'}</Text>
+                      </Pressable>}
+                      {!!h.note && showNote && <Text className="mt-2 border-l-2 pl-2 font-ui text-tx text-[14px]"
+                        style={{ borderLeftColor: color ?? colors.ln }}>{h.note}</Text>}
                       {editingId === h.id && (
                         <View className="mt-2">
                           <TextInput value={noteDraft} onChangeText={setNoteDraft} multiline
@@ -401,8 +427,31 @@ export function ContentsPanel({
                 })
               )}
           </ScrollView>)}
+          </View>
+          <GestureDetector gesture={resize}><View collapsable={false} accessible accessibilityRole="adjustable"
+            accessibilityLabel="Contents panel width" accessibilityHint="Hold and drag the left edge to resize"
+            accessibilityValue={{ text: Math.round(displayedWidth) + ' points' }}
+            accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+            onAccessibilityAction={e => void onSaveWidth(contentsWidth(width, displayedWidth + (e.nativeEvent.actionName === 'increment' ? 24 : -24)))}
+            style={{ position: 'absolute', top: insets.top, bottom: insets.bottom, left: 0, width: 16, justifyContent: 'center', alignItems: 'center' }}>
+            <View style={{ width: 3, height: 38, borderRadius: 2, backgroundColor: draftWidth === undefined ? colors.ln : accent.hex }} />
+          </View></GestureDetector>
         </Animated.View>
         </View>
+        {menu && <View style={StyleSheet.absoluteFill} accessibilityViewIsModal onAccessibilityEscape={() => setMenu(undefined)}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Dismiss highlight options" onPress={() => setMenu(undefined)} style={StyleSheet.absoluteFill} />
+          <View className="absolute rounded-xl border border-line bg-surface-2 px-1 shadow-lg" style={{
+            right: Math.max(8, width - menu.x), width: Math.min(200, displayedWidth - 16),
+            ...(height - insets.bottom - menu.bottom < 108 * fontScale && menu.y > height / 2
+              ? { bottom: height - menu.y } : { top: menu.bottom }) }}>
+            <Pressable accessibilityRole="button" className={`min-h-11 justify-center px-3 ${pressFeedback}`} onPress={() => {
+              setNoteDraft(menu.row.note ?? ''); setEditingId(menu.row.id); setMenu(undefined);
+            }}><Text className="font-ui text-tx">{menu.row.note ? 'Edit note' : 'Add note'}</Text></Pressable>
+            <Pressable accessibilityRole="button" className={`min-h-11 justify-center px-3 ${pressFeedback}`} onPress={() => {
+              onDeleteHighlight(menu.row.id); setMenu(undefined);
+            }}><Text className="font-ui text-tx">Delete highlight</Text></Pressable>
+          </View>
+        </View>}
       </View>
     </ReaderOverlay>
   );

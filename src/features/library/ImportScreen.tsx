@@ -15,8 +15,8 @@ import {
   View,
 } from 'react-native';
 import { useFocusEffect, useIsFocused, useRouter } from 'expo-router';
-import { ContentTransition, SettingsPlaceholder } from '@/components/ui/ContentTransition';
-import { BookListPlaceholder } from './BookListPlaceholder';
+// import { ContentTransition, SettingsPlaceholder } from '@/components/ui/ContentTransition';
+// import { BookListPlaceholder } from './BookListPlaceholder';
 import { ImportEntryDetails, ViewChoice, type EntryView } from './EntryView';
 import { SelectionButton, SelectionToolbar, SelectionTools, type SelectionAction } from './SelectionTools';
 import { Icon } from '@/components/ui/icon';
@@ -320,7 +320,8 @@ export default function ImportScreen() {
         <AppBar title="Import" leading={navMode === 'side' ? 'menu' : 'none'}
           customAction={reviewing && !busy ? <SelectionTools onChange={changeSelection} /> : undefined} />
       </SelectionToolbar>
-      <ContentTransition loading={false} placeholder={reviewing || run ? <BookListPlaceholder /> : <SettingsPlaceholder />}>
+      {/* The picker and scan controls can render while ImportHistory reads its first page. */}
+      {/* <ContentTransition loading={false} placeholder={reviewing || run ? <BookListPlaceholder /> : <SettingsPlaceholder />}> */}
       <View className="flex-1 px-3 pt-2 pb-3">
         {scanSupported && !reviewing && (
           <View className="mb-3">
@@ -497,7 +498,7 @@ export default function ImportScreen() {
           </ScrollView>
         )}
       </View>
-      </ContentTransition>
+      {/* </ContentTransition> */}
     </Screen>
   );
 }

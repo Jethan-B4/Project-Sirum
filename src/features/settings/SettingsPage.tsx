@@ -1,7 +1,7 @@
 import { ThemedScrollView as ScrollView } from '@/components/ui/ThemedScrollView';
 import { useScrollIndicator } from '@/features/settings/SettingsProvider';
 import React from 'react';
-import { ContentTransition, SettingsPlaceholder } from '@/components/ui/ContentTransition';
+// import { ContentTransition, SettingsPlaceholder } from '@/components/ui/ContentTransition';
 
 import { AppBar, Screen } from '@/components/chrome/app-bar';
 
@@ -17,11 +17,12 @@ export function SettingsPage({
   return (
     <Screen showNav={false}>
       <AppBar title={title} leading="back" />
-      <ContentTransition loading={false} placeholder={<SettingsPlaceholder />}>
+      {/* Static settings controls are ready on entry. */}
+      {/* <ContentTransition loading={false} placeholder={<SettingsPlaceholder />}> */}
       <ScrollView showsVerticalScrollIndicator={showScrollbar} contentContainerStyle={{ padding: 12, paddingBottom: 32 }}>
         {children}
       </ScrollView>
-      </ContentTransition>
+      {/* </ContentTransition> */}
     </Screen>
   );
 }

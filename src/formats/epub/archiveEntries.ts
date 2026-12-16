@@ -10,12 +10,14 @@ import {
 type EntryHandler = (data: Uint8Array) => Promise<void> | void;
 
 /** Inflate selected entries, yielding for disk writes after each compressed input block. */
-export async function scanEntries(source: string | Uint8Array, select: (name: string) => EntryHandler | undefined, done: () => boolean) {
+export async function scanEntries(source: string | Uint8Array, select: (name: string) => EntryHandler | undefined, done: () => boolean,
+  selectedLimit = MAX_SELECTED_ARCHIVE_BYTES) {
   const pending: Promise<void>[] = [];
   const guard = createArchiveGuard();
   let selectedBytes = 0;
   const unzip = new Unzip((entry) => {
     const name = guard(entry.name, entry.originalSize);
+    if (entry.name.endsWith('/')) return;
     const consume = select(name);
     if (!consume) return;
     const pieces: Uint8Array[] = [];
@@ -24,7 +26,7 @@ export async function scanEntries(source: string | Uint8Array, select: (name: st
       if (error) throw error;
       length += data.length;
       selectedBytes += data.length;
-      if (length > MAX_ARCHIVE_ENTRY_BYTES || selectedBytes > MAX_SELECTED_ARCHIVE_BYTES) {
+      if (length > MAX_ARCHIVE_ENTRY_BYTES || selectedBytes > selectedLimit) {
         throw new ArchiveRejectedError('extracted content exceeds the size limit.');
       }
       pieces.push(data);

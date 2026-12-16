@@ -1,6 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, Switch, Text, View } from 'react-native';
+import { CoverButton } from './CoverButton';
 import { BottomSheet } from '@/components/ui/sheet';
 import { PrimaryButton, SegmentedControl } from '@/components/ui/controls';
 import { useChrome } from '@/components/chrome/app-bar';
@@ -88,6 +89,7 @@ export function BookSelection({ selection, visible, category, history, refresh }
       <SelectionButton icon="close" label="Exit selection" onPress={() => setIds(null)} />
       <Text className="font-ui text-tx flex-1">{selected.length} selected</Text>
       <SelectionTools onChange={action => setIds(new Set(visible.filter(b => action === 'all' || (action === 'invert' && !ids?.has(b.id))).map(b => b.id)))} />
+      {selected.length === 1 && <CoverButton key={selected[0].id} book={selected[0]} refresh={refresh} />}
       <SelectionButton icon="pricetags-outline" label="Add or move to category" disabled={!selected.length} onPress={() => open('organize')} />
       <SelectionButton icon="trash-outline" label="Remove selected entries" disabled={!selected.length} onPress={() => open('remove')} />
     </View></SelectionToolbar>

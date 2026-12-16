@@ -17,6 +17,8 @@ export const SettingKeys = {
   readerHighlightStyle: 'reader.highlightStyle',
   readerNextButton: 'reader.nextChapterButton',
   readerEdgeTaps: 'reader.edgeTaps',
+  expandHighlight: 'reader.expandHighlight',
+  expandNote: 'reader.expandNote',
   readerTransition: 'reader.transition',
   readerTransitionSpeed: 'reader.transitionSpeed',
 
@@ -163,6 +165,8 @@ export interface SettingValues {
   [SettingKeys.readerHighlightStyle]: string;
   [SettingKeys.readerNextButton]: boolean;
   [SettingKeys.readerEdgeTaps]: boolean;
+  [SettingKeys.expandHighlight]: boolean;
+  [SettingKeys.expandNote]: boolean;
   [SettingKeys.readerTransition]: 'fade' | 'slide' | 'none';
   [SettingKeys.readerTransitionSpeed]: 'fast' | 'normal' | 'slow';
   [SettingKeys.readerPercentageMode]: PercentageMode;
@@ -246,6 +250,8 @@ export const SettingDefaults: SettingValues = {
   [SettingKeys.readerHighlightStyle]: '#f4e88b',
   [SettingKeys.readerNextButton]: true,
   [SettingKeys.readerEdgeTaps]: true,
+  [SettingKeys.expandHighlight]: true,
+  [SettingKeys.expandNote]: false,
   [SettingKeys.readerTransition]: 'fade',
   [SettingKeys.readerTransitionSpeed]: 'normal',
   [SettingKeys.readerPercentageMode]: 'book',

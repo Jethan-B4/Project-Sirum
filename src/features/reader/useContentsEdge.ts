@@ -6,11 +6,17 @@ import { useCompetingGestures, usePanGesture, useTapGesture } from 'react-native
 const native = Platform.OS === 'android'
   ? requireOptionalNativeModule<{ readerEdge?: (top: number, height: number) => Promise<void> }>('SirumTextActions') : null;
 
-export function useContentsEdge(enabled: boolean, width: number, top: number, height: number, reduced: boolean, open: () => void, tap: () => void) {
+export function contentsWidth(windowWidth: number, saved?: number) {
+  const max = Math.max(1, windowWidth - 24);
+  const min = Math.min(max, 228);
+  return Math.min(max, Math.max(min, Number.isFinite(saved) ? saved! : Math.min(windowWidth * 0.78, 340)));
+}
+
+export function useContentsEdge(enabled: boolean, width: number, top: number, height: number, reduced: boolean, open: () => void, tap: () => void, savedWidth?: number) {
   const [dragging, setDragging] = useState(false);
   if (!enabled && dragging) setDragging(false);
   const [position] = useState(() => new Animated.Value(0));
-  const panelWidth = Math.min(width * 0.78, 340);
+  const panelWidth = contentsWidth(width, savedWidth);
   useEffect(() => {
     if (!enabled || height <= top) return;
     void native?.readerEdge?.(top, height - top).catch(() => {});

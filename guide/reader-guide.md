@@ -28,11 +28,15 @@ In the library filter sheet, field and direction appear when you choose **Sort b
 
 Settings and the reading style editor group two or three choices in a single pill. Longer lists open as dropdowns with a checked, highlighted choice. **Settings → Appearance** lets you adjust transition timing. **Settings → Help** includes the welcome tour, import troubleshooting and answers about reading, storage and updates. On every platform, **Settings → About → App updates** can check GitHub and reopen the last release notes offline. APK installation is available in the production Android app.
 
+### Change a book cover
+
+Select one book in Library, a category, or History. Tap **Edit book cover** (the image icon), then choose an image. **Save in Sirum** changes the artwork for that library entry. **Save in Sirum and export EPUB** also writes a new book with the cover embedded to a folder you choose. TXT books export as EPUB because plain text has no embedded cover. Continue reading the existing library entry to keep its bookmarks, notes, and position. An exported copy has a different file fingerprint if you import it later.
+
 ## Import history, storage and backups
 
 These controls are available in development builds after v1.3.1.
 
-While Import is idle, **Import history** shows recent filenames, timestamps and outcomes from both import methods. A failed or skipped file includes the recorded reason. In file review, the three icons beside **Import** select all files, invert the selection or clear it.
+While Import is idle, **Import history** shows the eight most recent files, with timestamps and outcomes from both import methods. Tap **Show more imports** for up to 20 older entries at a time. You can scan a folder or choose files while history loads. A failed or skipped file includes the recorded reason. In file review, the three icons beside **Import** select all files, invert the selection or clear it.
 
 **Settings → Import and storage** lists library books by original file size and shows free device space. On supported native installations it also shows the installed app, its data and the cache portion of that data. File sizes use decimal units. For example, 1 MB is 1,000,000 bytes. Book files are part of user data. Extracted chapters and covers take additional space.
 
@@ -44,7 +48,9 @@ The file contains reading positions, bookmarks, highlights and notes, categories
 
 ## Highlights and notes
 
-Hold a word and slide the same finger to the other end of the passage. Lift to open the highlight toolbar. You can fine-tune either handle, choose a color, toggle **Underline**, and tap **Save**. Scrolling hides the toolbar while preserving the selection. It returns when scrolling settles and the selected text is visible. Drag either handle across the other to extend the selection in the opposite direction. **Adjust range** lets you tap the first and last words separately.
+Hold a word and slide the same finger to the other end of the passage. Lift to open the highlight toolbar. Drag either handle to select individual characters inside a word. The magnifier underlines the character under the moving handle and moves below your finger near the top of the screen. Drag a handle past the other to reverse direction. **Adjust range** also lets you tap the first and last words separately. Choose **Start** or **End**, then **One earlier** or **One later** to move that handle by exactly one character. Choose a color, toggle **Underline**, and tap **Save**. Scrolling hides the toolbar until the passage is visible and scrolling settles.
+
+In the selection toolbar, tap **Highlight** or **Note** to fold or reveal each preview independently. **Edit note** opens the full note.
 
 **Search** sends the selected passage to the Google app. If it is unavailable, your browser opens the same Google query. **More** scrolls within a compact menu. On Android, compatible installed apps can offer actions such as dictionary lookup, Reddit search, or sharing a passage to Gemini. **Read aloud** appears when the device reports an available voice. On iOS, **Dictionary** appears when the system has a definition for the selection. **More apps** opens the system share sheet.
 
@@ -56,7 +62,7 @@ The status bar follows the reading controls. Highlighting and opening Contents f
 
 Scroll indicators follow the app theme. On the reading page, the indicator follows the page background, including custom reading colors.
 
-The **Aa** panel scrolls within a compact window. **Text size** changes in 5% steps from 60% to 200%, both here and in Reader settings. Loading placeholders show a gentle moving highlight while books, settings or a chapter opens. The device’s reduced-motion setting keeps the placeholders still.
+The **Aa** panel scrolls within a compact window. **Text size** changes in 5% steps from 60% to 200%, both here and in Reader settings. Loading placeholders appear in book lists, chapters, search results and import history. The device’s reduced-motion setting keeps the placeholders still.
 
 In **Aa → Layout → Chapter headings**, choose **Book default**, **Customize** or **None**. The custom length runs from 1 to 100 vw. One vw is 1% of the current window width. Start at either edge, grow outward from the center, or draw from the center toward one edge. A line stops at the available edge, so a one-sided line starting at the center can fill at most half the width. Choose a solid, double, wavy, diamond, circle-ended or dashed rule and set the space above and below it.
 
@@ -83,7 +89,9 @@ Tap the passage to show the toolbar, then open **Aa** and choose a flow.
 
 Drag the progress slider to preview a passage. **Current chapter** moves within the open chapter. **Whole book** can preview another chapter. Paged previews turn by page, Scrolled and Continuous previews move vertically, and Auto follows the active flow. Release to save that position. Back returns to where the drag started.
 
-To open **Contents**, drag inward from the upper-right edge at toolbar height, even when the controls are hidden. You can also open it from **More**.
+To open **Contents**, drag inward from the upper-right edge at toolbar height, even when the controls are hidden. You can also open it from **More**. To resize it, hold the grip on the panel’s left edge for about half a second, then drag sideways. Sirum remembers the width for this book on this device.
+
+In **Contents → Annotations**, tap **Highlight** or **Note** to expand or collapse that part of an entry. Tap the chapter title to jump even when both are folded. The three-dot menu beside the chapter offers note editing and highlight deletion. Under **Settings → Reader → Contents panel**, choose which parts start expanded each time you open the panel. Initially, highlighted text is visible and notes are folded.
 
 Tap **Search in book** on the toolbar and enter a word or phrase. Matches appear in reading order. You can open a match while the placeholders below it indicate that the search is continuing.
 

@@ -11,7 +11,9 @@ import { pressFeedback } from '@/components/ui/press-feedback';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { contrastText } from '@/lib/color';
 import { ReaderOverlay } from './ReaderOverlay';
-import { offsetOnLine, selectionEndpoints, type RangeEdge, type SelectionAnchor, type SelectionLayout, type SelectionLine } from './textSelection';
+import { Disclosure } from './Disclosure';
+import { SelectionMagnifier } from './SelectionMagnifier';
+import { caretOnLine, graphemeAt, measuredLine, selectionEndpoints, type RangeEdge, type SelectionAnchor, type SelectionLayout, type SelectionLine } from './textSelection';
 import { selectionApps, type SelectionAction, type SelectionApp } from './selectionApps';
 import { getAvailableVoicesAsync } from 'expo-speech';
 import { usePassageSpeech } from './usePassageSpeech';
@@ -23,8 +25,9 @@ const COLORS = [
 ] as const;
 
 export function ReaderSelectionPopup({
-  text, anchor, start, end, scrolling, layoutRef, onDragEdge, color, underline, note, picking, busy, onClose, onSelectAll, onAction, onColor, onUnderline, onPickEdge, onRemove, onSave,
+  chapter, fontFamily, text, anchor, start, end, scrolling, layoutRef, onDragEdge, color, underline, note, picking, busy, onClose, onSelectAll, onAction, onColor, onUnderline, onPickEdge, onRemove, onSave,
 }: {
+  chapter: string; fontFamily?: string;
   text: string;
   anchor: SelectionAnchor;
   layoutRef: React.RefObject<SelectionLayout>;
@@ -106,17 +109,26 @@ export function ReaderSelectionPopup({
       if (frame !== undefined) cancelAnimationFrame(frame);
     };
   }, [layoutRef, width, height, picking, editingNote]);
-  const points = selectionEndpoints(lines, start, end);
+  const glyphs = React.useMemo(() => Array.from(new Set(['n', '\u2003', ...lines.flatMap(line =>
+    Array.from(chapter.slice(line.offset, line.offset + line.length)).filter(glyph => !/[\r\n]/.test(glyph)))])), [chapter, lines]);
+  const [widths, setWidths] = useState(new Map<string, number>());
+  const measured = React.useMemo(() => widths.size ? lines.map(line => measuredLine(line, chapter, widths)) : lines, [lines, widths, chapter]);
+  const points = selectionEndpoints(measured, start, end);
+  const [lens, setLens] = useState<{ offset: number; anchor: SelectionAnchor }>();
+  const [showExcerpt, setShowExcerpt] = useState(true);
+  const [showNote, setShowNote] = useState(false);
   const [swapped, setSwapped] = useState(false);
   function drag(handle: RangeEdge, fixed: number, x: number, y: number) {
     let closest: SelectionLine | undefined;
     let distance = Infinity;
-    for (const line of lines) {
+    for (const line of measured) {
       const dy = Math.abs(y - line.y - line.height / 2);
       if (dy < distance) { closest = line; distance = dy; }
     }
     if (closest) {
-      const offset = offsetOnLine(closest, x);
+      const caret = caretOnLine(closest, x);
+      const offset = Math.min(chapter.length - 1, Math.max(0, caret > fixed ? caret - 1 : caret));
+      setLens({ offset, anchor: { x, y } });
       if (offset !== fixed) setSwapped(handle === 'start' ? offset > fixed : offset < fixed);
       onDragEdge(fixed, offset);
     }
@@ -165,8 +177,22 @@ export function ReaderSelectionPopup({
       paddingLeft: insets.left + 8, paddingRight: insets.right + 8 }]}>
       <View className="self-center max-w-[380px] rounded-xl border border-line bg-surface-2 px-3">
         <Text accessibilityLiveRegion="polite" className="font-ui text-tx text-center text-[14px] pt-2">
-          {picking === 'start' ? 'Tap the first word of the passage' : 'Tap the last word of the passage'}
+          {picking === 'start' ? 'Tap the first word or move the start by one character' : 'Tap the last word or move the end by one character'}
         </Text>
+        <Text numberOfLines={2} className="text-center font-serif text-tx" ellipsizeMode={picking === 'start' ? 'tail' : 'head'}>
+          {picking === 'start' ? text.slice(0, 200) : text.slice(-200)}
+        </Text>
+        <View className="flex-row">
+          {([-1, 1] as const).map(direction => <Action key={direction}
+            label={direction < 0 ? 'One earlier' : 'One later'} onPress={() => {
+              const leading = picking === 'start';
+              const moving = graphemeAt(chapter, leading ? start : end - 1);
+              if (!moving) return;
+              const offset = direction < 0 ? moving.start - 1 : moving.end;
+              if (offset < 0 || offset >= chapter.length || (leading ? offset >= end : offset < start)) return;
+              onDragEdge(leading ? end - 1 : start, offset);
+            }} />)}
+        </View>
         <View className="flex-row">
           <Action label="Start" selected={picking === 'start'} onPress={() => onPickEdge('start')} />
           <Action label="End" selected={picking === 'end'} onPress={() => onPickEdge('end')} />
@@ -180,12 +206,23 @@ export function ReaderSelectionPopup({
   return (
     <>{noteEditor}<ReaderOverlay inline visible={!editingNote} onClose={onClose}>
         <View pointerEvents="box-none" className="flex-1" onLayout={e => setAvailableHeight(e.nativeEvent.layout.height)}>
+          <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+            style={{ position: 'absolute', width: 100, height: 1, opacity: 0, overflow: 'hidden' }}>
+            <Text style={{ fontFamily, fontSize: 20 }} allowFontScaling={false} onTextLayout={e => {
+              const rows = e.nativeEvent.lines;
+              if (rows.length !== glyphs.length) return;
+              // Bracket each glyph with a sentinel so trailing spaces have a measurable advance.
+              const next = new Map(glyphs.map((glyph, i) => [glyph, Math.max(0, rows[i].width - rows[0].width * 2 / 3)]));
+              setWidths(old => old.size === next.size && glyphs.every(g => old.get(g) === next.get(g)) ? old : next);
+            }}>{glyphs.map(g => 'n' + g + 'n').join('\n')}</Text>
+          </View>
+          {dragging && lens && <SelectionMagnifier chapter={chapter} fontFamily={fontFamily} {...lens} />}
           {!scrolling && (['start', 'end'] as const).map(handle => {
             const edge = swapped ? (handle === 'start' ? 'end' : 'start') : handle;
             const point = points[edge];
             return point && <SelectionHandle key={handle} edge={edge} point={point} color={color}
               opposite={edge === 'start' ? end - 1 : start}
-              onDrag={(pivot, x, y) => drag(handle, pivot, x, y)} onDragging={setDragging} />;
+              onDrag={(pivot, x, y) => drag(handle, pivot, x, y)} onDragging={active => { setDragging(active); if (!active) setLens(undefined); }} />;
           })}
           <View accessibilityViewIsModal={!hideToolbar} accessibilityElementsHidden={hideToolbar} importantForAccessibility={hideToolbar ? "no-hide-descendants" : "auto"} pointerEvents={busy || hideToolbar ? 'none' : 'auto'}
             onLayout={e => setPopupHeight(e.nativeEvent.layout.height)}
@@ -202,16 +239,15 @@ export function ReaderSelectionPopup({
                 {onRemove && <Action label="Remove highlight" onPress={onRemove} />}
                 <Action label="Back" onPress={() => setMore(false)} />
               </View> : <>
+              <View className="flex-row items-center border-b border-line">
+              <Disclosure label="Highlight" expanded={showExcerpt} onPress={() => setShowExcerpt(value => !value)} />
               <Pressable accessibilityRole="button" accessibilityLabel="Adjust selected passage"
                 disabled={preparing} onPress={adjustRange} className={`min-h-9 flex-row items-center gap-2 px-3 border-b border-line ${pressFeedback}`}>
-                <View className="flex-1 items-start">
-                  <View style={{ maxWidth: '100%', borderBottomWidth: 2, borderBottomColor: underline ? color : 'transparent' }}>
-                    <Text numberOfLines={1} className="font-ui text-mu text-[13px]">{text.length <= 120 ? text : text.slice(0, 120) + '…'}</Text>
-                  </View>
-                </View>
                 {preparing && <ActivityIndicator size="small" color={accent.hex} />}
                 <Text accessibilityLiveRegion="polite" className="font-ui text-[12px] font-semibold" style={{ color: accent.hex }}>{preparing ? 'Preparing…' : 'Adjust range'}</Text>
-              </Pressable>
+              </Pressable></View>
+              {showExcerpt && <Text numberOfLines={3} className="px-3 py-1 font-ui text-mu text-[13px]"
+                style={{ textDecorationLine: underline ? 'underline' : 'none' }}>{text.slice(0, 320)}</Text>}
               <View className="flex-row items-center px-1">
                 <Action label="Copy" onPress={() => onAction('copy')} />
                 <Action label="Share" onPress={() => onAction('share')} />
@@ -247,9 +283,10 @@ export function ReaderSelectionPopup({
                 </Pressable>
               </View>
               <View className="flex-row items-center border-t border-line px-3">
+                {!!note && <Disclosure label="Note" expanded={showNote} onPress={() => setShowNote(value => !value)} />}
                 <Pressable accessibilityRole="button" accessibilityLabel={note ? 'Edit note' : 'Tap to add a note'}
                   onPress={() => setEditingNote(true)} className={`min-h-11 flex-1 justify-center ${pressFeedback}`}>
-                  <Text numberOfLines={1} className="font-ui text-mu text-[14px]">{note || 'Tap to add a note'}</Text>
+                  <Text numberOfLines={1} className="font-ui text-mu text-[14px]">{note ? 'Edit note' : 'Tap to add a note'}</Text>
                 </Pressable>
                 <Pressable accessibilityRole="button" accessibilityLabel="Save highlight" disabled={busy}
                   className={`ml-2 min-h-11 justify-center px-2 ${pressFeedback}`} onPress={() => onSave(note)}>
@@ -257,6 +294,7 @@ export function ReaderSelectionPopup({
                   <Text className="font-ui font-semibold text-[14px]" style={{ color: accent.hex }}>{busy ? 'Saving…' : 'Save'}</Text>
                 </Pressable>
               </View>
+              {showNote && !!note && <Text className="px-3 pb-2 font-ui text-tx">{note}</Text>}
               </>}
             </ScrollView>
           </View>

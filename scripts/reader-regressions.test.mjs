@@ -1,6 +1,19 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { heldPassage } from '../src/features/reader/textSelection.ts';
+import { caretOnLine, characterSelection, heldPassage, measuredLine } from '../src/features/reader/textSelection.ts';
+
+test('handles select inside a word in either direction and preserve grapheme clusters', () => {
+  const text = 'shelf e\u0301 👩🏽‍💻';
+  assert.equal(text.slice(...Object.values(characterSelection(text, 3, 1))), 'hel');
+  assert.deepEqual(characterSelection(text, 2, 2), { start: 2, end: 3 });
+  assert.equal(text.slice(...Object.values(characterSelection(text, 7, 6))), 'e\u0301');
+  assert.equal(text.slice(...Object.values(characterSelection(text, 10, text.length - 1))), '👩🏽‍💻');
+  const line = measuredLine({ offset: 0, length: 3, prefix: 0, x: 4, width: 20 }, 'Wil',
+    new Map([['W', 14], ['i', 2], ['l', 4]]));
+  assert.equal(caretOnLine(line, 18), 1);
+  assert.equal(caretOnLine(line, 20), 2);
+  assert.equal(caretOnLine(line, 24), 3);
+});
 
 test('a continuous hold keeps its first word through forward and backward drags', () => {
   const text = 'first word\nlast 😊';

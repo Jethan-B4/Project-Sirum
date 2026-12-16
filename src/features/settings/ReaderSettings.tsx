@@ -21,6 +21,12 @@ export default function ReaderSettings() {
 
   return (
     <SettingsPage title="Reader">
+      <Section title="Contents panel" description="Choose what opens expanded in Annotations each time you open Contents.">
+        <ToggleRow label="Show highlighted text" value={get(SettingKeys.expandHighlight)}
+          onChange={value => set(SettingKeys.expandHighlight, value)} />
+        <ToggleRow label="Show attached notes" value={get(SettingKeys.expandNote)}
+          onChange={value => set(SettingKeys.expandNote, value)} />
+      </Section>
       <Section title="Chapter navigation">
         <ToggleRow label="Turn with edge taps" value={get(SettingKeys.readerEdgeTaps)}
           onChange={(value) => set(SettingKeys.readerEdgeTaps, value)} />
