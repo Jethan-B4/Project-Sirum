@@ -1,19 +1,34 @@
-# Sirum: Development Progress
+# Sirum development progress
 
-Tracks implementation status against `offline-reader-dev-plan.md`. Update this file as milestones complete.
+*Last updated December 17, 2026* · [Development plan](./offline-reader-dev-plan.md) · [Reader Guide](../guide/reader-guide.md)
 
-**Last updated:** 2026-12-17
+## v1.5.0 Android release
 
----
+**Android code 8** · [Release notes](./changelog-v1.5.0.md) · [APK verification](./android-releases.md#v150-signed-android-build) · [Build steps](./building-and-packaging.md)
 
-## Post-v1.4.0 development patch
+### Changes since v1.4.0
 
-- **Reader** · The Note toggle sits beside More. More hides or shows the excerpt. Selection magnification distinguishes the held character from the rest of the range. Search displays up to three lines in reader typography. A temporary highlight follows a completed search jump.
-- **Library** · Manual placements reserve global slots until explicitly refreshed. Android users can opt into showing three titles in launcher shortcuts and a home screen widget.
-- **Storage** · New text and layout files use bounded gzip compression when beneficial. The storage panel offers verified compaction for older imports. Android compares large extracted illustrations to the original ZIP entries before freeing copies and restores them per chapter. Android clears the old image disk cache once and trims obsolete installers and stale temporary files offline. Local book images use memory caching. Storage usage separates cache from persistent data, measures active titles and recoverable copies, and offers manual cleanup.
-- **Appearance** · Theme previews, revised greens, Android system colors, Cappuccin, pure black, tablet navigation, and date and time controls. See the [Reader Guide](../guide/reader-guide.md#appearance).
-- **Sync** · Optional Google sign-in and manual snapshot merge are implemented. The hosted migration, provider setup, cross-account RLS checks and two-device OAuth test remain pending. See [cloud setup](./cloud-sync.md).
-- **Checks** · TypeScript, Expo lint, 87 tests, Android module compilation, resource linking and a Metro Android export passed. A JVM test with stub Android paths and index verified exact duplicate-image removal and recovery, including retention of a different image of the same length. A second JVM test checked per-book totals and removal of stale files while retaining a pending installer. The physical phone report of 876 MB including 203 MB cache, final layout, launcher interactions and media restoration on an Android device still need verification.
+| Area | What changed |
+| --- | --- |
+| **Reader** | Note controls sit beside More. The excerpt folds independently. The magnifier marks the held character. Search uses reader typography, up to three preview lines and a temporary mark at the destination. |
+| **Library** | A drop reserves the book’s position until the reader explicitly resets placements. Android can display up to three titles in a widget and long-press shortcuts. |
+| **Appearance** | Preview palettes, use Android system colors, choose pure black in dark mode and set date and time formats. [Appearance instructions](../guide/reader-guide.md#appearance) |
+| **Sync** | Google sign-in and manual two-way snapshot merge are optional. Sign-in alone never uploads the library. [Cloud setup](./cloud-sync.md) |
+
+### Storage and upgrade behavior
+
+1. New imports use bounded gzip compression when it saves space. **Compress chapter files** also handles older imports and recoverable copies.
+2. Android verifies large duplicate illustrations against the original EPUB before freeing them. Opening an illustrated chapter can restore those files.
+3. Local book images use memory caching. Android clears the old image cache once and trims expired temporary files and obsolete installers offline.
+4. **Storage usage** separates cache from persistent data. Compare original sizes, full book folders and retained copies before clearing anything.
+
+### Release review
+
+- **Performance** · With home screen titles off, navigation no longer schedules a launcher refresh. Unchanged lists avoid repeated widget updates. Launcher labels have a length limit.
+- **Account recovery** · A failed session read leaves offline reading available. A late response cannot replace a newer sign-in event. Failed status checks now display an unavailable state.
+- **Automated checks** · Expo lint, TypeScript and 88 tests passed, including a new check that both npm manifests and the offline changelog match the app version. Earlier JVM checks verified exact duplicate-image recovery, per-book measurements and safe cleanup with a pending installer.
+- **Signed upgrade** · The v1.4.0 test library retained 5% progress and its bookmark. Verified compression, image recovery, temporary file cleanup, search highlighting, annotation visibility, persistent drag order, theme controls and shortcut opt-in. See the [measured results](./android-releases.md#storage-and-launcher-checks).
+- **Still to validate** · Live Google sign-in, cross-account database isolation and two-device sync require a configured service. Measure storage on the owner’s phone separately. Its reported 876 MB of user data included 203 MB of cache.
 
 ## v1.4.0 Android release
 

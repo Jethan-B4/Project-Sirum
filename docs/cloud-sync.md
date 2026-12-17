@@ -1,6 +1,14 @@
 # Google sign-in and reading data sync
 
-*Development setup after v1.4.0.* Offline reading and folder backups work independently of this feature.
+*For maintainers of Sirum v1.5.0.* For device instructions, see [Sync with Google](../guide/reader-guide.md#sync-with-google).
+
+**Before enabling sync**, verify the database migration, Google provider and return URL on the intended project. Building an APK does not configure the hosted service. Offline reading and folder backups work without a login.
+
+| Component | Purpose |
+| --- | --- |
+| **Supabase JavaScript client** | Included in Sirum for authentication and manual sync |
+| **Supabase CLI** | Optional tool for reviewing and applying migrations |
+| **Google OAuth client secret** | Stored in the provider configuration on Supabase only |
 
 ## Configure a Supabase project
 
@@ -25,4 +33,4 @@
 1. Confirm that anonymous access is denied. With test accounts A and B, verify B cannot read, update or delete A’s row and cannot insert a row for A. Check that a stale revision update affects zero rows.
 2. On two native installations sign in as A. Import identical book bytes under different filenames. Save a bookmark on one device and a note on the other. Sync both, then sync the first again. Verify both records and the most recent position. Repeat and check for duplicates.
 3. Test a missing book, conflicting reading preferences, cancellation, offline retry and local sign-out. Check that the local library remains readable, including after clearing the cloud copy.
-4. Exercise the widget and long-press shortcuts only in a rebuilt Android app. The local Android module now includes resources and a manifest receiver. Expo Go cannot supply them.
+4. Force-close and reopen the signed app. Confirm the saved session can restore or sign out, then verify offline reading with the network disabled.

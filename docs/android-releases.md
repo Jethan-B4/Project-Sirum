@@ -2,7 +2,42 @@
 
 Sirum distributes Android releases as signed APKs. Each release record includes a checksum for verifying the download.
 
-The [1.0.0 APK](../releases/android/sirum-1.0.0.apk) weighs **51,257,109 bytes**. Its file SHA-256 is `3e5c89045068e42c198d52a4603b9909d67cf6ac8704b7d35399d962d8f0ae2d`. Compare this value with `Get-FileHash releases/android/sirum-1.0.0.apk` to verify a copy.
+[Build and sign](./building-and-packaging.md) · [Release identity](#preserve-the-release-identity) · [Publish](#publish-through-github)
+
+## v1.5.0 signed Android build
+
+**Version code 8** · Original package `com.jethan44.sirum` · [Release notes](./changelog-v1.5.0.md) · [Reader Guide](../guide/reader-guide.md#updating-on-android)
+
+| Signed APK | Verified value |
+| --- | --- |
+| File | `sirum-1.5.0.apk` |
+| Size | **55,030,928 bytes** · 77,992 bytes larger than v1.4.0 |
+| SHA-256 | `dee8e07e195197b1f3efad985b9b67b5cdffa9321068d4d35b52109c3a0802e9` |
+| CPU architectures | ARM and x86, each in 32-bit and 64-bit variants |
+
+**Package checks** · The production certificate, original package ID, 16 KB alignment and all 1,364 archive entries passed verification. The packaged changelog matches the Markdown source. The optimized app retains the Room constructor required for WorkManager.
+
+**Upgrade test** · Updating a signed v1.4.0 emulator installation kept the same Android app ID and first installation time. The installed APK matched the checksum above. The TXT reopened at **5%** and its bookmark remained at **5% of the chapter**. **About → Last release notes** showed v1.5.0.
+
+### Storage and launcher checks
+
+| Two-book test library | Before compression | After compression |
+| --- | ---: | ---: |
+| Original copies | 284.7 kB | 284.7 kB |
+| Extracted illustrations | 228.7 kB | 0 B |
+| Chapters, covers and fonts | 114.4 kB | 4.2 kB |
+| **Total book folders** | **627.7 kB** | **288.8 kB** |
+
+These rounded values come from a synthetic TXT and a one-chapter illustrated EPUB imported on v1.4.0. **Clear temporary files** separately reduced the reported cache by 327.7 kB. Reopening the EPUB restored and displayed the illustration, so the immediate reduction can shrink as you read. Savings depend on each library.
+
+### Reader and library checks
+
+- Searching the compressed TXT for **Paragraph 87** opened the correct passage with a visible temporary highlight.
+- Saving a highlight and toggling **Hide highlight** and **Show highlight** in Contents hid and restored its excerpt.
+- A book dragged into the first slot stayed there after a cold restart. The emulator crash log was empty.
+- Android registered **Sirum Library** and created two dynamic shortcuts when **Show book titles** was enabled. Switching it off removed both shortcuts. The emulator also opened Sync and the appearance previews.
+
+**Deployment** · This is a locally prepared build. Check [Google sign-in and sync](./cloud-sync.md) against the intended service before announcing cloud availability.
 
 ## v1.4.0 signed Android build
 
@@ -64,20 +99,9 @@ Use the established release signing identity for Android updates. Maintain an en
 
 ## Commit the first APK
 
-1. Keep the signed file at `releases/android/sirum-1.0.0.apk`. Runtime assets belong under `assets/`. The app has no import or native asset-copy rule for `releases/`, and `.easignore` excludes the entire directory from EAS uploads.
-2. Stage your source and documentation changes. Add the APK and review the staged files before committing.
+The [1.0.0 APK](../releases/android/sirum-1.0.0.apk) weighs **51,257,109 bytes**. Its file SHA-256 is `3e5c89045068e42c198d52a4603b9909d67cf6ac8704b7d35399d962d8f0ae2d`. Compare this value with `Get-FileHash releases/android/sirum-1.0.0.apk` to verify a copy.
 
-   ```sh
-   git add -- .gitignore .easignore README.md app.json package.json package-lock.json
-   git add -- src/app/_layout.tsx src/features/settings/AboutSettings.tsx src/features/updates
-   git add -- scripts/github-release.test.mjs scripts/sign-android-release.ps1 scripts/windows-android-link.gradle
-   git add -- docs/android-releases.md docs/development-progress.md docs/offline-reader-dev-plan.md
-   git add -- releases/android/sirum-1.0.0.apk
-   git diff --cached --stat
-   git commit -m "Prepare Sirum 1.0.0 for Android release"
-   ```
-
-3. Push the reviewed commit when ready. Tracking the first APK increases Git history and clone size once. The next Android build contains only its own code and assets. Later versioned APKs under `releases/android/` are ignored by Git and can be uploaded directly to GitHub Releases.
+The first APK is tracked for historical reasons. **Later APKs** stay in the ignored releases/android folder and are attached to GitHub Releases separately. The EAS upload excludes this folder.
 
 ## Build and package the APK
 
@@ -85,14 +109,14 @@ Follow the [build and packaging guide](./building-and-packaging.md) for the Wind
 
 ## Publish through GitHub
 
-1. Push the reviewed release commit and its version tag (for example `v1.4.0`).
-2. Create a GitHub Release for that tag. Attach the matching signed APK, use the versioned Markdown changelog as the description, and mark the stable release **Latest**. The update prompt and **About → App updates** display the same formatted notes. To publish v1.4.0 with an authenticated GitHub CLI, run
+1. Push the reviewed release commit and its version tag (for example `v1.5.0`).
+2. Create a GitHub Release for that tag. Attach the matching signed APK, use the versioned Markdown changelog as the description, and mark the stable release **Latest**. The update prompt and **About → App updates** display the same formatted notes. To publish v1.5.0 with an authenticated GitHub CLI, run
 
    ```sh
-   gh release create v1.4.0 releases/android/sirum-1.4.0.apk --repo Jethan-B4/Project-Sirum --verify-tag --latest --notes-file docs/changelog-v1.4.0.md
+   gh release create v1.5.0 releases/android/sirum-1.5.0.apk --repo Jethan-B4/Project-Sirum --verify-tag --latest --notes-file docs/changelog-v1.5.0.md
    ```
 
-   The updater matches the APK by filename and tagged download URL, and verifies its digest. Attach the signed file under the exact name `sirum-1.4.0.apk`. [GitHub Releases API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)
-3. From v1.3.1, install the offered update. Check that Android updated the existing installation and reopen a book to verify its saved position and bookmark.
+   The updater matches the APK by filename and tagged download URL, and verifies its digest. Attach the signed file under the exact name `sirum-1.5.0.apk`. [GitHub Releases API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)
+3. From v1.4.0, install the offered update. Check that Android updated the existing installation and reopen a book to verify its saved position and bookmark.
 
 Checks run when the standalone Android app starts and when the user taps the settings button. Users can dismiss the prompt, continue reading offline, or retry an interrupted download. The updater only opens files matching the expected GitHub asset URL, size and SHA-256. Android verifies the package signature before replacing the installed app. To roll back a faulty release for devices that already installed it, publish a corrected build with higher version numbers.

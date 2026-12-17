@@ -60,7 +60,7 @@ function AccountSync() {
     </Section>
     {user && <Section title="Reading data" description="Sync now merges this device with your private Supabase copy. This includes titles, reading history, positions, bookmarks, notes, highlights, categories and reader preferences. Book files, covers, searches and device settings stay here.">
       <Text className="font-ui text-mu">{status ? 'Last cloud update · ' + formatDate(status.updated_at)
-        : status === null ? 'No cloud copy yet.' : 'Cloud status pending'}</Text>
+        : status === null ? 'No cloud copy yet.' : message ? 'Cloud status unavailable' : 'Cloud status pending'}</Text>
       <Text className="font-ui text-tx">Import the same book files on each device. The latest reading position and edits win. Deletions do not sync. Older items can return. Switching accounts keeps this device’s library, so check the account before syncing.</Text>
       <Text className="font-ui text-mu">When reading preferences differ, use</Text>
       <SegmentedControl<PreferenceSource> options={[[ 'cloud','Cloud'],['local','This device']]} value={source}

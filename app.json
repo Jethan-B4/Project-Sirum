@@ -2,7 +2,7 @@
   "expo": {
     "name": "Sirum",
     "slug": "sirum",
-    "version": "1.4.0",
+    "version": "1.5.0",
     "scheme": "sirum",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
@@ -15,7 +15,7 @@
       }
     },
     "android": {
-      "versionCode": 7,
+      "versionCode": 8,
       "permissions": ["android.permission.REQUEST_INSTALL_PACKAGES"],
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",

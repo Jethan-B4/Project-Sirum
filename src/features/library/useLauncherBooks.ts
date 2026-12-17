@@ -12,8 +12,9 @@ const launcher = Platform.OS === 'android'
 
 export function useLauncherBooks() {
   const { get, ready } = useSettings();
-  const path = usePathname();
+  const pathname = usePathname();
   const enabled = get(SettingKeys.launcherBooks);
+  const path = enabled ? pathname : null;
   const orderMode = get(SettingKeys.libraryOrderMode);
   const sort = get(SettingKeys.librarySort);
   const sortDirection = get(SettingKeys.librarySortDirection);
@@ -27,11 +28,12 @@ export function useLauncherBooks() {
       if (ticket !== generation) return;
       const byId = new Map(rows.map(row => [row.id, row.title]));
       const books = applyLibraryPlacements([...byId.keys()], placements).slice(0, 3)
-        .map(id => ({ id, title: byId.get(id)?.trim() || 'Untitled' }));
+        .map(id => ({ id, title: Array.from(byId.get(id)?.trim().slice(0, 320) || 'Untitled').slice(0, 160).join('') }));
       await launcher?.publishLibrary?.(JSON.stringify(books));
     }
     const update = () => { void refresh().catch(() => { /* Retry on the next foreground change. */ }); };
     update();
+    if (!enabled) return;
     const sub = AppState.addEventListener('change', update);
     return () => { generation++; sub.remove(); };
   }, [ready, path, enabled, orderMode, sort, sortDirection, placements]);

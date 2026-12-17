@@ -50,9 +50,12 @@ class LibraryWidget : AppWidgetProvider() {
       val books = JSONArray(json)
       val prefs = context.getSharedPreferences("sirum_launcher", 0)
       val changed = prefs.getString("books", null) != json
-      prefs.edit().putString("books", json).apply()
-      val manager = AppWidgetManager.getInstance(context)
-      render(context, manager, manager.getAppWidgetIds(ComponentName(context, LibraryWidget::class.java)), books)
+      if (changed) {
+        val manager = AppWidgetManager.getInstance(context)
+        val ids = manager.getAppWidgetIds(ComponentName(context, LibraryWidget::class.java))
+        if (ids.isNotEmpty()) render(context, manager, ids, books)
+        prefs.edit().putString("books", json).apply()
+      }
       if (Build.VERSION.SDK_INT < 25) return
       val shortcuts = context.getSystemService(ShortcutManager::class.java) ?: return
       if (books.length() == 0) {

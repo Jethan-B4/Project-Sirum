@@ -1,21 +1,19 @@
-# Sirum: Agent Context (compact)
+# Sirum agent context
 
-Condensed from a 2.7 MB Codex session log (17 user prompts, 2026-12-06 to 2026-12-09). It tells a new agent what the project is, how the owner works, what is built, what is in flight, and what to avoid. **The repo and `docs/` are the source of truth.** Verify anything here against `git status`, `git log`, and the code before relying on it. The log only captured some patches and ended mid-task (see section 7).
+[Build and release](#8-build-and-release-only-when-asked) · [Latest checks and workspaces](#9-testing-notes) · [Open items](#10-gotchas-and-open-items)
 
 ## 1. Snapshot
 
-- **App:** Sirum, an offline EPUB and TXT reader for Android. Developer: JB Barcenas. Repo: `github.com/Jethan-B4/Project-Sirum`.
-- **Stack:** Expo SDK 58 (pinned 58.1.0; 58.1.1 is available), React Native, Expo Router (`src/app/`), NativeWind v4, SQLite (`expo-sqlite`), TypeScript, Node 24. Pure-JS EPUB parsing (`fflate`, `fast-xml-parser`, `htmlparser2`). Optional Google sign-in and snapshot sync now have a [setup guide](./cloud-sync.md).
-- **Environment:** Windows and PowerShell. Reference images and the test book are in `/local`.
-- **Prepared locally** — v1.4.0, Android code 7, package `com.jethan44.sirum`. Signed and verified over v1.3.1. The tagged v1.3.0 reader remains separate. [Android release record](./android-releases.md#v140-signed-android-build)
-- **Branches:** development happens on `testing`. Publish the reviewed release source on `master`. Local Windows packaging uses a short path such as `C:\sirum`.
-- **Update availability:** The existing update prompt uses the latest stable release on GitHub. [Publication instructions](./android-releases.md#publish-through-github)
+**Sirum** is JB Barcenas’s offline EPUB and TXT reader for Android. Check the working tree and recent commits before resuming. The dated entries below preserve past decisions and test evidence.
 
-The 2026-12-11 development patches add a live welcome tour, custom chapter dividers, a compact reader editor and animated loading placeholders. The December 12 patch lets a continuous hold on a Library or History book transition from selection to dragging. Neighbors shift during hover. The post-v1.4.0 patch keeps manual placements until an explicit refresh. The shared sheets resize from their handles, and reader chrome controls status-bar visibility. See [development progress](./development-progress.md) and the [reader guide](../guide/reader-guide.md) for the current behavior.
-
-The latest December 12 work also covers the dropdown opening flash, theme-aware scroll indicators, Google Search and installed highlight actions. Native app discovery lives in `modules/sirum-text-actions`. The reported Scan Now crash stopped occurring on the owner’s device and did not reproduce in the Android emulator. See the latest entry in [development progress](./development-progress.md).
-
-The December 14 reader patch adds viewport pagination, continuous chapter scrolling and a top-toolbar Contents gesture. History offers chronological ordering and Library remembers the active category. Android's toolbar exclusion uses the local native module and requires a new development build for device testing. [Development notes](./development-progress.md)
+| Area | Current reference |
+| --- | --- |
+| **Release** | [v1.5.0](./android-releases.md#v150-signed-android-build) · code 8 · original package `com.jethan44.sirum`. The v1.3.0 reader remains separate. |
+| **Repository** | [Project Sirum](https://github.com/Jethan-B4/Project-Sirum) · develop on `testing`, publish reviewed releases on `master` when requested. |
+| **Runtime** | Expo 58.1.0, React Native, Expo Router, NativeWind v4, SQLite, TypeScript and Node 24. EPUB parsing uses fflate, fast-xml-parser and htmlparser2. |
+| **Environment** | Windows and PowerShell. Find test books and references in `local/`. Use a short path for native builds. |
+| **User features** | [Reader Guide](../guide/reader-guide.md) · [Current changes](./development-progress.md#v150-android-release) · [Optional Google sync](./cloud-sync.md) |
+| **Distribution** | The updater reads the latest stable GitHub release. [Publication instructions](./android-releases.md#publish-through-github) |
 
 ## 2. Owner's working rules (follow these)
 
@@ -40,7 +38,7 @@ The development branch adds persistent import history, storage measurements and 
 | `guide/reader-guide.md` | User-facing reader instructions |
 | `docs/building-and-packaging.md` | Android build, sign, verify, and upgrade-test steps |
 | `docs/android-releases.md` | Release identity, signing continuity, GitHub publishing |
-| `docs/changelog-v1.4.0.md` | Current Android release notes and instructions for existing installations |
+| `docs/changelog-v1.5.0.md` | Current Android release notes and instructions for existing installations |
 
 ## 4. Code map (key files)
 
@@ -97,15 +95,35 @@ The development branch adds persistent import history, storage measurements and 
 
 Follow the [build and packaging guide](./building-and-packaging.md) for EAS or local Windows packaging, signing and verification. Release APKs use `sirum-<version>.apk` regardless of the Android application ID.
 
-The owner requested preparation of v1.4.0. Publish only on request, using the [versioned release notes](./changelog-v1.4.0.md). The formatting request applies to the [Reader Guide](../guide/reader-guide.md). Leave README unchanged.
+The owner requested a local signed **v1.5.0** build. Publish only on request, using the [versioned release notes](./changelog-v1.5.0.md). Keep public instructions in the [Reader Guide](../guide/reader-guide.md).
 
 ## 9. Testing notes
 
-- December 17 storage follow-up, still unreleased. The owner reported 876 MB of user data including 203 MB of cache, leaving roughly 673 MB outside cache. Installed version and the breakdown of that remainder are unknown. The updater has reused one APK path since v1.0.1. Upgrades can retain uncompressed book folders, old presentation fallbacks and temporary images. Preserve recoverable books and reading data.
+### v1.5.0 signed release
+
+**Local artifact** · `releases/android/sirum-1.5.0.apk` · code 8 · based on `testing` at `5e23ade`. See the [release record](./android-releases.md#v150-signed-android-build) for the checksum. No commit, tag, upload or cloud changes. TypeScript, lint and 88 tests passed.
+
+| Location | Status |
+| --- | --- |
+| `C:/sr140` | Reused for **v1.5.0** with the same dependencies. Native output now belongs to v1.5.0. The 1.4.0 logs and rejected startup build are historical. Never distribute the rejected APK. |
+| `C:/sr140/build-1.5.0.log` | Successful offline Gradle build. The Room constructor survived R8. The signed APK in the repository is the distribution copy. |
+| `%TEMP%/sirum150-*`, `SirumQA150.txt`, `Illustrated150.epub` | Disposable emulator logs, screenshots and two synthetic test books. Leave file cleanup to the owner. |
+| Earlier workspaces | No changes to `C:/srbqa1`, `C:/sr120`, `C:/sr130` or `C:/sr130-native-before-131`. Their historical notes follow. |
+
+**Efficient verification**
+
+1. Run the three project checks. For a quick follow-up use `node --test scripts/github-release.test.mjs scripts/chapter-storage.test.mjs scripts/storage-maintenance.test.mjs`.
+2. Use a dedicated read-only emulator. On v1.4.0 import the test files, save a TXT bookmark and record progress. Install v1.5.0 using `adb -s <serial> install --no-streaming -r releases/android/sirum-1.5.0.apk`. Compare package ID, installed SHA-256, first install time and reading data.
+3. On `emulator-5594` the test book and bookmark both retained **5%**. The release notes opened correctly. Compressing the two test books saved 338.9 kB. Clearing temporary files saved another 327.7 kB of cache. The EPUB image returned on demand. Searching the compressed TXT for **Paragraph 87** landed at the marked match.
+4. The signed app passed repeated cold starts, showed the Sync entry and theme previews, registered its widget and added then removed two launcher shortcuts. The highlight menu hid and restored the excerpt. A library drag persisted across relaunch. For emulator drags, keep the pointer down for 1.25 seconds before moving. The system drag command can move too early for the 850 ms hold. The dedicated read-only test emulator was closed after verification. Check actual widget placement on a physical device. Live Google OAuth, database isolation and two-device sync still need verification.
+
+### Development checks before v1.5.0
+
+- December 17 storage follow-up before packaging. The owner reported 876 MB of user data including 203 MB of cache, leaving roughly 673 MB outside cache. Installed version and the breakdown of that remainder are unknown. The updater has reused one APK path since v1.0.1. Upgrades can retain uncompressed book folders, old presentation fallbacks and temporary images. Preserve recoverable books and reading data.
 - Android production startup runs offline cleanup. StorageFiles removes installers predating package installation and temporary picker, image processing and restore files older than a day. A successful image disk cache reset runs once automatically. The manual action repeats it. Storage usage shows cache separately, real book folder sizes and retained copies. Compression includes retained titles.
 - TypeScript, Expo lint, 87 tests and 77 local links passed. Reused the existing `C:/srbqa1` module workspace for the successful debug AAR build, see `storage-check.log`. A host JVM fixture under `%TEMP%/sirum-post140-storage-*` checked measured bytes, expired files, recent files, unknown paths, book copies and a pending APK. This fixture is disposable. Leave deletion to the owner. No new app APK or install. Run `node --test scripts/storage-maintenance.test.mjs scripts/chapter-storage.test.mjs` for quick checks. For device QA, compare Storage usage before and after upgrading offline, clearing temporary files and compressing. Reopen an illustrated chapter, check notes and progress, and restore a removed book by importing the same original.
 
-- Post-v1.4.0 development patch on `testing` at `e27c5e5`. No version bump or release build. Library drops reserve their slots until explicit refresh. Contents has a compact note button and a highlight toggle under More. Search results use reader typography and a temporary destination mark. Appearance has palette previews, dynamic Android colors, pure black, date and time formats, and adaptive navigation.
+- Pre-release patch after `e27c5e5` on `testing`. Library drops reserve their slots until explicit refresh. Contents has a compact note button and a highlight toggle under More. Search results use reader typography and a temporary destination mark. Appearance has palette previews, dynamic Android colors, pure black, date and time formats, and adaptive navigation.
 - The owner supplied `docs/sirum-supabase-schema.md`. Leave that file intact. Optional Google PKCE sign-in and manual two-way snapshot sync use the new migration `20261217000000_reading_snapshots.sql`. No live DB changes or Google account tests. Use [the setup guide](./cloud-sync.md) before testing. Cloud sync excludes device settings. Local folder backups remain available.
 - Reused `C:\srbqa1` to compile the local Android module, with previous sources in `module-before-launcher`. `launcher-check.log` records the successful debug AAR build and app resource linking. Its old app APK still needs rebuilding to exercise widgets, shortcuts, dynamic color and duplicate image handling. The other isolated builds listed below were left alone. Owner handles cleanup.
 - Lint, TypeScript, the Android JS export and 84 Node tests passed. Cases cover the Google S256 URL and callback with a simulated browser, interrupted SecureStore rotation, two-library SQLite merge, compression interruption, Unicode text, search offsets and persistent placements. On three local EPUB samples, a stripped-HTML text benchmark compressed 42.14 MB to 19.11 MB, with exact round trips. This is a text sample, not installed storage. The newer phone report is recorded above.
@@ -143,4 +161,4 @@ The owner requested preparation of v1.4.0. Publish only on request, using the [v
 - NativeWind's CSS interop registers a deprecated `ImageBackground`. An npm postinstall patch removes it, so recheck it when upgrading.
 - EPUB presentation data is cached with a version number. Changing extraction or presentation rules requires bumping it. Offsets must stay stable, so rerun the Overgeared check.
 - Expo Go is not the production app. Update installation and some native behavior only work in the signed APK.
-- **Open:** iOS unverified; physical-display brightness perception; on-device gesture and visual checks; GitHub publication of 1.1.0; `npm audit` still reports moderate findings in Expo's fingerprint chain; the Expo 58.1.1 upgrade is available.
+- **Open** · Check a physical Android device, iOS behavior, live Google authentication, cross-account database isolation and two-device sync. Review dependency updates separately from release packaging.

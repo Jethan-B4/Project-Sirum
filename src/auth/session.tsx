@@ -21,19 +21,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    // Get the initial session
+    // Keep offline reading usable if Android cannot restore a stored session.
+    let pending = true;
     supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      setIsLoading(false);
+      if (pending) setSession(data.session);
+    }).catch(() => {}).finally(() => {
+      if (pending) setIsLoading(false);
     });
 
-    // Subscribe to auth state changes
+    // An auth event takes precedence over a slower initial read.
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, newSession) => {
+      pending = false;
       setSession(newSession);
       setIsLoading(false);
     });
 
     return () => {
+      pending = false;
       subscription.unsubscribe();
     };
   }, []);

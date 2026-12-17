@@ -2,7 +2,7 @@
 
 *Read EPUB and TXT books offline.*
 
-> **Development preview** · The launcher, Google sync, compression and new theme controls described here are in the development build after v1.4.0. The annotation controls, search and manual ordering also changed in this build.
+*For Sirum v1.5.0 on Android.* New here? Start with [your first book](#open-your-first-book). Upgrading? Check [storage](#check-storage), [home screen titles](#android-home-screen) and [optional sync](#sync-with-google).
 
 [First book](#open-your-first-book) · [Reading](#reading-flow) · [Notes](#highlights-and-notes) · [Library](#importing-and-organizing-books) · [Backups](#import-history-storage-and-backups) · [Sync](#sync-with-google) · [Themes](#appearance) · [Display](#reading-display) · [Updates](#updating-on-android)
 
@@ -248,7 +248,7 @@ Tap a cover or illustration to open it over the passage. Pinch or use the zoom b
 2. Download the APK and choose **Update** in Android’s installer. Open Sirum to continue reading.
 3. Revisit **Last release notes** in **About** at any time, even offline.
 
-**Coming from v1.3.1 or an older original installation?** Version 1.4.0 updates it in place, including an installation labeled **Sirum Library Transfer**.
+**Coming from v1.4.0 or an older original installation?** Version 1.5.0 updates it in place, including an installation labeled **Sirum Library Transfer**.
 
 **Also installed the separate v1.3.0 reader?** Keep that app if you still need books or annotations saved only there. They stay in that installation.
 

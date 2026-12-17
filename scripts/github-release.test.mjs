@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import configure from '../app.config.js';
 import { availableApk } from '../src/features/updates/githubRelease.ts';
 import config from '../app.json' with { type: 'json' };
 
@@ -12,7 +14,18 @@ const release = { tag_name: 'v1.10.0', assets: [asset] };
 
 test('Android releases update the original Sirum installation', () => {
   assert.equal(applicationId, 'com.jethan44.sirum');
-  assert.ok(config.expo.android.versionCode > 6);
+  assert.ok(config.expo.android.versionCode > 7);
+});
+
+test('release metadata and the offline changelog agree with the installed version', () => {
+  const { version, extra } = configure({ config: config.expo });
+  const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+  const lock = JSON.parse(read('package-lock.json'));
+  assert.equal(JSON.parse(read('package.json')).version, version);
+  assert.equal(lock.version, version);
+  assert.equal(lock.packages[''].version, version);
+  assert.equal(extra.releaseNotes, read('docs/changelog-v' + version + '.md').trim());
+  assert.equal(extra.releaseNotes.split(/\r?\n/, 1)[0], '# Sirum v' + version);
 });
 
 test('release optimization preserves the Room constructor used at WorkManager startup', () => {
