@@ -5,7 +5,7 @@ import { BrightnessControl } from './BrightnessControl';
 import { ReaderOptionsPopup } from './ReaderOptionsPopup';
 import { Icon, IconButton } from '@/components/ui/icon';
 import { pressFeedback } from '@/components/ui/press-feedback';
-import { SectionDivider, SectionLabel, SegmentedControl } from '@/components/ui/controls';
+import { OptionGroup, SectionDivider, SectionLabel, SegmentedControl } from '@/components/ui/controls';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { ReadingThemePicker } from './ReadingThemePicker';
 import { type BrightnessPreference, SettingKeys, type ReadingStyle } from '@/lib/settingsKeys';
@@ -20,7 +20,7 @@ type Page = 'main' | 'type' | 'layout';
 function StepRow({ label, value, atMin, atMax, onStep }: {
   label: string; value: string; atMin: boolean; atMax: boolean; onStep(direction: number): void;
 }) {
-  return <View className="flex-row items-center min-h-11">
+  return <View className="flex-row items-center min-h-12">
     <View className="flex-1">
       <Text className="font-ui text-tx text-[14px] font-medium">{label}</Text>
       <Text className="font-ui text-mu text-xs">{value}</Text>
@@ -29,7 +29,7 @@ function StepRow({ label, value, atMin, atMax, onStep }: {
       const disabled = step < 0 ? atMin : atMax;
       return <Pressable key={step} accessibilityRole="button" accessibilityLabel={(step < 0 ? 'Decrease ' : 'Increase ') + label.toLowerCase()}
         disabled={disabled} accessibilityState={{ disabled }} onPress={() => onStep(step)}
-        className={`w-11 h-11 items-center justify-center ${disabled ? 'opacity-30' : ''} ${pressFeedback}`}>
+        className={`w-12 h-12 items-center justify-center ${disabled ? 'opacity-30' : ''} ${pressFeedback}`}>
         <Icon name={step < 0 ? 'remove' : 'add'} size={20} />
       </Pressable>;
     })}
@@ -76,7 +76,7 @@ export function DisplayPopup({ visible, toolbarHeight, onClose, style, paged, bo
             <Text className="flex-1 font-ui text-tx text-[14px] font-medium">Text alignment</Text>
             {(['left','justify'] as const).map(align => <Pressable key={align} accessibilityRole="radio" aria-checked={style.align === align}
               accessibilityLabel={align === 'left' ? 'Align left' : 'Justify text'} onPress={() => onPatch({ align })}
-              className={`h-11 w-11 items-center justify-center ${pressFeedback}`}>
+              className={`h-12 w-12 items-center justify-center ${pressFeedback}`}>
               <View style={{ width: 20, gap: 3 }}>
                 {[20, 13, 20, 16].map((line, i) => <View key={i} style={{ height: 2, width: align === 'left' ? line : 20,
                   backgroundColor: align === style.align ? accent.hex : colors.mu }} />)}
@@ -88,7 +88,7 @@ export function DisplayPopup({ visible, toolbarHeight, onClose, style, paged, bo
           <View className="flex-row border-t border-line mt-1">
             {([['type','Typography','text-outline'], ['layout','Layout','options-outline']] as const).map(([next, label, icon]) =>
               <Pressable key={next} accessibilityRole="button" onPress={() => setPage(next)}
-                className={`flex-1 min-h-11 flex-row gap-2 items-center justify-center ${pressFeedback}`}>
+                className={`flex-1 min-h-12 flex-row gap-2 items-center justify-center ${pressFeedback}`}>
                 <Icon name={icon} size={16} tone="muted" /><Text className="font-ui text-tx text-[13px]">{label}</Text>
               </Pressable>)}
           </View>
@@ -103,13 +103,12 @@ export function DisplayPopup({ visible, toolbarHeight, onClose, style, paged, bo
         {page === 'layout' && <>
           <SectionDivider>Paragraphs</SectionDivider>
           <ParagraphControls style={style} onChange={onPatch} />
-          {headingDetected && <>
-            <SectionDivider>Chapter headings</SectionDivider>
+          {headingDetected && <OptionGroup title="Chapter headings">
             <SectionLabel>Alignment</SectionLabel>
             <SegmentedControl options={[['publisher','Publisher'],['left','Left'],['center','Center'],['right','Right']]}
               value={style.headingAlign} onChange={headingAlign => onPatch({ headingAlign })} />
             <DividerControl style={style} onChange={onPatch} />
-          </>}
+          </OptionGroup>}
           <SectionDivider>Progress bar (all books)</SectionDivider>
           <SegmentedControl options={[['book','Whole book'],['chapter','Current chapter']]} value={get(progressKey)}
             onChange={v => set(progressKey,v)} />
@@ -117,7 +116,7 @@ export function DisplayPopup({ visible, toolbarHeight, onClose, style, paged, bo
       </ScrollView>
       <View className="border-t border-line px-2">
         <Pressable accessibilityRole="button" disabled={!hasOverride} accessibilityState={{ disabled: !hasOverride }} onPress={onResetBook}
-          className={`min-h-11 flex-row items-center gap-2 px-2 self-start ${hasOverride ? '' : 'opacity-50'} ${pressFeedback}`}>
+          className={`min-h-12 flex-row items-center gap-2 px-2 self-start ${hasOverride ? '' : 'opacity-50'} ${pressFeedback}`}>
           <Icon name="refresh-outline" size={16} tone="muted" /><Text className="font-ui text-mu text-[13px]">Reset Book Styling</Text>
         </Pressable>
       </View>

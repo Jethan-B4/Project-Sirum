@@ -55,7 +55,7 @@ function CategoryPage({ id, from }: { id?: string; from?: string }) {
   }, [id, orderMode, sort, sortDirection]);
   useFocusEffect(useCallback(() => {
     void refresh();
-    return () => { revision.current++; setStatus('loading'); };
+    return () => { revision.current++; setStatus('loading'); setEditingBooks(false); setRemove(undefined); };
   }, [refresh]));
 
   async function change(write: () => Promise<void>) {

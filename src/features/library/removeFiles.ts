@@ -38,6 +38,10 @@ export async function removeDeviceFiles(books: LibraryDocument[], includeOrigina
       }
       await documents.setRemoved([book.id], true, true);
       removed.push(book.id);
+      if (book.local_uri?.startsWith('content:')) {
+        const uri = book.local_uri;
+        await import('./importer').then(module => module.releaseUnusedBook(uri)).catch(() => {});
+      }
       // Startup recovery can reclaim the private directory if this cleanup is interrupted.
       try {
         if (directory.exists) directory.delete();

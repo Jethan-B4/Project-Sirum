@@ -6,7 +6,7 @@ import type { PublicationAssets } from './publisherStyle';
 export const isPublicationAsset = (name: string) => /\.(?:css|png|jpe?g|gif|webp|avif|svg|otf|ttf)$/i.test(name);
 export const emptyAssets = (): PublicationAssets => ({ css: new Map(), images: new Map(), fonts: new Map() });
 
-function imageAspect(data: Uint8Array) {
+export function imageAspect(data: Uint8Array) {
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
   if (data.length >= 24 && view.getUint32(0) === 0x89504e47) return view.getUint32(16) / view.getUint32(20);
   if (data.length >= 10 && data[0] === 71 && data[1] === 73 && data[2] === 70) {

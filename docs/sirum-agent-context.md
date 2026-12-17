@@ -25,7 +25,9 @@
 6. The owner sends numbered change lists. Address every item, state how each was verified, and say plainly what could not be verified (no device, iOS, final visuals). Ask a short question only when a fact is truly missing (for example, the credited development location). The owner answered "just use the GitHub repository".
 7. UI details the owner cares about: compact and consistent controls, theme-aware colors, press and hold feedback, responsive layouts (small screens and 140% text), reduced-motion support, and smooth transitions.
 
-The development branch adds persistent import history, storage measurements and local reading-data backups. A dedicated backup directory is selected on the first export or in Settings. Its path and detected backup files are available under Import and storage. The versioned format matches reimported books by content hash. See the [reader guide](../guide/reader-guide.md#import-history-storage-and-backups).
+**Unreleased after v1.5.0** · See [reader and storage patch](./development-progress.md#unreleased-android-reader-and-storage-patch). The local **/spine** and **/source** directory suffixes are source-reading markers. Do not assume each document has extracted text files. Preserve local chapter offsets when changing backup or sync code. The native Android module now also owns persisted file access, shortcut artwork and system notifications. Use a new native development build to test these features.
+
+The development branch adds persistent import history, storage measurements and local reading-data backups. A dedicated backup directory is selected on the first export or in Settings. Its path and detected backup files are available under Settings → Backups. The versioned format matches reimported books by content hash. See the [reader guide](../guide/reader-guide.md#import-history-storage-and-backups).
 
 ## 3. Docs map
 
@@ -60,7 +62,7 @@ The development branch adds persistent import history, storage measurements and 
   - **Order of operations:** the SQLite removal commits first, then files are deleted, so a DB failure leaves everything retryable. Known gap: if the app dies after the commit but before the original is deleted, the external file stays.
   - **Category:** removing from the category only is the default and priority.
   - **History:** "Hide from history" keeps progress and annotations. "Erase reading data" clears progress, bookmarks, highlights, and notes but keeps the book.
-- **Import:** manual picker and Android folder scan share a review list (Book View or File View) with selection before **Add to library**. The Android picker passes the content URI straight to the importer. The earlier failure on `9kafe_com-overgeared-c1-c2059.epub` was fixed: EPUB 2 NCX with the DAISY DOCTYPE is recognized locally, and chapters are written one at a time with progress.
+- **Import:** manual picker and Android folder scan share a review list (Book View or File View) with selection before **Add to library**. The Android picker passes the content URI straight to the importer. The earlier failure on `9kafe_com-overgeared-c1-c2059.epub` was fixed: EPUB 2 NCX with the DAISY DOCTYPE is recognized locally, and new imports read the package index without generating chapter files.
 - **Reader:**
   - **Style model:** publisher formatting first (spacing, margins, font); `reader.style` plus per-book overrides. EPUBs with no stylesheet use a half-em paragraph gap (Lithium reference). A per-book paragraph-spacing adjustment defaults to 0 (Aa, Layout, Paragraphs).
   - **Chapter header divider:** Book, Inset (80% of the reading column), Edge to edge, None. A toggle enables customization, with space above and below.

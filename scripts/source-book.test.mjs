@@ -1,0 +1,113 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
+import { strToU8, zipSync } from 'fflate';
+import { createHash } from 'node:crypto';
+
+export const FileMode = { ReadOnly: 'read' };
+export const cacheDirectory = 'file:///cache/';
+export const documentDirectory = 'file:///files/';
+const data = new Map();
+const closed = [];
+const changes = [];
+const unlinked = [];
+export class File {
+  constructor(...path) { this.uri = path.join('/'); }
+  get exists() { return data.has(this.uri); }
+  text() { return new TextDecoder().decode(data.get(this.uri)); }
+  async digest() { return createHash('sha256').update(data.get(this.uri)).digest('hex'); }
+  create() {}
+  async write(bytes) { data.set(this.uri, bytes); }
+  delete() { data.delete(this.uri); }
+  open(mode) {
+    assert.equal(mode, 'read');
+    const bytes = data.get(this.uri);
+    return { size: bytes.length, offset: 0, close: () => closed.push(this.uri),
+      async readBytes(n) {
+        await new Promise(resolve => setImmediate(resolve));
+        const begin = this.offset;
+        this.offset += n;
+        return bytes.subarray(begin, begin+n);
+      } };
+  }
+}
+export class Directory { get size() { return 100; } }
+export const makeDirectoryAsync = async () => {};
+export const deleteAsync = async uri => { unlinked.push(uri); };
+let stored;
+let legacy = 'First';
+export const chapters = { list: async () => [{ chapter_index: 0, source_href: 'a.xhtml' }] };
+export const access = { retainBook: async () => true };
+export const releaseUnusedBook = async () => {};
+export const readChapterFile = async () => legacy;
+export const getDb = async () => ({
+  async getFirstAsync() { return stored; },
+  async runAsync(...params) { changes.push(params); return { changes: 1 }; },
+});
+const mocks = ['expo-file-system','expo-file-system/legacy','@/db/client','@/db/repositories/chapters',
+  '../library/bookAccess','../library/importer','@/formats/chapterStorage'];
+const hook = registerHooks({ resolve(name, context, next) {
+  if (mocks.includes(name)) return { url: import.meta.url, shortCircuit: true };
+  if (name.startsWith('@/')) return next(new URL('../src/' + name.slice(2) + '.ts', import.meta.url).href, context);
+  if (name.startsWith('.') && !context.parentURL?.includes('node_modules') && !name.endsWith('.ts')) return next(name + '.ts', context);
+  return next(name, context);
+}});
+let sourceBook, linkPrivateCopy, retireExtraction;
+test.before(async () => {
+  ({ sourceBook } = await import('../src/formats/sourceBook.ts'));
+  ({ linkPrivateCopy, retireExtraction } = await import('../src/features/settings/reduceStorage.ts'));
+});
+
+const book = zipSync({
+  'META-INF/container.xml': strToU8('<container><rootfiles><rootfile full-path="OPS/book.opf"/></rootfiles></container>'),
+  'OPS/a.xhtml': strToU8('<html><body><p>First</p><img src="art.png"></body></html>'),
+  'OPS/b.xhtml': strToU8('<p>Second</p>'),
+  'OPS/art.png': new Uint8Array([1,2,3,4]),
+});
+const id = '00000000-0000-0000-0000-000000000012';
+const root = documentDirectory + 'books/' + id;
+const uri = 'content://provider/book';
+const hash = createHash('sha256').update(book).digest('hex');
+const doc = { id, local_uri: uri, format: 'epub', content_hash: hash };
+data.set(uri, book);
+
+test('concurrent archive reads seek independently and only viewing a page caches its image', async () => {
+  const reader = sourceBook(doc);
+  const [first, second] = await Promise.all([reader.read('a.xhtml', false), reader.read('b.xhtml')]);
+  assert.equal(first.text, 'First');
+  assert.equal(second.text, 'Second');
+  assert.equal(data.size, 1);
+  const rendered = await reader.read('a.xhtml');
+  const image = reader.dir + '/' + rendered.navigation.images[0].file;
+  assert.deepEqual([...data.get(image)], [1,2,3,4]);
+  reader.close();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(closed, [uri]);
+  assert.ok(unlinked.includes(reader.dir));
+});
+
+test('changed linked files cannot silently replace the document for saved highlights', async () => {
+  const reader = sourceBook({ ...doc, content_hash: '0'.repeat(64) });
+  await assert.rejects(reader.read('a.xhtml'), /changed/);
+  reader.close();
+});
+
+test('legacy storage retains mismatched text and only removes a verified private duplicate', async () => {
+  const privatePath = root + '/original.epub';
+  data.set(privatePath, book);
+  stored = { ...doc, local_uri: privatePath, text_dir: root + '/chapters', chapter_count: 1 };
+  legacy = 'Different';
+  assert.equal(await retireExtraction(stored, () => {}), null);
+  assert.equal(changes.length, 0);
+  assert.ok(!unlinked.includes(stored.text_dir));
+  assert.equal(await linkPrivateCopy(uri, () => {}), false);
+  assert.ok(data.has(privatePath));
+  legacy = 'First';
+  assert.equal(await linkPrivateCopy(uri, () => {}), true);
+  assert.ok(unlinked.includes(stored.text_dir));
+  assert.equal(changes[0][1], root + '/source');
+  assert.equal(changes[1][1], uri);
+  assert.ok(!data.has(privatePath));
+  assert.ok(data.has(uri));
+});
+test.after(() => hook.deregister());

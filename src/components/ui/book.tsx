@@ -1,3 +1,4 @@
+import { formatBytes } from '@/lib/formatBytes';
 import { useDates } from '@/features/settings/useDates';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -210,6 +211,7 @@ export function BookCard({ book, gridSize, showDetails, showProgressBadge, showP
       } : undefined}
       accessibilityHint={moveBy ? 'Hold to select. Keep holding to drag.' : selected != null ? 'Toggle selection' : onLongPress ? 'Hold to select this book' : undefined}
       onPress={() => onPress(book)}
+      delayLongPress={380}
       onLongPress={() => onLongPress?.(book)}
       className={pressFeedback} style={[
         styles.cardWrapper,
@@ -289,8 +291,14 @@ export function BookRow({ book, position, onPress, onLongPress, moveBy, selected
   const authorText = book.author?.trim() || 'Unknown author';
   const progressText = p > 0 ? `${p}% read` : 'Unread';
   const remoteText = isLocal ? '' : ', Not on this device';
+  const pages = Math.max(book.chapter_count, Math.ceil((book.char_count ?? 0) / 1500));
+  const length = get(SettingKeys.listLength) === 'pages' && book.char_count
+    ? '≈ ' + pages.toLocaleString() + (pages === 1 ? ' page' : ' pages')
+    : book.chapter_count.toLocaleString() + (book.chapter_count === 1 ? ' chapter' : ' chapters');
+  const details = [length, book.size_bytes ? formatBytes(book.size_bytes) : '', book.local_uri?.startsWith('content:') ? 'Linked' : '']
+    .filter(Boolean).join(' · ');
   const dateInfo = position ? `Last read ${date}` : `Added ${date}`;
-  const accessibilityLabel = `${book.title}, by ${authorText}, ${book.format.toUpperCase()} format, ${progressText}, ${dateInfo}${remoteText}`;
+  const accessibilityLabel = `${book.title}, by ${authorText}, ${book.format.toUpperCase()} format, ${details}, ${progressText}, ${dateInfo}${remoteText}`;
 
   return (
     <Pressable
@@ -304,12 +312,14 @@ export function BookRow({ book, position, onPress, onLongPress, moveBy, selected
       } : undefined}
       accessibilityHint={moveBy ? 'Hold to select. Keep holding to drag.' : selected != null ? 'Toggle selection' : onLongPress ? 'Hold to select this book' : undefined}
       onPress={() => onPress(book)}
+      delayLongPress={380}
       onLongPress={() => onLongPress?.(book)}
       style={selected ? { borderWidth: 2, borderColor: selectedColor } : undefined}
       className={`mb-2 flex-row items-center gap-4 rounded-xl border border-line bg-surface p-3.5 ${pressFeedback}`}>
       <View className="flex-1 min-w-0">
         <Text numberOfLines={2} className="font-ui text-tx text-base font-semibold">{book.title}</Text>
         <Text numberOfLines={1} className="font-ui text-mu text-sm mt-0.5">{book.author?.trim() || 'Unknown author'}</Text>
+        <Text className="font-ui text-mu text-[13px] mt-1">{details}</Text>
         {position && <Text numberOfLines={2} className="font-ui text-tx text-sm mt-2">{position}</Text>}
         <Text className="font-ui text-mu text-[12px] mt-1">{position ? 'Last read' : 'Added'} {date}</Text>
         {book.local_uri == null && <Text className="font-ui text-mu text-xs">Not on this device</Text>}

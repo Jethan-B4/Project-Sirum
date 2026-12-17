@@ -1,3 +1,4 @@
+import { shouldTurn } from './swipe';
 import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing } from 'react-native';
 import { usePanGesture } from 'react-native-gesture-handler';
@@ -22,6 +23,7 @@ export function useSwipeTurn(width: number, enabled: boolean,
 
   function clear() {
     drag.current = null;
+    fraction.current = 0;
     progress.stopAnimation();
     progress.setValue(0);
     setPreview(null);
@@ -52,14 +54,12 @@ export function useSwipeTurn(width: number, enabled: boolean,
     progress.setValue(fraction.current);
   }
   const pan = usePanGesture({
-    enabled, activeOffsetX: [-16, 16], failOffsetY: [-12, 12], maxPointers: 1, runOnJS: true,
+    enabled, activeOffsetX: [-12, 12], failOffsetY: [-12, 12], maxPointers: 1, runOnJS: true,
     onActivate: e => { clear(); onStart?.(); update(e.translationX); },
     onUpdate: e => update(e.translationX),
     onDeactivate: e => {
       lastSwipe.current = Date.now();
-      const distance = Math.abs(e.translationX);
-      const commit = !e.canceled && distance > Math.abs(e.translationY) &&
-        (distance >= Math.min(96, width * 0.24) || (distance > 18 && e.translationX * e.velocityX > 0 && Math.abs(e.velocityX) >= 650));
+      const commit = shouldTurn(width, e.translationX, e.translationY, e.velocityX, e.canceled);
       if (pageTurn || !duration) { if (commit) immediate(e.translationX < 0 ? 1 : -1); return; }
       const current = drag.current;
       if (!current) return;

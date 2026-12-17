@@ -1,4 +1,4 @@
-import { Directory, File, FileMode } from 'expo-file-system';
+import { Directory, File, FileMode, Paths } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { strFromU8, strToU8 } from 'fflate';
 import { documents, type LibraryDocument } from '@/db/repositories/documents';
@@ -57,7 +57,7 @@ export async function editCover(book: LibraryDocument, pickedUri: string, folder
   const image = await context.renderAsync().finally(() => context.release());
   const raster = await image.saveAsync({ format: plan?.png ? SaveFormat.PNG : SaveFormat.JPEG, compress: 0.9 }).finally(() => image.release());
   const temp = new File(raster.uri);
-  const local = new File(source.parentDirectory, 'user-cover-' + unique + (plan?.png ? '.png' : '.jpg'));
+  const local = new File(Paths.document, 'books', book.id, 'user-cover-' + unique + (plan?.png ? '.png' : '.jpg'));
   let exported: File | undefined;
   try {
     if (folder) exported = await exportBook(book, source, temp, folder, plan, unique);
@@ -72,7 +72,7 @@ export async function editCover(book: LibraryDocument, pickedUri: string, folder
   }
   if (book.cover_uri) {
     const old = new File(book.cover_uri);
-    if (old.parentDirectory.uri === source.parentDirectory.uri && /^user-cover-[\da-f-]+\.(png|jpg)$/i.test(old.name)) {
+    if (old.parentDirectory.uri === local.parentDirectory.uri && /^user-cover-[\da-f-]+\.(png|jpg)$/i.test(old.name)) {
       try { if (old.exists) old.delete(); } catch { /* The new cover is already committed. */ }
     }
   }

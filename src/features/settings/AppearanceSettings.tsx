@@ -15,7 +15,7 @@ export default function AppearanceSettings() {
   return (
     <SettingsPage title="Appearance">
       <ThemeOptions />
-      <Section title="Tablet navigation" description="Auto uses the side drawer at 700 logical pixels and above.">
+      <Section title="Navigation layout" description="Auto uses the side drawer on wide screens.">
         <SegmentedControl options={[[ 'auto','Auto'], ['bottom','Bottom bar'], ['side','Side drawer']]}
           value={getJson<'auto' | 'bottom' | 'side'>(SettingKeys.deviceNavMode) ?? 'bottom'}
           onChange={v => set(SettingKeys.deviceNavMode, v)} />

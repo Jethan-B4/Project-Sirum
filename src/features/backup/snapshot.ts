@@ -28,13 +28,19 @@ function portableKey(key: string) {
 
 export async function snapshot(tx: SQLiteDatabase): Promise<Snapshot> {
   const select = (table: Table, from: string) => tx.getAllAsync<Row>('SELECT ' + columns[table].map(c => 'a.' + c).join(',') + ' FROM ' + from);
-  const live = ' JOIN documents d ON d.id=a.document_id WHERE a.deleted_at IS NULL AND d.deleted_at IS NULL';
+  // Carry the EPUB spine reference and the original base with each annotation.
+  // A reimport can have a sparse index while an upgraded device keeps exact offsets.
+  const marked = (table: typeof annotations[number]) => tx.getAllAsync<Row>(
+    'SELECT ' + columns[table].map(c => 'a.' + c).join(',') +
+    ', c.start_offset AS chapter_base, c.source_href AS chapter_href FROM ' + table + ' a ' +
+    'JOIN documents d ON d.id=a.document_id LEFT JOIN document_chapters c ON c.document_id=a.document_id ' +
+    'AND c.chapter_index=a.chapter_index WHERE a.deleted_at IS NULL AND d.deleted_at IS NULL');
   return validateSnapshot({
     format: 'sirum-reading-data', version: 1, created: new Date().toISOString(),
     books: await select('books', 'documents a WHERE a.deleted_at IS NULL'),
-    reading_progress: await select('reading_progress', 'reading_progress a' + live),
-    bookmarks: await select('bookmarks', 'bookmarks a' + live),
-    highlights: await select('highlights', 'highlights a' + live),
+    reading_progress: await marked('reading_progress'),
+    bookmarks: await marked('bookmarks'),
+    highlights: await marked('highlights'),
     categories: await select('categories', 'library_categories a ORDER BY position'),
     memberships: await select('memberships', 'category_books a JOIN documents d ON d.id=a.document_id WHERE d.deleted_at IS NULL'),
     preferences: (await select('preferences', 'settings a')).filter(r => portableKey(String(r.key))),
@@ -47,6 +53,7 @@ const enums: Record<string, string[]> = {
   'device.appFont': ['system','serif','humanist','mono'], 'device.navMode': ['bottom','side','auto'],
   'device.dateFormat': ['system','day','month'], 'device.timeFormat': ['system','12','24'],
   'device.scrollbars': ['both','main','reader','none'], 'device.libraryLayout': ['cols2','cols3'],
+  'device.listLength': ['chapters','pages'],
   'device.viewMode': ['grid','list'], 'device.importMethod': ['scan','manual'],
   'device.libraryProgress': ['both','badge','bar','none'], 'device.coverFit': ['full','crop'],
   'device.motionTiming': ['fast','balanced','relaxed'], 'device.historyOrder': ['manual','oldest','newest'],
@@ -120,6 +127,8 @@ function validateSnapshot(data: Snapshot): Snapshot {
           check(typeof v === 'number' && v >= 0 && (key === 'percent' ? v <= 1 : Number.isSafeInteger(v)));
         } else check(typeof v === 'string' || (v === null && optional.has(key)));
       }
+      if (row.chapter_base != null) check(typeof row.chapter_base === 'number' && Number.isSafeInteger(row.chapter_base) && row.chapter_base >= 0);
+      if (row.chapter_href != null) check(typeof row.chapter_href === 'string');
       if (table === 'books') check(/^[0-9a-f]{64}$/i.test(String(row.content_hash)));
       if (table === 'highlights') check(Number(row.end_offset) > Number(row.start_offset));
       if (table === 'preferences') validatePreference(String(row.key), JSON.parse(String(row.value)));
@@ -148,6 +157,52 @@ export async function mergeSnapshot(tx: SQLiteDatabase, data: Snapshot, newId: (
     ids.set(String(book.id), local);
     await tx.runAsync('UPDATE documents SET last_opened_at=COALESCE(?,last_opened_at),history_hidden_at=? WHERE id=?', book.last_opened_at, book.history_hidden_at, local);
   }
+  const legacy = new Map<string, { index: number; start: number; oldBase: number }[]>();
+  async function relocate(id: string, row: Row) {
+    let base = row.chapter_base;
+    let target: { index: number; start: number } | undefined;
+    if (base != null) {
+      target = await tx.getFirstAsync<{ index: number; start: number }>(
+        'SELECT chapter_index AS "index",start_offset AS start FROM document_chapters WHERE document_id=? AND source_href IS ? ' +
+        'ORDER BY ABS(chapter_index-?) LIMIT 1', id, row.chapter_href ?? null, row.chapter_index) ?? undefined;
+    } else {
+      const doc = await tx.getFirstAsync<{ id: string; format: 'epub'; local_uri: string; content_hash: string }>(
+        "SELECT id,format,local_uri,content_hash FROM documents WHERE id=? AND format='epub' AND text_dir LIKE '%/spine'", id);
+      if (!doc) return row;
+      // Only old backups lack a chapter base. Reconstruct their skipped empty
+      // sections and global positions once for this restore, never on import.
+      if (!legacy.has(id)) {
+        const { sourceBook } = await import('../../formats/sourceBook');
+        const source = sourceBook(doc);
+        try {
+          const rows = await tx.getAllAsync<{chapter_index: number; start_offset: number; source_href: string}>(
+            'SELECT chapter_index,start_offset,source_href FROM document_chapters WHERE document_id=? ORDER BY chapter_index', id);
+          let oldBase = 0;
+          const map = [];
+          for (const ch of rows) {
+            const part = await source.read(ch.source_href, false);
+            if (!part.text.trim() && !part.navigation?.images?.length) continue;
+            map.push({ index: ch.chapter_index, start: ch.start_offset, oldBase });
+            oldBase += part.text.length;
+          }
+          legacy.set(id, map);
+        } finally { source.close(); }
+      }
+      const mapped = legacy.get(id)![Number(row.chapter_index)];
+      target = mapped;
+      base = mapped?.oldBase;
+    }
+    if (!target || base == null) throw new Error('An annotation could not be matched to its original chapter.');
+    const delta = target.start - Number(base);
+    const moved: Row = { ...row, chapter_index: target.index };
+    for (const key of ['char_offset', 'start_offset', 'end_offset']) {
+      if (row[key] == null) continue;
+      const value = Number(row[key]) + delta;
+      check(value >= target.start && Number.isSafeInteger(value));
+      moved[key] = value;
+    }
+    return moved;
+  }
   for (const table of annotations) {
     const fields = columns[table];
     const key = table === 'reading_progress' ? 'document_id' : 'id';
@@ -161,7 +216,8 @@ export async function mergeSnapshot(tx: SQLiteDatabase, data: Snapshot, newId: (
     for (const row of data[table]) {
       const id = ids.get(String(row.document_id));
       if (!id) continue;
-      const written = await tx.runAsync(sql, fields.map(k => k === 'document_id' ? id : row[k]));
+      const local = await relocate(id, row);
+      const written = await tx.runAsync(sql, fields.map(k => k === 'document_id' ? id : local[k]));
       if (!written.changes) throw new Error('An annotation ID belongs to a different book. Restore was cancelled.');
     }
   }

@@ -111,3 +111,22 @@ test('sync remaps IDs, keeps newer progress and edits, leaves device settings ou
     assert.equal(a.db.prepare("SELECT value FROM settings WHERE key='reader.book.phone'").get().value, '{"size":120}');
   } finally { a.db.close(); b.db.close(); }
 });
+
+test('restores sparse chapter offsets onto a legacy book and back without moving notes', async () => {
+  const source = await library('first');
+  const target = await library('second');
+  try {
+    source.db.exec("INSERT INTO document_chapters VALUES('first',2,'Chapter','part.xhtml',500,80);" +
+      "INSERT INTO highlights(id,document_id,start_offset,end_offset,chapter_index,note,created_at,updated_at) VALUES('hl','first',512,517,2,'Note','2026','2026');" +
+      "INSERT INTO bookmarks(id,document_id,char_offset,chapter_index,chapter_char_offset,created_at,updated_at) VALUES('mark','first',514,2,14,'2026','2026');");
+    target.db.exec("INSERT INTO document_chapters VALUES('second',1,'Part','part.xhtml',180,45);");
+    await mergeSnapshot(target, await snapshot(source), () => 'unused');
+    const data = await snapshot(target);
+    assert.equal(data.highlights[0].chapter_index, 1);
+    assert.equal(data.highlights[0].start_offset, 192);
+    assert.equal(data.highlights[0].end_offset, 197);
+    assert.equal(data.bookmarks[0].char_offset, 194);
+    await mergeSnapshot(source, data, () => 'unused');
+    assert.equal((await snapshot(source)).highlights[0].start_offset, 512);
+  } finally { source.db.close(); target.db.close(); }
+});

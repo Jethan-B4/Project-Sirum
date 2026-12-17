@@ -12,6 +12,7 @@ import { removeDeviceFiles } from './removeFiles';
 
 export function useBookSelection() {
   const [ids, setIds] = useState<Set<string> | null>(null);
+  useFocusEffect(useCallback(() => () => setIds(null), []));
   useFocusEffect(useCallback(() => {
     if (!ids) return;
     const back = BackHandler.addEventListener('hardwareBackPress', () => { setIds(null); return true; });
@@ -74,10 +75,10 @@ export function BookSelection({ selection, visible, category, history, refresh }
         const result = await removeDeviceFiles(selected, originals);
         if (result.errors.length) {
           const removed = new Set(result.removed);
-          setIds(new Set(keys.filter(key => !removed.has(key)))); setError(result.errors.join('\n')); await refresh(); return;
+          setIds(current => current && new Set(keys.filter(key => !removed.has(key)))); setError(result.errors.join('\n')); await refresh(); return;
         }
       } else await documents.clearHistory(keys, mode === 'reset');
-      setIds(new Set()); setSheet(undefined); await refresh();
+      setIds(current => current && new Set()); setSheet(undefined); await refresh();
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'The change could not be saved.'); }
     finally { lock.current = false; setBusy(false); }
   }

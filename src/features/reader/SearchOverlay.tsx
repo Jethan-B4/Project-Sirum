@@ -55,7 +55,11 @@ export function SearchOverlay({
   const { width, fontScale } = useWindowDimensions();
   const columns = Math.max(1, Math.floor((width - 40) / ((passageStyle.fontSize ?? 17) * fontScale * 0.58)));
   const prefix = Math.min(96, Math.floor(columns * 0.7));
-  const [query, setQuery] = useState('');
+  const [query, changeQuery] = useState('');
+  function setQuery(text: string) {
+    setScan({ query: '', results: [], status: '' });
+    changeQuery(text);
+  }
 
   const [scan, setScan] = useState({ query: '', results: [] as SearchResult[], status: '' });
   const results = scan.query === query ? scan.results : [];
@@ -133,6 +137,10 @@ export function SearchOverlay({
           )}
         </View>
 
+        {!!query.trim() && <Text accessibilityLiveRegion="polite" className="px-5 pb-2 font-ui text-mu text-sm">
+          {results.length === RESULT_CAP ? 'First ' + RESULT_CAP : results.length} {results.length === 1 ? 'result' : 'results'}
+          {status === 'Searching...' ? ' · Searching…' : ''}
+        </Text>}
         {!query.trim() ? (
           <ScrollView showsVerticalScrollIndicator={showScrollbar} keyboardShouldPersistTaps="handled">
             {history.map((h, i) => (

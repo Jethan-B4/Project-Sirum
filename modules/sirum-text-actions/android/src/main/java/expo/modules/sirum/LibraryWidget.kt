@@ -8,7 +8,13 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ShortcutInfo
 import android.content.pm.ShortcutManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.drawable.Icon
+import java.io.File
 import android.net.Uri
 import android.os.Build
 import android.view.View
@@ -46,6 +52,34 @@ class LibraryWidget : AppWidgetProvider() {
       manager.updateAppWidget(ids, views)
     }
 
+    private fun shortcutCover(context: Context, uri: String, title: String): Icon {
+      val bitmap = Bitmap.createBitmap(144, 144, Bitmap.Config.ARGB_8888)
+      val canvas = Canvas(bitmap)
+      val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+      val cover = runCatching {
+        val file = File(requireNotNull(Uri.parse(uri).path)).canonicalFile
+        require(file.path.startsWith(File(context.filesDir, "books").canonicalPath + "/"))
+        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true; inSampleSize = 1 }
+        BitmapFactory.decodeFile(file.path, options)
+        while (maxOf(options.outWidth, options.outHeight) / options.inSampleSize > 384) options.inSampleSize *= 2
+        options.inJustDecodeBounds = false
+        BitmapFactory.decodeFile(file.path, options)
+      }.getOrNull()
+      val bounds = Rect(24, 4, 120, 140)
+      if (cover != null) {
+        canvas.drawBitmap(cover, null, bounds, paint)
+        cover.recycle()
+      } else {
+        paint.color = 0xff365949.toInt()
+        canvas.drawRect(bounds, paint)
+        paint.color = 0xffffffff.toInt()
+        paint.textAlign = Paint.Align.CENTER
+        paint.textSize = 56f
+        canvas.drawText(title.take(1).uppercase(), 72f, 92f, paint)
+      }
+      return Icon.createWithBitmap(bitmap)
+    }
+
     fun publish(context: Context, json: String) {
       val books = JSONArray(json)
       val prefs = context.getSharedPreferences("sirum_launcher", 0)
@@ -69,7 +103,7 @@ class LibraryWidget : AppWidgetProvider() {
         val id = book.getString("id")
         ShortcutInfo.Builder(context, "book-" + id)
           .setShortLabel(book.getString("title")).setRank(i)
-          .setIcon(Icon.createWithResource(context, context.applicationInfo.icon))
+          .setIcon(shortcutCover(context, book.optString("cover"), book.getString("title")))
           .setIntent(open(context, id)).build()
       }
       if (shortcuts.setDynamicShortcuts(items)) prefs.edit().putString("published", json).apply()

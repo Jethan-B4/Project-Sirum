@@ -22,11 +22,11 @@ Start interactive development with **npx expo start**. Use a native build for th
 | Area | Quick check |
 | --- | --- |
 | **Reader** | Search a large EPUB. Tap an early result, verify the marked passage and adjust one selection handle. |
-| **Library** | Move a book, reopen the library and refresh the order. Toggle **Show book titles** on and off. Check both the widget and long-press shortcuts. |
-| **Storage** | Compare the size of an older import before and after compression. Reopen an illustrated chapter and confirm the image appears. |
+| **Library** | Move a book, reopen the library and refresh the order. Toggle **Show book shortcuts and widget titles**. Check titles on the widget and cover art on long-press shortcuts. Switch views while selecting. |
+| **Storage** | Measure app, cache and data separately. Run **Reduce book storage**, test a mismatched original, link an exact match, then restart and check illustrations, bookmarks and highlights. Test both manual and folder imports. |
 | **Backups** | Export to a dedicated folder. Relaunch, restore against matching books and check a position, bookmark and note. On Android check registration for Daily and Weekly. |
 | **Sync** | Follow the [provider, migration and two-device checklist](./cloud-sync.md). Keep provider secrets outside the app. |
-| **Updates** | Open **About → Last release notes** offline. Check the download and installer handoff on a signed build after publication. |
+| **Updates** | Open **About → Last release notes** offline. Check the download and installer handoff on a signed build after publication. Test notification denial, progress, verification failure and completion on Android 13 or later. |
 
 Runtime images live in **assets/images/**. Find [original artwork](../assets/design) and [store graphics](../assets/store) separately. Check light and dark splash screens in a native build.
 

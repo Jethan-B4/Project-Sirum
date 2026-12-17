@@ -1,3 +1,5 @@
+import { notify, requestNotices } from '@/lib/notifications';
+import { LinkBooksOption } from '../settings/LinkBooksOption';
 import { ThemedScrollView as ScrollView, renderThemedScroll } from '@/components/ui/ThemedScrollView';
 import { SortableEntries } from '@/components/ui/SortableEntries';
 import { Directory, type File } from 'expo-file-system';
@@ -132,6 +134,7 @@ export default function ImportScreen() {
   const [run, setRun] = useState<RunItem[] | null>(null);
   const [activity, setActivity] = useState('');
   const locked = useRef(false);
+  const reviewGeneration = useRef(0);
   const busy = activity.length > 0;
   const { accent } = useAppTheme();
 
@@ -140,7 +143,7 @@ export default function ImportScreen() {
     AsyncStorage.getItem(SCAN_URI_KEY)
       .then((v) => { if (active) setScanUri(v); })
       .catch(() => {});
-    return () => { active = false; };
+    return () => { active = false; reviewGeneration.current++; setScan(null); };
   }, []));
 
   async function perform(label: string, task: () => Promise<void>) {
@@ -168,6 +171,7 @@ export default function ImportScreen() {
 
   async function runScan() {
     await perform('Scanning folder…', async () => {
+      const ticket = reviewGeneration.current;
       let folder = scanUri;
       if (!folder) {
         const result = await FileSystem.StorageAccessFramework.requestDirectoryPermissionsAsync();
@@ -180,6 +184,7 @@ export default function ImportScreen() {
       setScan(null);
       const errors: string[] = [];
       const files = await scanTree(folder, 0, new Set(), errors);
+      if (ticket !== reviewGeneration.current) return;
       setReviewMethod('scan');
       setScan({ files: files.map((f, i) => ({ ...f, reviewId: String(i) })), errors });
     });
@@ -187,41 +192,52 @@ export default function ImportScreen() {
 
   async function importFiles(files: PickedFile[]) {
     const { importDocument } = await import('./importer');
-    const items: RunItem[] = [];
+    const items: RunItem[] = new Array(files.length);
     setRun(null);
-    for (const [index, file] of files.entries()) {
-      setActivity('Importing ' + (index + 1) + ' of ' + files.length + ' · ' + file.name);
-      try {
-        const result = await importDocument(file, (current, total) => {
-          setActivity('Book ' + (index + 1) + ' of ' + files.length + ' · Reading section ' + current + ' of ' + total);
-        });
-        items.push({
-          ...file,
-          status: result.status,
-          reason:
-            'reason' in result
-              ? result.reason
-              : result.status === 'duplicate'
-                ? 'Already in your library (' + result.title + ')'
-                : undefined,
-          documentId: result.status === 'duplicate' ? result.documentId : undefined,
-        });
-      } catch (error) {
-        items.push({
-          ...file,
-          status: 'error',
-          reason: error instanceof Error ? error.message : 'Could not import file',
-        });
+    setScan(null);
+    await requestNotices();
+    const link = get(SettingKeys.linkBooks);
+    let cursor = 0;
+    let completed = 0;
+    function report() {
+      const message = completed + ' of ' + files.length + ' processed';
+      setActivity('Importing books · ' + message);
+      notify('import', 'Importing books', message, Math.floor(completed * 100 / files.length));
+    }
+    report();
+    async function worker() {
+      while (cursor < files.length) {
+        const index = cursor++;
+        const file = files[index];
+        try {
+          const result = await importDocument({ ...file, link }, files.length === 1 ? label => {
+            setActivity(label + '…');
+            notify('import', 'Importing book', label, -1);
+          } : undefined);
+          items[index] = {
+            ...file, status: result.status,
+            reason: 'reason' in result ? result.reason : result.status === 'duplicate'
+              ? 'Already in your library (' + result.title + ')' : result.linked ? 'Linked to original' : 'Private copy',
+            documentId: result.status === 'duplicate' ? result.documentId : undefined,
+          };
+        } catch (error) {
+          items[index] = { ...file, status: 'error', reason: error instanceof Error ? error.message : 'Could not import file' };
+        }
+        if (++completed !== files.length) report();
       }
     }
-    setScan(null);
+    // Overlap native hashing and file I/O without opening the whole selection at once.
+    await Promise.all([worker(), worker()]);
     setRun(items);
-    const added = items.filter((item) => item.status === 'added').length;
+    const added = items.filter(item => item.status === 'added').length;
+    const failed = items.filter(item => item.status === 'error').length;
+    notify('import', 'Import finished', added + ' added · ' + (files.length - added - failed) + ' skipped or duplicate · ' + failed + ' failed');
     toast('Added ' + added + (added === 1 ? ' book' : ' books'));
   }
 
   async function pickFiles() {
     await perform('Choosing files…', async () => {
+      const ticket = reviewGeneration.current;
       const res = await DocumentPicker.getDocumentAsync({
         type: [
           'text/plain',
@@ -231,12 +247,11 @@ export default function ImportScreen() {
           'application/zip',
           '*/*',
         ],
-        // Android grants access to the selected content URI. The importer already
-        // copies it into the book directory before hashing or parsing it.
+        // Keep the original Android URI so eligible files can be read in place.
         copyToCacheDirectory: Platform.OS !== 'android',
         multiple: true,
       });
-      if (res.canceled) return;
+      if (res.canceled || ticket !== reviewGeneration.current) return;
       setReviewMethod('manual');
       setRun(null);
       const files = res.assets.map((asset, index) => {
@@ -364,6 +379,7 @@ export default function ImportScreen() {
                 </Text>
               </View>
             </SelectionToolbar>
+            <LinkBooksOption compact />
             <ViewChoice value={entryView} onChange={setEntryView} />
             <SortableEntries label={file => file.name} disabled={busy} onDrop={files => setScan(previous => previous && ({ ...previous, files }))}
               showsVerticalScrollIndicator={showScrollbar}

@@ -35,14 +35,16 @@ export default function ReaderSettings() {
         <SectionLabel>Transition style</SectionLabel>
         <SegmentedControl options={[['fade', 'Fade'], ['slide', 'Slide'], ['none', 'None']]} value={get(SettingKeys.readerTransition)}
           onChange={(value) => set(SettingKeys.readerTransition, value)} />
+        {get(SettingKeys.readerTransition) !== 'none' && <>
         <SectionLabel>Transition speed</SectionLabel>
         <SegmentedControl options={[['fast', 'Fast'], ['normal', 'Normal'], ['slow', 'Slow']]}
-          disabled={get(SettingKeys.readerTransition) === 'none'} value={get(SettingKeys.readerTransitionSpeed)}
+          value={get(SettingKeys.readerTransitionSpeed)}
           onChange={(value) => set(SettingKeys.readerTransitionSpeed, value)} />
+        </>}
       </Section>
       <Section
-        title="Progress display"
-        description="Choose the progress scope and whether to show the chapter number alongside the percentage.">
+        title="Progress display">
+        <SectionLabel>Scrolling percentage</SectionLabel>
         <SegmentedControl
           options={[
             ['book', 'Whole book'],

@@ -67,9 +67,9 @@ export interface Chapter {
   title: string;        // TOC label, first heading, or "Section N"
   navigation?: ChapterNavigation;
   sourceHref?: string;  // EPUB spine item path / PDF outline target
-  startOffset: number;  // global UTF-16 code unit offset into concatenated book text
+  startOffset: number;  // base for local UTF-16 offsets, including reserved space for on-demand sections
   charCount: number;
-  text: string;         // the normalized chapter text (not stored in SQLite — written to disk)
+  text: string;         // empty in a metadata-only index
 }
 
 export interface ImportedBook {
@@ -80,7 +80,7 @@ export interface ImportedBook {
   sizeBytes: number;
   encoding?: string;      // TXT only
   normalizationVersion: number;
-  charCount: number;      // sum of all chapter char counts
+  charCount: number;      // sum of section ranges, estimated until decoded for on-demand books
   coverData?: Uint8Array; // raw image bytes, saved to cover.jpg locally
   chapters: Chapter[];
 }

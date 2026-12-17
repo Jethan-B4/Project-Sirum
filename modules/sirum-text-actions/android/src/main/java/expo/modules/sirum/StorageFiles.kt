@@ -15,7 +15,14 @@ internal object StorageFiles {
       if (file.isFile && file.canonicalFile == file && file.lastModified() in 1L until cutoff) file.delete()
     }
     expire(File(root, installer), installedAt)
-    root.listFiles()?.forEach { if (restore.matches(it.name)) expire(it, now - day) }
+    val media = Regex("sirum-media-[0-9A-Fa-f-]{36}-[0-9]+")
+    root.listFiles()?.forEach { file ->
+      if (restore.matches(file.name)) expire(file, now - day)
+      if (media.matches(file.name) && file.canonicalFile == file && file.isDirectory && file.lastModified() < now - day) {
+        file.listFiles()?.forEach { child -> expire(child, now - day) }
+        file.delete() // Only succeeds if empty.
+      }
+    }
     for (folder in listOf("DocumentPicker", "ImageManipulator")) {
       val dir = File(root, folder)
       if (dir.canonicalFile == dir) dir.listFiles()?.forEach { expire(it, now - day) }

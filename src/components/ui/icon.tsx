@@ -52,7 +52,9 @@ export function IconButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      className={`p-2 rounded-full ${pressFeedback}`}>
+      hitSlop={4}
+      android_ripple={{ color: color + '22', radius: 22, borderless: true }}
+      className={`min-w-11 min-h-11 items-center justify-center rounded-full ${pressFeedback}`}>
       <Ionicons name={icon} size={size} color={color} />
     </Pressable>
   );

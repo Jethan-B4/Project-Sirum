@@ -1,7 +1,7 @@
 import Slider from '@react-native-community/slider';
 import React from 'react';
 import { ChoiceDropdown, type ChoiceProps } from './ChoiceDropdown';
-import { Pressable, Switch, Text, View } from 'react-native';
+import { Pressable, Switch, Text, View, useWindowDimensions } from 'react-native';
 
 import { contrastText } from '@/lib/color';
 import { useAppTheme } from '@/theme/ThemeProvider';
@@ -13,7 +13,7 @@ export function ToggleRow({ label, value, onChange, disabled = false }: {
 }) {
   const { accent } = useAppTheme();
   return <Pressable accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: value, disabled }}
-    disabled={disabled} onPress={() => onChange(!value)} className="flex-row items-center justify-between gap-3 min-h-12">
+    disabled={disabled} onPress={() => onChange(!value)} className="flex-row items-center justify-between gap-3 min-h-12 active:opacity-70">
     <Text className="flex-1 font-ui text-tx">{label}</Text>
     <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Switch accessible={false} disabled={disabled} value={value} trackColor={{ true: accent.hex }} />
@@ -40,7 +40,7 @@ export function Chip({
       accessibilityState={{ selected, disabled }}
       disabled={disabled}
       onPress={onPress}
-      className={`border rounded-2xl px-3 py-1.5 mr-1.5 mb-1.5 ${
+      className={`border min-h-12 justify-center rounded-2xl px-3 py-1.5 mr-1.5 mb-1.5 ${
         selected ? 'border-accent' : 'border-line'
       } ${disabled ? 'opacity-40' : ''} ${pressFeedback}`}
       style={{ borderColor: selected ? accent.hex : colors.ln, backgroundColor: selected ? accent.acb : colors.sf }}>
@@ -58,14 +58,16 @@ export function SegmentedControl<T extends string | number | boolean>(props: Cho
   const { options, value, onChange, disabled } = props;
   const { colors, accent } = useAppTheme();
   const activeText = contrastText(accent.acb);
-  if (options.length > 3) return <ChoiceDropdown {...props} />;
+  const { width, fontScale } = useWindowDimensions();
+  const crowded = options.some(([, label]) => (label.length * 7 * fontScale + 30) * options.length > width - 56);
+  if (options.length > 3 || crowded) return <ChoiceDropdown {...props} />;
   return <View className="flex-row rounded-full overflow-hidden my-1" accessibilityRole="radiogroup"
     style={{ borderWidth: 1, borderColor: colors.ln, opacity: disabled ? 0.45 : 1 }}>
     {options.map(([key, label], index) => {
       const active = key === value;
       return <Pressable key={String(key)} accessibilityRole="radio" accessibilityLabel={label}
         accessibilityState={{ checked: active, disabled }} disabled={disabled} onPress={() => onChange(key)}
-        className={`flex-1 min-h-11 flex-row justify-center items-center px-1 py-1 gap-1 ${pressFeedback}`}
+        className={`flex-1 min-h-12 flex-row justify-center items-center px-1 py-1 gap-1 ${pressFeedback}`}
         style={{ borderStartWidth: index ? 1 : 0, borderColor: colors.ln, backgroundColor: active ? accent.acb : 'transparent' }}>
         {active && <Icon name="checkmark" size={15} tone={activeText} />}
         <Text className="font-ui text-tx text-center text-sm shrink" style={active && { color: activeText, fontWeight: '600' }}>{label}</Text>
@@ -86,11 +88,28 @@ export function Section({
 }) {
   return (
     <View className="bg-surface rounded-[14px] p-3.5 mb-3">
-      <Text className="font-ui text-tx text-base font-semibold">{title}</Text>
+      <Text accessibilityRole="header" className="font-ui text-tx text-base font-semibold">{title}</Text>
       {description ? <Text className="font-ui text-mu text-[13px] mt-1 mb-2">{description}</Text> : <View className="mb-1" />}
       {children}
     </View>
   );
+}
+
+export function OptionGroup({ title, detail, children }: {
+  title: string; detail?: string; children: React.ReactNode;
+}) {
+  const [expanded, setExpanded] = React.useState(false);
+  return <View className="border-t border-line mt-2">
+    <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpanded(v => !v)}
+      className="min-h-12 flex-row gap-2 py-3 items-center active:opacity-70">
+      <View className="flex-1">
+        <Text className="font-ui text-tx font-semibold">{title}</Text>
+        {!!detail && <Text className="font-ui text-mu text-[13px] mt-1">{detail}</Text>}
+      </View>
+      <Icon name={expanded ? 'chevron-up' : 'chevron-down'} size={18} tone="muted" />
+    </Pressable>
+    {expanded && children}
+  </View>;
 }
 
 /** Section heading inside sheets/pages (prototype `h3`). */
@@ -167,7 +186,7 @@ export function PrimaryButton({
       accessibilityRole="button"
       disabled={disabled}
       onPress={onPress}
-      className={`min-h-11 justify-center self-start mt-1 ${ghost ? 'px-2' : 'rounded-full px-5'} ${disabled ? 'opacity-40' : ''} ${pressFeedback}`}
+      className={`min-h-12 justify-center self-start mt-1 ${ghost ? 'px-2' : 'rounded-full px-5'} ${disabled ? 'opacity-40' : ''} ${pressFeedback}`}
       style={{ backgroundColor: ghost ? 'transparent' : accent.hex }}>
       <Text
         className={ghost ? 'font-ui text-accent font-semibold underline' : 'font-ui font-semibold'}

@@ -9,7 +9,7 @@ export function discardCachedInstaller() {
   } catch { /* Android can evict the cache itself. */ }
 }
 
-export async function verifiedApkFile(apk: ReleaseApk, cacheName: string, progress: (message: string) => void) {
+export async function verifiedApkFile(apk: ReleaseApk, cacheName: string, progress: (message: string, percent?: number) => void) {
   const file = new File(Paths.cache, cacheName);
   const matches = async () => file.exists && file.size === apk.size && await file.digest('SHA-256') === apk.digest;
   if (await matches()) return file;
@@ -19,7 +19,7 @@ export async function verifiedApkFile(apk: ReleaseApk, cacheName: string, progre
     await File.downloadFileAsync(apk.url, file, {
       onProgress: ({ bytesWritten }) => {
         const percent = Math.min(100, Math.floor(100 * bytesWritten / apk.size));
-        if (percent !== previous) { previous = percent; progress(`Downloading… ${percent}%`); }
+        if (percent !== previous) { previous = percent; progress(`Downloading… ${percent}%`, percent); }
       },
     });
     progress('Verifying the downloaded APK…');

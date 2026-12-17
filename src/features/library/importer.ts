@@ -1,5 +1,6 @@
-import { compactImages } from '@/formats/epub/bookImages';
-import { writeChapterFile } from '@/formats/chapterStorage';
+import { importTxt } from '@/formats/txt/importTxt';
+import { access } from './bookAccess';
+import { assertArchiveCompressedSize } from '@/formats/epub/archiveSafety';
 import * as Crypto from 'expo-crypto';
 import { File, FileMode } from 'expo-file-system';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -10,9 +11,8 @@ import { getDb } from '@/db/client';
 import type { DocumentRow } from '@/db/repositories/documents';
 import { chapters, documents, importLog } from '@/db/repositories';
 import { importEpub, previewEpub, readEpubCover } from '@/formats/epub/importEpub';
-import { importTxt } from '@/formats/txt/importTxt';
 import { NORMALIZATION_VERSION } from '@/text/normalize';
-import { presentationFile, type Chapter } from '@/formats/types';
+import type { Chapter } from '@/formats/types';
 import type { DocumentFormat } from '@/lib/settingsKeys';
 
 export interface PickedFile {
@@ -20,10 +20,11 @@ export interface PickedFile {
   name: string;
   size?: number | null;
   originalName?: string | null;
+  link?: boolean;
 }
 
 export type ImportResult =
-  | { status: 'added'; title: string }
+  | { status: 'added'; title: string; linked: boolean }
   | { status: 'duplicate'; title: string; documentId: string }
   | { status: 'unsupported'; title: string; reason: string }
   | { status: 'error'; title: string; reason: string };
@@ -88,8 +89,11 @@ async function sha256Hex(uri: string): Promise<string> {
   // Preferred: the native File.digest streams the file without loading it.
   try {
     return await new File(uri).digest('SHA-256');
-  } catch {
-    /* fall through to the JS path */
+  } catch (error) {
+    // Keep compatibility for small files without ever materializing a whole
+    // large book in the JS heap after a provider or permission error.
+    const size = new File(uri).size;
+    if (!size || size > 4 * 1024 * 1024) throw error;
   }
   try {
     const buf = await new File(uri).arrayBuffer();
@@ -140,11 +144,11 @@ function pngHasAlpha(bytes: Uint8Array): boolean {
   return bytes.length > 25 && bytes[25] !== undefined && (bytes[25] === 4 || bytes[25] === 6);
 }
 
-const COVER_MAX_EDGE = 1200;
+const COVER_MAX_EDGE = 640;
 
 /**
  * Normalize a cover once at import: write the raw bytes to a temp file, decode
- * it (downscaling the long edge to <=1200px via the decoder), and re-encode as
+ * it (downscaling the long edge to <=640px via the decoder), and re-encode as
  * JPEG — PNG when the source has an alpha channel. Returns the final cover URI
  * and pixel dimensions, or null when the bytes are not a usable raster image.
  */
@@ -169,12 +173,12 @@ async function normalizeCover(
       maxWidth: COVER_MAX_EDGE,
       maxHeight: COVER_MAX_EDGE,
     });
-    const image = await context.renderAsync();
-    if (!image.width || !image.height) return null;
+    const image = await context.renderAsync().finally(() => context.release());
+    if (!image.width || !image.height) { image.release(); return null; }
     const result = await image.saveAsync({
-      compress: 0.9,
+      compress: 0.8,
       format: keepPng ? SaveFormat.PNG : SaveFormat.JPEG,
-    });
+    }).finally(() => image.release());
 
     const ext = keepPng ? 'png' : 'jpg';
     const destUri = `${bookDir}/cover.${ext}`;
@@ -208,7 +212,7 @@ async function repairCover(existing: DocumentRow, originalUri: string, stagingDi
       }
     } catch { /* recover from the matching EPUB */ }
   }
-  const parent = existing.local_uri.slice(0, existing.local_uri.lastIndexOf('/'));
+  const parent = FileSystem.documentDirectory + 'books/' + existing.id;
   const noCover = parent + '/.no-embedded-cover';
   if (!existing.cover_uri && (await FileSystem.getInfoAsync(noCover)).exists) return;
   const bytes = await readEpubCover(originalUri);
@@ -281,8 +285,9 @@ async function stageFile(sourceUri: string, targetUri: string): Promise<void> {
   try {
     await FileSystem.copyAsync({ from: sourceUri, to: targetUri });
     return;
-  } catch {
-    /* try base64 fallbacks */
+  } catch (error) {
+    const size = new File(sourceUri).size;
+    if (!size || size > 4 * 1024 * 1024) throw error;
   }
 
   // Strategy 4: legacy base64 read/write
@@ -313,12 +318,20 @@ async function stageFile(sourceUri: string, targetUri: string): Promise<void> {
   }
 }
 
+export async function releaseUnusedBook(uri: string) {
+  if (!uri.startsWith('content:') || !access?.releaseBook) return;
+  const db = await getDb();
+  if (!await db.getFirstAsync('SELECT 1 FROM documents WHERE local_uri=? AND device_files_erased=0 LIMIT 1', uri)) {
+    await access.releaseBook(uri);
+  }
+}
+
 /**
  * Import one picked file into the library. Every outcome is written to
  * `import_log` (plan 5.1.1) so scan/picker runs never fail silently.
  */
-export async function importDocument(picked: PickedFile, onProgress?: (current: number, total: number) => void): Promise<ImportResult> {
-  const result = await runImport(picked, onProgress);
+export async function importDocument(picked: PickedFile, stage?: (label: string) => void): Promise<ImportResult> {
+  const result = await runImport(picked, stage);
   const status =
     result.status === 'added'
       ? 'imported'
@@ -345,7 +358,16 @@ function chapterIndex(chapters: Chapter[]) {
   }));
 }
 
-async function runImport(picked: PickedFile, onProgress?: (current: number, total: number) => void): Promise<ImportResult> {
+// Exclusive SQLite transactions use different connections. Serialize their writes
+// while file access, hashing and package work for the next book proceed.
+let writer = Promise.resolve();
+function commit(write: () => Promise<void>) {
+  const next = writer.then(write);
+  writer = next.catch(() => {});
+  return next;
+}
+
+async function runImport(picked: PickedFile, stage?: (label: string) => void): Promise<ImportResult> {
   const ext = extOf(picked.name);
   const title = titleFromFilename(picked.name);
   if (!ACCEPTED.includes(ext as DocumentFormat)) {
@@ -355,80 +377,59 @@ async function runImport(picked: PickedFile, onProgress?: (current: number, tota
   const format = ext as DocumentFormat;
   const documentId = Crypto.randomUUID();
   const bookDir = `${FileSystem.documentDirectory}books/${documentId}`;
-  const chaptersDir = `${bookDir}/chapters`;
-  const originalUri = `${bookDir}/original.${ext}`;
-
-  async function writePassage(ch: Chapter) {
-    const stem = String(ch.index).padStart(4, '0');
-    await writeChapterFile(chaptersDir + '/' + stem + '.txt', ch.text);
-    if (ch.navigation) {
-      await writeChapterFile(chaptersDir + '/' + presentationFile(ch.index), JSON.stringify(ch.navigation));
-    }
-  }
-
+  const chaptersDir = bookDir + '/spine';
+  const privateUri = bookDir + '/original.' + ext;
+  if (format === 'pdf') return { status: 'unsupported', title, reason: 'PDF text extraction is not available yet' };
   let contentHash: string | undefined;
+  let linked = false;
   try {
-    const db = await getDb(); // Startup recovery finishes before staging begins.
-    await FileSystem.makeDirectoryAsync(chaptersDir, { intermediates: true });
-
-    // Stage the file safely into the sandbox
-    await stageFile(picked.uri, originalUri);
-
-    const sizeBytes = new File(originalUri).info().size ?? picked.size ?? 0;
+    const db = await getDb();
+    if (format === 'epub' && picked.size != null) assertArchiveCompressedSize(picked.size);
+    linked = !!(picked.link && picked.uri.startsWith('content:') &&
+      await access?.retainBook?.(picked.uri).catch(() => false));
+    const originalUri = linked ? picked.uri : privateUri;
+    await FileSystem.makeDirectoryAsync(bookDir, { intermediates: true });
+    if (!linked) {
+      stage?.('Saving a private copy');
+      await stageFile(picked.uri, originalUri);
+    }
+    stage?.('Checking for duplicates');
+    const sizeBytes = new File(originalUri).size || picked.size || 0;
     contentHash = await sha256Hex(originalUri);
-    const existing = await documents.getByHash(contentHash);
-    if (!existing) {
-      const removed = await db.getFirstAsync<DocumentRow>(
-        'SELECT * FROM documents WHERE content_hash=? AND deleted_at IS NOT NULL AND local_uri IS NOT NULL ORDER BY deleted_at DESC LIMIT 1', contentHash);
-      if (removed?.local_uri && (await FileSystem.getInfoAsync(removed.local_uri)).exists && await chapters.hasIndex(removed.id)) {
-        await documents.restore(removed.id);
-        await cleanup(bookDir);
-        return { status: 'added', title: removed.title };
+    const active = await documents.getByHash(contentHash);
+    const existing = active ?? await db.getFirstAsync<DocumentRow>(
+      'SELECT * FROM documents WHERE content_hash=? AND deleted_at IS NOT NULL AND device_files_erased=0 ORDER BY deleted_at DESC LIMIT 1', contentHash);
+    if (existing && await chapters.hasIndex(existing.id)) {
+      // Restore access after a move, without replacing the book ID or changing any annotation.
+      const previous = existing.local_uri;
+      let kept = previous;
+      const lostPrivate = previous && previous.startsWith('file:') && !new File(previous).exists;
+      if ((!previous || lostPrivate || previous.startsWith('content:')) && previous !== originalUri) {
+        await FileSystem.makeDirectoryAsync(FileSystem.documentDirectory + 'books/' + existing.id, { intermediates: true });
+        kept = linked ? originalUri : FileSystem.documentDirectory + 'books/' + existing.id + '/original.' + ext;
+        if (!linked) await stageFile(originalUri, kept);
+        await db.runAsync('UPDATE documents SET local_uri=? WHERE id=?', kept, existing.id);
+        if (previous) await releaseUnusedBook(previous).catch(() => {});
       }
-    }
-    // Older releases wrote all chapter files, then committed the document and index separately.
-    // Rebuild a missing index in place so external references to that document still work.
-    if (existing && (existing.chapter_count === 0 || await chapters.hasIndex(existing.id))) {
-      if (existing.format === 'epub') await repairCover(existing, originalUri, bookDir);
+      if (!active) await documents.restore(existing.id);
+      if (format === 'epub') await repairCover(existing, originalUri, bookDir).catch(() => {});
       await cleanup(bookDir);
-      return { status: 'duplicate', title: existing.title, documentId: existing.id };
+      return active ? { status: 'duplicate', title: existing.title, documentId: existing.id }
+        : { status: 'added', title: existing.title, linked: !!kept?.startsWith('content:') };
     }
 
-    let book;
-    if (format === 'txt') {
-      book = await importTxt(originalUri, {
-        title,
-        contentHash,
-        sizeBytes,
-      });
-    } else if (format === 'epub') {
-      book = await importEpub(originalUri, {
-        chaptersDir: existing ? undefined : chaptersDir,
-        writeChapter: existing ? undefined : writePassage,
-        onProgress,
-        title,
-        contentHash,
-        sizeBytes,
-      });
-    } else {
-      // PDF text extraction pipeline lands in later milestone
-      await cleanup(bookDir);
-      return {
-        status: 'unsupported',
-        title,
-        reason: `${ext.toUpperCase()} text extraction is not available yet`,
-      };
-    }
-
+    stage?.('Indexing book details');
+    const options = { title, contentHash, sizeBytes };
+    const book = format === 'epub' ? await importEpub(originalUri, options) : importTxt(options);
     if (existing) {
-      await chapters.replaceForDocument(existing.id, chapterIndex(book.chapters));
-      if (existing.format === 'epub') await repairCover(existing, originalUri, bookDir);
+      await commit(() => db.withExclusiveTransactionAsync(async tx => {
+        await chapters.replaceForDocument(existing.id, chapterIndex(book.chapters), tx);
+        await tx.runAsync('UPDATE documents SET chapter_count=?,char_count=?,text_dir=? WHERE id=?',
+          book.chapters.length, book.charCount, FileSystem.documentDirectory + 'books/' + existing.id + '/spine', existing.id);
+      }));
+      if (!active) await documents.restore(existing.id);
       await cleanup(bookDir);
       return { status: 'duplicate', title: existing.title, documentId: existing.id };
-    }
-
-    if (format === 'txt') {
-      for (const ch of book.chapters) await writePassage(ch);
     }
 
     // Normalize the cover once at import (plan 5.2.1): type-sniffed, resized,
@@ -445,11 +446,11 @@ async function runImport(picked: PickedFile, onProgress?: (current: number, tota
       }
     }
 
-    if (format === 'epub') await compactImages(chaptersDir);
     if (format === 'epub' && !book.coverData) {
       await FileSystem.writeAsStringAsync(bookDir + '/.no-embedded-cover', '');
     }
-    await db.withExclusiveTransactionAsync(async (transaction) => {
+    stage?.('Adding to library');
+    await commit(() => db.withExclusiveTransactionAsync(async (transaction) => {
       await documents.create({
         id: documentId,
         format: book.format,
@@ -476,9 +477,9 @@ async function runImport(picked: PickedFile, onProgress?: (current: number, tota
         chapterIndex(book.chapters),
         transaction
       );
-    });
+    }));
 
-    return { status: 'added', title: book.title };
+    return { status: 'added', title: book.title, linked };
   } catch (err) {
     await cleanup(bookDir);
     if (contentHash && /UNIQUE constraint failed: documents\.content_hash/i.test(String(err))) {
@@ -490,5 +491,7 @@ async function runImport(picked: PickedFile, onProgress?: (current: number, tota
       title,
       reason: err instanceof Error ? err.message : 'Import failed',
     };
+  } finally {
+    if (linked) await releaseUnusedBook(picked.uri).catch(() => {});
   }
 }

@@ -16,6 +16,16 @@ class TextActionsModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("SirumTextActions")
 
+    AsyncFunction("retainBook") { uri: String ->
+      BookAccess.retain(requireNotNull(appContext.reactContext), uri)
+    }
+    AsyncFunction("releaseBook") { uri: String ->
+      BookAccess.release(requireNotNull(appContext.reactContext), uri)
+    }
+    AsyncFunction("activityNotice") { kind: String, title: String, body: String, progress: Int? ->
+      ActivityNotice.show(requireNotNull(appContext.reactContext), kind, title, body, progress)
+    }
+
     AsyncFunction("bookImages") { dir: String, requested: List<String>? ->
       val context = appContext.reactContext ?: return@AsyncFunction 0.0
       BookImages.process(context, dir, requested)

@@ -5,7 +5,7 @@ import React from 'react';
 import { Platform, Text, View } from 'react-native';
 
 import {
-  SectionDivider,
+  OptionGroup,
   SectionLabel,
   SegmentedControl, ToggleRow,
   SliderRow,
@@ -117,59 +117,65 @@ export function ReadingStyleEditor({
     <View>
       <ReadingThemePicker value={value} onChange={onChange} presets={defaultPresets} />
 
-      <SectionDivider>Typography</SectionDivider>
-      <SectionLabel>Font</SectionLabel>
-      <FontChoice value={value.fam} onChange={fam => onChange({ fam })} />
+      <OptionGroup title="Typography" detail="Font, size and line spacing">
+        <SectionLabel>Font</SectionLabel>
+        <FontChoice value={value.fam} onChange={fam => onChange({ fam })} />
 
-      <SectionLabel>Weight</SectionLabel>
-      <SegmentedControl
-        options={WEIGHTS}
-        value={value.wt}
-        onChange={(wt) => onChange({ wt })}
-      />
+        <SectionLabel>Weight</SectionLabel>
+        <SegmentedControl
+          options={WEIGHTS}
+          value={value.wt}
+          onChange={(wt) => onChange({ wt })}
+        />
 
-      <SliderRow
-        label="Text size"
-        value={value.size}
-        display={`${value.size}%`}
-        min={60}
-        max={200}
-        step={TEXT_SIZE_STEP}
-        onChange={(size) => onChange({ size })}
-      />
-      <LineHeightControl style={value} onChange={onChange} />
-      <SectionDivider>Page layout</SectionDivider>
-      <ParagraphControls style={value} onChange={onChange} />
-      <SliderRow
-        label="Margin"
-        value={value.mar}
-        display={`${value.mar}%`}
-        min={0}
-        max={10}
-        step={1}
-        onChange={(mar) => onChange({ mar })}
-      />
-      <SectionLabel>Flow</SectionLabel>
-      <SegmentedControl
-        options={[
-          ['auto', 'Auto'],
-          ['paged', 'Paged'],
-          ['scrolled', 'Scrolled'], ['continuous', 'Continuous'],
-        ]}
-        value={value.flow}
-        onChange={(flow) => onChange({ flow })}
-      />
-      <SectionLabel>Text align</SectionLabel>
-      <SegmentedControl
-        options={[
-          ['left', 'Left'],
-          ['justify', 'Justify'],
-        ]}
-        value={value.align}
-        onChange={(align) => onChange({ align })}
-      />
-      <SectionDivider>Chapter headings</SectionDivider>
-      <DividerControl style={value} onChange={onChange} />
+        <SliderRow
+          label="Text size"
+          value={value.size}
+          display={`${value.size}%`}
+          min={60}
+          max={200}
+          step={TEXT_SIZE_STEP}
+          onChange={(size) => onChange({ size })}
+        />
+        <LineHeightControl style={value} onChange={onChange} />
+      </OptionGroup>
+      <OptionGroup title="Page layout" detail="Flow, alignment, margins and paragraphs">
+        <ParagraphControls style={value} onChange={onChange} />
+        <SliderRow
+          label="Margin"
+          value={value.mar}
+          display={`${value.mar}%`}
+          min={0}
+          max={10}
+          step={1}
+          onChange={(mar) => onChange({ mar })}
+        />
+        <SectionLabel>Flow</SectionLabel>
+        <SegmentedControl
+          options={[
+            ['auto', 'Auto'],
+            ['paged', 'Paged'],
+            ['scrolled', 'Scrolled'], ['continuous', 'Continuous'],
+          ]}
+          value={value.flow}
+          onChange={(flow) => onChange({ flow })}
+        />
+        <SectionLabel>Text align</SectionLabel>
+        <SegmentedControl
+          options={[
+            ['left', 'Left'],
+            ['justify', 'Justify'],
+          ]}
+          value={value.align}
+          onChange={(align) => onChange({ align })}
+        />
+      </OptionGroup>
+      <OptionGroup title="Chapter headings" detail="Alignment and divider">
+        <SectionLabel>Alignment</SectionLabel>
+        <SegmentedControl options={[[ 'publisher','Publisher'], ['left','Left'], ['center','Center'], ['right','Right']]}
+          value={value.headingAlign} onChange={headingAlign => onChange({ headingAlign })} />
+        <DividerControl style={value} onChange={onChange} />
+      </OptionGroup>
     </View>
   );
 }

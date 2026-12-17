@@ -1,6 +1,34 @@
 # Sirum development progress
 
-*Last updated December 17, 2026* · [Development plan](./offline-reader-dev-plan.md) · [Reader Guide](../guide/reader-guide.md)
+*Last updated December 18, 2026* · [Development plan](./offline-reader-dev-plan.md) · [Reader Guide](../guide/reader-guide.md)
+
+## Unreleased Android reader and storage patch
+
+This development build adds local Android notifications for available releases, APK download and verification, import totals, storage work and failed scheduled backups. Permission is requested in context. Android controls delivery. The existing installer still checks length and SHA-256. There is no new background download service.
+
+### Imports and reading
+
+- The picker and folder scan share two import workers. SQLite writes are serialized and chapter inserts use batches of 128. The file identity check still streams all bytes. A bounded ZIP directory reader requests the EPUB container, package, encryption information, cover and navigation. It checks entry paths, declared limits, actual inflated lengths and CRCs. Chapters are decoded on demand. Unsupported ZIP64, encrypted and multi-volume archives are rejected.
+- New books use the local **/spine** text directory marker. Section ranges reserve UTF-8 byte lengths for exact UTF-16 offsets inside each section. Overall progress and page totals are estimates. The reader holds adjacent pages in memory and materializes only referenced media for display. Search and annotation excerpts avoid media writes. TXT is normalized when opened.
+- **Reduce book storage** checks the private original and compares normalized text against every old chapter before changing its directory marker to **/source**. The legacy index stays unchanged. **Link existing books** is a separate opt-in action for matching originals. Linked books rely on persistent local Android document access. A changed hash is rejected on open. Reimporting identical bytes can repair a moved link.
+- New reading snapshots include the chapter reference and base to map positions between index types. Restoring a pre-patch snapshot against a new EPUB can require one full text pass to rebuild the previous chapter boundaries. Use the updated reader on both devices.
+- The installed app plus data budget is 100 MB. Readers can track it in **Settings → Import and storage**. Android installation overhead, pending APKs, copies and large media can exceed it. Linking saves a second copy and leaves the original on device.
+
+### Interface
+
+List entries show original size, linked status and a chapter or estimated page total. The reader search counter reports matching lines up to 200. Selection closes on navigation. Android shortcuts use sampled cover bitmaps with a letter fallback. Touch feedback, holds, drag timing and direction checks for swipes were adjusted. Reading settings expand by topic, navigation layout lives in Appearance and Backups has its own settings page.
+
+### Design and test references
+
+The local Lithium 0.24.6.1 APK was inspected statically for folder, scanning, ZIP and gesture resources. Its exact timings were not measured. Sirum uses scoped file access. Related guidance includes [Android settings](https://developer.android.com/design/ui/mobile/guides/patterns/settings), [Android touch targets](https://developer.android.com/docs/quality-guidelines/core-app-quality), [Pressable](https://reactnative.dev/docs/pressable), [document access](https://developer.android.com/training/data-storage/shared/documents-files) and [Expo SDK 58 random access](https://docs.expo.dev/versions/v58.0.0/sdk/filesystem/).
+
+A Node fixture run measured directory and metadata I/O separately from hashing. Overgeared read 286,398 bytes of 11,776,804 and indexed 2,062 sections. Lord of the Mysteries read 463,900 of 69,433,242 bytes and indexed 1,469 sections. Catching Fire read 111,866 of 512,965 bytes for 29 sections. These figures exclude copying, hashing, image resizing and database writes.
+
+### Verification on December 18, 2026
+
+- Expo lint, TypeScript, 97 Node tests, the Android module’s debug Kotlin compile and whitespace checks passed. A separate full archive test read all 3,560 indexed sections in the three local EPUBs and checked their ZIP integrity.
+- Expo Go on a read-only Android emulator imported a 12-section fixture alongside an existing duplicate. It opened a legacy book and the new fixture, counted 12 matching lines, jumped to section 2, cleared a held selection after a trip to History, and displayed estimated pages and original size in List view.
+- Use a native build for system notifications, persisted file grants after reboot, native shortcut artwork and installed storage measurements. The test used private-copy mode in Expo Go. Physical-device feel, prolonged storage, live update installation and iOS remain unverified. No release was built.
 
 ## v1.5.0 Android release
 

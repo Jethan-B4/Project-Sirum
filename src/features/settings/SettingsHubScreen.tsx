@@ -5,7 +5,7 @@ import { version } from '../../../package.json';
 import { SectionDivider } from '@/components/ui/controls';
 import { SirumLogo } from '@/components/ui/sirum-art';
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Platform, Pressable, Text, View } from 'react-native';
 
 import { AppBar, Screen } from '@/components/chrome/app-bar';
 import { pressFeedback } from '@/components/ui/press-feedback';
@@ -23,7 +23,8 @@ const CATEGORIES: {
   { route: '/settings-library', icon: 'library', title: 'Library', description: 'Layout, order, display' },
   { route: '/settings-categories', icon: 'pricetags-outline', title: 'Categories', description: 'Organize books and manage categories' },
   { route: '/settings-reader', icon: 'book', title: 'Reader', description: 'Reading display, progress' },
-  { route: '/settings-import', icon: 'server-outline', title: 'Import and storage', description: 'Import method, storage usage and backups' },
+  { route: '/settings-import', icon: 'server-outline', title: 'Import and storage', description: 'Linked files, folder access and cleanup' },
+  { route: '/settings-backups', icon: 'archive-outline', title: 'Backups', description: 'Save, schedule or restore reading data' },
   { route: '/settings-sync', icon: 'sync', title: 'Sync', description: 'Account, sync status' },
   { route: '/settings-help', icon: 'help-circle-outline', title: 'Help', description: 'Welcome tour and frequently asked questions' },
   { route: '/settings-about', icon: 'information-circle', title: 'About', description: 'App version, updates and licenses' },
@@ -42,7 +43,7 @@ export default function SettingsHubScreen() {
       <AppBar title="Settings" leading={fromReader ? 'back' : navMode === 'side' ? 'menu' : 'none'} />
       {/* <ContentTransition loading={false} placeholder={<SettingsPlaceholder />}> */}
       <ScrollView showsVerticalScrollIndicator={showScrollbar} contentContainerStyle={{ padding: 12, paddingBottom: 24 }}>
-        {CATEGORIES.map((c) => (
+        {CATEGORIES.filter(c => Platform.OS !== 'web' || c.route !== '/settings-backups').map((c) => (
           <React.Fragment key={c.route}>
             {c.route === '/settings-appearance' && <SectionDivider>Reading and appearance</SectionDivider>}
             {c.route === '/settings-import' && <SectionDivider>Storage and account</SectionDivider>}

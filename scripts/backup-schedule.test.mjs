@@ -12,6 +12,7 @@ let picked;
 let pickerStart;
 let available = true;
 let registered = false;
+export const notify = () => {};
 export const uuid = randomUUID;
 export const Platform = { OS: 'android' };
 export const requireOptionalNativeModule = () => null;
@@ -54,7 +55,7 @@ export const StorageAccessFramework = {
   async writeAsStringAsync(uri, content) { files.set(uri, failedWrite ? '{' : content); },
   async readAsStringAsync(uri) { return files.get(uri); },
 };
-const mocks = new Set(['@react-native-async-storage/async-storage','expo','expo-background-task','expo-task-manager','expo-file-system/legacy','expo-file-system','react-native','@/db/client','@/lib/uuid','./snapshot']);
+const mocks = new Set(['@/lib/notifications','@react-native-async-storage/async-storage','expo','expo-background-task','expo-task-manager','expo-file-system/legacy','expo-file-system','react-native','@/db/client','@/lib/uuid','./snapshot']);
 const hook = registerHooks({ resolve(name, context, next) {
   if (name === './files') return next('./files.ts', context);
   return mocks.has(name) ? { url: import.meta.url, shortCircuit: true } : next(name, context);

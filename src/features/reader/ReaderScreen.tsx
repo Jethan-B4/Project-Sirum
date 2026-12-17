@@ -1,3 +1,4 @@
+import { fromSource, sourceBook } from '@/formats/sourceBook';
 import { prepareImages } from '@/formats/epub/bookImages';
 import { SkeletonWave } from '@/components/ui/SkeletonWave';
 import { ReadingDim, ReadingDimmer } from '@/components/ui/ReadingDimmer';
@@ -227,7 +228,19 @@ function BookReader({ id }: { id: string }) {
     }
   }, [id, toast]);
 
-  useFocusEffect(useCallback(() => flush, [flush]));
+  useFocusEffect(useCallback(() => () => { flush(); setSelection(null); }, [flush]));
+  const source = useMemo(() => doc?.local_uri && fromSource(doc.text_dir) ? sourceBook(doc) : null, [doc]);
+  useEffect(() => {
+    source?.activate();
+    return () => source?.close();
+  }, [source]);
+  const mediaDir = source?.dir ?? doc?.text_dir;
+  const supplementFor = async (uri: string, path: string, dir: string) => {
+    if (!source) return readSupplement(uri, path, dir);
+    const { text, navigation } = await source.read(path, true, true);
+    if (!navigation) throw new Error('The linked section is unavailable.');
+    return { text, navigation, firstHeading: undefined };
+  };
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
@@ -243,7 +256,7 @@ function BookReader({ id }: { id: string }) {
       const opening = Promise.all([documents.getById(id), progressRepo.get(id)]).then(async ([d, saved]) => {
         const index = saved?.chapter_index ?? 0;
         let page: LoadedChapter | null = null;
-        if (d?.text_dir && d.local_uri && index >= 0) {
+        if (d?.text_dir && d.local_uri && !fromSource(d.text_dir) && index >= 0) {
           const dir = d.text_dir + '/';
           try {
             const [text, nav] = await Promise.all([
@@ -274,13 +287,18 @@ function BookReader({ id }: { id: string }) {
   }, [id]);
 
   const readChapter = useCallback((index: number) => {
+    if (source) return source.read(chs[index].source_href, false).then(section => section.text);
     const file = chapterFileStem(index) + '.txt';
     return readChapterFile(doc?.text_dir + '/' + file);
-  }, [doc?.text_dir]);
+  }, [doc?.text_dir, source, chs]);
 
   const chapterCache = useMemo(() => createChapterCache(async (index: number) => {
     const row = chs[index];
     if (!row) throw new Error('Chapter is not available.');
+    if (source) {
+      const { text, navigation } = await source.read(row.source_href);
+      return { index, text, nav: navigation };
+    }
     const storedIndex = row.chapter_index;
     const [text, presentation] = await Promise.all([
       readChapter(storedIndex),
@@ -289,7 +307,7 @@ function BookReader({ id }: { id: string }) {
     ]);
     await prepareImages(doc?.text_dir, presentation);
     return { index, text, nav: presentation };
-  }, page => doc?.format !== 'epub' || page.nav !== null), [chs, doc, readChapter]);
+  }, page => doc?.format !== 'epub' || page.nav !== null), [chs, doc, readChapter, source]);
   const loadChapter = chapterCache.load;
 
   useEffect(() => {
@@ -311,43 +329,47 @@ function BookReader({ id }: { id: string }) {
     let cancelled = false;
     loadChapter(chIdx).then((page) => {
       if (!cancelled) {
+        if (source) {
+          const local = Math.max(0, lastOffset.current - ch.start_offset);
+          setFrac(page.text.length ? Math.min(1, local / page.text.length) : 0);
+        }
         setActiveChapter(current => current.index === page.index ? { ...current, page } : current);
       }
     }).catch(() => {
-      if (!cancelled) setLoadError({ message: 'This chapter could not be read from device storage.', storage: true });
+      if (!cancelled) setLoadError({ message: doc?.local_uri?.startsWith('content:') ? 'Cannot read the linked file. Import the original book again to reconnect it.' : 'This chapter could not be read from device storage.', storage: true });
     });
     return () => { cancelled = true; };
-  }, [ch, chIdx, loaded?.index, loadChapter, missingLocalFile]);
+  }, [ch, chIdx, loaded?.index, loadChapter, missingLocalFile, doc?.local_uri, source]);
 
   const readForSearch = useCallback((index: number) =>
     loaded?.index === index ? Promise.resolve(loaded.text) : readChapter(index),
   [loaded, readChapter]);
 
-  const showPosition = useCallback((index: number, displayOffset: number) => {
+  const showPosition = useCallback((index: number, displayOffset: number, length = activeText?.length) => {
     const row = chs[index];
-    const fraction = row.char_count ? displayOffset / row.char_count : 0;
+    const fraction = length ? Math.min(1, displayOffset / length) : 0;
     setFrac((previous) => {
       if (index !== chIdx || fraction === 0 || displayPercent(previous) !== displayPercent(fraction)) return fraction;
       const previousGlobal = row.start_offset + previous * row.char_count;
-      return displayPercent(bookPercent(previousGlobal, charCount)) === displayPercent(bookPercent(row.start_offset + displayOffset, charCount))
+      return displayPercent(bookPercent(previousGlobal, charCount)) === displayPercent(bookPercent(row.start_offset + fraction * row.char_count, charCount))
         ? previous : fraction;
     });
-  }, [chs, chIdx, charCount]);
+  }, [chs, chIdx, charCount, activeText]);
 
-  const recordPosition = useCallback((index: number, offset: number, displayOffset = offset) => {
+  const recordPosition = useCallback((index: number, offset: number, displayOffset = offset, length = activeText?.length) => {
     const row = chs[index];
     const global = row.start_offset + offset;
-    showPosition(index, displayOffset);
+    showPosition(index, displayOffset, length);
     if (global === lastOffset.current && index === chIdx) return;
     lastOffset.current = global;
     pending.current = {
       charOffset: global, chapterIndex: index, chapterCharOffset: offset,
-      percent: bookPercent(global, charCount),
+      percent: bookPercent(row.start_offset + (length ? offset / length * row.char_count : 0), charCount),
       snippet: loaded?.index === index ? loaded.text.slice(offset, offset + 100) : undefined,
     };
     clearTimeout(timer.current);
     timer.current = setTimeout(flush, 750);
-  }, [chs, chIdx, loaded, charCount, flush, showPosition]);
+  }, [chs, chIdx, loaded, charCount, flush, showPosition, activeText]);
 
   const request = useRef(0);
   const [direction, setDirection] = useState(1);
@@ -394,13 +416,16 @@ function BookReader({ id }: { id: string }) {
     const ticket = ++request.current;
     const origin = currentLocation();
     setSwipeTarget(mode === 'swipe' ? { index, ticket } : null);
-    const offset = Math.round(row.char_count * Math.max(0, Math.min(1, fraction)));
     const cached = prepared ?? (loaded?.index === index ? loaded : chapterCache.peek(index));
     setOverlay('none');
     setChapterLoading(!cached);
     try {
       const page = cached ?? await loadChapter(index);
       if (request.current !== ticket) return false;
+      // A bookmark, link or search hit carries a local UTF-16 offset. A scrub
+      // or swipe is proportional to the rendered passage, independent of markup.
+      const units = mode === 'jump' || typeof mode === 'object' ? row.char_count : page.text.length;
+      const offset = Math.min(page.text.length, Math.round(units * Math.max(0, Math.min(1, fraction))));
       const backwards = row.start_offset + offset < lastOffset.current || index < chIdx;
       const revision = passageRevision.current = ticket;
       skipEntrance.current = mode === 'swipe' || mode === 'continuous' || mode === 'slider';
@@ -411,8 +436,8 @@ function BookReader({ id }: { id: string }) {
         setSupplementVisible(false);
         setDirection(backwards ? -1 : 1);
         setActiveChapter({ index, page, requestedPage: pageNumber });
-        recordPosition(index, offset);
-        if (mode !== 'continuous') setSelection(null);
+        recordPosition(index, offset, offset, page.text.length);
+        setSelection(null);
         setControlsVisible(false);
         setLoadError(null);
         setSearchMark(result ? { ticket, result } : undefined);
@@ -454,7 +479,7 @@ function BookReader({ id }: { id: string }) {
         if (!doc?.local_uri || !doc.text_dir) throw new Error('The linked section is unavailable.');
         const section = supplement?.path === target.path
           ? supplement.section
-          : await readSupplement(doc.local_uri, target.path, doc.text_dir);
+          : await supplementFor(doc.local_uri, target.path, doc.text_dir);
         await prepareImages(doc.text_dir, section.navigation);
         const offset = target.fragment
           ? section.navigation.anchors.find(([id]) => id === target.fragment)?.[1]
@@ -703,7 +728,7 @@ function BookReader({ id }: { id: string }) {
       } else {
         ticket = ++request.current;
         if (!doc?.local_uri || !doc.text_dir) throw new Error('Missing book');
-        const section = supplement?.path === previous.path ? supplement.section : await readSupplement(doc.local_uri, previous.path, doc.text_dir);
+        const section = supplement?.path === previous.path ? supplement.section : await supplementFor(doc.local_uri, previous.path, doc.text_dir);
         if (ticket !== request.current) return;
         supplementOffset.current = previous.offset;
         setSupplement(current => ({ section, path: previous.path, offset: previous.offset, revision: (current?.revision ?? 0) + 1 }));
@@ -764,7 +789,7 @@ function BookReader({ id }: { id: string }) {
     return () => subscription.remove();
   }, [handleBackInBook, hasReaderLayer, router]));
 
-  const bookFont = useReadingFont('book', supplementVisible ? supplement?.section.navigation.bookFont : loaded?.nav?.bookFont, doc?.text_dir);
+  const bookFont = useReadingFont('book', supplementVisible ? supplement?.section.navigation.bookFont : loaded?.nav?.bookFont, mediaDir);
   const fontFamily = style.fam === 'book' ? bookFont : readingFontFamily(style.fam);
   const fontSize = BASE_FONT_SIZE * (style.size / 100);
   const marginH = (winWidth * style.mar) / 100 + Math.max(insets.left, insets.right);
@@ -835,6 +860,7 @@ function BookReader({ id }: { id: string }) {
   const label = !turnByViewport ? percentLabel : get(SettingKeys.pageLabel) === 'words'
     ? 'Page ' + pageNumber + ' of ' + displayedTotal : pageNumber + '/' + displayedTotal;
   const focused = useIsFocused();
+  if (draftSelection && (!focused || overlay !== 'none' || readerImage || linkPopup || supplementVisible)) setSelection(null);
   const showControls = controlsVisible || screenReader || !!loadError || missingLocalFile;
   const canTapReader = overlay === 'none' && !selection && !linkPopup && !readerImage && !supplementVisible && !chapterLoading && !renderingChapter;
   const openContents = useCallback(() => setOverlay('panel'), []);
@@ -1014,7 +1040,7 @@ function BookReader({ id }: { id: string }) {
   function passageProps(page: LoadedChapter) {
     const cover = page.index === 0 && (!!doc?.cover_uri || (page.nav?.images?.length === 1 && !page.text.trim()));
     return { safeTop: cover ? 0 : insets.top, safeBottom: cover ? 0 : insets.bottom, style, coverUri: doc?.cover_uri, bookTitle: doc?.title ?? '', viewportHeight, margin: marginH,
-      mediaDir: doc?.text_dir, fallbackTitle: doc?.format === 'epub' ? undefined : chs[page.index]?.title,
+      mediaDir, fallbackTitle: doc?.format === 'epub' ? undefined : chs[page.index]?.title,
       startPadding: cover ? 0 : screenReader ? Math.max(0, toolbarHeight - insets.top) + 4 : 4,
       endPadding: (screenReader ? progressHeight + 4 : insets.bottom + 6) - (cover ? 0 : insets.bottom) + (selection?.picking ? 116 : 0),
       highlights: page.index === chIdx ? chapterHighlights : highlightsByChapter.get(page.index),
@@ -1327,7 +1353,7 @@ function BookReader({ id }: { id: string }) {
                 <ChunkedChapter key={[supplement.revision, style.indentParagraphs, style.indentLength, style.paragraphSpacing,
                   style.headingAlign, style.headingDivider, style.customizeDivider, style.dividerLength, style.dividerOrigin, style.dividerStyle, style.dividerTop, style.dividerBottom, style.bookLineHeight].join('/')} chunks={supplementChunks}
                   onImage={setReaderImage} pageColor={style.bg} linkText={supplement.section.text}
-                  publisherStyles={supplement.section.navigation.styles} paragraphs={supplement.section.navigation.paragraphs} mediaDir={doc?.text_dir}
+                  publisherStyles={supplement.section.navigation.styles} paragraphs={supplement.section.navigation.paragraphs} mediaDir={mediaDir}
                   headingAlign={style.headingAlign} headingDivider={style.customizeDivider ? style.headingDivider : 'publisher'}
                   dividerAppearance={style} paragraphSpacing={style.paragraphSpacing} dividerTop={style.dividerTop} dividerBottom={style.dividerBottom} bookLineHeight={style.bookLineHeight}
                   length={supplement.section.text.length} links={supplement.section.navigation.links}

@@ -17,7 +17,7 @@ import { removeDeviceFiles } from './removeFiles';
 import { BookListPlaceholder } from './BookListPlaceholder';
 import { Icon, IconButton } from '@/components/ui/icon';
 import { pressFeedback } from '@/components/ui/press-feedback';
-import { Chip, PrimaryButton, SectionLabel, SegmentedControl, ToggleRow } from '@/components/ui/controls';
+import { Chip, PrimaryButton, SectionDivider, SectionLabel, SegmentedControl, ToggleRow } from '@/components/ui/controls';
 import { CoverButton } from './CoverButton';
 import { BottomSheet } from '@/components/ui/sheet';
 import { categories, type LibraryCategory } from '@/db/repositories/categories';
@@ -76,7 +76,9 @@ export default function LibraryScreen() {
   const [books, setBooks] = useState<LibraryDocument[]>([]);
   const [baseRows, setBaseRows] = useState<LibrarySortEntry[]>([]);
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [selection, setSelection] = useState<Set<string> | null>(null);
   const setTab = useCallback((key: string) => {
+    setSelection(null);
     void set(SettingKeys.activeCategory, key).catch(() => setLoadState('failed'));
   }, [set]);
   const reload = useRef<(() => void) | null>(null);
@@ -84,7 +86,6 @@ export default function LibraryScreen() {
   const [orderPromptDismissed, setOrderPromptDismissed] = useState(false);
   const [alwaysUseChoice, setAlwaysUseChoice] = useState(true);
   const { active: tourActive } = useWelcomeTour();
-  const [selection, setSelection] = useState<Set<string> | null>(null);
   const [action, setAction] = useState<'delete' | 'category' | null>(null);
   const [purge, setPurge] = useState(false);
   const [originals, setOriginals] = useState(false);
@@ -103,7 +104,7 @@ export default function LibraryScreen() {
     });
     return () => back.remove();
   }, [selecting]));
-  useFocusEffect(useCallback(() => () => { setAction(null); }, []));
+  useFocusEffect(useCallback(() => () => { setAction(null); setSelection(null); setSheetOpen(false); }, []));
 
   const load = useCallback(async (active: () => boolean) => {
     const filtered = tab !== 'all' || !!(searchTerm || filters.formats?.length || filters.status?.length);
@@ -217,7 +218,7 @@ export default function LibraryScreen() {
         const result = await removeDeviceFiles(selectedBooks, originals);
         if (result.errors.length) {
           const removed = new Set(result.removed);
-          setSelection(new Set(ids.filter(id => !removed.has(id))));
+          setSelection(current => current && new Set(ids.filter(id => !removed.has(id))));
           setError(result.errors.join('\n'));
           reload.current?.();
           return;
@@ -231,7 +232,7 @@ export default function LibraryScreen() {
         } }, 5000);
       }
       haptics.success();
-      setSelection(new Set());
+      setSelection(current => current && new Set());
       setAction(null);
       reload.current?.();
     } catch (cause) {
@@ -246,7 +247,8 @@ export default function LibraryScreen() {
     onMoveShouldSetPanResponderCapture: (_, g) => categoryTabs.length > 1 && g.numberActiveTouches === 1 &&
       Math.abs(g.dx) > 14 && Math.abs(g.dx) > 2 * Math.abs(g.dy),
     onPanResponderRelease: (_, g) => {
-      if (Math.abs(g.dx) < 48) return;
+      const distance = Math.abs(g.dx);
+      if (distance < 1.5 * Math.abs(g.dy) || (distance < 44 && !(distance >= 18 && g.vx * g.dx > 0 && Math.abs(g.vx) >= 0.55))) return;
       const index = categoryTabs.findIndex(group => group.id === tab);
       const next = categoryTabs[index + (g.dx < 0 ? 1 : -1)];
       if (next) { setLoadState('loading'); setTab(next.id); }
@@ -558,7 +560,12 @@ function FilterSheet({
         }}
       />
 
-      <SectionLabel>Grid Columns</SectionLabel>
+      {viewMode === 'list' ? <>
+        <SectionLabel>Book length</SectionLabel>
+        <SegmentedControl options={[[ 'chapters', 'Chapters'], ['pages', 'Estimated pages']]}
+          value={get(SettingKeys.listLength)} onChange={v => set(SettingKeys.listLength, v)} />
+      </> : <>
+      <SectionLabel>Grid columns</SectionLabel>
       <SegmentedControl<number>
         options={[
           [2, '2 Columns'],
@@ -566,20 +573,18 @@ function FilterSheet({
           [4, '4 Columns'],
         ]}
         value={gridSize}
-        disabled={viewMode === 'list'}
         onChange={async (v) => {
           await set(SettingKeys.deviceGridSize, v as 2 | 3 | 4);
           await set(SettingKeys.deviceViewMode, 'grid');
         }}
       />
 
+      </>}
       <ToggleRow label="Show book type label"
         value={get(SettingKeys.deviceShowFormatBadge)}
         onChange={value => set(SettingKeys.deviceShowFormatBadge, value)} />
 
-      <SectionLabel>
-        Library order
-      </SectionLabel>
+      <SectionDivider>Library order</SectionDivider>
       <SegmentedControl options={[['recent', 'Recent'], ['fixed', 'Sort by field']]} value={orderMode}
         onChange={value => set(SettingKeys.libraryOrderMode, value)} />
       {get(SettingKeys.libraryPlacements).length > 0 && <PrimaryButton ghost label="Refresh order and clear placements"
@@ -607,7 +612,8 @@ function FilterSheet({
       />
 
       </>}
-      <SectionLabel>Format Filter</SectionLabel>
+      <SectionDivider>Filter books</SectionDivider>
+      <SectionLabel>Format</SectionLabel>
       <View style={styles.chipRow}>
         {FORMATS.map((f) => (
           <Chip
@@ -619,7 +625,7 @@ function FilterSheet({
         ))}
       </View>
 
-      <SectionLabel>Reading Status</SectionLabel>
+      <SectionLabel>Reading status</SectionLabel>
       <View style={styles.chipRow}>
         {STATUS_OPTIONS.map(([v, label]) => (
           <Chip

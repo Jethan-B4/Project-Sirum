@@ -1,3 +1,4 @@
+import { notify, requestNotices } from '@/lib/notifications';
 import { trimTemporaryFiles } from '../settings/storageMaintenance';
 import { ReleaseNotes } from './ReleaseNotes';
 import { formatBytes } from '@/lib/formatBytes';
@@ -47,10 +48,13 @@ async function check() {
     }
     if (!apk) {
       discardCachedInstaller();
+      notify('update', '', '');
       publish({ message: 'You have the latest stable version.' });
       return;
     }
     const message = `Sirum ${apk.version} is available (${formatBytes(apk.size)}).`;
+    await requestNotices();
+    notify('update', 'Update available', message);
     publish({ apk, message, prompt: true });
   } catch {
     publish({ message: 'Could not check for a stable APK. Try again later.' });
@@ -69,15 +73,20 @@ async function downloadAndInstall(apk: ReleaseApk) {
   publish({ apk, prompt: state.prompt, transfer: true, busy: true, message: 'Preparing the update…' });
   let verified = false;
   try {
-    const file = await verifiedApkFile(apk, 'sirum-update.apk', message =>
-      publish({ apk, prompt: state.prompt, transfer: true, busy: true, message }));
+    notify('update', 'Downloading Sirum ' + apk.version, 'Preparing update…', -1);
+    const file = await verifiedApkFile(apk, 'sirum-update.apk', (message, percent) => {
+      notify('update', 'Sirum ' + apk.version, message, percent ?? -1);
+      publish({ apk, prompt: state.prompt, transfer: true, busy: true, message });
+    });
     verified = true;
+    notify('update', 'Update verified', 'Finish installing Sirum ' + apk.version + ' in Android.');
     await openApkInstaller(file);
     publish({ apk, downloaded: true, message: 'Update downloaded. You can reopen the Android installer here.' });
   } catch {
     const message = verified
       ? 'Could not open the installer. Allow Sirum to install unknown apps in Android settings and retry.'
       : 'Could not download and verify the APK. Check your connection and available storage, then retry.';
+    notify('update', verified ? 'Installer unavailable' : 'Update failed', message);
     publish({ apk, prompt: state.prompt, transfer: true, downloaded: verified, message });
   }
 }

@@ -1,3 +1,4 @@
+import { notify } from '@/lib/notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Background from 'expo-background-task';
 import * as Tasks from 'expo-task-manager';
@@ -11,6 +12,7 @@ async function runDue() {
     await exportBackup(true);
     return Background.BackgroundTaskResult.Success;
   } catch (error) {
+    notify('backup', 'Backup could not finish', 'Check your backup folder in Settings.');
     await recordBackupFailure(error instanceof Error ? error.message : 'Could not update the backup.').catch(() => {});
     return Background.BackgroundTaskResult.Failed;
   }

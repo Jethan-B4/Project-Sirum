@@ -35,7 +35,7 @@ export function SortableEntries<T>({ data, renderItem, onDrop, label, renderCove
 
   return <GestureHandlerRootView style={{ flex: 1 }}><DraxProvider>
     <DraxList renderScrollComponent={renderThemedScroll} {...list} containerStyle={{ flex: 1 }} data={data} keyExtractor={stableKey} numColumns={numColumns}
-      removeClippedSubviews={false} longPressDelay={onEntryLift ? 850 : 350} lockToMainAxis={!grid}
+      removeClippedSubviews={false} longPressDelay={onEntryLift ? 720 : 260} lockToMainAxis={!grid}
       onReorder={({ data: ordered, fromItem, toIndex }) => {
         if (canDrag && data[toIndex] !== undefined) onDrop(ordered, fromItem, data[toIndex]);
       }}

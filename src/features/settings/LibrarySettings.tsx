@@ -1,45 +1,31 @@
 import { Platform } from 'react-native';
 import React from 'react';
 
-import { PrimaryButton, Section, SegmentedControl, ToggleRow } from '@/components/ui/controls';
+import { PrimaryButton, Section, SectionLabel, SegmentedControl, ToggleRow } from '@/components/ui/controls';
 import { useSettings } from './SettingsProvider';
-import { SettingKeys, type NavMode } from '@/lib/settingsKeys';
+import { SettingKeys } from '@/lib/settingsKeys';
 import { SettingsPage } from './SettingsPage';
 
 export default function LibrarySettings() {
-  const { get, getJson, set, setMany } = useSettings();
+  const { get, set, setMany } = useSettings();
   return (
     <SettingsPage title="Library">
-      {Platform.OS === 'android' && <Section title="Android home screen" description="Show the first three books in Library order on the Sirum widget and app icon menu. Titles will be visible outside the app on supported launchers.">
-        <ToggleRow label="Show book titles" value={get(SettingKeys.launcherBooks)} onChange={v => set(SettingKeys.launcherBooks, v)} />
-      </Section>}
-      <Section title="Navigation layout" description="Auto switches to the side drawer on wide screens.">
-        <SegmentedControl
-          options={[
-            ['auto', 'Auto'],
-            ['bottom', 'Bottom bar'],
-            ['side', 'Side drawer'],
-          ]}
-          value={getJson<NavMode>(SettingKeys.deviceNavMode) ?? get(SettingKeys.deviceNavMode)}
-          onChange={(v) => set(SettingKeys.deviceNavMode, v)}
-        />
-      </Section>
-      <Section
-        title="Default library layout"
-        description="Starting layout only. Change view and grid size anytime from the filter button.">
-        <SegmentedControl
-          options={[
-            ['cols2', '2 columns'],
-            ['cols3', '3 columns'],
-          ]}
-          value={get(SettingKeys.deviceLibraryLayout)}
-          onChange={async (v) => {
-            await set(SettingKeys.deviceLibraryLayout, v);
-            // Choosing a default layout resets the view to grid at that size.
-            await set(SettingKeys.deviceViewMode, 'grid');
-            await set(SettingKeys.deviceGridSize, v === 'cols2' ? 2 : 3);
-          }}
-        />
+      <Section title="Library layout">
+        <SegmentedControl options={[[ 'grid', 'Grid'], ['list', 'List']]}
+          value={get(SettingKeys.deviceViewMode)} onChange={v => set(SettingKeys.deviceViewMode, v)} />
+        {get(SettingKeys.deviceViewMode) === 'grid' ? <>
+          <SectionLabel>Columns</SectionLabel>
+          <SegmentedControl options={[[2, '2'], [3, '3'], [4, '4']]}
+            value={get(SettingKeys.deviceGridSize)} onChange={v => set(SettingKeys.deviceGridSize, v)} />
+          <ToggleRow label="Show title and author" value={get(SettingKeys.deviceShowDetails)}
+            onChange={v => set(SettingKeys.deviceShowDetails, v)} />
+        </> : <>
+          <SectionLabel>Book length</SectionLabel>
+          <SegmentedControl options={[[ 'chapters', 'Chapters'], ['pages', 'Estimated pages']]}
+            value={get(SettingKeys.listLength)} onChange={v => set(SettingKeys.listLength, v)} />
+        </>}
+        <ToggleRow label="Show file type" value={get(SettingKeys.deviceShowFormatBadge)}
+          onChange={v => set(SettingKeys.deviceShowFormatBadge, v)} />
       </Section>
       <Section
         title="Library order"
@@ -56,11 +42,6 @@ export default function LibrarySettings() {
           onPress={() => setMany({ [SettingKeys.libraryPlacements]: [], [SettingKeys.libraryPlacementBasis]: '' })} />}
       </Section>
       <Section
-        title="Book type label">
-        <ToggleRow label="Show file type on library entries" value={get(SettingKeys.deviceShowFormatBadge)}
-          onChange={v => set(SettingKeys.deviceShowFormatBadge, v)} />
-      </Section>
-      <Section
         title="Reading progress"
         description="Choose which progress indicators appear in the library grid and list.">
         <SegmentedControl
@@ -75,12 +56,6 @@ export default function LibrarySettings() {
         />
       </Section>
       <Section
-        title="Title and author">
-        <ToggleRow label="Show title and author on grid covers" value={get(SettingKeys.deviceShowDetails)}
-          onChange={(v) => set(SettingKeys.deviceShowDetails, v)}
-        />
-      </Section>
-      <Section
         title="Cover fit"
         description="Show the whole cover, or always fill the frame (may crop wide or square art).">
         <SegmentedControl
@@ -92,6 +67,9 @@ export default function LibrarySettings() {
           onChange={(v) => set(SettingKeys.deviceCoverFit, v)}
         />
       </Section>
+      {Platform.OS === 'android' && <Section title="Android home screen" description="Show the first three books in Library order on the Sirum widget and app icon menu. Supported launchers show titles and cover art outside the app.">
+        <ToggleRow label="Show book shortcuts and widget titles" value={get(SettingKeys.launcherBooks)} onChange={v => set(SettingKeys.launcherBooks, v)} />
+      </Section>}
     </SettingsPage>
   );
 }

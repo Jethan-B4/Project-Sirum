@@ -10,7 +10,8 @@ import { SettingKeys, type ImportMethod } from '@/lib/settingsKeys';
 import { useSettings } from './SettingsProvider';
 import { SettingsPage } from './SettingsPage';
 import { SCAN_URI_KEY, folderName } from '../backup/files';
-import { BackupSettings } from './BackupSettings';
+
+import { LinkBooksOption } from './LinkBooksOption';
 import { StorageUsage } from './StorageUsage';
 
 export default function ImportSettings() {
@@ -56,6 +57,7 @@ export default function ImportSettings() {
             value={get(SettingKeys.deviceImportMethod)}
             onChange={(v) => set(SettingKeys.deviceImportMethod, v)}
           />
+          <LinkBooksOption />
         </Section>
       )}
       <Section
@@ -75,7 +77,6 @@ export default function ImportSettings() {
           <Text className="font-ui text-mu text-[13px]">Manual import is the only option on iOS.</Text>
         )}
       </Section>
-      {Platform.OS !== 'web' && <BackupSettings />}
       <StorageUsage />
     </SettingsPage>
   );

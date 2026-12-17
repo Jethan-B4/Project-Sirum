@@ -1,3 +1,7 @@
+import { notify, requestNotices } from '@/lib/notifications';
+import * as DocumentPicker from 'expo-document-picker';
+import { supportsLinks } from '../library/bookAccess';
+import { linkPrivateCopy, retireExtraction, type LegacyBook } from './reduceStorage';
 import { compactImages } from '@/formats/epub/bookImages';
 import { compactChapters } from '@/formats/chapterStorage';
 import { useFocusEffect } from 'expo-router';
@@ -5,7 +9,7 @@ import { getFreeDiskStorageAsync, getInfoAsync } from 'expo-file-system/legacy';
 import { useCallback, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 import { getDb } from '@/db/client';
-import { Section, PrimaryButton } from '@/components/ui/controls';
+import { OptionGroup, Section, PrimaryButton } from '@/components/ui/controls';
 import { formatBytes } from '@/lib/formatBytes';
 import { storage, summarizeBooks, trimTemporaryFiles } from './storageMaintenance';
 
@@ -36,7 +40,7 @@ async function measure() {
 export function StorageUsage() {
   const [report, setReport] = useState<Awaited<ReturnType<typeof measure>>>();
   const [error, setError] = useState(false);
-  const [busy, setBusy] = useState<'compress' | 'clear'>();
+  const [busy, setBusy] = useState<'compress' | 'clear' | 'link'>();
   const [summary, setSummary] = useState('');
   const [limit, setLimit] = useState(5);
   useFocusEffect(useCallback(() => {
@@ -49,30 +53,60 @@ export function StorageUsage() {
   const { books, retained } = useMemo(() => summarizeBooks(report?.rows ?? [], usage), [report, usage]);
   const known = books.filter(book => book.bytes !== null);
 
-  async function maintain(action: 'compress' | 'clear') {
+  async function maintain(action: 'compress' | 'clear' | 'link') {
     if (busy) return;
     setBusy(action);
     setSummary('');
     try {
-      if (action === 'clear') {
+      if (action === 'link') {
+        const result = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: false, multiple: true });
+        if (result.canceled) return;
+        let linked = 0;
+        await requestNotices();
+        for (const [index, file] of result.assets.entries()) {
+          const message = 'Checking original ' + (index + 1) + ' of ' + result.assets.length;
+          setSummary(message);
+          const report = (fraction: number) => notify('storage', 'Linking originals', message,
+            Math.floor((index + fraction) / result.assets.length * 100));
+          report(0);
+          if (await linkPrivateCopy(file.uri, report).catch(() => false)) linked++;
+        }
+        const message = linked + ' linked · ' + (result.assets.length - linked) + ' skipped. Only identical local files with lasting access qualify.';
+        setSummary(message);
+        notify('storage', 'Finished checking originals', message);
+      } else if (action === 'clear') {
         const ok = await trimTemporaryFiles(true);
         setSummary(ok ? 'Temporary files checked. Android may keep some cache.' : 'Some temporary files could not be cleared.');
       } else {
         const db = await getDb();
-        const rows = await db.getAllAsync<{ text_dir: string }>(
-          'SELECT text_dir FROM documents WHERE (' + stored + ') AND text_dir IS NOT NULL');
+        await requestNotices();
+        const rows = await db.getAllAsync<LegacyBook>(
+          "SELECT * FROM documents WHERE (" + stored + ") AND text_dir LIKE '%/chapters'");
+        let kept = 0;
         let saved = 0;
         for (const [index, row] of rows.entries()) {
-          setSummary('Checking book ' + (index + 1) + ' of ' + rows.length);
-          const info = await getInfoAsync(row.text_dir);
-          if (!info.exists || !info.isDirectory) continue;
-          saved += await compactChapters(row.text_dir);
-          saved += await compactImages(row.text_dir);
+          function report(fraction: number) {
+            const message = 'Checking book ' + (index + 1) + ' of ' + rows.length;
+            setSummary(message);
+            notify('storage', 'Reducing book storage', message, Math.floor((index + fraction) / rows.length * 100));
+          }
+          report(0);
+          const retired = await retireExtraction(row, report).catch(() => null);
+          if (retired !== null) saved += retired;
+          else {
+            kept++;
+            saved += await compactChapters(row.text_dir).catch(() => 0);
+            saved += await compactImages(row.text_dir).catch(() => 0);
+          }
         }
-        setSummary(saved ? 'Book storage reduced by ' + formatBytes(saved) + '.' : 'No more chapter files to compress.');
+        const message = (saved ? 'Freed ' + formatBytes(saved) + '.' : 'No space reclaimed.') +
+          (kept ? ' Kept unverified chapter files for ' + kept + ' books.' : '');
+        setSummary(message);
+        notify('storage', 'Storage check finished', message);
       }
     } catch {
-      setSummary(action === 'clear' ? 'Could not finish clearing temporary files.' : 'Compression stopped. Check free space and try again.');
+      if (action !== 'clear') notify('storage', 'Storage check stopped', 'Review book storage in Settings.');
+      setSummary(action === 'clear' ? 'Could not finish clearing temporary files.' : 'Check stopped. Check free space and try again.');
     } finally {
       const next = await measure().catch(() => null);
       if (next) {
@@ -90,6 +124,9 @@ export function StorageUsage() {
     {report && <>
       <Metric label="Installed app and data" value={usage ? formatBytes(usage.app + usage.data) : 'Unavailable here'} />
       {usage && <>
+        {usage.app + usage.data >= 100_000_000 && <Text className="font-ui text-mu text-[13px]">
+          Above the 100 MB target. Review private copies and cache below. Android and pending updates also use space.
+        </Text>}
         <Metric label="App installation" value={formatBytes(usage.app)} />
         <Metric label="User data excluding cache" value={formatBytes(Math.max(0, usage.data - usage.cache))} />
         <Metric label="Cache" value={formatBytes(usage.cache)} />
@@ -108,16 +145,23 @@ export function StorageUsage() {
         {retained > 0 && <Text className="font-ui text-mu text-[13px]">These totals include {formatBytes(retained)} in recoverable copies of removed books.</Text>}
       </>}
       {(!!books.length || retained > 0) && <>
-        <Text className="font-ui text-mu text-[13px]">Compress chapter files in your library and recoverable copies. Android also frees duplicate illustrations it can reload from the original EPUB.</Text>
-        <PrimaryButton ghost label={busy === 'compress' ? 'Compressing…' : 'Compress chapter files'} disabled={!!busy} onPress={() => void maintain('compress')} />
+        <Text className="font-ui text-mu text-[13px]">Check older imports and recoverable copies against their originals. Remove verified extractions and compress remaining chapter files. Keep original books and reading data.</Text>
+        <PrimaryButton ghost label={busy === 'compress' ? 'Checking…' : 'Reduce book storage'} disabled={!!busy} onPress={() => void maintain('compress')} />
       </>}
+      {supportsLinks && !!usage?.originals && <OptionGroup title="Link existing books" detail="Free space used by private copies">
+        <Text className="font-ui text-mu text-[13px]">Choose original files in their permanent folder. Sirum will delete its private copies only for exact matches and read the selected files in place. Keep those files where they are.</Text>
+        <PrimaryButton ghost label={busy === 'link' ? 'Checking…' : 'Choose originals and link matches'}
+          disabled={!!busy} onPress={() => void maintain('link')} />
+      </OptionGroup>}
       {!!summary && <Text accessibilityLiveRegion="polite" className="font-ui text-tx">{summary}</Text>}
       <Metric label={(usage?.bookBytes ? 'Library on device · ' : 'Original files · ') + books.length}
         value={formatBytes(books.length && !known.length ? null : known.reduce((sum, book) => sum + book.bytes!, 0))} />
       {known.length !== books.length && <Text className="font-ui text-mu text-xs">Total excludes files with unknown sizes.</Text>}
+      {!!books.length && <OptionGroup title="Storage by book">
       {books.slice(0, limit).map(book => <Metric key={book.id} label={book.title} value={formatBytes(book.bytes)}
         detail={usage?.bookBytes && book.size_bytes !== null ? 'Original · ' + formatBytes(book.size_bytes) : undefined} />)}
       {limit < books.length && <PrimaryButton ghost label="Show more books" onPress={() => setLimit(limit + 20)} />}
+      </OptionGroup>}
     </>}
   </Section>;
 }

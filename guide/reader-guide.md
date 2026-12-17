@@ -2,7 +2,7 @@
 
 *Read EPUB and TXT books offline.*
 
-*For Sirum v1.5.0 on Android.* New here? Start with [your first book](#open-your-first-book). Upgrading? Check [storage](#check-storage), [home screen titles](#android-home-screen) and [optional sync](#sync-with-google).
+*Includes unreleased Android changes after v1.5.0.* New here? Start with [your first book](#open-your-first-book). Upgrading? Check [storage](#check-storage), [home screen titles](#android-home-screen) and [optional sync](#sync-with-google).
 
 [First book](#open-your-first-book) · [Reading](#reading-flow) · [Notes](#highlights-and-notes) · [Library](#importing-and-organizing-books) · [Backups](#import-history-storage-and-backups) · [Sync](#sync-with-google) · [Themes](#appearance) · [Display](#reading-display) · [Updates](#updating-on-android)
 
@@ -11,6 +11,8 @@
 1. Open **Import → Manual import → Choose files**.
 2. Select a DRM-free, reflowable EPUB or a plain TXT file. Review the selection and tap **Add to library**.
 3. Open **Library** and tap the cover. Sirum saves your place as you read.
+
+**Read local books in place** is on by default in the new Android build. Keep those files in their original folder. If Android cannot grant lasting access, Sirum saves a private copy. Turn this option off in the review screen or **Settings → Import and storage** to always keep a private copy. The import report shows which was used.
 
 **Importing a whole folder on Android?** Choose **Import → Scan device → Allow access and scan**. Grant access to the folder, review the books and tap **Add to library**. Use **Scan now** to check the folder again.
 
@@ -30,7 +32,7 @@ Choose a flow in **Aa**. You can switch while reading.
 ### Find a passage and return
 
 - **Preview a position** — Drag the progress slider. Choose **Current chapter** for finer control or **Whole book** to cross chapters. Pages turn or scroll as you drag. Release to keep that position.
-- **Search in book** — Enter a word or phrase. Each result previews up to three lines in your reading font, size and colors. Tap a match while other rows are still loading. The phrase lights up briefly after the passage appears. Sirum shows up to 200 matching lines in reading order. Try a longer phrase to narrow the search.
+- **Search in book** — Enter a word or phrase. Each result previews up to three lines in your reading font, size and colors. Tap a match while other rows are still loading. The phrase lights up briefly after the passage appears. The counter updates as Sirum searches. It counts one result per matching line and shows up to 200 lines in reading order. Try a longer phrase to narrow the search.
 - **Go back** — Device **Back** closes the top panel or pop-up first. It then retraces chapter turns and jumps through search, links, Contents, bookmarks, annotations and the slider. After the last step, Back leaves the reader.
 - **Return to Library** — Tap the toolbar arrow to leave the book directly, even if you opened it from History.
 
@@ -93,10 +95,14 @@ Use the icons beside **Import** to select all, invert your selection or clear it
 - **Book View** shows covers, titles and authors.
 - **File View** shows filenames, formats, sizes and locations. The location may be a provider address or Sirum’s own copy.
 
+Import checks each file for duplicates, then indexes the EPUB reading order and chapter names. It opens sections as you need them. A missing or damaged chapter may first be reported when you open it. File size in List view refers to the original file.
+
+**Moved a linked book?** Import the same file again to reconnect your position and notes. A changed file counts as a different edition.
+
 ### Select and rearrange
 
 - **Select** — Hold a book in Library or History and lift your finger. Tap other books to include them. Hold a toolbar icon to see its action.
-- **Select in bulk** — Select all visible books, invert or clear the selection. Tap the upper-left **×** or use **Back** to exit selection mode.
+- **Select in bulk** — Select all visible books, invert or clear the selection. Tap the upper-left **×** or use **Back** to exit selection mode. Leaving the view closes selection. Leaving import review clears the pending choices. A batch you already started can continue while you use the app.
 - **Rearrange** — Keep holding until the toolbar closes and the book lifts. Drag it into place and release. Hold near the list edge to scroll. Screen readers offer **Move earlier** and **Move later**.
 
 A dragged book keeps its **Library position** when you open books, change the sort or add books. Other titles fill the remaining slots in sort order. Categories and filtered lists show only their matching books.
@@ -105,8 +111,8 @@ To return every book to the current sort, open **View, sort and filter → Refre
 
 ### Android home screen
 
-1. Turn on **Settings → Library → Show book titles** if you want titles visible outside Sirum.
-2. Hold the Sirum app icon on a supported launcher to open one of the first three books in Library order.
+1. Turn on **Settings → Library → Show book shortcuts and widget titles** if you want titles and cover art visible outside Sirum.
+2. Hold the Sirum app icon on a supported launcher to open one of the first three books in Library order. Each shortcut shows the cover or a letter when artwork is unavailable.
 3. To see them on the home screen, add **Sirum Library** from the Android widget picker. Tap the heading to open Library. Turn the setting off to hide titles.
 
 ### Library categories
@@ -120,6 +126,8 @@ To return every book to the current sort, open **View, sort and filter → Refre
 **Add to** keeps current memberships. **Move to** replaces them. Deleting a category leaves its books in **All**.
 
 ### Sort, filter and remove books
+
+Choose **View, sort and filter → List View**. Set **Book length** to **Chapters** or **Estimated pages**. This also changes History. Chapters follow the reading order, which can include covers and front matter. The ≈ estimate uses file content size and section count. Font, margins, images and screen size affect the actual page count.
 
 Open **View, sort and filter** to filter by format. Choose **Sort by field** for the field and direction. Changes apply immediately. In History, choose **Newest first** or **Oldest first**.
 
@@ -149,14 +157,17 @@ Open **Import** between batches. **Import history** lists the last eight files w
 
 Open **Settings → Import and storage → Storage usage**. On Android, the total includes the installation, user data and cache. Sirum shows user data **excluding cache** so you can add those three numbers. If an older version says *including cache*, the cache is already counted.
 
-- **Library on device** ranks books by the size of their private copy, chapters, illustrations, fonts and covers. Compare each total with the original file size below the title.
+- **Storage by book** ranks books by the size of their private copy, chapters, illustrations, fonts and covers. Compare each total with the original file size below the title.
 - **Book storage within user data** includes recoverable copies of removed books. Their size is shown separately when present. Removing a title without permanent deletion keeps it recoverable.
 - Other builds may show only original file sizes and free device space. Sizes use decimal units, so 1 MB is 1,000,000 bytes.
 
 **To free space without losing your reading data**
 
 1. On Android, tap **Clear temporary files** to remove cached images, obsolete installers and old temporary copies. Sirum protects pending downloads and recent work. Some Android cache may remain or grow back.
-2. Tap **Compress chapter files** for older imports, including recoverable copies. Sirum compresses eligible text and layout files automatically on new imports. Android can also discard large duplicate illustrations after verifying them against the private EPUB. Opening an illustrated chapter can restore those files.
+2. Tap **Reduce book storage** to verify older extractions against each original, including recoverable books. Sirum removes reproducible chapter files and keeps the book, index and annotations. The first check can take time for large libraries.
+3. To reclaim space from existing private book copies on Android, open **Link existing books → Choose originals and link matches**. Choose the originals you intend to keep. Sirum removes a private copy only after matching the file contents and securing lasting access. Keep backups of your originals.
+
+Sirum aims for **100 MB** of installed app and data. Android's installed files, downloaded updates, large illustrations, private copies and growing reading data can take the total above this target. Linking an existing file saves space inside Sirum. The original still occupies device storage.
 
 On older versions, close Sirum and use **Clear cache** in Android’s app settings. <ins>Avoid Clear storage or Clear data.</ins> These can erase your books and annotations. Keep original files outside Sirum and back up your reading data before permanently removing anything.
 
@@ -164,7 +175,7 @@ On older versions, close Sirum and use **Clear cache** in Android’s app settin
 
 > **Before changing devices** · <ins>Keep your original EPUB and TXT files separately.</ins> The backup contains positions, bookmarks, highlights, notes, categories and preferences. It excludes books and custom cover images. Anyone with access to the backup can read your notes.
 
-1. Open **Settings → Import and storage → Reading data backup**.
+1. Open **Settings → Backups → Reading data backup**.
 2. Tap **Export backup**. On Android, the first export suggests your scan folder when available. Tap **Use this folder** to keep the backup with your books, or choose a different destination.
 3. Check **Backup folder** and **Last backup**. Sirum remembers the folder and rotates between two copies. Use **Change backup folder** to switch destinations.
 4. On Android, choose **Daily**, **Weekly** or **Off** for manual exports. Android controls the exact timing. Opening Sirum also checks for overdue backups, even offline. On iOS, export manually.
@@ -198,7 +209,7 @@ Use **Remove cloud data** to delete the online copy. Your devices retain their o
 
 Open **Settings → Appearance** and choose **System**, **Light**, **Dark** or the **Sepia theme** switch. Swipe across the previews to try a palette. **Dynamic** uses Android 12 or later system colors in a native build and falls back to teal elsewhere. **Pure black dark mode** switches between black and a softer dark background.
 
-- **Tablet navigation → Auto** uses a side drawer in windows at least 700 logical pixels wide and a bottom bar on smaller screens.
+- **Navigation layout → Auto** uses a side drawer in windows at least 700 logical pixels wide and a bottom bar on smaller screens.
 - **Date format** and **Time format** show samples for Library, History, import and backup timestamps. **System** follows your device.
 
 ## Reading display
@@ -241,6 +252,10 @@ The status bar follows the reading controls. Highlighting or opening Contents in
 In **Scrolled**, swipe sideways to preview the destination chapter. Release to turn. A backward swipe opens the end of the previous chapter.
 
 Tap a cover or illustration to open it over the passage. Pinch or use the zoom buttons, then drag to inspect a detail. **Reset zoom** fits the image again. **Save image** copies the original to a folder you choose. Linked illustrations also offer **Open link**. Close the image to resume reading.
+
+## Android notifications
+
+Allow notifications when prompted to see available updates, download progress, import counts, storage checks and scheduled backup failures. Android groups these alerts by task. In **Settings → About → Notifications**, open Android settings to manage them. Declining permission leaves in-app progress and results available. Keep Sirum running until a batch or download finishes.
 
 ## Updating on Android
 

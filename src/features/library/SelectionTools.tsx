@@ -1,3 +1,4 @@
+import { useReducedMotion } from 'react-native-reanimated';
 import React, { createContext, useContext, useRef, useState } from 'react';
 import { Animated, Pressable, Text, View } from 'react-native';
 import { Icon, type IconName } from '@/components/ui/icon';
@@ -20,17 +21,19 @@ export function SelectionButton({ icon, label, crossed, disabled, onPress }: {
 }) {
   const { accent } = useAppTheme();
   const hint = useContext(HintContext);
+  const reduced = useReducedMotion();
   const held = useRef(false);
   const scale = useRef(new Animated.Value(1)).current;
   function animate(toValue: number) {
-    Animated.timing(scale, { toValue, duration: 100, useNativeDriver: true }).start();
+    Animated.timing(scale, { toValue, duration: reduced ? 0 : 75, useNativeDriver: true }).start();
   }
   return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }}
+    delayLongPress={360}
     onPressIn={() => { held.current = false; animate(0.9); }}
     onLongPress={() => { held.current = true; hint(label); }}
     onPressOut={() => { animate(1); hint(''); }}
     onPress={() => { if (!held.current && !disabled) onPress(); }}>
-    {({ pressed }) => <Animated.View className="h-11 w-11 items-center justify-center rounded-xl"
+    {({ pressed }) => <Animated.View className="h-12 w-12 items-center justify-center rounded-xl"
       style={{ opacity: disabled ? 0.45 : 1, backgroundColor: pressed ? accent.acb : 'transparent', transform: [{ scale }] }}>
       <Icon name={icon} tone={pressed ? 'accent' : 'default'} />
       {crossed && <View className="absolute"><Icon name="close" size={14} tone={pressed ? 'accent' : 'default'} /></View>}

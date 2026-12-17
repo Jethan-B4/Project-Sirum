@@ -39,6 +39,8 @@ export const SettingKeys = {
   deviceScrollbars: 'device.scrollbars',
   deviceLibraryLayout: 'device.libraryLayout',
   deviceViewMode: 'device.viewMode',
+  listLength: 'device.listLength',
+  linkBooks: 'device.linkBooks',
   deviceGridSize: 'device.gridSize',
   deviceImportMethod: 'device.importMethod',
   launcherBooks: 'device.launcherBooks',
@@ -192,6 +194,8 @@ export interface SettingValues {
   [SettingKeys.deviceScrollbars]: 'both' | 'main' | 'reader' | 'none';
   [SettingKeys.deviceLibraryLayout]: LibraryLayout;
   [SettingKeys.deviceViewMode]: ViewMode;
+  [SettingKeys.listLength]: 'chapters' | 'pages';
+  [SettingKeys.linkBooks]: boolean;
   [SettingKeys.deviceGridSize]: GridSize;
   [SettingKeys.deviceImportMethod]: ImportMethod;
   [SettingKeys.launcherBooks]: boolean;
@@ -281,6 +285,8 @@ export const SettingDefaults: SettingValues = {
   [SettingKeys.deviceScrollbars]: 'both',
   [SettingKeys.deviceLibraryLayout]: 'cols2',
   [SettingKeys.deviceViewMode]: 'grid',
+  [SettingKeys.listLength]: 'chapters',
+  [SettingKeys.linkBooks]: true,
   [SettingKeys.deviceGridSize]: 2,
   [SettingKeys.deviceImportMethod]: 'scan',
   [SettingKeys.launcherBooks]: false,

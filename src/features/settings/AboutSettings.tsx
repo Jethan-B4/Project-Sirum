@@ -1,6 +1,7 @@
 import { version } from '../../../package.json';
 import React, { useState } from 'react';
-import { Text } from 'react-native';
+import { canNotify } from '@/lib/notifications';
+import { Linking, Text } from 'react-native';
 import fontNotices from '../../../assets/fonts/notices.json';
 import { BottomSheet } from '@/components/ui/sheet';
 
@@ -15,6 +16,9 @@ export default function AboutSettings() {
     <SettingsPage title="About">
       <Section title="Sirum" description={`Offline reader for EPUB and TXT. Version ${version}.`} />
       <UpdateSettings />
+      {canNotify && <Section title="Notifications" description="Manage updates, import progress and backup alerts in Android.">
+        <PrimaryButton ghost label="Open Android settings" onPress={() => void Linking.openSettings()} />
+      </Section>}
       <ProjectLinks />
       <Section title="Privacy" description="Sirum stores your books and reading data locally. Exporting a backup copies reading data to your chosen folder. Google sign-in is optional. Sync now sends reading data and book titles to your Supabase account. Sirum excludes books and covers from sync. Your device backup settings may separately include app files." />
       <Section title="Licenses" description="Lato, Literata and Atkinson Hyperlegible are bundled for offline reading.">
