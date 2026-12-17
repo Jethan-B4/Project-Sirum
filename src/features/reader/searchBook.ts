@@ -1,6 +1,6 @@
 import type { ReaderChapter, SearchResult } from './types';
 
-const RESULT_CAP = 200;
+export const RESULT_CAP = 200;
 const BLOCK = 32 * 1024;
 
 export async function searchBook(

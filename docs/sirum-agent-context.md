@@ -7,7 +7,7 @@ Condensed from a 2.7 MB Codex session log (17 user prompts, 2026-12-06 to 2026-1
 - **App:** Sirum, an offline EPUB and TXT reader for Android. Developer: JB Barcenas. Repo: `github.com/Jethan-B4/Project-Sirum`.
 - **Stack:** Expo SDK 58 (pinned 58.1.0; 58.1.1 is available), React Native, Expo Router (`src/app/`), NativeWind v4, SQLite (`expo-sqlite`), TypeScript, Node 24. Pure-JS EPUB parsing (`fflate`, `fast-xml-parser`, `htmlparser2`). Supabase and Google sign-in were planned; the log shows no auth or sync work, so check the plan and progress docs.
 - **Environment:** Windows and PowerShell. Reference images and the test book are in `/local`.
-- **Current release:** v1.3.1 returns to the original Android identity for in-place upgrades from v1.2.0. The tagged v1.3.0 built a separate reader. [Android release record](./android-releases.md#v131-signed-android-build)
+- **Prepared locally** — v1.4.0, Android code 7, package `com.jethan44.sirum`. Signed and verified over v1.3.1. The tagged v1.3.0 reader remains separate. [Android release record](./android-releases.md#v140-signed-android-build)
 - **Branches:** development happens on `testing`. Publish the reviewed release source on `master`. Local Windows packaging uses a short path such as `C:\sirum`.
 - **Update availability:** The existing update prompt uses the latest stable release on GitHub. [Publication instructions](./android-releases.md#publish-through-github)
 
@@ -40,7 +40,7 @@ The development branch adds persistent import history, storage measurements and 
 | `guide/reader-guide.md` | User-facing reader instructions |
 | `docs/building-and-packaging.md` | Android build, sign, verify, and upgrade-test steps |
 | `docs/android-releases.md` | Release identity, signing continuity, GitHub publishing |
-| `docs/changelog-v1.3.1.md` | Current Android release notes and instructions for existing installations |
+| `docs/changelog-v1.4.0.md` | Current Android release notes and instructions for existing installations |
 
 ## 4. Code map (key files)
 
@@ -97,9 +97,14 @@ The development branch adds persistent import history, storage measurements and 
 
 Follow the [build and packaging guide](./building-and-packaging.md) for EAS or local Windows packaging, signing and verification. Release APKs use `sirum-<version>.apk` regardless of the Android application ID.
 
-Publish the signed v1.3.1 APK when requested and use the [versioned release notes](./changelog-v1.3.1.md).
+The owner requested preparation of v1.4.0. Publish only on request, using the [versioned release notes](./changelog-v1.4.0.md). The formatting request applies to the [Reader Guide](../guide/reader-guide.md). Leave README unchanged.
 
 ## 9. Testing notes
+
+- December 17 v1.4.0 completed on `testing` based on `ba17259`. The signed file is `releases/android/sirum-1.4.0.apk`. Verify it against the [release record](./android-releases.md#v140-signed-android-build). No tag or publication was requested. Lint, TypeScript and all 79 tests passed.
+- Reuse `C:\sr140` for native checks after refreshing source changes. The successful build log is `build-1.4.0-room.log`. The first APK, `failed-startup-1.4.0.apk.rejected`, is a cleanup candidate. Never publish it. It crashed at WorkManager startup because R8 removed the Room constructor. The corrected rule in app.json preserves it. Check for `WorkDatabase_Impl: WorkDatabase_Impl()` in the release mapping folder’s `seeds.txt`, then cold-launch the signed APK.
+- On read-only `emulator-5592`, direct upgrade from signed v1.3.1 (6) to v1.4.0 (7) kept `SirumReleaseQA140.txt` at 8% and its bookmark at 8%. To repeat on a fresh test instance, use `adb -s <serial> install --no-streaming -r releases/android/sirum-1.4.0.apk` over a seeded v1.3.1. Compare UID, first-install time, installed SHA-256 and both percentages. Open **About → Last release notes**. Avoid older helper scripts that uninstall the app before seeding.
+- Rechecked `C:\sr120`, `C:\sr130`, `C:\sr130-native-before-131` and `C:\srbqa1`. All four remain alongside `C:\sr140`. See the uses and cleanup candidates below. Leave deletion to the owner.
 
 - December 17 loading follow-up. Settings and the Import shell have their former placeholder wrappers commented out. The Import and Settings tabs mount eagerly. Import history queries on focus and shows its own placeholder, while review and results use virtualized lists. The category settings list still loads live category and book counts. For a quick UI check, switch between Settings and Import, then tap **Show more imports** in a history with at least nine entries. This patch uses the existing build inventory below.
 - Host verification passed Expo lint, TypeScript, all 78 tests and the whitespace check. A targeted check compiled the three static screens and confirmed their loading wrappers were inactive. An in-memory SQLite check exercised empty history, an exact first page, more than one page, timestamp ties and the 200-record cap. Device interaction for this loading change remains unverified.

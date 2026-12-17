@@ -93,7 +93,7 @@ export function BackupSettings() {
         <PrimaryButton ghost label="Cancel" disabled={busy} onPress={() => setPending(null)} />
       </View>
     </> : choosingFile && folder ? <>
-      <Text className="my-2 font-ui text-tx">{files.length ? 'Choose a backup to review' : 'No Sirum backups found in this folder.'}</Text>
+      {!folderError && <Text className="my-2 font-ui text-tx">{files.length ? 'Choose a backup to review' : 'No Sirum backups found in this folder.'}</Text>}
       {files.map(uri => <PrimaryButton ghost key={uri} disabled={busy} label={folderName(uri) + (uri === saved?.current ? ' (latest)' : '')}
         onPress={() => void run(async () => { setPending(await readDetectedBackup(folder, uri)); setChoosingFile(false); })} />)}
       <View className="flex-row flex-wrap gap-x-3">
@@ -107,8 +107,19 @@ export function BackupSettings() {
       })} />
       <PrimaryButton ghost label="Import backup" disabled={busy} onPress={() => void run(async () => {
         if (!folder) { await browse(); return; }
+        try {
+          const last = await lastBackup(folder.uri);
+          const found = await findBackups(folder, last);
+          setFiles(found);
+          setSaved(last && found.includes(last.current) ? last : null);
+          setFolderError('');
+        } catch {
+          // Keep the file picker available even if the folder grant expired.
+          setFiles([]);
+          setSaved(null);
+          setFolderError('Could not open the backup folder. Choose it again or browse other files.');
+        }
         setChoosingFile(true);
-        setFiles(await findBackups(folder, await lastBackup(folder.uri)));
       })} />
     </View>}
     {(busy || !!report) && <Text accessibilityLiveRegion="polite" className="mt-2 font-ui text-mu">{busy ? 'Working…' : report}</Text>}

@@ -57,7 +57,7 @@ Implementation tracking lives in `development-progress.md`. Compared with this p
 5. [Phase 3: Core Reading Features](#5-phase-3-core-reading-features-fully-offline)
 6. [Phase 4: Supabase Backend](#6-phase-4-supabase-backend)
 7. [Phase 5: Authentication (Google OAuth)](#7-phase-5-authentication-google-oauth)
-8. [Phase 6: Sync Engine](#8-phase-6-sync-engine)
+8. [Phase 6: Sync Engine](#8-phase-6-sync-engine-diy)
 9. [Phase 7: Testing and Hardening](#9-phase-7-testing-and-hardening) (includes [9.8 Local reader security](#98-local-reader-security))
 10. [Phase 8: Polish and Release](#10-phase-8-polish-and-release)
 11. [Risks and Pitfalls](#11-risks-and-pitfalls)
@@ -1461,7 +1461,7 @@ These are local-data rules for an app that stores books, notes, and (later) an a
 | **M8** | Sync v1 | ⬜ Not started | Push/pull, "Not on this device", status UI, two-device test. |
 | **M9** | Hardening | Partial | Large-book regression tests and Android emulator coverage are in place. Profile release builds on lower-end physical devices and expand the EPUB corpus (9.2). |
 | **M10** | Beta | ⬜ Not started | TestFlight / Play internal testing. |
-| **M11** | Release | Partial | The [v1.3.1 Android build](./android-releases.md#v131-signed-android-build) restores direct updates over v1.2.0. Store submission and production monitoring remain open. |
+| **M11** | Release | Partial | The [v1.4.0 Android build](./android-releases.md#v140-signed-android-build) includes local backups, reader navigation and cover editing. Store submission and production monitoring remain open. |
 
 ---
 

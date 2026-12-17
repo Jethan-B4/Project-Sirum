@@ -64,10 +64,12 @@ export async function editCover(book: LibraryDocument, pickedUri: string, folder
     await temp.copy(local, { overwrite: false });
     await documents.updateLocalCover(book.id, local.uri, raster.width, raster.height);
   } catch (error) {
-    if (local.exists) local.delete();
+    try { if (local.exists) local.delete(); } catch { /* Preserve the original failure. */ }
     if (exported) throw new Error('Saved ' + exported.name + ' in the chosen folder. Updating the Library cover failed.');
     throw error;
-  } finally { if (temp.exists) temp.delete(); }
+  } finally {
+    try { if (temp.exists) temp.delete(); } catch { /* Cache cleanup must not change the save result. */ }
+  }
   if (book.cover_uri) {
     const old = new File(book.cover_uri);
     if (old.parentDirectory.uri === source.parentDirectory.uri && /^user-cover-[\da-f-]+\.(png|jpg)$/i.test(old.name)) {

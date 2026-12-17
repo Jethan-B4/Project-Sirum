@@ -12,7 +12,13 @@ const release = { tag_name: 'v1.10.0', assets: [asset] };
 
 test('Android releases update the original Sirum installation', () => {
   assert.equal(applicationId, 'com.jethan44.sirum');
-  assert.ok(config.expo.android.versionCode > 5);
+  assert.ok(config.expo.android.versionCode > 6);
+});
+
+test('release optimization preserves the Room constructor used at WorkManager startup', () => {
+  const properties = config.expo.plugins.find(plugin => plugin[0] === 'expo-build-properties');
+  assert.match(properties[1].android.extraProguardRules,
+    /-keep class androidx\.work\.impl\.WorkDatabase_Impl\s*\{\s*public <init>\(\);\s*\}/);
 });
 
 test('compares stable native versions numerically and skips drafts and prereleases', () => {

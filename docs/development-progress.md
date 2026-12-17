@@ -6,11 +6,19 @@ Tracks implementation status against `offline-reader-dev-plan.md`. Update this f
 
 ---
 
-## Loading on list and settings screens (unreleased)
+## v1.4.0 Android release
+
+The [release notes](./changelog-v1.4.0.md) cover the changes since v1.3.1. Android code 7 keeps the original package ID. The [Reader Guide](../guide/reader-guide.md) now opens with a quick start and links to common tasks, including a separate restore checklist.
+
+The release review added a message when search reaches 200 matching lines. If access to a backup folder fails, the restore picker clears stale entries and still offers **Browse other files**. A temporary file cleanup failure no longer changes the reported result of a cover edit.
+
+The first optimized APK failed at startup because R8 removed the Room constructor used by WorkManager. The Expo build configuration now preserves that constructor. A regression test checks the rule. Expo lint, TypeScript and all 79 automated tests passed. See the [signed APK record](./android-releases.md#v140-signed-android-build) for packaging checks.
+
+## Loading on list and settings screens (v1.4.0)
 
 Settings and the Import controls render as soon as their tabs open. Library, History, category lists and reader passages keep their loading placeholders. Import review and results retain virtualized rows. Import history reads its first eight entries on focus, checks one additional row to decide whether to show **Show more imports**, and keeps the visible rows in place while loading more.
 
-## Selection precision, annotations and book covers (unreleased)
+## Selection precision, annotations and book covers (v1.4.0)
 
 Selection handles move by grapheme, including within words. A magnifier follows the initial hold and either handle. Highlight and note previews fold independently in the toolbar and Contents. Reader settings control the initial state of each annotation disclosure. The annotation actions open beside their trigger. A long press on the left grip resizes Contents, with the width stored per book on the device.
 
@@ -18,7 +26,7 @@ Selecting one Library or History book exposes the cover picker. The reader can s
 
 Android Expo Go showed the magnifier above the held word. The annotation disclosures operated independently, opening More left the row in place, and reopening Contents restored the saved width and disclosure defaults. An exported EPUB passed an independent archive integrity check, including its embedded replacement image. [Verification notes](./sirum-agent-context.md#9-testing-notes)
 
-## Reader interaction follow-up (unreleased)
+## Reader interaction follow-up (v1.4.0)
 
 The upper-right Contents gesture works with the reader toolbar hidden or visible. A fullscreen drag and a passage highlight preserve the hidden status bar. The Android note editor opens inside the reader and focuses the field immediately. On iOS the modal focuses the field when it appears. The editor centers above the keyboard and keeps its actions accessible. Shared bottom sheets track their grips on the UI thread and resume from their current height when a new drag interrupts a snap.
 
@@ -28,7 +36,7 @@ Book search displays a skeleton during the scan and publishes the first selectab
 
 December 16 verification passed Expo lint, TypeScript and all 74 automated tests. In Android Expo Go, chapter drags changed the visible passage before release in Paged, Scrolled and Continuous. A whole-book drag in Auto changed both the chapter and the passage before release. A highlight kept the status bar hidden. Add a note opened the keyboard with the field focused and Save above the keyboard in portrait and landscape. The upper-right drag opened Contents three times with the toolbar hidden, visible, then hidden again. Android reported the system bar hidden on both fullscreen checks. The Library sheet expanded and collapsed to its original height, and tapping a search result opened Chapter 2. [Agent testing notes](./sirum-agent-context.md#9-testing-notes)
 
-## Reader navigation and Library preferences (unreleased)
+## Reader navigation and Library preferences (v1.4.0)
 
 Paged turns and the progress slider use the viewport and the chapter layout. Whole-book pagination refines its estimated total as chapters are measured. Continuous scroll previews the neighboring passage above and below the current chapter. Auto selects Paged at 700 logical pixels. The visible reader toolbar supports dragging Contents in from its right edge, with a limited Android system gesture exclusion. [Reader guide](../guide/reader-guide.md#reading-flow)
 
@@ -36,7 +44,7 @@ Scrolling temporarily hides the highlight toolbar. Either handle can cross its f
 
 Missing EPUB presentations are repaired individually. Links reuse a per-spine path index. On the Windows test host, the 2,062-entry Overgeared EPUB took 11.52 ms to read chapter index 2 and 1.58 ms to read index 1900 from imported files. The first link lookup took 4.02 ms and rebuilding the distant chapter's missing presentation took 35.45 ms. These timings cover local reads, parsing and lookup. Screen rendering is measured separately.
 
-## Import history, storage and backups (unreleased)
+## Import history, storage and backups (v1.4.0)
 
 The idle Import screen shows recent file outcomes, timestamps and failure details. Bulk selection sits beside the Import title. About pairs the update check with a borderless release-notes link. The highlight More menu gives wrapped actions room and shows provider names below their action labels.
 
@@ -56,7 +64,7 @@ The signed v1.2.0 to v1.3.1 emulator upgrade preserved the test book’s 11% rea
 
 ## v1.3.0 signed Android build (2026-12-13)
 
-- Built the Android release and bundled the [changes since v1.2.0](./changelog-v1.3.0.md) for offline reading. The build uses fewer bundled assets, and the release checks verify that the notes match the app version.
+- Built the Android release and bundled the [changes since v1.2.0](https://github.com/Jethan-B4/Project-Sirum/blob/v1.3.0/docs/changelog-v1.3.0.md) for offline reading. The build uses fewer bundled assets, and the release checks verify that the notes match the app version.
 - Verified that a signed v1.2.0 installation restored a book, its reading position and its bookmark after the one-time Android approval. Relaunch opened the library directly. Lint, type checking and all 66 automated tests passed. [Release record](./android-releases.md#v130-signed-android-build)
 
 ## Unreleased dropdowns, highlight actions and scroll indicators (2026-12-12)

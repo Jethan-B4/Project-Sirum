@@ -11,7 +11,7 @@ import { SirumIllustration } from '@/components/ui/sirum-art';
 import { pressFeedback } from '@/components/ui/press-feedback';
 import type { ReaderChapter, SearchResult } from './types';
 
-import { searchBook } from './searchBook';
+import { RESULT_CAP, searchBook } from './searchBook';
 import { SkeletonWave } from '@/components/ui/SkeletonWave';
 
 function SearchPlaceholder({ rows }: { rows: number }) {
@@ -70,8 +70,14 @@ export function SearchOverlay({
       )
         .then((skipped) => {
           if (cancelled) return;
-          const status = skipped ? 'Some chapters could not be searched.' : '';
-          setScan((prev) => ({ query, results: prev.query === query ? prev.results : [], status }));
+          setScan((prev) => {
+            const results = prev.query === query ? prev.results : [];
+            const status = [
+              results.length === RESULT_CAP && `Showing the first ${RESULT_CAP} matching lines. Try a longer phrase to narrow your search.`,
+              skipped && 'Some chapters could not be searched.',
+            ].filter(Boolean).join(' ');
+            return { query, results, status };
+          });
         })
         .catch(() => {
           if (!cancelled) setScan(prev => ({ query, results: prev.query === query ? prev.results : [], status: 'Search could not finish.' }));
