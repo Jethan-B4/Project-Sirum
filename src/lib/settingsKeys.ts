@@ -41,6 +41,10 @@ export const SettingKeys = {
   deviceViewMode: 'device.viewMode',
   deviceGridSize: 'device.gridSize',
   deviceImportMethod: 'device.importMethod',
+  launcherBooks: 'device.launcherBooks',
+  pureBlack: 'device.pureBlack',
+  dateFormat: 'device.dateFormat',
+  timeFormat: 'device.timeFormat',
   deviceTheme: 'device.theme',
   deviceAccent: 'device.accent',
   deviceAppFont: 'device.appFont',
@@ -108,7 +112,7 @@ export interface LibraryFilters {
 }
 
 /** Navigation chrome: bottom tab bar, or a hidden side drawer. */
-export type NavMode = 'bottom' | 'side';
+export type NavMode = 'bottom' | 'side' | 'auto';
 /** Starting library layout: 2-column captions or 3-column overlays. */
 export type LibraryLayout = 'cols2' | 'cols3';
 export type ViewMode = 'grid' | 'list';
@@ -127,7 +131,7 @@ export function resolveLibraryProgress(stored: unknown, legacyBadge: boolean): L
 }
 export type ImportMethod = 'scan' | 'manual';
 export type AppThemeChoice = 'system' | 'dark' | 'light' | 'sepia';
-export type AccentChoice = 'green' | 'purple' | 'blue';
+export type AccentChoice = 'green' | 'purple' | 'blue' | 'dynamic' | 'cappuccin';
 export type AppFontChoice = 'system' | 'serif' | 'humanist' | 'mono';
 export type CoverFit = 'full' | 'crop';
 
@@ -190,6 +194,10 @@ export interface SettingValues {
   [SettingKeys.deviceViewMode]: ViewMode;
   [SettingKeys.deviceGridSize]: GridSize;
   [SettingKeys.deviceImportMethod]: ImportMethod;
+  [SettingKeys.launcherBooks]: boolean;
+  [SettingKeys.pureBlack]: boolean;
+  [SettingKeys.dateFormat]: 'system' | 'day' | 'month';
+  [SettingKeys.timeFormat]: 'system' | '12' | '24';
   [SettingKeys.deviceTheme]: AppThemeChoice;
   [SettingKeys.deviceAccent]: AccentChoice;
   [SettingKeys.deviceAppFont]: AppFontChoice;
@@ -275,6 +283,10 @@ export const SettingDefaults: SettingValues = {
   [SettingKeys.deviceViewMode]: 'grid',
   [SettingKeys.deviceGridSize]: 2,
   [SettingKeys.deviceImportMethod]: 'scan',
+  [SettingKeys.launcherBooks]: false,
+  [SettingKeys.pureBlack]: true,
+  [SettingKeys.dateFormat]: 'system',
+  [SettingKeys.timeFormat]: 'system',
   [SettingKeys.deviceTheme]: 'system',
   [SettingKeys.deviceAccent]: 'green',
   [SettingKeys.deviceAppFont]: 'system',

@@ -2,6 +2,8 @@
 
 ## During development
 
+For the post-v1.4.0 patch, rebuild the native Android app to include the widget receiver, launcher shortcuts, system color lookup and EPUB image recovery. Verify **Settings → Library → Show book titles** both on and off. Test the same illustrated chapter before and after **Compress chapter files**. Follow [cloud sync setup](./cloud-sync.md) for Google sign-in and the database migration. Keep OAuth client secrets outside all builds.
+
 The current GitHub release artifact is a signed Android APK. Use Node 24 and the project’s npm lockfile. In a fresh checkout, install dependencies and run the checks from the repository root.
 
 ~~~powershell

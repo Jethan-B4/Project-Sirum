@@ -1,0 +1,54 @@
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Section, SegmentedControl, ToggleRow } from '@/components/ui/controls';
+import { Icon } from '@/components/ui/icon';
+import { contrastText } from '@/lib/color';
+import { SettingKeys, type AccentChoice } from '@/lib/settingsKeys';
+import { dynamicAvailable, resolveAccent, themePalette } from '@/theme/palette';
+import { useAppTheme } from '@/theme/ThemeProvider';
+import { useSettings } from './SettingsProvider';
+
+const choices: [AccentChoice, string][] = [
+  ['green', 'Green'], ['blue', 'Blue'], ['dynamic', 'Dynamic'], ['cappuccin', 'Cappuccin'], ['purple', 'Purple'],
+];
+const rgb = (value: string) => 'rgb(' + value.replace(/ /g, ',') + ')';
+
+export function ThemeOptions() {
+  const { get, set } = useSettings();
+  const { name, isDark } = useAppTheme();
+  const mode = get(SettingKeys.deviceTheme);
+  const pureBlack = get(SettingKeys.pureBlack);
+  const current = get(SettingKeys.deviceAccent);
+  return <Section title="Theme">
+    <SegmentedControl options={[[ 'system', 'System'], ['light', 'Light'], ['dark', 'Dark']]}
+      value={mode} onChange={v => set(SettingKeys.deviceTheme, v)} />
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingVertical: 16 }}>
+      {choices.map(([key, label]) => {
+        const active = current === key;
+        const tone = resolveAccent(key, !isDark);
+        const palette = themePalette(name, pureBlack, key);
+        return <Pressable key={key} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: active }}
+          onPress={() => set(SettingKeys.deviceAccent, key)} className="items-center gap-2 active:opacity-75">
+          <View style={{ width: 98, height: 156, borderRadius: 18, overflow: 'hidden', borderWidth: 3,
+            borderColor: active ? tone.hex : rgb(palette.ln), backgroundColor: rgb(palette.bg) }}>
+            <View style={{ flex: 1, padding: 9, gap: 10 }}>
+              <View style={{ width: 47, height: 10, borderRadius: 5, backgroundColor: rgb(palette.tx) }} />
+              <View style={{ width: 41, height: 62, backgroundColor: rgb(palette.sf2), padding: 5, borderRadius: 7 }}>
+                <View style={{ height: 12, width: 22, borderRadius: 4, backgroundColor: tone.hex }} />
+              </View>
+            </View>
+            <View style={{ flexDirection: 'row', gap: 7, alignItems: 'center', backgroundColor: rgb(palette.sf), padding: 8 }}>
+              <View style={{ width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: tone.hex }}>
+                {active && <Icon name="checkmark" size={15} tone={contrastText(tone.hex)} />}
+              </View>
+              <View style={{ flex: 1, height: 10, borderRadius: 5, backgroundColor: rgb(palette.mu) }} />
+            </View>
+          </View>
+          <Text className="font-ui text-tx text-[13px]">{label}</Text>
+        </Pressable>;
+      })}
+    </ScrollView>
+    {current === 'dynamic' && !dynamicAvailable && <Text className="font-ui text-mu">Using a teal fallback. System colors require a native Android 12 or later build.</Text>}
+    <ToggleRow label="Pure black dark mode" value={pureBlack} onChange={v => set(SettingKeys.pureBlack, v)} />
+    <ToggleRow label="Sepia theme" value={mode === 'sepia'} onChange={v => set(SettingKeys.deviceTheme, v ? 'sepia' : 'system')} />
+  </Section>;
+}

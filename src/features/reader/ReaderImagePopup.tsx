@@ -56,7 +56,7 @@ function ZoomImage({ image, view, onSize }: { image: ReaderImage; view: { width:
     <GestureDetector gesture={gestures}>
       <View collapsable={false} style={{ flex: 1, overflow: 'hidden', borderRadius: 4 }}>
         <Animated.View style={[StyleSheet.absoluteFill, transform]}>
-          <Image source={{ uri: image.uri }} contentFit="contain" style={StyleSheet.absoluteFill}
+          <Image cachePolicy="memory" source={{ uri: image.uri }} contentFit="contain" style={StyleSheet.absoluteFill}
             accessible accessibilityLabel={image.label} onLoad={e => {
               if (e.source.width && e.source.height) onSize({ width: e.source.width, height: e.source.height });
               setStatus('ready');

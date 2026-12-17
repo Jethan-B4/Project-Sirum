@@ -1,3 +1,4 @@
+import { useLauncherBooks } from '@/features/library/useLauncherBooks';
 import { useFonts } from 'expo-font';
 import { SettingKeys } from '@/lib/settingsKeys';
 import { Stack } from 'expo-router';
@@ -21,6 +22,7 @@ SplashScreen.setOptions({ fade: true, duration: 180 });
 
 function RootNavigation() {
   const { colors } = useAppTheme();
+  useLauncherBooks();
   const { ready, get } = useSettings();
   const [fontsReady, fontError] = useFonts({
     Lato: require('../../assets/fonts/lato/Regular.ttf'),

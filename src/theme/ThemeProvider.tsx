@@ -10,7 +10,7 @@ import {
   resolveAccent,
   resolveThemeName,
   themeVars,
-  ThemePalettes,
+  themePalette,
   type ThemePalette,
   type ResolvedAccent,
   type ResolvedThemeName,
@@ -33,13 +33,14 @@ export function AppThemeProvider({ children }: { children: React.ReactNode }) {
   const { get } = useSettings();
 
   const themeChoice = get(SettingKeys.deviceTheme);
+  const pureBlack = get(SettingKeys.pureBlack);
   const accentChoice = get(SettingKeys.deviceAccent);
   const fontChoice = get(SettingKeys.deviceAppFont);
 
   const theme = useMemo<AppTheme>(() => {
     const name = resolveThemeName(themeChoice, scheme);
     const isDark = name === 'dark';
-    const palette = ThemePalettes[name];
+    const palette = themePalette(name, pureBlack, accentChoice);
     const nativeColor = (rgb: string) => 'rgb(' + rgb.replace(/ /g, ',') + ')';
     return {
       name,
@@ -50,11 +51,11 @@ export function AppThemeProvider({ children }: { children: React.ReactNode }) {
       accent: resolveAccent(accentChoice, !isDark),
       appFont: appFontFamily(fontChoice),
     };
-  }, [scheme, themeChoice, accentChoice, fontChoice]);
+  }, [scheme, themeChoice, accentChoice, fontChoice, pureBlack]);
 
   const varStyle = useMemo(
-    () => vars(themeVars(theme.name, accentChoice, fontChoice)) as object,
-    [theme.name, accentChoice, fontChoice]
+    () => vars(themeVars(theme.name, accentChoice, fontChoice, pureBlack)) as object,
+    [theme.name, accentChoice, fontChoice, pureBlack]
   );
 
   return (

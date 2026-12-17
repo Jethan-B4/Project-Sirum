@@ -1,3 +1,5 @@
+import { useDates } from './useDates';
+import { ThemeOptions } from './ThemeOptions';
 import React from 'react';
 
 import { Section, SegmentedControl } from '@/components/ui/controls';
@@ -7,9 +9,25 @@ import { SettingKeys } from '@/lib/settingsKeys';
 import { SettingsPage } from './SettingsPage';
 
 export default function AppearanceSettings() {
-  const { get, set } = useSettings();
+  const [sample] = React.useState(() => Date.now());
+  const formatDate = useDates();
+  const { get, getJson, set } = useSettings();
   return (
     <SettingsPage title="Appearance">
+      <ThemeOptions />
+      <Section title="Tablet navigation" description="Auto uses the side drawer at 700 logical pixels and above.">
+        <SegmentedControl options={[[ 'auto','Auto'], ['bottom','Bottom bar'], ['side','Side drawer']]}
+          value={getJson<'auto' | 'bottom' | 'side'>(SettingKeys.deviceNavMode) ?? 'bottom'}
+          onChange={v => set(SettingKeys.deviceNavMode, v)} />
+      </Section>
+      <Section title="Date format" description={formatDate(sample, false)}>
+        <SegmentedControl options={[[ 'system','System'], ['day','Day first'], ['month','Month first']]}
+          value={get(SettingKeys.dateFormat)} onChange={v => set(SettingKeys.dateFormat, v)} />
+      </Section>
+      <Section title="Time format" description={formatDate(sample)}>
+        <SegmentedControl options={[[ 'system','System'], ['12','12 hour'], ['24','24 hour']]}
+          value={get(SettingKeys.timeFormat)} onChange={v => set(SettingKeys.timeFormat, v)} />
+      </Section>
       <Section title="Screen transitions" description="Timing for list reveals and reader transitions. The device’s reduced-motion preference takes priority.">
         <SegmentedControl options={[[ 'fast', 'Quick'], ['balanced', 'Balanced'], ['relaxed', 'Relaxed']]} value={get(SettingKeys.motionTiming)}
           onChange={v => set(SettingKeys.motionTiming, v)} />
@@ -17,29 +35,6 @@ export default function AppearanceSettings() {
       <Section title="Show scrollbars">
         <SegmentedControl options={[[ 'both', 'Both'], ['main', 'Main menu'], ['reader', 'Reader'], ['none', 'Neither']]}
           value={get(SettingKeys.deviceScrollbars)} onChange={mode => set(SettingKeys.deviceScrollbars, mode)} />
-      </Section>
-      <Section title="Color theme" description="Applies to the whole app.">
-        <SegmentedControl
-          options={[
-            ['system', 'System'],
-            ['dark', 'Dark'],
-            ['light', 'Light'],
-            ['sepia', 'Sepia'],
-          ]}
-          value={get(SettingKeys.deviceTheme)}
-          onChange={(v) => set(SettingKeys.deviceTheme, v)}
-        />
-      </Section>
-      <Section title="Accent color" description="Buttons, tabs and highlights.">
-        <SegmentedControl
-          options={[
-            ['green', 'Green'],
-            ['purple', 'Purple'],
-            ['blue', 'Blue'],
-          ]}
-          value={get(SettingKeys.deviceAccent)}
-          onChange={(v) => set(SettingKeys.deviceAccent, v)}
-        />
       </Section>
       <Section
         title="App font"

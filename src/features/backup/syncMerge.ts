@@ -1,0 +1,66 @@
+import { parseSnapshot, type Row, type Snapshot } from './snapshot.ts';
+
+export type PreferenceSource = 'local' | 'cloud';
+const stamp = (v: Row[string]) => Date.parse(String(v)) || 0;
+const recent = (row: Row) => Math.max(stamp(row.updated_at), stamp(row.last_read_at), stamp(row.last_opened_at), stamp(row.history_hidden_at));
+
+// A cloud copy deliberately excludes device settings, local URIs and search history.
+export function cloudCopy(data: Snapshot): Snapshot {
+  return { ...data, preferences: data.preferences.filter(row => !String(row.key).startsWith('device.')) };
+}
+
+/** Merge by original bytes, not by device-generated book IDs. Preserve cloud-only books. */
+export function combineReadingData(local: Snapshot, remote: Snapshot | null, source: PreferenceSource) {
+  const result: Snapshot = { format: 'sirum-reading-data', version: 1, created: local.created,
+    books: [], reading_progress: [], bookmarks: [], highlights: [], categories: [], memberships: [], preferences: [] };
+  const books = new Map<string, Row>();
+  const categories = new Map<string, Row>();
+  const prefs = new Map<string, Row>();
+  const groups = new Map<string, Row>();
+  const records = { reading_progress: new Map<string, Row>(), bookmarks: new Map<string, Row>(), highlights: new Map<string, Row>() };
+  for (const snapshot of [remote, local]) {
+    if (!snapshot) continue;
+    const ids = new Map<Row[string], Row[string]>();
+    const groupIds = new Map<Row[string], Row[string]>();
+    for (const row of snapshot.books) {
+      const hash = String(row.content_hash).toLowerCase();
+      const previous = books.get(hash);
+      const id = previous?.id ?? row.id;
+      ids.set(row.id, id);
+      if (!previous || recent(row) > recent(previous)) books.set(hash, { ...row, id });
+    }
+    for (const table of ['reading_progress', 'bookmarks', 'highlights'] as const) {
+      for (const row of snapshot[table]) {
+        const document = ids.get(row.document_id)!;
+        const key = String(table === 'reading_progress' ? document : row.id);
+        const previous = records[table].get(key);
+        if (previous && previous.document_id !== document) throw new Error('Annotation ID conflict');
+        if (!previous || recent(row) > recent(previous)) records[table].set(key, { ...row, document_id: document });
+      }
+    }
+    for (const row of snapshot.categories) {
+      const key = String(row.name).toLowerCase();
+      if (!categories.has(key)) categories.set(key, { ...row, position: categories.size });
+      groupIds.set(row.id, categories.get(key)!.id);
+    }
+    for (const row of snapshot.memberships) {
+      const mapped = { document_id: ids.get(row.document_id)!, category_id: groupIds.get(row.category_id)! };
+      groups.set(JSON.stringify(mapped), mapped);
+    }
+    for (const row of cloudCopy(snapshot).preferences) {
+      let key = String(row.key);
+      if (key.startsWith('reader.book.')) {
+        const id = ids.get(key.slice('reader.book.'.length));
+        if (!id) continue;
+        key = 'reader.book.' + id;
+      }
+      if (!prefs.has(key) || source === 'local') prefs.set(key, { key, value: row.value });
+    }
+  }
+  result.books = [...books.values()];
+  result.categories = [...categories.values()];
+  result.memberships = [...groups.values()];
+  result.preferences = [...prefs.values()];
+  for (const table of ['reading_progress', 'bookmarks', 'highlights'] as const) result[table] = [...records[table].values()];
+  return parseSnapshot(JSON.stringify(result));
+}

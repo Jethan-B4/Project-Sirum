@@ -170,7 +170,7 @@ export default function LibraryScreen() {
     [alwaysUseChoice, set]
   );
 
-  const { ids: orderedIds, move: moveBook } = useLibraryOrder(baseRows, loadState === 'ready');
+  const { ids: orderedIds, move: moveBook } = useLibraryOrder(baseRows);
   const displayed = useMemo(() => {
     const visible = new Map(books.map(book => [book.id, book]));
     return orderedIds.flatMap(id => visible.get(id) ?? []);
@@ -582,7 +582,7 @@ function FilterSheet({
       </SectionLabel>
       <SegmentedControl options={[['recent', 'Recent'], ['fixed', 'Sort by field']]} value={orderMode}
         onChange={value => set(SettingKeys.libraryOrderMode, value)} />
-      {get(SettingKeys.libraryPlacements).length > 0 && <PrimaryButton ghost label="Clear manual placements"
+      {get(SettingKeys.libraryPlacements).length > 0 && <PrimaryButton ghost label="Refresh order and clear placements"
         onPress={() => setMany({ [SettingKeys.libraryPlacements]: [], [SettingKeys.libraryPlacementBasis]: '' })} />}
       {orderMode === 'fixed' && <>
       <SectionLabel>Sort by</SectionLabel>

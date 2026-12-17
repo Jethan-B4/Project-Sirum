@@ -1,3 +1,4 @@
+import { readChapterFile } from '../chapterStorage';
 import { scanEntries } from './archiveEntries';
 import * as FS from 'expo-file-system/legacy';
 import { strFromU8 } from 'fflate';
@@ -67,7 +68,7 @@ async function repairChapter(uri: string, dir: string, row: ChapterRow) {
       ? bytes => { section = extractChapterHtml(strFromU8(bytes), path, assets); } : undefined, () => !!section);
   }
   const stem = dir + '/' + chapterFileStem(row.chapter_index);
-  if (!section || section.text !== await FS.readAsStringAsync(stem + '.txt')) throw new Error('Chapter offsets changed');
+  if (!section || section.text !== await readChapterFile(stem + '.txt')) throw new Error('Chapter offsets changed');
   const navigation = { ...section.navigation, presentationVersion: PRESENTATION_VERSION, packageDir };
   const file = cachePath(dir, row.chapter_index);
   await FS.writeAsStringAsync(file + '.tmp', JSON.stringify(navigation));
@@ -77,14 +78,14 @@ async function repairChapter(uri: string, dir: string, row: ChapterRow) {
 
 export async function chapterNavigation(uri: string, dir: string, rows: ChapterRow[], index: number): Promise<ChapterNavigation> {
   const path = cachePath(dir, index);
-  try { return JSON.parse(await FS.readAsStringAsync(path)); } catch {}
+  try { return JSON.parse(await readChapterFile(path)); } catch {}
   const pending = repairs.get(path);
   if (pending) return pending;
   const work = repairChapter(uri, dir, rows[index]).catch(async error => {
     const stem = dir + '/' + chapterFileStem(index);
     for (const suffix of ['.presentation-v7.json', '.presentation-v6.json', '.presentation-v5.json', '.presentation-v4.json',
       '.presentation-v3.json', '.presentation-v2.json', '.presentation.json', '.links.json']) {
-      try { return JSON.parse(await FS.readAsStringAsync(stem + suffix)) as ChapterNavigation; } catch {}
+      try { return JSON.parse(await readChapterFile(stem + suffix)) as ChapterNavigation; } catch {}
     }
     throw error;
   }).finally(() => repairs.delete(path));

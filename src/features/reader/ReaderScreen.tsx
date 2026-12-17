@@ -1,3 +1,4 @@
+import { prepareImages } from '@/formats/epub/bookImages';
 import { SkeletonWave } from '@/components/ui/SkeletonWave';
 import { ReadingDim, ReadingDimmer } from '@/components/ui/ReadingDimmer';
 import { resolvePageColors } from './themeColor';
@@ -15,7 +16,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { ActivityIndicator, AccessibilityInfo, Animated, BackHandler, Easing, Linking, AppState, Platform, Pressable, Share, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
-import * as FileSystem from 'expo-file-system/legacy';
+import { readChapterFile } from '@/formats/chapterStorage';
 import Slider from '@react-native-community/slider';
 import { useReaderBrightness } from './useReaderBrightness';
 import { useKeepAwake } from 'expo-keep-awake';
@@ -199,6 +200,12 @@ function BookReader({ id }: { id: string }) {
   const chosenStyle: ReadingStyle = { ...defaultStyle, ...(bookOverride ?? {}) };
   const style = { ...chosenStyle, ...resolvePageColors(chosenStyle, ThemePalettes[themeName].bg) };
 
+  const [searchMark, setSearchMark] = useState<{ ticket: number; result: SearchResult; presented?: boolean }>();
+  useEffect(() => {
+    if (!searchMark?.presented) return;
+    const timer = setTimeout(() => setSearchMark(undefined), 2300);
+    return () => clearTimeout(timer);
+  }, [searchMark]);
   const [navigationRevision, setNavigationRevision] = useState(0);
   const passageRevision = useRef(0);
   const [ready, setReady] = useState(false);
@@ -240,9 +247,10 @@ function BookReader({ id }: { id: string }) {
           const dir = d.text_dir + '/';
           try {
             const [text, nav] = await Promise.all([
-              FileSystem.readAsStringAsync(dir + chapterFileStem(index) + '.txt'),
-              d.format === 'epub' ? FileSystem.readAsStringAsync(dir + presentationFile(index)).then(raw => JSON.parse(raw) as ChapterNavigation) : null,
+              readChapterFile(dir + chapterFileStem(index) + '.txt'),
+              d.format === 'epub' ? readChapterFile(dir + presentationFile(index)).then(raw => JSON.parse(raw) as ChapterNavigation) : null,
             ]);
+            await prepareImages(d.text_dir, nav);
             page = { index, text, nav };
           } catch { /* Legacy or missing files go through the normal chapter loader after resolving the saved position. */ }
         }
@@ -267,7 +275,7 @@ function BookReader({ id }: { id: string }) {
 
   const readChapter = useCallback((index: number) => {
     const file = chapterFileStem(index) + '.txt';
-    return FileSystem.readAsStringAsync(doc?.text_dir + '/' + file);
+    return readChapterFile(doc?.text_dir + '/' + file);
   }, [doc?.text_dir]);
 
   const chapterCache = useMemo(() => createChapterCache(async (index: number) => {
@@ -279,6 +287,7 @@ function BookReader({ id }: { id: string }) {
       doc?.format === 'epub' && doc.local_uri && doc.text_dir
         ? chapterNavigation(doc.local_uri, doc.text_dir, chs, storedIndex).catch(() => null) : null,
     ]);
+    await prepareImages(doc?.text_dir, presentation);
     return { index, text, nav: presentation };
   }, page => doc?.format !== 'epub' || page.nav !== null), [chs, doc, readChapter]);
   const loadChapter = chapterCache.load;
@@ -378,7 +387,7 @@ function BookReader({ id }: { id: string }) {
     setActiveChapter(current => ({ index: current.index, page: current.page }));
     setNavigationRevision(revision);
   }
-  const jumpToChapter = useCallback(async (index: number, fraction = 0, prepared?: LoadedChapter, mode: 'jump' | 'swipe' | 'continuous' | 'slider' | { backTo: ReaderLocation } = 'jump', pageNumber?: number) => {
+  const jumpToChapter = useCallback(async (index: number, fraction = 0, prepared?: LoadedChapter, mode: 'jump' | 'swipe' | 'continuous' | 'slider' | { backTo: ReaderLocation } = 'jump', pageNumber?: number, result?: SearchResult) => {
     const row = chs[index];
     if (!row) return false;
     if (mode !== 'slider') { setScrub(null); setSliderStart(null); }
@@ -406,6 +415,7 @@ function BookReader({ id }: { id: string }) {
         if (mode !== 'continuous') setSelection(null);
         setControlsVisible(false);
         setLoadError(null);
+        setSearchMark(result ? { ticket, result } : undefined);
         setNavigationRevision(revision);
       });
       if (mode !== 'continuous') haptics.impact();
@@ -445,6 +455,7 @@ function BookReader({ id }: { id: string }) {
         const section = supplement?.path === target.path
           ? supplement.section
           : await readSupplement(doc.local_uri, target.path, doc.text_dir);
+        await prepareImages(doc.text_dir, section.navigation);
         const offset = target.fragment
           ? section.navigation.anchors.find(([id]) => id === target.fragment)?.[1]
           : 0;
@@ -508,7 +519,7 @@ function BookReader({ id }: { id: string }) {
 
   const onSearchResult = (result: SearchResult) => {
     const row = chs[result.chapterIndex];
-    jumpToChapter(result.chapterIndex, result.chapterOffset / (row.char_count || 1));
+    void jumpToChapter(result.chapterIndex, result.chapterOffset / (row.char_count || 1), undefined, 'jump', undefined, result);
     setOverlay('none');
   };
 
@@ -987,14 +998,18 @@ function BookReader({ id }: { id: string }) {
   }, [chs, hls, editingHighlightId]);
   const chapterHighlights = useMemo(() => {
     const marks = highlightsByChapter.get(chIdx);
-    if (!selection || !ch || selection.chapterIndex !== chIdx) return marks;
-    const draft = { id: DRAFT_HIGHLIGHT_ID, start_offset: selection.startOffset - ch.start_offset,
-      end_offset: selection.endOffset - ch.start_offset, color: encodeHighlightStyle(selection), note: selection.note };
+    const hit = searchMark?.ticket === navigationRevision && searchMark.result.chapterIndex === chIdx ? searchMark.result : null;
+    if (!ch || (!hit && (!selection || selection.chapterIndex !== chIdx))) return marks;
+    const draft = selection ? { id: DRAFT_HIGHLIGHT_ID, start_offset: selection.startOffset - ch.start_offset,
+      end_offset: selection.endOffset - ch.start_offset, color: encodeHighlightStyle(selection), note: selection.note } : {
+        id: DRAFT_HIGHLIGHT_ID, start_offset: hit!.chapterOffset, end_offset: hit!.chapterOffset + hit!.match.length,
+        color: '#ffdf66', note: null,
+      };
     const result = marks?.slice() ?? [];
     const next = result.findIndex(mark => mark.start_offset > draft.start_offset);
     result.splice(next < 0 ? result.length : next, 0, draft);
     return result;
-  }, [highlightsByChapter, chIdx, selection, ch]);
+  }, [highlightsByChapter, chIdx, selection, ch, navigationRevision, searchMark]);
 
   function passageProps(page: LoadedChapter) {
     const cover = page.index === 0 && (!!doc?.cover_uri || (page.nav?.images?.length === 1 && !page.text.trim()));
@@ -1165,6 +1180,8 @@ function BookReader({ id }: { id: string }) {
                 scrubTarget={target?.index === chIdx ? target : undefined}
                 onPresented={swipeTarget?.ticket === navigationRevision ? () => {
                   setSwipeTarget(current => current?.ticket === navigationRevision ? null : current);
+                } : searchMark?.ticket === navigationRevision && !searchMark.presented ? () => {
+                  setSearchMark(mark => mark?.ticket === navigationRevision ? { ...mark, presented: true } : mark);
                 } : undefined}
                 initialOffset={() => Math.max(0, Math.min(ch.char_count, lastOffset.current - ch.start_offset))}
                 onDisplayPosition={offset => {
@@ -1259,6 +1276,7 @@ function BookReader({ id }: { id: string }) {
         />
 
         {selection && holdingText && activeText && <SelectionMagnifier chapter={activeText} offset={selection.heldOffset ?? 0}
+          start={selection.startOffset - (ch?.start_offset ?? 0)} end={selection.endOffset - (ch?.start_offset ?? 0)}
           anchor={selection.anchor} fontFamily={fontFamily} />}
         {selection && !holdingText && <ReaderSelectionPopup chapter={activeText ?? ''} fontFamily={fontFamily}
           {...selection} scrolling={selectionScrolling}
@@ -1329,6 +1347,9 @@ function BookReader({ id }: { id: string }) {
       {/* In-book search with history */}
       <SearchOverlay
         visible={overlay === 'search'}
+        pageColor={style.bg}
+        passageStyle={{ color: style.tx, fontFamily, fontSize, fontWeight: style.wt,
+          lineHeight: Math.round(fontSize * (style.bookLineHeight ? 1.25 : style.lh)), textAlign: style.align }}
         onClose={() => setOverlay('none')}
         chapters={chs}
         readChapter={readForSearch}

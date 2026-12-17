@@ -1,8 +1,9 @@
+import { trimTemporaryFiles } from '../settings/storageMaintenance';
 import { ReleaseNotes } from './ReleaseNotes';
 import { formatBytes } from '@/lib/formatBytes';
 import { expo } from '../../../app.json';
 import { applicationId, nativeApplicationVersion } from 'expo-application';
-import { verifiedApkFile, openApkInstaller } from './androidInstaller';
+import { discardCachedInstaller, verifiedApkFile, openApkInstaller } from './androidInstaller';
 import { useSyncExternalStore } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
@@ -45,6 +46,7 @@ async function check() {
       if (apk) apk.notes = notes.body;
     }
     if (!apk) {
+      discardCachedInstaller();
       publish({ message: 'You have the latest stable version.' });
       return;
     }
@@ -57,7 +59,10 @@ async function check() {
   }
 }
 
-export function checkOnLaunch() { void check(); }
+export function checkOnLaunch() {
+  if (supported) void trimTemporaryFiles().catch(() => {});
+  void check();
+}
 
 async function downloadAndInstall(apk: ReleaseApk) {
   if (state.busy) return;

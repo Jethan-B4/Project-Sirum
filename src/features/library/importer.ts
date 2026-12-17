@@ -1,3 +1,5 @@
+import { compactImages } from '@/formats/epub/bookImages';
+import { writeChapterFile } from '@/formats/chapterStorage';
 import * as Crypto from 'expo-crypto';
 import { File, FileMode } from 'expo-file-system';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -358,9 +360,9 @@ async function runImport(picked: PickedFile, onProgress?: (current: number, tota
 
   async function writePassage(ch: Chapter) {
     const stem = String(ch.index).padStart(4, '0');
-    await FileSystem.writeAsStringAsync(chaptersDir + '/' + stem + '.txt', ch.text);
+    await writeChapterFile(chaptersDir + '/' + stem + '.txt', ch.text);
     if (ch.navigation) {
-      await FileSystem.writeAsStringAsync(chaptersDir + '/' + presentationFile(ch.index), JSON.stringify(ch.navigation));
+      await writeChapterFile(chaptersDir + '/' + presentationFile(ch.index), JSON.stringify(ch.navigation));
     }
   }
 
@@ -443,6 +445,7 @@ async function runImport(picked: PickedFile, onProgress?: (current: number, tota
       }
     }
 
+    if (format === 'epub') await compactImages(chaptersDir);
     if (format === 'epub' && !book.coverData) {
       await FileSystem.writeAsStringAsync(bookDir + '/.no-embedded-cover', '');
     }

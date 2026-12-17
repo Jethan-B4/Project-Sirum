@@ -1,3 +1,4 @@
+import { useDates } from '@/features/settings/useDates';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as DocumentPicker from 'expo-document-picker';
 import { useFocusEffect } from 'expo-router';
@@ -13,6 +14,7 @@ function count(value: number, noun: string) {
 }
 
 export function BackupSettings() {
+  const formatDate = useDates();
   const android = Platform.OS === 'android';
   const { reload } = useSettings();
   const [frequency, setFrequency] = useState<Frequency>('off');
@@ -79,11 +81,11 @@ export function BackupSettings() {
           if (f !== 'off') await exportBackup(true);
         })} />
     </>}
-    {saved && <Text className="my-2 font-ui text-mu">Last backup · {new Date(saved.time).toLocaleString()}{'\n'}{folderName(saved.current)}</Text>}
+    {saved && <Text className="my-2 font-ui text-mu">Last backup · {formatDate(saved.time)}{'\n'}{folderName(saved.current)}</Text>}
     {!!failure && <Text className="font-ui text-mu">Last automatic attempt · {failure}</Text>}
     {pending ? <>
       <Text className="my-2 font-ui text-tx">
-        Restore the backup from {new Date(pending.created).toLocaleString()}? It contains {count(pending.books.length, 'book')}, {count(pending.bookmarks.length, 'bookmark')} and {count(pending.highlights.length, 'highlight')}. Matching positions and preferences will be replaced. Import original books first to restore their reading data.</Text>
+        Restore the backup from {formatDate(pending.created)}? It contains {count(pending.books.length, 'book')}, {count(pending.bookmarks.length, 'bookmark')} and {count(pending.highlights.length, 'highlight')}. Matching positions and preferences will be replaced. Import original books first to restore their reading data.</Text>
       <View className="flex-row flex-wrap gap-x-3">
         <PrimaryButton label="Restore backup" disabled={busy} onPress={() => void run(async () => {
           const result = await restoreBackup(pending); setPending(null); await reload();

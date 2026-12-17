@@ -42,8 +42,8 @@ Implementation tracking lives in `development-progress.md`. Compared with this p
 - **Links in the reader.** EPUB labels retain their link ranges and target anchors in normalized chapter text. TXT web addresses are also actionable. Tapping a link opens a themed preview of its complete linked passage (or external address), with explicit choices to continue reading, open the link, or navigate to the passage. Linked EPUB footnotes outside the chapter sequence open separately.
 - **Navigation responsiveness.** Adjacent chapters are preloaded for faster swipes and chapter jumps. Standard stack navigation does not animate through an intermediate screen, avoiding the previous transition flash. Shared app controls provide consistent pressed-state feedback.
 - **Release checks.** Run `npm run check:package-size -- <package-path>` on each production binary. The production EAS success hook runs the same check. Exercise a 500+ page book in a release build on a lower-end phone, including continuous scrolling, chapter jumps, search and rotation. Record frame timing and memory alongside release package size.
-- **Remaining work.** Verify handle accuracy and note-editor placement with the keyboard open on a device. Device performance measurements, line-aligned page boundaries, PDF extraction, reactive repository reads, Google sign-in and sync are also pending. The Supabase SQL still needs live verification.
-- **Local backup patch (2026-12-13).** Reading data, categories and preferences have a versioned JSON export and transactional restore. Books are matched by content hash. Manual exports and Android scheduled backups use a remembered backup directory with restore discovery. Google sign-in and Supabase reconciliation remain future work. [Reader guide](../guide/reader-guide.md#import-history-storage-and-backups)
+- **Remaining work.** Verify handle accuracy and note-editor placement with the keyboard open on a device. Device performance measurements, line-aligned page boundaries, PDF extraction, reactive repository reads and live Google sync tests remain pending. The Supabase SQL still needs live verification.
+- **Local backup patch (2026-12-13).** Reading data, categories and preferences have a versioned JSON export and transactional restore. Books are matched by content hash. Manual exports and Android scheduled backups use a remembered backup directory with restore discovery. The follow-up adds opt-in [snapshot sync](./cloud-sync.md). [Reader guide](../guide/reader-guide.md#import-history-storage-and-backups)
 - **Security and product review (2026-11-26):** see `development-progress.md` and sections 9.5 and 9.8. Highest priority before sync or a store build: keystore session storage, exclude books and the database from OS backup (or disclose it), EPUB unzip limits and path checks, no XML entity expansion, and an allowlist for `documents.update` column names.
 
 ---
@@ -311,7 +311,7 @@ Install packages when a phase needs them, so each stage stays small and runs in 
 | `@react-native-community/netinfo` | Phase 6 | Sync triggers | Yes |
 | `expo-secure-store` | Phase 5, optional | Stronger session storage | Yes |
 | `expo-dev-client` | Phase 5 | Development build | Not applicable |
-| `@react-native-google-signin/google-signin` | Phase 5 | Google sign-in | **No** (needs a development build) |
+| `expo-web-browser` and `expo-secure-store` | Phase 5 | Google browser PKCE and session storage | Use a native build with the Sirum callback scheme |
 
 Before relying on any pure-JS parsing library, run a small spike on a real device in Expo Go, because Hermes (React Native's JavaScript engine) lacks some browser APIs. For example, check that UTF-8 decoding works (`fflate` provides `strFromU8` as a safe option).
 
@@ -1045,6 +1045,8 @@ Option A syncs metadata only, so no Storage bucket is needed. If file sync is ad
 
 ## 7. Phase 5: Authentication (Google OAuth)
 
+> The implementation after v1.4.0 uses browser PKCE through Supabase and Expo WebBrowser. Follow the [current setup](./cloud-sync.md). The native Google SDK design below is historical.
+
 ### 7.1 Google Cloud setup
 1. Create a Google Cloud project.
 2. Configure the **OAuth consent screen** (app name, support email, logo, privacy policy URL, authorized domains).
@@ -1150,6 +1152,8 @@ Offer the choice, and push pending changes first when online.
 ---
 
 ## 8. Phase 6: Sync Engine (DIY)
+
+> The first integration merges explicit reading snapshots on demand. The per-table engine below remains a longer-term design.
 
 ### 8.1 Core model
 
@@ -1457,8 +1461,8 @@ These are local-data rules for an app that stores books, notes, and (later) an a
 | **M4b** | **Reader screen parity** | Partial | Contents panel, display popup, incremental search and scrubber implemented. Viewport page turns are implemented. Exact line-aligned pagination remains open. |
 | **M5** | PDF and annotations | 🟡 Partial | Selection handles, highlight styling, the note editor and the annotation list are implemented. On-device touch and keyboard checks and PDF extraction remain open. |
 | **M6** | Backend | 🟡 Partial | SQL is written. Verify RLS, triggers, and the cross-user test against the live project. |
-| **M7** | Google sign-in | ⬜ Not started | EAS development build, sign in and out, optional-auth flows. |
-| **M8** | Sync v1 | ⬜ Not started | Push/pull, "Not on this device", status UI, two-device test. |
+| **M7** | Google sign-in | Partial | Browser PKCE and native session storage implemented. Verify with the configured provider. |
+| **M8** | Sync v1 | Partial | Additive account snapshots and revision checks implemented. Validate live RLS and two-device sync. |
 | **M9** | Hardening | Partial | Large-book regression tests and Android emulator coverage are in place. Profile release builds on lower-end physical devices and expand the EPUB corpus (9.2). |
 | **M10** | Beta | ⬜ Not started | TestFlight / Play internal testing. |
 | **M11** | Release | Partial | The [v1.4.0 Android build](./android-releases.md#v140-signed-android-build) includes local backups, reader navigation and cover editing. Store submission and production monitoring remain open. |

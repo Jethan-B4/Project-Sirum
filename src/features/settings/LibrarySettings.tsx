@@ -1,21 +1,26 @@
+import { Platform } from 'react-native';
 import React from 'react';
 
 import { PrimaryButton, Section, SegmentedControl, ToggleRow } from '@/components/ui/controls';
 import { useSettings } from './SettingsProvider';
-import { SettingKeys } from '@/lib/settingsKeys';
+import { SettingKeys, type NavMode } from '@/lib/settingsKeys';
 import { SettingsPage } from './SettingsPage';
 
 export default function LibrarySettings() {
-  const { get, set, setMany } = useSettings();
+  const { get, getJson, set, setMany } = useSettings();
   return (
     <SettingsPage title="Library">
-      <Section title="Navigation layout" description="Bottom bar, or a hidden side drawer.">
+      {Platform.OS === 'android' && <Section title="Android home screen" description="Show the first three books in Library order on the Sirum widget and app icon menu. Titles will be visible outside the app on supported launchers.">
+        <ToggleRow label="Show book titles" value={get(SettingKeys.launcherBooks)} onChange={v => set(SettingKeys.launcherBooks, v)} />
+      </Section>}
+      <Section title="Navigation layout" description="Auto switches to the side drawer on wide screens.">
         <SegmentedControl
           options={[
+            ['auto', 'Auto'],
             ['bottom', 'Bottom bar'],
             ['side', 'Side drawer'],
           ]}
-          value={get(SettingKeys.deviceNavMode)}
+          value={getJson<NavMode>(SettingKeys.deviceNavMode) ?? get(SettingKeys.deviceNavMode)}
           onChange={(v) => set(SettingKeys.deviceNavMode, v)}
         />
       </Section>
@@ -38,7 +43,7 @@ export default function LibrarySettings() {
       </Section>
       <Section
         title="Library order"
-        description="Drag to rearrange books temporarily. A new read updates Recent. Changes to the selected field update field order.">
+        description="Dragged books keep their positions across sorts. Refresh the order to sort every book again.">
         <SegmentedControl
           options={[
             ['recent', 'Recently opened first'],
@@ -47,7 +52,7 @@ export default function LibrarySettings() {
           value={get(SettingKeys.libraryOrderMode)}
           onChange={(v) => set(SettingKeys.libraryOrderMode, v)}
         />
-        {get(SettingKeys.libraryPlacements).length > 0 && <PrimaryButton ghost label="Clear manual placements"
+        {get(SettingKeys.libraryPlacements).length > 0 && <PrimaryButton ghost label="Refresh order and clear placements"
           onPress={() => setMany({ [SettingKeys.libraryPlacements]: [], [SettingKeys.libraryPlacementBasis]: '' })} />}
       </Section>
       <Section

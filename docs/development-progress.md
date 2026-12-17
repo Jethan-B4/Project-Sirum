@@ -6,6 +6,15 @@ Tracks implementation status against `offline-reader-dev-plan.md`. Update this f
 
 ---
 
+## Post-v1.4.0 development patch
+
+- **Reader** · The Note toggle sits beside More. More hides or shows the excerpt. Selection magnification distinguishes the held character from the rest of the range. Search displays up to three lines in reader typography. A temporary highlight follows a completed search jump.
+- **Library** · Manual placements reserve global slots until explicitly refreshed. Android users can opt into showing three titles in launcher shortcuts and a home screen widget.
+- **Storage** · New text and layout files use bounded gzip compression when beneficial. The storage panel offers verified compaction for older imports. Android compares large extracted illustrations to the original ZIP entries before freeing copies and restores them per chapter. Android clears the old image disk cache once and trims obsolete installers and stale temporary files offline. Local book images use memory caching. Storage usage separates cache from persistent data, measures active titles and recoverable copies, and offers manual cleanup.
+- **Appearance** · Theme previews, revised greens, Android system colors, Cappuccin, pure black, tablet navigation, and date and time controls. See the [Reader Guide](../guide/reader-guide.md#appearance).
+- **Sync** · Optional Google sign-in and manual snapshot merge are implemented. The hosted migration, provider setup, cross-account RLS checks and two-device OAuth test remain pending. See [cloud setup](./cloud-sync.md).
+- **Checks** · TypeScript, Expo lint, 87 tests, Android module compilation, resource linking and a Metro Android export passed. A JVM test with stub Android paths and index verified exact duplicate-image removal and recovery, including retention of a different image of the same length. A second JVM test checked per-book totals and removal of stale files while retaining a pending installer. The physical phone report of 876 MB including 203 MB cache, final layout, launcher interactions and media restoration on an Android device still need verification.
+
 ## v1.4.0 Android release
 
 The [release notes](./changelog-v1.4.0.md) cover the changes since v1.3.1. Android code 7 keeps the original package ID. The [Reader Guide](../guide/reader-guide.md) now opens with a quick start and links to common tasks, including a separate restore checklist.
@@ -58,7 +67,7 @@ A native Android debug build reported installation, user-data and cache sizes. E
 
 ## v1.3.1 Android update
 
-The reader uses the original application ID and deep links again. Android updates the existing installation, and the reader opens its existing library directly. The release check now verifies that future builds keep the original ID. [Release notes](./changelog-v1.3.1.md)
+The reader uses the original application ID and deep links again. Android updates the existing installation, and the reader opens its existing library directly. The release check now verifies that future builds keep the original ID. [Release notes](https://github.com/Jethan-B4/Project-Sirum/blob/v1.3.1/docs/changelog-v1.3.1.md)
 
 The signed v1.2.0 to v1.3.1 emulator upgrade preserved the test book’s 11% reading position and bookmark. Expo lint, TypeScript and all 66 automated tests passed. [APK checksum and upgrade verification](./android-releases.md#v131-signed-android-build)
 
@@ -283,8 +292,8 @@ Lint, TypeScript and all 36 regression tests passed. The lockfile updates addres
 | Phase 2: Local-first data layer | 🟡 Partial | Schema, migrations, repositories exist; sync columns in place; reactive reads minimal |
 | Phase 3: Core reading (offline) | 🟢 Advanced | **TXT and EPUB parsing & reading fully implemented**; library UI refined; PDF text extraction pending |
 | Phase 4: Supabase backend | 🟡 Partial | Migrations written (`supabase/migrations/`); not verified against a live project |
-| Phase 5: Google auth | ⬜ Not started | `expo-secure-store`, supabase-js installed; no native sign-in yet |
-| Phase 6: Sync engine | ⬜ Not started | Schema supports it; no push/pull code |
+| Phase 5: Google auth | Partial | Browser PKCE and SecureStore implemented. Live provider test pending. |
+| Phase 6: Sync engine | Partial | User-initiated snapshot merge. Hosted validation pending. |
 | Phase 7: Testing & hardening | Partial | Reader, link extraction, import recovery and large-book search regressions covered. Production crash logger with sensitive-data sanitization active. Physical-device profiling, archive limits, and secure session storage remain open. |
 | Phase 8: Polish & release | 🟢 Advanced | Adaptive Library, reader controls, confirmed library delete with undo, first-run offline onboarding, and screen reader accessibility implemented. Production package size check in place. Backup disclosure and store privacy requirements are still open. |
 
@@ -634,8 +643,8 @@ The screens, layout, and interactions from `sirum-ui-prototype.html` are impleme
 | M4b Reader screen parity | Contents panel, display popup, in-book search, scrubber (5.6.1) | 🟢 Mostly done | Scrolled flow and viewport page turns implemented. Line-aligned pagination and physical-device profiling remain open. |
 | M5 PDF + annotations | pdf.js extraction; bookmarks/highlights/notes | 🟡 Partial | Highlight creation, styling, note editing and annotation list implemented; PDF not started |
 | M6 Backend | Schema + RLS + triggers verified | 🟡 SQL written, unverified |
-| M7 Google sign-in | EAS dev build, sign in/out | ⬜ Not started |
-| M8 Sync v1 | Push/pull, "Not on this device", two-device test | ⬜ Not started |
+| M7 Google sign-in | Native sign-in, sign-out | Live test pending |
+| M8 Sync v1 | Manual snapshot sync | Two-device verification pending |
 | M9 Hardening | Offline/failure/security/perf tests | ⬜ Not started |
 | M10–M11 Beta/Release | — | ⬜ Not started |
 
@@ -661,7 +670,7 @@ Reviewed against common reader-app behavior (library management, reading control
 
 | Item | Why |
 |---|---|
-| Session storage | `src/auth/supabase.ts` persists the Supabase session in AsyncStorage. That store is unencrypted and is included in a normal device backup. `expo-secure-store` is already installed. Move the session to the platform keystore, chunking if a token exceeds the SecureStore size limit. |
+| Session storage | Native sessions now use SecureStore chunks. Verify sign-in, token refresh and sign-out on target devices. |
 | Device backup | Book files, chapter text, notes, and `reader.db` live in the app documents directory. Android Auto Backup and iOS backup copy that directory by default, so "books stay on this device" is not yet true of a Google or iCloud backup. Exclude `books/` and the database, or say so in About and the privacy policy. |
 | Archive safety | `archivePath` strips a leading slash but still accepts `..` segments. `unzipSync` inflates a whole EPUB with no uncompressed-size cap, so a small zip can exhaust memory. Reject absolute paths, `..`, NUL bytes, and duplicate names. Stop inflating past a fixed per-entry and total budget. |
 | EPUB XML | `XMLParser` is created with attribute parsing only. fast-xml-parser still expands entities by default. Disable entity processing and reject documents that contain a `DOCTYPE`. |

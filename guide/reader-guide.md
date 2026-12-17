@@ -1,8 +1,10 @@
 # Sirum Reader Guide
 
-*Version 1.4.0 · Read EPUB and TXT books offline.*
+*Read EPUB and TXT books offline.*
 
-[First book](#open-your-first-book) · [Reading](#reading-flow) · [Notes](#highlights-and-notes) · [Library](#importing-and-organizing-books) · [Backups](#import-history-storage-and-backups) · [Display](#reading-display) · [Updates](#updating-on-android)
+> **Development preview** · The launcher, Google sync, compression and new theme controls described here are in the development build after v1.4.0. The annotation controls, search and manual ordering also changed in this build.
+
+[First book](#open-your-first-book) · [Reading](#reading-flow) · [Notes](#highlights-and-notes) · [Library](#importing-and-organizing-books) · [Backups](#import-history-storage-and-backups) · [Sync](#sync-with-google) · [Themes](#appearance) · [Display](#reading-display) · [Updates](#updating-on-android)
 
 ## Open your first book
 
@@ -28,7 +30,7 @@ Choose a flow in **Aa**. You can switch while reading.
 ### Find a passage and return
 
 - **Preview a position** — Drag the progress slider. Choose **Current chapter** for finer control or **Whole book** to cross chapters. Pages turn or scroll as you drag. Release to keep that position.
-- **Search in book** — Enter a word or phrase. Tap a match immediately, even while the rows below are still loading. Sirum shows up to 200 matching lines in reading order. Try a longer phrase to narrow the search.
+- **Search in book** — Enter a word or phrase. Each result previews up to three lines in your reading font, size and colors. Tap a match while other rows are still loading. The phrase lights up briefly after the passage appears. Sirum shows up to 200 matching lines in reading order. Try a longer phrase to narrow the search.
 - **Go back** — Device **Back** closes the top panel or pop-up first. It then retraces chapter turns and jumps through search, links, Contents, bookmarks, annotations and the slider. After the last step, Back leaves the reader.
 - **Return to Library** — Tap the toolbar arrow to leave the book directly, even if you opened it from History.
 
@@ -51,7 +53,7 @@ Open **Settings → Reader → Progress display** to choose chapter or whole-boo
 ### Select a passage
 
 1. **Hold a word**, slide to the other end of the passage and lift your finger.
-2. **Drag either handle** to select individual characters. The magnifier underlines the character under the handle and moves below your finger near the top edge. Cross the handles to reverse direction.
+2. **Drag either handle** to select individual characters. The magnifier shows the selected range in your accent color and underlines the moving character in gold. It shows a space as ␣ and moves below your finger near the top edge. Cross the handles to reverse direction.
 3. Choose a color, optionally tap **Underline**, then tap **Save**. Swipe the color row for more swatches. The **U** shows the active underline color.
 
 **For precise edits**, open **Adjust range** and tap the first and last words. Choose **Start** or **End**, then **One earlier** or **One later** to move that end by one character.
@@ -70,7 +72,8 @@ In **Contents → Annotations**, highlighted text starts open and notes start fo
 
 | To do this | Tap |
 | --- | --- |
-| Show or hide either part independently | **Highlight** or **Note** in the panel or selection toolbar |
+| Show or hide the passage | **… → Hide highlight** or **Show highlight** |
+| Show or hide an attached note | **Note** beside **…** |
 | Jump with both parts folded | The chapter title |
 | Edit a note or delete a highlight | **…** beside the chapter |
 | Set what opens by default | **Settings → Reader → Contents panel** |
@@ -96,7 +99,15 @@ Use the icons beside **Import** to select all, invert your selection or clear it
 - **Select in bulk** — Select all visible books, invert or clear the selection. Tap the upper-left **×** or use **Back** to exit selection mode.
 - **Rearrange** — Keep holding until the toolbar closes and the book lifts. Drag it into place and release. Hold near the list edge to scroll. Screen readers offer **Move earlier** and **Move later**.
 
-Manual Library placements apply across grid, list and categories. In **Recent**, opening a book brings it to the top. Changing the sort field, direction, a value used for sorting or library membership can reset the order. Choose **Clear manual placements** to restore the current sort immediately.
+A dragged book keeps its **Library position** when you open books, change the sort or add books. Other titles fill the remaining slots in sort order. Categories and filtered lists show only their matching books.
+
+To return every book to the current sort, open **View, sort and filter → Refresh order and clear placements**. You can also reset placements in **Settings → Library**.
+
+### Android home screen
+
+1. Turn on **Settings → Library → Show book titles** if you want titles visible outside Sirum.
+2. Hold the Sirum app icon on a supported launcher to open one of the first three books in Library order.
+3. To see them on the home screen, add **Sirum Library** from the Android widget picker. Tap the heading to open Library. Turn the setting off to hide titles.
 
 ### Library categories
 
@@ -136,9 +147,18 @@ Open **Import** between batches. **Import history** lists the last eight files w
 
 ### Check storage
 
-**Settings → Import and storage** lists each book’s original size and the device’s free space. Supported installations also show app size, data and cache. Cache is part of data. Extracted chapters and covers can make the total larger than the original files.
+Open **Settings → Import and storage → Storage usage**. On Android, the total includes the installation, user data and cache. Sirum shows user data **excluding cache** so you can add those three numbers. If an older version says *including cache*, the cache is already counted.
 
-*File sizes use decimal units.* For example, 1 MB is 1,000,000 bytes.
+- **Library on device** ranks books by the size of their private copy, chapters, illustrations, fonts and covers. Compare each total with the original file size below the title.
+- **Book storage within user data** includes recoverable copies of removed books. Their size is shown separately when present. Removing a title without permanent deletion keeps it recoverable.
+- Other builds may show only original file sizes and free device space. Sizes use decimal units, so 1 MB is 1,000,000 bytes.
+
+**To free space without losing your reading data**
+
+1. On Android, tap **Clear temporary files** to remove cached images, obsolete installers and old temporary copies. Sirum protects pending downloads and recent work. Some Android cache may remain or grow back.
+2. Tap **Compress chapter files** for older imports, including recoverable copies. Sirum compresses eligible text and layout files automatically on new imports. Android can also discard large duplicate illustrations after verifying them against the private EPUB. Opening an illustrated chapter can restore those files.
+
+On older versions, close Sirum and use **Clear cache** in Android’s app settings. <ins>Avoid Clear storage or Clear data.</ins> These can erase your books and annotations. Keep original files outside Sirum and back up your reading data before permanently removing anything.
 
 ### Back up your reading data
 
@@ -159,6 +179,27 @@ Each backup supports up to **33.6 MB** of reading data (33,554,432 bytes). If ac
 4. Check the date and counts, then tap **Restore backup**. Sirum merges annotations and categories and replaces matching positions and preferences.
 
 **Missing a book?** Import the original file and restore the same backup again.
+
+## Sync with Google
+
+*Optional in configured mobile builds.* Make a folder backup before your first sync.
+
+1. Import the same original book files on each device. Open **Settings → Sync → Sign in with Google** with the same account.
+2. Choose which reading preferences win if they differ, **Cloud** or **This device**.
+3. Tap **Sync now** on each device. Repeat on the first device to collect the other device’s edits.
+
+Positions and edits use the newest timestamp. Bookmarks, highlights, notes and category memberships merge. Deletions do not carry over, so an older item can return. If a book is missing, import it and sync again.
+
+> **Privacy** · Sync sends titles, reading history, snippets, notes and reader preferences to Supabase. Book files, cover images, searches and device settings stay out of the cloud copy. Anyone using this device can still access its local library after sign-out. Check the Google account before syncing.
+
+Use **Remove cloud data** to delete the online copy. Your devices retain their own data.
+
+## Appearance
+
+Open **Settings → Appearance** and choose **System**, **Light**, **Dark** or the **Sepia theme** switch. Swipe across the previews to try a palette. **Dynamic** uses Android 12 or later system colors in a native build and falls back to teal elsewhere. **Pure black dark mode** switches between black and a softer dark background.
+
+- **Tablet navigation → Auto** uses a side drawer in windows at least 700 logical pixels wide and a bottom bar on smaller screens.
+- **Date format** and **Time format** show samples for Library, History, import and backup timestamps. **System** follows your device.
 
 ## Reading display
 

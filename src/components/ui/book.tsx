@@ -1,3 +1,4 @@
+import { useDates } from '@/features/settings/useDates';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { useState } from 'react';
@@ -76,7 +77,7 @@ export function BookCover({
                 style={StyleSheet.absoluteFill}
                 contentFit="cover"
                 blurRadius={24}
-                cachePolicy="memory-disk"
+                cachePolicy="memory"
               />
               <View style={[StyleSheet.absoluteFill, styles.blurScrim]} />
             </>
@@ -90,7 +91,7 @@ export function BookCover({
             }}
             contentFit={fill ? 'cover' : 'contain'}
             recyclingKey={coverUri}
-            cachePolicy="memory-disk"
+            cachePolicy="memory"
             onError={() => setFailedUri(coverUri)}
           />
           {/* Subtle book spine shadow on the left */}
@@ -265,11 +266,6 @@ export function BookCard({ book, gridSize, showDetails, showProgressBadge, showP
   );
 }
 
-const addedDate = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-const readDate = new Intl.DateTimeFormat(undefined, {
-  month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit',
-});
-
 export function BookRow({ book, position, onPress, onLongPress, moveBy, selected, showProgressBadge = true, showProgressBar = true }: {
   book: LibraryDocument;
   position?: string;
@@ -284,9 +280,10 @@ export function BookRow({ book, position, onPress, onLongPress, moveBy, selected
   const p = pct(book);
   const selectedColor = useAppTheme().accent.hex;
   const showFormat = get(SettingKeys.deviceShowFormatBadge);
+  const formatDate = useDates();
   const timestamp = Date.parse((position ? book.last_read_at : book.created_at) ?? '');
   const date = Number.isFinite(timestamp)
-    ? (position ? readDate : addedDate).format(timestamp)
+    ? formatDate(timestamp, !!position)
     : 'Unknown date';
   const isLocal = book.local_uri != null;
   const authorText = book.author?.trim() || 'Unknown author';

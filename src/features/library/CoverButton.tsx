@@ -1,7 +1,7 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { getDocumentAsync } from 'expo-document-picker';
-import { Directory } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
 import { Image } from 'expo-image';
 import { BottomSheet } from '@/components/ui/sheet';
 import { PrimaryButton } from '@/components/ui/controls';
@@ -12,6 +12,11 @@ import { editCover } from './editCover';
 
 export function CoverButton({ book, refresh }: { book: LibraryDocument; refresh(): void | Promise<void> }) {
   const [uri, setUri] = useState('');
+  useEffect(() => () => {
+    if (uri && uri.startsWith(Paths.cache.uri + (Paths.cache.uri.endsWith('/') ? '' : '/'))) {
+      try { new File(uri).delete(); } catch { /* The system may have evicted this picker copy. */ }
+    }
+  }, [uri]);
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
   const [error, setError] = useState('');
@@ -45,7 +50,7 @@ export function CoverButton({ book, refresh }: { book: LibraryDocument; refresh(
     <SelectionButton icon="image-outline" label="Edit book cover" disabled={!book.local_uri} onPress={choose} />
     <BottomSheet visible={!!uri} title="Save book cover" onClose={() => { if (!lock.current) setUri(''); }}>
       <View className="gap-3">
-        {!!uri && <Image source={{ uri }} contentFit="contain" accessibilityLabel="New book cover" style={{ height: 160 }} />}
+        {!!uri && <Image cachePolicy="memory" source={{ uri }} contentFit="contain" accessibilityLabel="New book cover" style={{ height: 160 }} />}
         <Text className="font-ui text-tx">{book.title}</Text>
         <Text className="font-ui text-mu">Save the cover in your library, or also embed it in a new EPUB in a folder you choose. Your original book and reading progress stay in place.</Text>
         {!!error && <Text accessibilityLiveRegion="polite" className="font-ui text-tx">{error}</Text>}

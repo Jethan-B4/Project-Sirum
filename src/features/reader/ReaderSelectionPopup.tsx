@@ -216,7 +216,7 @@ export function ReaderSelectionPopup({
               setWidths(old => old.size === next.size && glyphs.every(g => old.get(g) === next.get(g)) ? old : next);
             }}>{glyphs.map(g => 'n' + g + 'n').join('\n')}</Text>
           </View>
-          {dragging && lens && <SelectionMagnifier chapter={chapter} fontFamily={fontFamily} {...lens} />}
+          {dragging && lens && <SelectionMagnifier start={start} end={end} chapter={chapter} fontFamily={fontFamily} {...lens} />}
           {!scrolling && (['start', 'end'] as const).map(handle => {
             const edge = swapped ? (handle === 'start' ? 'end' : 'start') : handle;
             const point = points[edge];
@@ -230,6 +230,7 @@ export function ReaderSelectionPopup({
             style={{ top, left, opacity: hideToolbar ? 0 : 1, width: popupWidth, maxHeight: Math.max(1, Math.min(bottom - minTop, more ? Math.max(176, (bottom - minTop) * 0.55) : Infinity)) }}>
             <ScrollView showsVerticalScrollIndicator={showScrollbar} keyboardShouldPersistTaps="handled" bounces={false}>
               {more ? <View className="px-2 py-1">
+                <Action label={showExcerpt ? 'Hide highlight' : 'Show highlight'} onPress={() => { setShowExcerpt(value => !value); setMore(false); }} />
                 <Action label="Select all" onPress={() => { setMore(false); onSelectAll(); }} />
                 {apps.map(app => <Action key={'className' in app ? app.kind + app.packageName + app.className : app.kind}
                   label={('actionLabel' in app && app.actionLabel) || app.label}
@@ -240,22 +241,23 @@ export function ReaderSelectionPopup({
                 <Action label="Back" onPress={() => setMore(false)} />
               </View> : <>
               <View className="flex-row items-center border-b border-line">
-              <Disclosure label="Highlight" expanded={showExcerpt} onPress={() => setShowExcerpt(value => !value)} />
               <Pressable accessibilityRole="button" accessibilityLabel="Adjust selected passage"
-                disabled={preparing} onPress={adjustRange} className={`min-h-9 flex-row items-center gap-2 px-3 border-b border-line ${pressFeedback}`}>
+                disabled={preparing} onPress={adjustRange} className={`min-h-11 flex-1 flex-row items-center gap-2 px-3 ${pressFeedback}`}>
                 {preparing && <ActivityIndicator size="small" color={accent.hex} />}
                 <Text accessibilityLiveRegion="polite" className="font-ui text-[12px] font-semibold" style={{ color: accent.hex }}>{preparing ? 'Preparing…' : 'Adjust range'}</Text>
-              </Pressable></View>
+              </Pressable>
+                {!!note && <Disclosure label="Note" expanded={showNote} onPress={() => setShowNote(value => !value)} />}
+                <Pressable accessibilityRole="button" accessibilityLabel="More selection actions" aria-expanded={more}
+                  className={`min-h-11 px-3 justify-center ${pressFeedback}`} onPress={() => setMore(value => !value)}>
+                  <Icon name="ellipsis-vertical" size={20} tone="muted" />
+                </Pressable>
+              </View>
               {showExcerpt && <Text numberOfLines={3} className="px-3 py-1 font-ui text-mu text-[13px]"
                 style={{ textDecorationLine: underline ? 'underline' : 'none' }}>{text.slice(0, 320)}</Text>}
               <View className="flex-row items-center px-1">
                 <Action label="Copy" onPress={() => onAction('copy')} />
                 <Action label="Share" onPress={() => onAction('share')} />
                 <Action label="Search" onPress={() => onAction('search')} />
-                <Pressable accessibilityRole="button" accessibilityLabel="More selection actions" aria-expanded={more}
-                  className={`min-h-11 px-3 justify-center ${pressFeedback}`} onPress={() => setMore(value => !value)}>
-                  <Icon name="ellipsis-vertical" size={20} tone="muted" />
-                </Pressable>
               </View>
               <View className="flex-row items-center border-t border-line px-1">
                 <ScrollView horizontal nestedScrollEnabled accessibilityLabel="Highlight color" keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false}
@@ -283,7 +285,6 @@ export function ReaderSelectionPopup({
                 </Pressable>
               </View>
               <View className="flex-row items-center border-t border-line px-3">
-                {!!note && <Disclosure label="Note" expanded={showNote} onPress={() => setShowNote(value => !value)} />}
                 <Pressable accessibilityRole="button" accessibilityLabel={note ? 'Edit note' : 'Tap to add a note'}
                   onPress={() => setEditingNote(true)} className={`min-h-11 flex-1 justify-center ${pressFeedback}`}>
                   <Text numberOfLines={1} className="font-ui text-mu text-[14px]">{note ? 'Edit note' : 'Tap to add a note'}</Text>

@@ -22,7 +22,7 @@ A second cold launch succeeded. **Import and storage** showed the manual backup 
 
 ## v1.3.1 signed Android build
 
-The corrected release uses the original Android identity and version code 6. Android can install it directly over v1.2.0 or earlier releases. It can also update the original installation if the v1.3.0 transfer component was installed. [Release notes](./changelog-v1.3.1.md)
+The corrected release uses the original Android identity and version code 6. Android can install it directly over v1.2.0 or earlier releases. It can also update the original installation if the v1.3.0 transfer component was installed. [Release notes](https://github.com/Jethan-B4/Project-Sirum/blob/v1.3.1/docs/changelog-v1.3.1.md)
 
 The signed APK, `sirum-1.3.1.apk`, weighs **54,665,426 bytes**. Its SHA-256 is `9d2dd1e247fe09043034bef9c529ee951ed744fdbeb081abc746b2da7ec6b676`. It passed the 16 KB ZIP alignment check and uses the same release certificate as v1.2.0.
 

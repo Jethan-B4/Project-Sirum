@@ -47,18 +47,15 @@ export async function searchBook(
         }
         const offset = pos + match.index;
         const lineEnd = text.indexOf('\n', offset);
-        const before =
-          text
-            .slice(Math.max(0, offset - 30), offset)
-            .split('\n')
-            .pop() ?? '';
+        // Preserve exact offsets for the jump, but allow a preview across short lines.
+        const before = text.slice(Math.max(0, offset - 100), offset).replace(/\s+/g, ' ');
         found.push({
           chapterIndex: index,
           chapterOffset: offset,
           chapterTitle: chapter.title ?? 'Chapter ' + (index + 1),
           before,
           match: match[0],
-          after: text.slice(offset + match[0].length, offset + match[0].length + 30).split('\n')[0],
+          after: text.slice(offset + match[0].length, offset + match[0].length + 320).replace(/\s+/g, ' '),
         });
         if (found.length === RESULT_CAP) {
           flush();

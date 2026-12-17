@@ -1,3 +1,4 @@
+import { combineReadingData } from '../src/features/backup/syncMerge.ts';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { readdirSync } from 'node:fs';
@@ -75,4 +76,38 @@ test('invalid reading data and unusable preferences are rejected before restore'
       assert.doesNotThrow(() => parseSnapshot(JSON.stringify({...backup,preferences})));
     }
   } finally { source.db.close(); }
+});
+
+test('sync remaps IDs, keeps newer progress and edits, leaves device settings out and retains unmatched books', async () => {
+  const a = await library('phone');
+  const b = await library('tablet');
+  try {
+    for (const [tx, id, date, offset] of [[a,'phone','2026-01-03',8],[b,'tablet','2026-01-01',20]]) {
+      tx.db.exec(`INSERT INTO reading_progress(document_id,char_offset,percent,last_read_at,created_at,updated_at)
+        VALUES ('${id}',${offset},0.05,'${date}','${date}','${date}');
+        INSERT INTO highlights(id,document_id,start_offset,end_offset,note,created_at,updated_at)
+          VALUES ('shared','${id}',1,3,'${id}','${date}','${date}');
+        INSERT INTO library_categories VALUES ('${id}', 'Travel',0);
+        INSERT INTO category_books VALUES ('${id}','${id}');
+        INSERT INTO settings(key,value,updated_at) VALUES ('reader.book.${id}','{"size":${100 + offset}}','2026'),
+          ('device.theme','"sepia"','2026'),('device.searchHistory','["private"]','2026'),('device.launcherBooks','true','2026');`);
+    }
+    b.db.prepare('INSERT INTO documents(id,title,content_hash,created_at,updated_at) VALUES (?,?,?,?,?)')
+      .run('other','Another','b'.repeat(64),'2026','2026');
+    const phone = await snapshot(a);
+    const tablet = await snapshot(b);
+    const merged = combineReadingData(phone, tablet, 'cloud');
+    assert.equal(merged.books.length, 2);
+    assert.equal(merged.reading_progress[0].char_offset, 8);
+    assert.equal(merged.highlights[0].note, 'phone');
+    assert.equal(merged.highlights[0].document_id, 'tablet');
+    assert.equal(merged.memberships.length, 1);
+    assert.deepEqual(merged.preferences, [{key:'reader.book.tablet',value:'{"size":120}'}]);
+    assert.doesNotMatch(JSON.stringify(merged), /private|device\./);
+    assert.deepEqual(combineReadingData(phone, merged, 'cloud'), merged);
+    const result = combineReadingData(phone, tablet, 'local');
+    assert.equal(result.preferences[0].value,'{"size":108}');
+    assert.deepEqual(await mergeSnapshot(a, merged, () => 'new-id'), { matched: 1, missing: 1 });
+    assert.equal(a.db.prepare("SELECT value FROM settings WHERE key='reader.book.phone'").get().value, '{"size":120}');
+  } finally { a.db.close(); b.db.close(); }
 });

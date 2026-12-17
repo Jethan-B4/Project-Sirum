@@ -81,7 +81,7 @@ function CategoryPage({ id, from }: { id?: string; from?: string }) {
     }
     void change(async () => { await categories.create(trimmed); setName(''); });
   }
-  const { ids, move: moveBook } = useLibraryOrder(books, status === 'ready');
+  const { ids, move: moveBook } = useLibraryOrder(books);
   const visible = useMemo(() => {
     const byId = new Map(books.map(book => [book.id, book]));
     return ids.map(key => byId.get(key)!).filter(book => editingBooks || book.included);

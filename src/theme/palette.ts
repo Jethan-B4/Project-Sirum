@@ -1,3 +1,4 @@
+import { requireOptionalNativeModule } from 'expo';
 import { Platform } from 'react-native';
 
 import type {
@@ -57,8 +58,13 @@ export const ThemePalettes: Record<'dark' | 'light' | 'sepia', ThemePalette> = {
 };
 
 /** [bright, strong, lightAccent, softTint] — index 2/3 are used on light backgrounds. */
+const systemColors = Platform.OS === 'android'
+  ? requireOptionalNativeModule<{systemAccent?(): string[] | null}>('SirumTextActions')?.systemAccent?.() : null;
+export const dynamicAvailable = systemColors?.length === 4;
 const ACCENTS: Record<AccentChoice, [string, string, string, string]> = {
-  green: ['#52c98b', '#0e6b3a', '#0e7a46', '#bfeacf'],
+  green: ['#7cdb94', '#00753c', '#00753c', '#bcefc8'],
+  dynamic: systemColors?.length === 4 ? [systemColors[0], systemColors[1], systemColors[2], systemColors[3]] : ['#a4cee0','#285663','#21637a','#c8ebf6'],
+  cappuccin: ['#cba6f7','#564373','#71458f','#ead9ff'],
   purple: ['#b9a7ff', '#4a3f8f', '#5b46c9', '#ddd5ff'],
   blue: ['#6cb6ff', '#17508f', '#1b66b8', '#cfe4ff'],
 };
@@ -112,13 +118,22 @@ export function resolveThemeName(
   return Platform.OS === 'android' ? 'dark' : 'light';
 }
 
+export function themePalette(theme: ResolvedThemeName, pureBlack: boolean, accent: AccentChoice) {
+  const palette = ThemePalettes[theme];
+  if (theme !== 'dark') return palette;
+  const latte = accent === 'cappuccin';
+  return { ...palette, bg: pureBlack ? palette.bg : hexToRgb(latte ? '#1e1e2e' : '#131517'),
+    ...(latte && { sf: hexToRgb('#252535'), sf2: hexToRgb('#39394f'), tx: hexToRgb('#cdd6f4'), ln: hexToRgb('#555568') }) };
+}
+
 /** Build the CSS variable map consumed by NativeWind's vars(). */
 export function themeVars(
   theme: ResolvedThemeName,
   accent: AccentChoice,
-  appFont: AppFontChoice
+  appFont: AppFontChoice,
+  pureBlack = true
 ): Record<string, string> {
-  const p = ThemePalettes[theme];
+  const p = themePalette(theme, pureBlack, accent);
   const isLight = theme !== 'dark';
   const a = resolveAccent(accent, isLight);
   return {

@@ -6,8 +6,8 @@ export function ReaderCover({ uri, label, height }: {
   uri: string; label: string; height: number;
 }) {
   return <View style={{ height, overflow: 'hidden' }}>
-    <Image accessible={false} source={{ uri }} contentFit="cover" blurRadius={24}
+    <Image cachePolicy="memory" accessible={false} source={{ uri }} contentFit="cover" blurRadius={24}
       style={[StyleSheet.absoluteFill, { opacity: 0.4 }]} />
-    <Image accessible accessibilityLabel={label} source={{ uri }} contentFit="contain" style={StyleSheet.absoluteFill} />
+    <Image cachePolicy="memory" accessible accessibilityLabel={label} source={{ uri }} contentFit="contain" style={StyleSheet.absoluteFill} />
   </View>;
 }

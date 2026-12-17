@@ -16,6 +16,25 @@ class TextActionsModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("SirumTextActions")
 
+    AsyncFunction("bookImages") { dir: String, requested: List<String>? ->
+      val context = appContext.reactContext ?: return@AsyncFunction 0.0
+      BookImages.process(context, dir, requested)
+    }
+
+    AsyncFunction("publishLibrary") { json: String ->
+      val context = appContext.reactContext ?: return@AsyncFunction
+      LibraryWidget.publish(context, json)
+    }
+
+    Function("systemAccent") {
+      val context = appContext.reactContext
+      if (Build.VERSION.SDK_INT >= 31 && context != null) {
+        listOf(android.R.color.system_accent1_200, android.R.color.system_accent1_800,
+          android.R.color.system_accent1_700, android.R.color.system_accent1_100)
+          .map { "#%06x".format(context.getColor(it) and 0xffffff) }
+      } else null
+    }
+
     AsyncFunction("readerEdge") { top: Double, height: Double ->
       if (Build.VERSION.SDK_INT >= 29) {
         val view = appContext.currentActivity?.window?.decorView ?: return@AsyncFunction
@@ -30,13 +49,21 @@ class TextActionsModule : Module() {
       }
     }.runOnQueue(Queues.MAIN)
 
+    AsyncFunction("trimTemporaryFiles") {
+      val context = requireNotNull(appContext.reactContext)
+      @Suppress("DEPRECATION")
+      val installedAt = context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
+      StorageFiles.trim(context.cacheDir, installedAt, System.currentTimeMillis())
+    }
+
     AsyncFunction("getStorageUsage") {
       val context = requireNotNull(appContext.reactContext)
       if (android.os.Build.VERSION.SDK_INT < 26) return@AsyncFunction null
       val manager = context.getSystemService(android.app.usage.StorageStatsManager::class.java)
       val app = context.applicationInfo
       val stats = manager.queryStatsForUid(app.storageUuid, app.uid)
-      mapOf("app" to stats.appBytes, "data" to stats.dataBytes, "cache" to stats.cacheBytes)
+      StorageFiles.measure(context.filesDir, context.cacheDir) +
+        mapOf("app" to stats.appBytes, "data" to stats.dataBytes, "cache" to stats.cacheBytes)
     }
 
     AsyncFunction("listHandlers") {

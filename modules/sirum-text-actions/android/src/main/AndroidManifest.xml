@@ -9,4 +9,10 @@
     <package android:name="com.google.android.apps.bard" />
     <package android:name="com.google.android.googlequicksearchbox" />
   </queries>
+  <application>
+    <receiver android:name="expo.modules.sirum.LibraryWidget" android:exported="false" android:label="Sirum Library">
+      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/sirum_library_info" />
+    </receiver>
+  </application>
 </manifest>

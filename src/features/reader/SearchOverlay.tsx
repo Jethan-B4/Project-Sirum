@@ -2,10 +2,9 @@ import { ThemedScrollView as ScrollView, renderThemedScroll } from '@/components
 import { useScrollIndicator } from '@/features/settings/SettingsProvider';
 import { ReaderOverlay } from './ReaderOverlay';
 import React, { useEffect, useState } from 'react';
-import { FlatList, Pressable, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, Text, TextInput, View, useWindowDimensions, type TextStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useAppTheme } from '@/theme/ThemeProvider';
 import { Icon } from '@/components/ui/icon';
 import { SirumIllustration } from '@/components/ui/sirum-art';
 import { pressFeedback } from '@/components/ui/press-feedback';
@@ -37,7 +36,11 @@ export function SearchOverlay({
   onAddHistory,
   onClearHistory,
   onResult,
+  passageStyle,
+  pageColor,
 }: {
+  passageStyle: TextStyle;
+  pageColor: string;
   visible: boolean;
   onClose: () => void;
   chapters: ReaderChapter[];
@@ -49,7 +52,9 @@ export function SearchOverlay({
 }) {
   const showScrollbar = useScrollIndicator('reader');
   const insets = useSafeAreaInsets();
-  const { accent } = useAppTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const columns = Math.max(1, Math.floor((width - 40) / ((passageStyle.fontSize ?? 17) * fontScale * 0.58)));
+  const prefix = Math.min(96, Math.floor(columns * 0.7));
   const [query, setQuery] = useState('');
 
   const [scan, setScan] = useState({ query: '', results: [] as SearchResult[], status: '' });
@@ -166,16 +171,17 @@ export function SearchOverlay({
                   onAddHistory(query.trim());
                   onResult(r);
                 }}
+                style={{ backgroundColor: pageColor }}
                 className={`px-5 py-3.5 border-b border-line ${pressFeedback}`}
               >
-                <Text className="font-ui text-tx text-[14px] leading-5">
-                  {r.before}
-                  <Text className="font-ui font-semibold" style={{ color: accent.hex }}>
+                <Text numberOfLines={3} style={passageStyle}>
+                  {r.before.length > prefix ? '…' + Array.from(r.before).slice(-prefix).join('') : r.before}
+                  <Text style={{ color: '#171717', backgroundColor: '#ffdf66' }}>
                     {r.match}
                   </Text>
                   {r.after}
                 </Text>
-                <Text className="font-ui text-mu text-[12px] mt-1">{r.chapterTitle}</Text>
+                <Text numberOfLines={1} className="font-ui text-[12px] mt-1" style={{ color: passageStyle.color, opacity: 0.8 }}>{r.chapterTitle}</Text>
               </Pressable>
             )}
           />

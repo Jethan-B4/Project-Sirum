@@ -1,3 +1,4 @@
+import { useDates } from '@/features/settings/useDates';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Text, View } from 'react-native';
@@ -8,6 +9,7 @@ import { importLog, type ImportLogRow } from '@/db/repositories/importLog';
 const outcomes = { imported: 'Imported', duplicate: 'Already in library', skipped: 'Skipped', failed: 'Failed' };
 
 export function ImportHistory() {
+  const formatDate = useDates();
   const [request, setRequest] = useState({ limit: 8 });
   const [page, setPage] = useState<{ rows: ImportLogRow[]; hasMore: boolean; limit: number }>();
   const [failedRequest, setFailedRequest] = useState<typeof request>();
@@ -32,7 +34,7 @@ export function ImportHistory() {
     </View>}
     {page?.rows.map(row => <View key={row.id} className="border-t border-line py-2">
       <Text className="font-ui text-tx font-semibold" numberOfLines={2}>{row.file_name}</Text>
-      <Text className="font-ui text-mu text-sm">{outcomes[row.status]} · {new Date(row.created_at).toLocaleString()}</Text>
+      <Text className="font-ui text-mu text-sm">{outcomes[row.status]} · {formatDate(row.created_at)}</Text>
       {!!row.reason && <Text className="font-ui text-mu text-sm">{row.reason}</Text>}
     </View>)}
     {failed ? <>

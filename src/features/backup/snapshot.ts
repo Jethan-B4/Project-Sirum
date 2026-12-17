@@ -1,7 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { DEFAULT_READING_STYLE, dividerOrigins, dividerStyles, SettingDefaults, SettingKeys, type SettingKey } from '../../lib/settingsKeys.ts';
 
-type Row = Record<string, string | number | null>;
+export type Row = Record<string, string | number | null>;
 const columns = {
   books: ['id', 'content_hash', 'title', 'last_opened_at', 'history_hidden_at'],
   reading_progress: ['document_id', 'char_offset', 'chapter_index', 'chapter_char_offset', 'percent', 'snippet', 'last_read_at', 'created_at', 'updated_at'],
@@ -13,7 +13,7 @@ const columns = {
 } as const;
 type Table = keyof typeof columns;
 const annotations = ['reading_progress', 'bookmarks', 'highlights'] as const;
-type Snapshot = { format: 'sirum-reading-data'; version: 1; created: string } & Record<Table, Row[]>;
+export type Snapshot = { format: 'sirum-reading-data'; version: 1; created: string } & Record<Table, Row[]>;
 const tables = Object.keys(columns) as Table[];
 const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
@@ -23,7 +23,7 @@ function check(condition: unknown): asserts condition {
 
 function portableKey(key: string) {
   return (Object.hasOwn(SettingDefaults, key) || key.startsWith('reader.book.')) &&
-    key !== SettingKeys.libraryPlacementBasis && key !== SettingKeys.activeCategory;
+    key !== SettingKeys.launcherBooks && key !== SettingKeys.libraryPlacementBasis && key !== SettingKeys.activeCategory;
 }
 
 export async function snapshot(tx: SQLiteDatabase): Promise<Snapshot> {
@@ -43,8 +43,9 @@ export async function snapshot(tx: SQLiteDatabase): Promise<Snapshot> {
 
 const enums: Record<string, string[]> = {
   'reader.pageLabel': ['fraction','words'], 'reader.pageScope': ['book','chapter'],
-  'device.theme': ['dark','light','sepia','system'], 'device.accent': ['green','purple','blue'],
-  'device.appFont': ['system','serif','humanist','mono'], 'device.navMode': ['bottom','side'],
+  'device.theme': ['dark','light','sepia','system'], 'device.accent': ['green','purple','blue','dynamic','cappuccin'],
+  'device.appFont': ['system','serif','humanist','mono'], 'device.navMode': ['bottom','side','auto'],
+  'device.dateFormat': ['system','day','month'], 'device.timeFormat': ['system','12','24'],
   'device.scrollbars': ['both','main','reader','none'], 'device.libraryLayout': ['cols2','cols3'],
   'device.viewMode': ['grid','list'], 'device.importMethod': ['scan','manual'],
   'device.libraryProgress': ['both','badge','bar','none'], 'device.coverFit': ['full','crop'],

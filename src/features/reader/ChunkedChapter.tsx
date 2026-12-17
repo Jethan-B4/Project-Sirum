@@ -116,7 +116,7 @@ const LinkedText = React.memo(function LinkedText({ chunk, linkText, links, styl
         ...(!inkOnly && !pigment && annotationStyle?.color && { backgroundColor: annotationStyle.color, color: contrastText(annotationStyle.color) }),
       };
       nodes.push(<Text key={`${cursor}-${stop}`} style={style}
-        onPress={!inkOnly && !onPickRange && highlight && onSelectHighlight ? event => {
+        onPress={!inkOnly && !onPickRange && highlight && highlight.id !== DRAFT_HIGHLIGHT_ID && onSelectHighlight ? event => {
           event.stopPropagation();
           onSelectHighlight(highlight.id, { x: event.nativeEvent.pageX, y: event.nativeEvent.pageY });
         } : undefined}>{words(cursor, stop)}</Text>);
@@ -702,7 +702,7 @@ export function ChunkedChapter(props: ChapterProps) {
           const fullCover = chunk.chunkIndex === 0 && coverHeight;
           const uri = (fullCover && props.customCoverUri) || mediaDir + '/' + illustration.file;
           const picture = fullCover ? <ReaderCover uri={uri} label={illustration.alt || 'Book cover'}
-            height={fullCover} /> : <Image accessibilityLabel={illustration.alt || 'Illustration'} accessible
+            height={fullCover} /> : <Image cachePolicy="memory" accessibilityLabel={illustration.alt || 'Illustration'} accessible
             source={{ uri: mediaDir + '/' + illustration.file }} contentFit="contain"
             style={{ width: '100%', height: Math.min(height * 0.75, (width - 2 * margin) / (illustration.aspect || 1.5)) }} />;
           return <View key={chunk.chunkIndex} style={{ marginHorizontal: fullCover ? 0 : margin, paddingVertical: fullCover ? 0 : 6 }}

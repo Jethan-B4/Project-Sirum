@@ -795,16 +795,13 @@ test('filtered drops use global slots, and removals clamp saved placements witho
   assert.deepEqual(apply(['a', 'hidden'], legacy), ['hidden', 'a']);
 });
 
-test('manual placements expire on relevant sort changes even when the natural ID sequence is unchanged', async () => {
-  const { librarySortBasis } = await import('../src/features/library/manualOrder.ts');
-  const book = { id: 'a', title: 'A', author: 'B', created_at: '2025', last_read_at: null, last_opened_at: null, percent: 0 };
-  const second = { ...book, id: 'b', title: 'C' };
-  const basis = (first, mode, field, direction = 'asc') => librarySortBasis([first, second], mode, field, direction);
-  const read = { ...book, last_opened_at: '2026', percent: 0.25 };
-  assert.notEqual(basis(book, 'recent', 'title'), basis(read, 'recent', 'title'));
-  assert.equal(basis(book, 'fixed', 'title'), basis(read, 'fixed', 'title'));
-  assert.notEqual(basis(book, 'fixed', 'progress'), basis(read, 'fixed', 'progress'));
-  assert.notEqual(basis(book, 'fixed', 'title'), basis({ ...book, title: 'B' }, 'fixed', 'title'));
-  assert.notEqual(basis(book, 'fixed', 'title'), basis(book, 'fixed', 'title', 'desc'));
-  assert.notEqual(basis(book, 'fixed', 'title'), librarySortBasis([book], 'fixed', 'title', 'asc'));
+test('a dropped book keeps its slot through reading, sorting and importing until refresh', async () => {
+  const { moveLibraryBook, applyLibraryPlacements } = await import('../src/features/library/manualOrder.ts');
+  const pins = moveLibraryBook(['a','b','c'], [], 'a', 'b');
+  for (const order of [['c','b','a'], ['a','c','b'], ['d','b','a','c']]) {
+    const result = applyLibraryPlacements(order, pins);
+    assert.equal(result[1], 'a');
+    assert.deepEqual(result.filter(id => id !== 'a'), order.filter(id => id !== 'a'));
+    assert.deepEqual(applyLibraryPlacements(order, []), order);
+  }
 });

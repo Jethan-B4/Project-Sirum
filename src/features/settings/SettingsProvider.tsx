@@ -1,3 +1,4 @@
+import { useWindowDimensions } from 'react-native';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 import { settings } from '@/db/repositories';
@@ -38,6 +39,7 @@ export function useScrollIndicator(area: 'main' | 'reader') {
 }
 
 export function SettingsProvider({ children }: { children: React.ReactNode }) {
+  const wide = useWindowDimensions().width >= 700;
   const [raw, setRaw] = useState<Record<string, string>>({});
   const [ready, setReady] = useState(false);
 
@@ -94,8 +96,9 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
       parseSetting(SettingKeys.deviceLibraryProgress, raw[SettingKeys.deviceLibraryProgress]),
       out[SettingKeys.deviceShowProgressBadge]
     );
+    if (out[SettingKeys.deviceNavMode] === 'auto') out[SettingKeys.deviceNavMode] = wide ? 'side' : 'bottom';
     return out;
-  }, [raw]);
+  }, [raw, wide]);
 
   const value = useMemo<SettingsContextValue>(
     () => ({

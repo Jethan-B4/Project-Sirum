@@ -1,5 +1,4 @@
 import { ThemedScrollView as ScrollView, renderThemedScroll } from '@/components/ui/ThemedScrollView';
-import { Disclosure } from './Disclosure';
 import { contentsWidth } from './useContentsEdge';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { SettingKeys } from '@/lib/settingsKeys';
@@ -102,6 +101,7 @@ export function ContentsPanel({
     setFrame({ width, height }); setMenu(undefined);
   }
   const [editingId, setEditingId] = useState<string | null>(null);
+  const menuHighlightVisible = menu && (expanded[menu.row.id + '/highlight'] ?? get(SettingKeys.expandHighlight));
   const [noteDraft, setNoteDraft] = useState('');
   const [wasVisible, setWasVisible] = useState(visible);
   if (wasVisible !== visible) {
@@ -353,15 +353,15 @@ export function ContentsPanel({
                         <Text numberOfLines={2} className="font-ui text-tx text-[13px] font-semibold">
                           {chapterTitle(h.chapter_index)}
                         </Text></Pressable>
+                        {!!h.note && <Pressable accessibilityRole="button" accessibilityLabel={showNote ? 'Hide note' : 'Show note'}
+                          accessibilityState={{ expanded: showNote }} className="min-h-11 flex-row items-center gap-1 active:opacity-70"
+                          onPress={() => setExpanded(old => ({ ...old, [h.id + '/note']: !showNote }))}>
+                          <Text className="font-ui text-[13px] font-semibold text-mu">Note</Text>
+                          <Icon name={showNote ? 'chevron-down' : 'chevron-forward'} size={15} tone="muted" />
+                        </Pressable>}
                         <AnnotationOptionsButton expanded={menu?.row.id === h.id} onOpen={(x, y, bottom) => {
                           panelRoot.current?.measureInWindow((left, top) => setMenu({ row: h, x: x - left, y: y - top, bottom: bottom - top }));
                         }} />
-                      </View>
-                      <View className="flex-row">
-                        <Disclosure label="Highlight" expanded={showHighlight}
-                          onPress={() => setExpanded(old => ({ ...old, [h.id + '/highlight']: !showHighlight }))} />
-                        {!!h.note && <Disclosure label="Note" expanded={showNote}
-                          onPress={() => setExpanded(old => ({ ...old, [h.id + '/note']: !showNote }))} />}
                       </View>
                       {showHighlight && <Pressable accessibilityRole="button" onPress={jump} className={pressFeedback}>
                         <Text className="text-tx font-serif text-[16px] leading-[21px]">{snippet || 'Selected passage'}</Text>
@@ -442,8 +442,12 @@ export function ContentsPanel({
           <Pressable accessibilityRole="button" accessibilityLabel="Dismiss highlight options" onPress={() => setMenu(undefined)} style={StyleSheet.absoluteFill} />
           <View className="absolute rounded-xl border border-line bg-surface-2 px-1 shadow-lg" style={{
             right: Math.max(8, width - menu.x), width: Math.min(200, displayedWidth - 16),
-            ...(height - insets.bottom - menu.bottom < 108 * fontScale && menu.y > height / 2
+            ...(height - insets.bottom - menu.bottom < 156 * Math.max(1, fontScale) && menu.y > height / 2
               ? { bottom: height - menu.y } : { top: menu.bottom }) }}>
+            <Pressable accessibilityRole="button" className={`min-h-11 justify-center px-3 ${pressFeedback}`} onPress={() => {
+              setExpanded(old => ({ ...old, [menu.row.id + '/highlight']: !menuHighlightVisible }));
+              setMenu(undefined);
+            }}><Text className="font-ui text-tx">{menuHighlightVisible ? 'Hide highlight' : 'Show highlight'}</Text></Pressable>
             <Pressable accessibilityRole="button" className={`min-h-11 justify-center px-3 ${pressFeedback}`} onPress={() => {
               setNoteDraft(menu.row.note ?? ''); setEditingId(menu.row.id); setMenu(undefined);
             }}><Text className="font-ui text-tx">{menu.row.note ? 'Edit note' : 'Add note'}</Text></Pressable>
