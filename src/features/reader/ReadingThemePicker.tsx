@@ -1,29 +1,22 @@
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { useTranslate } from '@/features/settings/useTranslate';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { ThemePalettes } from '@/theme/palette';
 import { ColorChannels } from './ColorChannels';
-import { resolvePageColors } from './themeColor';
+import { readingThemes, readingThemeIndex, resolvePageColors, themePageSize } from './themeColor';
 import { BottomSheet } from '@/components/ui/sheet';
 import { Icon } from '@/components/ui/icon';
-import { PrimaryButton, SectionLabel } from '@/components/ui/controls';
+import { PrimaryButton } from '@/components/ui/controls';
 import { contrastText } from '@/lib/color';
 import type { ReadingStyle } from '@/lib/settingsKeys';
 import { useAppTheme } from '@/theme/ThemeProvider';
 
 type PageColors = Pick<ReadingStyle, 'bg' | 'tx'>;
-type Preset = readonly [name: string, background: string, text: string];
-const readerPresets: readonly Preset[] = [
-  ['Paper', '#ffffff', '#1a1a1a'], ['Slate', '#2b2b2e', '#e0e0e0'],
-  ['Black', '#000000', '#e6e6e6'], ['Sepia', '#f1e4c3', '#4a3a22'],
-];
-export const defaultPresets: readonly Preset[] = [
-  ['Light', '#fafafa', '#1a1a1a'], ['Dark', '#121212', '#e6e6e6'],
-  readerPresets[2], ['Sepia', '#f4ecd8', '#4a3a22'],
-];
 
 function ColorEditor({ initial, onApply, onClose }: {
   initial: PageColors; onApply(colors: PageColors): void; onClose(): void;
 }) {
+  const t = useTranslate();
   const { colors, accent, name } = useAppTheme();
   const [draft, setDraft] = useState<PageColors>(initial);
   const [target, setTarget] = useState<keyof PageColors>('bg');
@@ -36,7 +29,7 @@ function ColorEditor({ initial, onApply, onClose }: {
       <PrimaryButton disabled={!valid} label="Apply colors" onPress={() => { onApply(draft); onClose(); }} />
     </View>}>
     <View className="my-3 rounded-xl border border-line p-4" style={{ backgroundColor: preview.bg }}>
-      <Text style={{ fontFamily: 'serif', fontSize: 20, color: preview.tx }}>A page from your book</Text>
+      <Text style={{ fontFamily: 'serif', fontSize: 20, color: preview.tx }}>{t('A page from your book')}</Text>
     </View>
     <View className="flex-row gap-2">
       {([['bg', 'Page'], ['tx', 'Text']] as const).map(([key, label]) => (
@@ -44,7 +37,7 @@ function ColorEditor({ initial, onApply, onClose }: {
           onPress={() => { if (target !== key) { setTarget(key); setValid(true); } }} className="flex-1 min-h-11 flex-row gap-2 items-center justify-center rounded-xl border"
           style={{ borderColor: target === key ? accent.hex : colors.ln }}>
           <View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: draft[key], borderWidth: 1, borderColor: colors.mu }} />
-          <Text className="font-ui text-tx">{label}</Text>
+          <Text className="font-ui text-tx">{t(label)}</Text>
         </Pressable>
       ))}
     </View>
@@ -53,30 +46,63 @@ function ColorEditor({ initial, onApply, onClose }: {
   </BottomSheet>;
 }
 
-export function ReadingThemePicker({ value, onChange, presets = readerPresets }: {
-  value: PageColors; onChange(colors: PageColors): void; presets?: readonly Preset[];
+export function ReadingThemePicker({ value, onChange }: {
+  value: PageColors; onChange(colors: PageColors): void;
 }) {
+  const t = useTranslate();
   const { colors, accent, name } = useAppTheme();
   const [editing, setEditing] = useState(false);
+  const [width, setWidth] = useState(0);
   const preview = resolvePageColors(value, ThemePalettes[name].bg);
-  const active = presets.find(([, bg, tx]) => value.bg.toLowerCase() === bg && value.tx.toLowerCase() === tx);
+  const index = readingThemeIndex(value);
+  const active = readingThemes[index];
+
+  const perPage = themePageSize(width);
+  const pageCount = Math.ceil(readingThemes.length / perPage);
+  const selectedPage = Math.floor(Math.max(index, 0) / perPage);
+  const [page, setPage] = useState<number | null>(null);
+
+  const visiblePage = page ?? selectedPage;
   return <>
-    <SectionLabel>Theme</SectionLabel>
-    <View className="flex-row flex-wrap items-center">
-      {presets.map(([name, bg, tx]) => (
-        <Pressable key={name} accessibilityRole="radio" accessibilityLabel={name + ' theme'}
-          accessibilityState={{ checked: active?.[0] === name }} onPress={() => onChange({ bg, tx })}
-          className="w-12 h-12 items-center justify-center">
-          <View style={{ backgroundColor: bg, borderColor: colors.mu, borderWidth: 1, borderRadius: 18,
-            width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}>
-            {active?.[0] === name && <Icon name="checkmark" size={20} tone={tx} />}
-          </View>
-        </Pressable>
-      ))}
-      <Pressable accessibilityRole="button" accessibilityLabel="Customize reading theme" accessibilityState={{ selected: !active }}
-        className="w-12 h-12 items-center justify-center" onPress={() => setEditing(true)}>
-        <View className="w-9 h-9 rounded-full items-center justify-center" style={!active && {
-          backgroundColor: preview.bg, borderWidth: 2, borderColor: accent.hex }}>
+    <View className="flex-row items-center gap-2 mt-1">
+      <Text className="font-ui text-mu text-[13px] font-medium">{t('Theme')}</Text>
+      {width > 0 && pageCount > 1 && <View className="flex-row items-center gap-1" accessible={false}>
+        {Array.from({ length: pageCount }, (_, i) => <View key={i} style={{ width: i === visiblePage ? 10 : 5,
+          height: 5, borderRadius: 3, backgroundColor: i === visiblePage ? accent.hex : colors.mu, opacity: i === visiblePage ? 1 : 0.55 }} />)}
+      </View>}
+      <Text numberOfLines={1} className="flex-1 text-right font-ui text-tx text-[13px]">{t(active?.[0] ?? 'Custom')}</Text>
+    </View>
+    <View className="flex-row items-center mb-1">
+      {/* Measure before mounting so the native scroll view starts on a complete page. */}
+      <View style={{ flex: 1, height: 44 }} onLayout={e => setWidth(e.nativeEvent.layout.width)}>
+        {width > 0 && <ScrollView horizontal nestedScrollEnabled pagingEnabled showsHorizontalScrollIndicator={false}
+          contentOffset={{ x: selectedPage * width, y: 0 }} keyboardShouldPersistTaps="handled" accessibilityLabel={t('Theme')}
+          onScroll={e => {
+            setPage(Math.max(0, Math.min(pageCount - 1, Math.round(e.nativeEvent.contentOffset.x / width))));
+          }} scrollEventThrottle={32}>
+          {Array.from({ length: pageCount }, (_, group) => (
+            <View key={group} className="flex-row" style={{ width }}>
+              {readingThemes.slice(group * perPage, (group + 1) * perPage).map(([label, bg, tx]) => {
+                const selected = active?.[0] === label;
+                return <Pressable key={label} accessibilityRole="radio" accessibilityLabel={t(label)}
+                  accessibilityState={{ checked: selected }} onPress={() => onChange({ bg, tx })}
+                  className="flex-1 items-center justify-center active:opacity-70">
+                  <View className="items-center justify-center rounded-full" style={{ backgroundColor: bg, width: 32, height: 32,
+                    borderWidth: selected ? 2 : 1, borderColor: selected ? accent.hex : colors.mu }}>
+                    {selected ? <Icon name="checkmark" size={18} tone={tx} /> :
+                      <Text allowFontScaling={false} style={{ fontFamily: 'serif', fontSize: 14, color: tx }}>Aa</Text>}
+                  </View>
+                </Pressable>;
+              })}
+            </View>
+          ))}
+        </ScrollView>}
+      </View>
+      <View className="h-6 w-px bg-line" />
+      <Pressable accessibilityRole="button" accessibilityLabel={t('Customize reading theme')} accessibilityState={{ selected: !active }}
+        className="items-center justify-center active:opacity-70" style={{ width: 44, height: 44 }} onPress={() => setEditing(true)}>
+        <View className="items-center justify-center rounded-full" style={{ width: 32, height: 32, backgroundColor: active ? 'transparent' : preview.bg,
+          borderWidth: active ? 0 : 2, borderColor: accent.hex }}>
           <Icon name="ellipsis-horizontal" size={21} tone={active ? colors.tx : contrastText(preview.bg)} />
         </View>
       </Pressable>

@@ -1,4 +1,4 @@
-import { parseSnapshot, type Row, type Snapshot } from './snapshot.ts';
+import { validateSnapshot, type Row, type Snapshot } from './snapshot.ts';
 
 export type PreferenceSource = 'local' | 'cloud';
 const stamp = (v: Row[string]) => Date.parse(String(v)) || 0;
@@ -62,5 +62,15 @@ export function combineReadingData(local: Snapshot, remote: Snapshot | null, sou
   result.memberships = [...groups.values()];
   result.preferences = [...prefs.values()];
   for (const table of ['reading_progress', 'bookmarks', 'highlights'] as const) result[table] = [...records[table].values()];
-  return parseSnapshot(JSON.stringify(result));
+  return validateSnapshot(result);
+}
+
+// PostgreSQL JSONB can return object keys in a different order.
+export function sameContents(a: Snapshot, b: Snapshot) {
+  return (['books','reading_progress','bookmarks','highlights','categories','memberships','preferences'] as const)
+    .every(table => a[table].length === b[table].length && a[table].every((row, i) => {
+      const other = b[table][i];
+      const keys = Object.keys(row);
+      return keys.length === Object.keys(other).length && keys.every(key => row[key] === other[key]);
+    }));
 }

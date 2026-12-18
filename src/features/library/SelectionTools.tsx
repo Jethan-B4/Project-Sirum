@@ -1,3 +1,4 @@
+import { useTranslate } from '@/features/settings/useTranslate';
 import { useReducedMotion } from 'react-native-reanimated';
 import React, { createContext, useContext, useRef, useState } from 'react';
 import { Animated, Pressable, Text, View } from 'react-native';
@@ -20,6 +21,7 @@ export function SelectionButton({ icon, label, crossed, disabled, onPress }: {
   icon: IconName; label: string; crossed?: boolean; disabled?: boolean; onPress(): void;
 }) {
   const { accent } = useAppTheme();
+  const t = useTranslate();
   const hint = useContext(HintContext);
   const reduced = useReducedMotion();
   const held = useRef(false);
@@ -27,14 +29,15 @@ export function SelectionButton({ icon, label, crossed, disabled, onPress }: {
   function animate(toValue: number) {
     Animated.timing(scale, { toValue, duration: reduced ? 0 : 75, useNativeDriver: true }).start();
   }
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }}
+  return <Pressable accessibilityRole="button" accessibilityLabel={t(label)} accessibilityState={{ disabled }}
     delayLongPress={360}
     onPressIn={() => { held.current = false; animate(0.9); }}
-    onLongPress={() => { held.current = true; hint(label); }}
+    onLongPress={() => { held.current = true; hint(t(label)); }}
     onPressOut={() => { animate(1); hint(''); }}
     onPress={() => { if (!held.current && !disabled) onPress(); }}>
     {({ pressed }) => <Animated.View className="h-12 w-12 items-center justify-center rounded-xl"
-      style={{ opacity: disabled ? 0.45 : 1, backgroundColor: pressed ? accent.acb : 'transparent', transform: [{ scale }] }}>
+      style={{ opacity: disabled ? 0.45 : 1, transform: [{ scale }] }}>
+      {pressed && <View pointerEvents="none" style={{ position: 'absolute', width: 34, height: 34, borderRadius: 17, backgroundColor: accent.hex + '19' }} />}
       <Icon name={icon} tone={pressed ? 'accent' : 'default'} />
       {crossed && <View className="absolute"><Icon name="close" size={14} tone={pressed ? 'accent' : 'default'} /></View>}
     </Animated.View>}

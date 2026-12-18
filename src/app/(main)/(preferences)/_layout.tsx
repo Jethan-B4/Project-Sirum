@@ -1,12 +1,12 @@
-import { Stack } from 'expo-router';
-import { useReducedMotion } from 'react-native-reanimated';
+import { Stack } from 'expo-router/js-stack';
+import { useMotion, stackTiming } from '@/components/ui/useMotion';
 import { useAppTheme } from '@/theme/ThemeProvider';
 
 export const unstable_settings = { anchor: 'settings' };
 
 export default function PreferencesLayout() {
   const { colors } = useAppTheme();
-  const reducedMotion = useReducedMotion();
+  const { duration, reduced } = useMotion();
   return <Stack screenOptions={{ headerShown: false,
-    animation: reducedMotion ? 'none' : 'default', contentStyle: { backgroundColor: colors.bg } }} />;
+    animation: reduced ? 'none' : 'slide_from_right', transitionSpec: stackTiming(duration), cardStyle: { backgroundColor: colors.bg } }} />;
 }

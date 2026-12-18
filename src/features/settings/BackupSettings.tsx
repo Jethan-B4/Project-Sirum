@@ -1,3 +1,4 @@
+import { useTranslate } from '@/features/settings/useTranslate';
 import { useDates } from '@/features/settings/useDates';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as DocumentPicker from 'expo-document-picker';
@@ -14,6 +15,7 @@ function count(value: number, noun: string) {
 }
 
 export function BackupSettings() {
+  const t = useTranslate();
   const formatDate = useDates();
   const android = Platform.OS === 'android';
   const { reload } = useSettings();
@@ -67,13 +69,13 @@ export function BackupSettings() {
       setChoosingFile(false);
     }
   }
-  return <Section title="Reading data backup" description="Keep your original EPUB and TXT files separately.">
-    <Text selectable className="font-ui text-tx mb-1">{folder ? 'Backup folder · ' + directoryPath(folder.uri) : 'Choose where Sirum saves and looks for backups.'}</Text>
+  return <Section title="Reading data backup" description="Each device updates one file in this folder. Keep your original EPUB and TXT files separately.">
+    <Text selectable className="font-ui text-tx mb-1">{folder ? t('Backup folder') + ' · ' + directoryPath(folder.uri) : t('Choose where Sirum saves and looks for backups.')}</Text>
     <PrimaryButton ghost label={folder ? 'Change backup folder' : 'Choose backup folder'} disabled={busy || !!pending}
       onPress={() => void run(async () => { await chooseBackupDirectory(); })} />
     {!!folderError && <Text className="font-ui text-mu">{folderError}</Text>}
     {android && <>
-      <Text className="font-ui text-mu mb-1">Automatic backup</Text>
+      <Text className="font-ui text-mu mb-1">{t('Automatic backup')}</Text>
       <SegmentedControl<Frequency> value={frequency} disabled={busy || !!pending}
         options={[[ 'off','Off'],['daily','Daily'],['weekly','Weekly']]} onChange={f => void run(async () => {
           if (f !== 'off' && !await backupDirectory() && !await chooseBackupDirectory()) return;
@@ -81,7 +83,7 @@ export function BackupSettings() {
           if (f !== 'off') await exportBackup(true);
         })} />
     </>}
-    {saved && <Text className="my-2 font-ui text-mu">Last backup · {formatDate(saved.time)}{'\n'}{folderName(saved.current)}</Text>}
+    {saved && <Text className="my-2 font-ui text-mu">{t('Last backup')} · {formatDate(saved.time)}{'\n'}{folderName(saved.current)}</Text>}
     {!!failure && <Text className="font-ui text-mu">Last automatic attempt · {failure}</Text>}
     {pending ? <>
       <Text className="my-2 font-ui text-tx">
@@ -96,7 +98,7 @@ export function BackupSettings() {
       </View>
     </> : choosingFile && folder ? <>
       {!folderError && <Text className="my-2 font-ui text-tx">{files.length ? 'Choose a backup to review' : 'No Sirum backups found in this folder.'}</Text>}
-      {files.map(uri => <PrimaryButton ghost key={uri} disabled={busy} label={folderName(uri) + (uri === saved?.current ? ' (latest)' : '')}
+      {files.map(uri => <PrimaryButton ghost literal key={uri} disabled={busy} label={folderName(uri) + (uri === saved?.current ? ' (latest)' : '')}
         onPress={() => void run(async () => { setPending(await readDetectedBackup(folder, uri)); setChoosingFile(false); })} />)}
       <View className="flex-row flex-wrap gap-x-3">
         <PrimaryButton ghost label="Browse other files" disabled={busy} onPress={() => void run(browse)} />
@@ -124,6 +126,6 @@ export function BackupSettings() {
         setChoosingFile(true);
       })} />
     </View>}
-    {(busy || !!report) && <Text accessibilityLiveRegion="polite" className="mt-2 font-ui text-mu">{busy ? 'Working…' : report}</Text>}
+    {(busy || !!report) && <Text accessibilityLiveRegion="polite" className="mt-2 font-ui text-mu">{busy ? t('Working…') : t(report)}</Text>}
   </Section>;
 }

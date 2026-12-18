@@ -1,3 +1,4 @@
+import { languages } from '@/lib/translations';
 import { useDates } from './useDates';
 import { ThemeOptions } from './ThemeOptions';
 import React from 'react';
@@ -14,6 +15,9 @@ export default function AppearanceSettings() {
   const { get, getJson, set } = useSettings();
   return (
     <SettingsPage title="Appearance">
+      <Section title="App language">
+        <SegmentedControl options={languages} value={get(SettingKeys.language)} onChange={v => set(SettingKeys.language, v)} />
+      </Section>
       <ThemeOptions />
       <Section title="Navigation layout" description="Auto uses the side drawer on wide screens.">
         <SegmentedControl options={[[ 'auto','Auto'], ['bottom','Bottom bar'], ['side','Side drawer']]}
@@ -28,7 +32,7 @@ export default function AppearanceSettings() {
         <SegmentedControl options={[[ 'system','System'], ['12','12 hour'], ['24','24 hour']]}
           value={get(SettingKeys.timeFormat)} onChange={v => set(SettingKeys.timeFormat, v)} />
       </Section>
-      <Section title="Screen transitions" description="Timing for list reveals and reader transitions. The device’s reduced-motion preference takes priority.">
+      <Section title="Screen transitions" description="Timing for screens, tabs, lists and opening or closing books. The device’s reduced-motion preference takes priority.">
         <SegmentedControl options={[[ 'fast', 'Quick'], ['balanced', 'Balanced'], ['relaxed', 'Relaxed']]} value={get(SettingKeys.motionTiming)}
           onChange={v => set(SettingKeys.motionTiming, v)} />
       </Section>

@@ -16,6 +16,10 @@ class TextActionsModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("SirumTextActions")
 
+    AsyncFunction("saveBackup") { tree: String, name: String, content: String ->
+      BackupFile.save(requireNotNull(appContext.reactContext), Uri.parse(tree), name, content)
+    }
+
     AsyncFunction("retainBook") { uri: String ->
       BookAccess.retain(requireNotNull(appContext.reactContext), uri)
     }

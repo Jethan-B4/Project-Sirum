@@ -29,7 +29,7 @@ export function ImportHistory() {
   return <Section title="Import history" description={empty && !failed ? 'Your file results will appear here after an import.' : undefined}>
     {!page && !failed && <View accessible accessibilityRole="progressbar" accessibilityLabel="Loading recent imports"
       accessibilityState={{ busy: true }} className="overflow-hidden gap-2 py-2">
-      <View className="h-3 w-2/3 rounded bg-surface-2" /><View className="h-2 w-1/3 rounded bg-surface-2" />
+      <View className="h-3 w-2/3 rounded bg-line" /><View className="h-2 w-1/3 rounded bg-line" />
       <SkeletonWave />
     </View>}
     {page?.rows.map(row => <View key={row.id} className="border-t border-line py-2">

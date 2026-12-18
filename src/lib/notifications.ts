@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { requireOptionalNativeModule } from 'expo';
 import { PermissionsAndroid, Platform } from 'react-native';
 
-type Kind = 'update' | 'import' | 'backup' | 'storage';
+type Kind = 'update' | 'import' | 'backup' | 'storage' | 'sync';
 const native = Platform.OS === 'android' ? requireOptionalNativeModule<{
   activityNotice?(kind: Kind, title: string, body: string, progress: number | null): Promise<void>;
 }>('SirumTextActions') : null;
@@ -25,7 +25,8 @@ export function requestNotices() {
 const last = new Map<Kind, number>();
 export function notify(kind: Kind, title: string, body: string, progress: number | null = null) {
   const now = Date.now();
-  if (progress != null && progress !== 0 && now - (last.get(kind) ?? 0) < 400) return;
+  // Sync emits a small number of named stages. Keep the current one visible during long requests.
+  if (kind !== 'sync' && progress != null && progress !== 0 && now - (last.get(kind) ?? 0) < 400) return;
   if (progress == null) last.delete(kind);
   else last.set(kind, now);
   void native?.activityNotice?.(kind, title, body, progress).catch(() => {});

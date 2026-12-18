@@ -1,3 +1,4 @@
+import { useTranslate } from '@/features/settings/useTranslate';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Section, SegmentedControl, ToggleRow } from '@/components/ui/controls';
 import { Icon } from '@/components/ui/icon';
@@ -13,6 +14,7 @@ const choices: [AccentChoice, string][] = [
 const rgb = (value: string) => 'rgb(' + value.replace(/ /g, ',') + ')';
 
 export function ThemeOptions() {
+  const t = useTranslate();
   const { get, set } = useSettings();
   const { name, isDark } = useAppTheme();
   const mode = get(SettingKeys.deviceTheme);
@@ -26,7 +28,7 @@ export function ThemeOptions() {
         const active = current === key;
         const tone = resolveAccent(key, !isDark);
         const palette = themePalette(name, pureBlack, key);
-        return <Pressable key={key} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: active }}
+        return <Pressable key={key} accessibilityRole="radio" accessibilityLabel={t(label)} accessibilityState={{ checked: active }}
           onPress={() => set(SettingKeys.deviceAccent, key)} className="items-center gap-2 active:opacity-75">
           <View style={{ width: 98, height: 156, borderRadius: 18, overflow: 'hidden', borderWidth: 3,
             borderColor: active ? tone.hex : rgb(palette.ln), backgroundColor: rgb(palette.bg) }}>
@@ -43,7 +45,7 @@ export function ThemeOptions() {
               <View style={{ flex: 1, height: 10, borderRadius: 5, backgroundColor: rgb(palette.mu) }} />
             </View>
           </View>
-          <Text className="font-ui text-tx text-[13px]">{label}</Text>
+          <Text className="font-ui text-tx text-[13px]">{t(label)}</Text>
         </Pressable>;
       })}
     </ScrollView>

@@ -1,10 +1,13 @@
+import { MotionModal } from '@/components/ui/MotionModal';
+import { useTranslate } from '@/features/settings/useTranslate';
 import { ThemedScrollView as ScrollView } from '@/components/ui/ThemedScrollView';
 import { ReadingDimmer } from '@/components/ui/ReadingDimmer';
+import { useMotion } from './useMotion';
 import { useScrollIndicator } from '@/features/settings/SettingsProvider';
 import React, { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { GestureDetector, GestureHandlerRootView, useCompetingGestures, usePanGesture, useTapGesture } from 'react-native-gesture-handler';
-import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -19,18 +22,18 @@ interface SheetProps {
 }
 
 export function BottomSheet({ visible, ...props }: SheetProps) {
-  const reduced = useReducedMotion();
-  return <Modal supportedOrientations={['portrait', 'landscape']} visible={visible} transparent animationType={reduced ? "none" : "fade"}
+  return <MotionModal supportedOrientations={['portrait', 'landscape']} visible={visible}
     onRequestClose={props.onClose} statusBarTranslucent navigationBarTranslucent>
     <GestureHandlerRootView style={{ flex: 1 }}><KeyboardAvoidingView style={{ flex: 1 }} enabled={props.avoidKeyboard && Platform.OS === 'ios'} behavior="padding">
       <SheetPanel {...props} />
     </KeyboardAvoidingView></GestureHandlerRootView>
-  </Modal>;
+  </MotionModal>;
 }
 
 function SheetPanel({ onClose, title, children, footer, scrollEnabled = true }: Omit<SheetProps, 'visible'>) {
+  const t = useTranslate();
   const showScrollbar = useScrollIndicator('main');
-  const reduced = useReducedMotion();
+  const { duration } = useMotion();
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
   const [available, setAvailable] = useState(windowHeight);
@@ -43,7 +46,7 @@ function SheetPanel({ onClose, title, children, footer, scrollEnabled = true }: 
   const height = useSharedValue(compact);
   const start = useSharedValue(0);
   const dragging = useSharedValue(false);
-  const duration = reduced ? 0 : 170;
+
   useEffect(() => {
     if (!dragging.get()) height.set(withTiming(expanded ? maximum : compact, { duration }));
   }, [compact, maximum, expanded, height, dragging, duration]);
@@ -79,7 +82,7 @@ function SheetPanel({ onClose, title, children, footer, scrollEnabled = true }: 
 
   return <View style={{ flex: 1, justifyContent: 'flex-end' }} onLayout={e => setAvailable(e.nativeEvent.layout.height)}>
     <Pressable accessibilityRole="button" accessibilityLabel="Close sheet" className="absolute inset-0 bg-black/55" onPress={onClose} />
-    <Animated.View className="bg-surface rounded-t-[20px] overflow-hidden" style={[panelStyle, { paddingBottom: padding }]}>
+    <Animated.View className="bg-surface border-t border-line rounded-t-[20px] overflow-hidden" style={[panelStyle, { paddingBottom: padding }]}>
       <GestureDetector gesture={grip}>
         <View collapsable={false} accessible accessibilityRole="button" accessibilityLabel={expanded ? 'Collapse sheet' : 'Expand sheet'}
           accessibilityState={{ expanded }} accessibilityActions={[{ name: 'activate' }]} onAccessibilityAction={toggle}
@@ -90,7 +93,7 @@ function SheetPanel({ onClose, title, children, footer, scrollEnabled = true }: 
       <ScrollView style={{ flex: 1 }} scrollEnabled={scrollEnabled} showsVerticalScrollIndicator={showScrollbar}
         onContentSizeChange={(_, h) => setBodyHeight(h)} keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 12 }}>
-        {title && <Text accessibilityRole="header" className="font-ui text-tx text-base font-semibold">{title}</Text>}
+        {title && <Text accessibilityRole="header" className="font-ui text-tx text-base font-semibold">{t(title)}</Text>}
         {children}
       </ScrollView>
       {footer && <View onLayout={e => setFooterHeight(e.nativeEvent.layout.height)}>{footer}</View>}

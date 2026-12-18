@@ -2,6 +2,22 @@
 
 *Last updated December 18, 2026* · [Development plan](./offline-reader-dev-plan.md) · [Reader Guide](../guide/reader-guide.md)
 
+## Unreleased changes after v1.6.0
+
+- Folder exports now use one stable filename per device. Android resolves provider display names even when document IDs are opaque, verifies writes and keeps a temporary private recovery copy during replacement. iOS uses the installation ID and atomic writes. Previous exports remain available. See the [Reader Guide](../guide/reader-guide.md#import-history-storage-and-backups).
+- Manual sync keeps the existing JSONB format. A local fingerprint and cloud revision let repeat syncs skip unchanged transfers. The app avoids redundant writes and shows stage progress in Settings and Android notifications. See [the schema comparison and test plan](./cloud-sync.md#why-one-snapshot-per-account).
+- The reading style popup now fits a maximum width of 288 dp. A swipeable row shared with Reader settings shows 15 page and ink pairs, including Blush, Lavender, Forest and Plum. At full popup width, three groups of five fit beside a fixed custom color button. The row adapts to the available space and reopens on the selected theme. Existing color values still work. The lighter Sepia from Settings is labeled Parchment.
+- Pure black dark mode sets all three app background and surface colors to black across every accent. Cards, navigation, dialogs, the style editor and toolbars follow the palette. Borders and progress indicators remain visible. Page colors remain independent.
+- History has a persistent **Simplified** switch. List covers use more of the existing row space. Compact icon presses show a 34 dp translucent accent circle inside the touch target.
+- **Appearance → App language** adds Filipino, Spanish, French, Simplified Chinese and Portuguese alongside English. Navigation, main settings, common reader controls and sync stages use the selected language. Some detailed help, messages and accessibility descriptions remain in English.
+- Expo Router stacks and tabs, app dialogs, reading panels and loading transitions use the selected timing. Quick, Balanced and Relaxed book transitions run for 340, 510 and 740 ms respectively. Books slide up and down. A single placeholder carries the initial wave into the content reveal. Page turns keep their reader setting.
+
+### Verification for the unreleased changes
+
+All 104 Node tests, TypeScript and Expo lint passed. Android emulator checks confirmed black pixels on Appearance cards and the reader popup, and the return of softer backgrounds with Pure black off. The compact popup showed three complete groups of five swatches. Closing and reopening it with Forest selected returned to the third group. The custom editor opened and cancelled correctly in the previous pass. Tests cover all five accent palettes, the contrast of all 15 reading themes and the number of swatches that fit at different widths.
+
+The Node suite includes file replacement and recovery, cloud request counts, conflict handling, language validation and a SQLite merge that changes only one preference across different book IDs. Android Expo Go checks covered Filipino navigation, Simplified History, opening a book, reader search, system Back to History and the toolbar arrow to Library. The native module compiled offline. Expo Go cannot verify the custom Android folder writer or sync notification delivery. Test those on a new native build. Live Supabase, iOS and physical-device animation measurements remain unverified. The signed v1.6.0 APK is unchanged.
+
 ## v1.6.0 Android release
 
 **Android code 9** · [Release notes](./changelog-v1.6.0.md) · [APK verification](./android-releases.md#v160-signed-android-build) · [Build steps](./building-and-packaging.md)
@@ -42,7 +58,7 @@ A Node fixture run measured directory and metadata I/O separately from hashing. 
 
 ## v1.5.0 Android release
 
-**Android code 8** · [Release notes](./changelog-v1.5.0.md) · [APK verification](./android-releases.md#v150-signed-android-build) · [Build steps](./building-and-packaging.md)
+**Android code 8** · Release notes archived in commit `fc1a7d0` under `docs/changelog-v1.5.0.md` · [APK verification](./android-releases.md#v150-signed-android-build) · [Build steps](./building-and-packaging.md)
 
 ### Changes since v1.4.0
 
@@ -112,7 +128,7 @@ The idle Import screen shows recent file outcomes, timestamps and failure detail
 
 Import and storage shows installation, data and cache measurements where available, free space, library totals and per-book sizes. Older imports without recorded sizes use the locally stored file when available.
 
-The first manual export asks for a dedicated backup directory. Settings displays the selected path and can change it. Import backup lists detected files there and also offers the system file picker. Each directory tracks its own rotating copies. Android checks worker registration before displaying a schedule as active. Native iOS builds use a security-scoped directory bookmark for manual exports and restore discovery after relaunch. Restore validates reader-style values, supports legacy text-size units, and matches reimported originals by content hash. [Reader guide](../guide/reader-guide.md#import-history-storage-and-backups)
+The first manual export asks for a dedicated backup directory. Settings displays the selected path and can change it. Import backup lists detected files there and also offers the system file picker. That release tracked rotating copies by directory. The unreleased patch uses one device-specific file. Android checks worker registration before displaying a schedule as active. Native iOS builds use a security-scoped directory bookmark for manual exports and restore discovery after relaunch. Restore validates reader-style values, supports legacy text-size units, and matches reimported originals by content hash. [Reader guide](../guide/reader-guide.md#import-history-storage-and-backups)
 
 Android Expo Go verification covered selecting a backup directory separate from the scan folder, displaying its full path and exporting twice. After a cold restart, both files were listed and the latest opened for restore review. Selecting Daily in that environment displayed the unavailable-scheduler message and kept Off selected.
 

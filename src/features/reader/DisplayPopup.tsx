@@ -1,9 +1,10 @@
+import { useTranslate } from '@/features/settings/useTranslate';
 import { ThemedScrollView as ScrollView } from '@/components/ui/ThemedScrollView';
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { BrightnessControl } from './BrightnessControl';
 import { ReaderOptionsPopup } from './ReaderOptionsPopup';
-import { Icon, IconButton } from '@/components/ui/icon';
+import { Icon, IconButton, IconPressable } from '@/components/ui/icon';
 import { pressFeedback } from '@/components/ui/press-feedback';
 import { OptionGroup, SectionDivider, SectionLabel, SegmentedControl } from '@/components/ui/controls';
 import { useAppTheme } from '@/theme/ThemeProvider';
@@ -20,18 +21,19 @@ type Page = 'main' | 'type' | 'layout';
 function StepRow({ label, value, atMin, atMax, onStep }: {
   label: string; value: string; atMin: boolean; atMax: boolean; onStep(direction: number): void;
 }) {
+  const t = useTranslate();
   return <View className="flex-row items-center min-h-12">
     <View className="flex-1">
-      <Text className="font-ui text-tx text-[14px] font-medium">{label}</Text>
+      <Text className="font-ui text-tx text-[14px] font-medium">{t(label)}</Text>
       <Text className="font-ui text-mu text-xs">{value}</Text>
     </View>
     {([-1, 1] as const).map(step => {
       const disabled = step < 0 ? atMin : atMax;
-      return <Pressable key={step} accessibilityRole="button" accessibilityLabel={(step < 0 ? 'Decrease ' : 'Increase ') + label.toLowerCase()}
+      return <IconPressable key={step} accessibilityRole="button" accessibilityLabel={(step < 0 ? 'Decrease ' : 'Increase ') + label.toLowerCase()}
         disabled={disabled} accessibilityState={{ disabled }} onPress={() => onStep(step)}
-        className={`w-12 h-12 items-center justify-center ${disabled ? 'opacity-30' : ''} ${pressFeedback}`}>
+        className={`w-12 h-12 items-center justify-center ${disabled ? 'opacity-30' : ''}`}>
         <Icon name={step < 0 ? 'remove' : 'add'} size={20} />
-      </Pressable>;
+      </IconPressable>;
     })}
   </View>;
 }
@@ -40,6 +42,7 @@ export function DisplayPopup({ visible, toolbarHeight, onClose, style, paged, bo
   visible: boolean; toolbarHeight: number; onClose(): void; style: ReadingStyle; paged: boolean; bookFont: string; hasOverride: boolean; headingDetected: boolean;
   onResetBook(): void; brightness: BrightnessPreference; devicePercent: number | null; onBrightness(value: BrightnessPreference): void; onPatch(patch: Partial<ReadingStyle>): void;
 }) {
+  const t = useTranslate();
   const showScrollbar = useScrollIndicator('reader');
   const [page, setPage] = useState<Page>('main');
   const { accent, colors } = useAppTheme();
@@ -51,20 +54,20 @@ export function DisplayPopup({ visible, toolbarHeight, onClose, style, paged, bo
     <ReaderOptionsPopup visible={visible} onClose={close} toolbarHeight={toolbarHeight} wide>
       <View className="flex-row items-center border-b border-line px-3">
         {page !== 'main' && <IconButton icon="chevron-back" label="Back to reading style" onPress={() => setPage('main')} />}
-        <Text accessibilityRole="header" className="flex-1 font-ui text-tx font-semibold text-base">{title}</Text>
+        <Text accessibilityRole="header" className="flex-1 font-ui text-tx font-semibold text-base">{t(title)}</Text>
         <IconButton icon="close" label="Close reading style" onPress={close} />
       </View>
       <ScrollView showsVerticalScrollIndicator={showScrollbar} key={page} keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, flexShrink: 1 }}
-        contentContainerStyle={{ paddingHorizontal: 14, paddingVertical: 8 }}>
+        contentContainerStyle={{ paddingHorizontal: 10, paddingVertical: 4 }}>
         {page === 'main' && <>
-          <Text className="text-center font-ui text-mu text-xs mb-1">Reading flow</Text>
+          <Text className="text-center font-ui text-mu text-xs mb-1">{t('Reading flow')}</Text>
           <View className="flex-row pb-1 border-b border-line">
             {FLOWS.map(([flow, name, icon]) => {
               const selected = style.flow === flow;
-              return <Pressable key={flow} accessibilityRole="radio" aria-checked={selected} accessibilityLabel={name + ' reading flow'}
-                onPress={() => onPatch({ flow })} className={`flex-1 items-center py-2 ${pressFeedback}`}>
+              return <Pressable key={flow} accessibilityRole="radio" aria-checked={selected} accessibilityLabel={t(name)}
+                onPress={() => onPatch({ flow })} className={`flex-1 items-center justify-center py-1.5 ${pressFeedback}`}>
                 <Icon name={icon} size={22} tone={selected ? 'accent' : 'muted'} />
-                <Text className="mt-1 font-ui text-xs" style={{ color: selected ? accent.hex : colors.mu }}>{name}</Text>
+                <Text className="mt-1 text-center font-ui text-xs max-w-full" style={{ color: selected ? accent.hex : colors.mu }}>{t(name)}</Text>
               </Pressable>;
             })}
           </View>
@@ -73,23 +76,23 @@ export function DisplayPopup({ visible, toolbarHeight, onClose, style, paged, bo
           <StepRow label="Text size" value={style.size + '%'} atMin={style.size <= 60} atMax={style.size >= 200}
             onStep={d => onPatch({ size: Math.min(200, Math.max(60, style.size + TEXT_SIZE_STEP * d)) })} />
           <View className="flex-row items-center">
-            <Text className="flex-1 font-ui text-tx text-[14px] font-medium">Text alignment</Text>
-            {(['left','justify'] as const).map(align => <Pressable key={align} accessibilityRole="radio" aria-checked={style.align === align}
+            <Text className="flex-1 font-ui text-tx text-[14px] font-medium">{t('Text alignment')}</Text>
+            {(['left','justify'] as const).map(align => <IconPressable key={align} accessibilityRole="radio" aria-checked={style.align === align}
               accessibilityLabel={align === 'left' ? 'Align left' : 'Justify text'} onPress={() => onPatch({ align })}
-              className={`h-12 w-12 items-center justify-center ${pressFeedback}`}>
+              className="h-12 w-12 items-center justify-center">
               <View style={{ width: 20, gap: 3 }}>
                 {[20, 13, 20, 16].map((line, i) => <View key={i} style={{ height: 2, width: align === 'left' ? line : 20,
                   backgroundColor: align === style.align ? accent.hex : colors.mu }} />)}
               </View>
-            </Pressable>)}
+            </IconPressable>)}
           </View>
           <StepRow label="Side margins" value={style.mar + '%'} atMin={style.mar <= 0} atMax={style.mar >= 10}
             onStep={d => onPatch({ mar: Math.max(0, Math.min(10, style.mar + d)) })} />
           <View className="flex-row border-t border-line mt-1">
             {([['type','Typography','text-outline'], ['layout','Layout','options-outline']] as const).map(([next, label, icon]) =>
               <Pressable key={next} accessibilityRole="button" onPress={() => setPage(next)}
-                className={`flex-1 min-h-12 flex-row gap-2 items-center justify-center ${pressFeedback}`}>
-                <Icon name={icon} size={16} tone="muted" /><Text className="font-ui text-tx text-[13px]">{label}</Text>
+                className={`flex-1 min-h-12 flex-row gap-1.5 items-center justify-center ${pressFeedback}`}>
+                <Icon name={icon} size={16} tone="muted" /><Text className="shrink text-center font-ui text-tx text-[13px]">{t(label)}</Text>
               </Pressable>)}
           </View>
         </>}
@@ -117,7 +120,7 @@ export function DisplayPopup({ visible, toolbarHeight, onClose, style, paged, bo
       <View className="border-t border-line px-2">
         <Pressable accessibilityRole="button" disabled={!hasOverride} accessibilityState={{ disabled: !hasOverride }} onPress={onResetBook}
           className={`min-h-12 flex-row items-center gap-2 px-2 self-start ${hasOverride ? '' : 'opacity-50'} ${pressFeedback}`}>
-          <Icon name="refresh-outline" size={16} tone="muted" /><Text className="font-ui text-mu text-[13px]">Reset Book Styling</Text>
+          <Icon name="refresh-outline" size={16} tone="muted" /><Text className="shrink font-ui text-mu text-[13px]">{t('Reset Book Styling')}</Text>
         </Pressable>
       </View>
     </ReaderOptionsPopup>

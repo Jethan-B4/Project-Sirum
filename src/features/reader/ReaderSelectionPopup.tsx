@@ -1,3 +1,4 @@
+import { useTranslate } from '@/features/settings/useTranslate';
 import { ThemedScrollView as ScrollView } from '@/components/ui/ThemedScrollView';
 import { useScrollIndicator } from '@/features/settings/SettingsProvider';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -6,7 +7,7 @@ import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanima
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Icon } from '@/components/ui/icon';
+import { Icon, IconPressable } from '@/components/ui/icon';
 import { pressFeedback } from '@/components/ui/press-feedback';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { contrastText } from '@/lib/color';
@@ -50,6 +51,7 @@ export function ReaderSelectionPopup({
 }) {
   const showScrollbar = useScrollIndicator('reader');
   const insets = useSafeAreaInsets();
+  const t = useTranslate();
   const { accent, colors } = useAppTheme();
   const { height, width } = useWindowDimensions();
   const [more, setMore] = useState(false);
@@ -153,19 +155,19 @@ export function ReaderSelectionPopup({
         <Pressable accessibilityLabel="Cancel note" onPress={cancel} style={StyleSheet.absoluteFill} />
         <View className="w-full max-w-[480px] self-center rounded-xl border border-line bg-surface-2" style={{ maxHeight: '100%', padding: compactNote ? 6 : 16 }}>
           <ScrollView showsVerticalScrollIndicator={showScrollbar} keyboardShouldPersistTaps="handled" bounces={false}>
-            <Text accessibilityRole="header" className="font-ui text-lg font-semibold text-tx">Notes</Text>
+            <Text accessibilityRole="header" className="font-ui text-lg font-semibold text-tx">{t('Notes')}</Text>
             {!compactNote && <Text numberOfLines={2} className="mt-1 font-ui text-sm text-mu">{text.slice(0, 240)}</Text>}
-            <TextInput ref={noteInput} autoFocus={Platform.OS === 'android'} disableFullscreenUI multiline editable={!busy} accessibilityLabel="Highlight note" placeholder="Write a note"
+            <TextInput ref={noteInput} autoFocus={Platform.OS === 'android'} disableFullscreenUI multiline editable={!busy} accessibilityLabel="Highlight note" placeholder={t('Write a note')}
               value={draftNote} onChangeText={setDraftNote} placeholderTextColor={colors.mu}
               style={{ minHeight: compactNote ? 40 : 56, maxHeight: 120, textAlignVertical: 'top' }} className="my-2 font-ui text-base text-tx" />
           </ScrollView>
             <View className="flex-row justify-end">
               <Pressable accessibilityRole="button" disabled={busy} onPress={cancel} className={`min-h-11 justify-center px-3 ${pressFeedback}`}>
-                <Text className="font-ui text-mu">Cancel</Text>
+                <Text className="font-ui text-mu">{t('Cancel')}</Text>
               </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel="Save note" disabled={busy} onPress={() => onSave(draftNote)}
                 className={`min-h-11 justify-center px-3 ${pressFeedback}`}>
-                {busy ? <ActivityIndicator color={accent.hex} /> : <Text className="font-ui font-semibold text-accent">Save</Text>}
+                {busy ? <ActivityIndicator color={accent.hex} /> : <Text className="font-ui font-semibold text-accent">{t('Save')}</Text>}
               </Pressable>
             </View>
         </View>
@@ -194,9 +196,9 @@ export function ReaderSelectionPopup({
             }} />)}
         </View>
         <View className="flex-row">
-          <Action label="Start" selected={picking === 'start'} onPress={() => onPickEdge('start')} />
-          <Action label="End" selected={picking === 'end'} onPress={() => onPickEdge('end')} />
-          <Action label="Done" onPress={() => onPickEdge()} />
+          <Action label={t('Start')} selected={picking === 'start'} onPress={() => onPickEdge('start')} />
+          <Action label={t('End')} selected={picking === 'end'} onPress={() => onPickEdge('end')} />
+          <Action label={t('Done')} onPress={() => onPickEdge()} />
         </View>
       </View>
     </View>
@@ -230,21 +232,21 @@ export function ReaderSelectionPopup({
             style={{ top, left, opacity: hideToolbar ? 0 : 1, width: popupWidth, maxHeight: Math.max(1, Math.min(bottom - minTop, more ? Math.max(176, (bottom - minTop) * 0.55) : Infinity)) }}>
             <ScrollView showsVerticalScrollIndicator={showScrollbar} keyboardShouldPersistTaps="handled" bounces={false}>
               {more ? <View className="px-2 py-1">
-                <Action label={showExcerpt ? 'Hide highlight' : 'Show highlight'} onPress={() => { setShowExcerpt(value => !value); setMore(false); }} />
-                <Action label="Select all" onPress={() => { setMore(false); onSelectAll(); }} />
+                <Action label={t(showExcerpt ? 'Hide highlight' : 'Show highlight')} onPress={() => { setShowExcerpt(value => !value); setMore(false); }} />
+                <Action label={t('Select all')} onPress={() => { setMore(false); onSelectAll(); }} />
                 {apps.map(app => <Action key={'className' in app ? app.kind + app.packageName + app.className : app.kind}
                   label={('actionLabel' in app && app.actionLabel) || app.label}
                   detail={'providerLabel' in app ? app.providerLabel : undefined} onPress={() => onAction(app)} />)}
-                {canSpeak && <Action label={speech.speaking ? 'Stop reading' : 'Read aloud'} onPress={speech.toggle} />}
-                <Action label="More apps" onPress={() => onAction('share')} />
-                {onRemove && <Action label="Remove highlight" onPress={onRemove} />}
-                <Action label="Back" onPress={() => setMore(false)} />
+                {canSpeak && <Action label={t(speech.speaking ? 'Stop reading' : 'Read aloud')} onPress={speech.toggle} />}
+                <Action label={t('More apps')} onPress={() => onAction('share')} />
+                {onRemove && <Action label={t('Remove highlight')} onPress={onRemove} />}
+                <Action label={t('Back')} onPress={() => setMore(false)} />
               </View> : <>
               <View className="flex-row items-center border-b border-line">
               <Pressable accessibilityRole="button" accessibilityLabel="Adjust selected passage"
                 disabled={preparing} onPress={adjustRange} className={`min-h-11 flex-1 flex-row items-center gap-2 px-3 ${pressFeedback}`}>
                 {preparing && <ActivityIndicator size="small" color={accent.hex} />}
-                <Text accessibilityLiveRegion="polite" className="font-ui text-[12px] font-semibold" style={{ color: accent.hex }}>{preparing ? 'Preparing…' : 'Adjust range'}</Text>
+                <Text accessibilityLiveRegion="polite" className="font-ui text-[12px] font-semibold" style={{ color: accent.hex }}>{t(preparing ? 'Preparing…' : 'Adjust range')}</Text>
               </Pressable>
                 {!!note && <Disclosure label="Note" expanded={showNote} onPress={() => setShowNote(value => !value)} />}
                 <Pressable accessibilityRole="button" accessibilityLabel="More selection actions" aria-expanded={more}
@@ -255,44 +257,44 @@ export function ReaderSelectionPopup({
               {showExcerpt && <Text numberOfLines={3} className="px-3 py-1 font-ui text-mu text-[13px]"
                 style={{ textDecorationLine: underline ? 'underline' : 'none' }}>{text.slice(0, 320)}</Text>}
               <View className="flex-row items-center px-1">
-                <Action label="Copy" onPress={() => onAction('copy')} />
-                <Action label="Share" onPress={() => onAction('share')} />
-                <Action label="Search" onPress={() => onAction('search')} />
+                <Action label={t('Copy')} onPress={() => onAction('copy')} />
+                <Action label={t('Share')} onPress={() => onAction('share')} />
+                <Action label={t('Search')} onPress={() => onAction('search')} />
               </View>
               <View className="flex-row items-center border-t border-line px-1">
                 <ScrollView horizontal nestedScrollEnabled accessibilityLabel="Highlight color" keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false}
                   style={{ flex: 1 }} contentContainerStyle={{ alignItems: 'center' }}>
-                  {onRemove && <Pressable accessibilityRole="button" accessibilityLabel="Remove highlight" disabled={busy}
-                    className={`h-11 w-11 items-center justify-center ${pressFeedback}`} onPress={onRemove}>
+                  {onRemove && <IconPressable accessibilityRole="button" accessibilityLabel="Remove highlight" disabled={busy}
+                    className="h-11 w-11 items-center justify-center" onPress={onRemove}>
                     <View className="h-6 w-6 items-center justify-center rounded-full" style={{ borderWidth: 1.5, borderColor: colors.mu }}>
                       <Icon name="close" size={17} tone={colors.tx} />
                     </View>
-                  </Pressable>}
+                  </IconPressable>}
                   {COLORS.map(([name, swatch]) => (
-                    <Pressable key={swatch} accessibilityRole="radio" accessibilityLabel={name + ' highlight'}
+                    <IconPressable key={swatch} accessibilityRole="radio" accessibilityLabel={name + ' highlight'}
                       aria-checked={color === swatch} onPress={() => onColor(swatch)}
-                      className={`h-11 w-11 items-center justify-center ${pressFeedback}`}>
+                      className="h-11 w-11 items-center justify-center">
                       <View className="h-6 w-6 items-center justify-center rounded-full" style={{ backgroundColor: swatch }}>
                         {color === swatch && <Icon name="checkmark" size={16} tone={contrastText(swatch)} />}
                       </View>
-                    </Pressable>
+                    </IconPressable>
                   ))}
                 </ScrollView>
-                <Pressable accessibilityRole="switch" accessibilityLabel="Underline" aria-checked={underline}
-                  onPress={onUnderline} className={`h-11 w-11 items-center justify-center border-l border-line ${pressFeedback}`}>
+                <IconPressable accessibilityRole="switch" accessibilityLabel="Underline" aria-checked={underline}
+                  onPress={onUnderline} className="h-11 w-11 items-center justify-center border-l border-line">
                   <Text className="font-ui text-[18px] font-semibold" style={{ color: underline ? color : colors.mu }}>U</Text>
                   <View style={{ height: underline ? 3 : 1, width: 18, backgroundColor: underline ? color : colors.mu }} />
-                </Pressable>
+                </IconPressable>
               </View>
               <View className="flex-row items-center border-t border-line px-3">
-                <Pressable accessibilityRole="button" accessibilityLabel={note ? 'Edit note' : 'Tap to add a note'}
+                <Pressable accessibilityRole="button" accessibilityLabel={t(note ? 'Edit note' : 'Tap to add a note')}
                   onPress={() => setEditingNote(true)} className={`min-h-11 flex-1 justify-center ${pressFeedback}`}>
-                  <Text numberOfLines={1} className="font-ui text-mu text-[14px]">{note ? 'Edit note' : 'Tap to add a note'}</Text>
+                  <Text numberOfLines={1} className="font-ui text-mu text-[14px]">{t(note ? 'Edit note' : 'Tap to add a note')}</Text>
                 </Pressable>
                 <Pressable accessibilityRole="button" accessibilityLabel="Save highlight" disabled={busy}
                   className={`ml-2 min-h-11 justify-center px-2 ${pressFeedback}`} onPress={() => onSave(note)}>
                   {busy && <ActivityIndicator size="small" color={accent.hex} />}
-                  <Text className="font-ui font-semibold text-[14px]" style={{ color: accent.hex }}>{busy ? 'Saving…' : 'Save'}</Text>
+                  <Text className="font-ui font-semibold text-[14px]" style={{ color: accent.hex }}>{t(busy ? 'Saving…' : 'Save')}</Text>
                 </Pressable>
               </View>
               {showNote && !!note && <Text className="px-3 pb-2 font-ui text-tx">{note}</Text>}

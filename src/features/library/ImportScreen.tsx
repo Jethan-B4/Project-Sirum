@@ -1,3 +1,4 @@
+import { useTranslate } from '@/features/settings/useTranslate';
 import { notify, requestNotices } from '@/lib/notifications';
 import { LinkBooksOption } from '../settings/LinkBooksOption';
 import { ThemedScrollView as ScrollView, renderThemedScroll } from '@/components/ui/ThemedScrollView';
@@ -121,6 +122,7 @@ const RESULT_LABEL: Record<RunItem['status'], string> = {
 export default function ImportScreen() {
   const focused = useIsFocused();
   const showScrollbar = useScrollIndicator('main');
+  const t = useTranslate();
   const router = useRouter();
   const { get, set } = useSettings();
   const { toast } = useChrome();
@@ -432,7 +434,7 @@ export default function ImportScreen() {
           </>
         ) : run?.length && counts ? (
           <>
-            <Text className="font-ui text-tx text-base font-semibold">Import results</Text>
+            <Text className="font-ui text-tx text-base font-semibold">{t('Import results')}</Text>
             <Text className="font-ui text-mu text-sm my-2">
               {counts.added} imported · {counts.duplicate} duplicates · {counts.skipped} skipped ·{' '}
               {counts.failed} failed
