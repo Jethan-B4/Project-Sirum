@@ -8,11 +8,11 @@
 
 | Area | Current reference |
 | --- | --- |
-| **Release** | [v1.5.0](./android-releases.md#v150-signed-android-build) · code 8 · original package `com.jethan44.sirum`. The v1.3.0 reader remains separate. |
+| **Release** | [v1.6.0](./android-releases.md#v160-signed-android-build) · code 9 · original package `com.jethan44.sirum`. The v1.3.0 reader remains separate. |
 | **Repository** | [Project Sirum](https://github.com/Jethan-B4/Project-Sirum) · develop on `testing`, publish reviewed releases on `master` when requested. |
 | **Runtime** | Expo 58.1.0, React Native, Expo Router, NativeWind v4, SQLite, TypeScript and Node 24. EPUB parsing uses fflate, fast-xml-parser and htmlparser2. |
 | **Environment** | Windows and PowerShell. Find test books and references in `local/`. Use a short path for native builds. |
-| **User features** | [Reader Guide](../guide/reader-guide.md) · [Current changes](./development-progress.md#v150-android-release) · [Optional Google sync](./cloud-sync.md) |
+| **User features** | [Reader Guide](../guide/reader-guide.md) · [Current changes](./development-progress.md#v160-android-release) · [Optional Google sync](./cloud-sync.md) |
 | **Distribution** | The updater reads the latest stable GitHub release. [Publication instructions](./android-releases.md#publish-through-github) |
 
 ## 2. Owner's working rules (follow these)
@@ -25,9 +25,9 @@
 6. The owner sends numbered change lists. Address every item, state how each was verified, and say plainly what could not be verified (no device, iOS, final visuals). Ask a short question only when a fact is truly missing (for example, the credited development location). The owner answered "just use the GitHub repository".
 7. UI details the owner cares about: compact and consistent controls, theme-aware colors, press and hold feedback, responsive layouts (small screens and 140% text), reduced-motion support, and smooth transitions.
 
-**Unreleased after v1.5.0** · See [reader and storage patch](./development-progress.md#unreleased-android-reader-and-storage-patch). The local **/spine** and **/source** directory suffixes are source-reading markers. Do not assume each document has extracted text files. Preserve local chapter offsets when changing backup or sync code. The native Android module now also owns persisted file access, shortcut artwork and system notifications. Use a new native development build to test these features.
+**Upgrading to v1.6.0** · Recommend a folder export, keep the original installation and run **Reduce book storage** explicitly. [Upgrade instructions](../guide/reader-guide.md#updating-on-android). The local **/spine** and **/source** directory suffixes are source-reading markers. Do not assume each document has extracted text files. Preserve local chapter offsets when changing backup or sync code. The native Android module now also owns persisted file access, shortcut artwork and system notifications. Test these features with a native build.
 
-The development branch adds persistent import history, storage measurements and local reading-data backups. A dedicated backup directory is selected on the first export or in Settings. Its path and detected backup files are available under Settings → Backups. The versioned format matches reimported books by content hash. See the [reader guide](../guide/reader-guide.md#import-history-storage-and-backups).
+Sirum includes persistent import history, storage measurements and local reading-data backups. A dedicated backup directory is selected on the first export or in Settings. Its path and detected backup files are available under Settings → Backups. The versioned format matches reimported books by content hash. See the [reader guide](../guide/reader-guide.md#import-history-storage-and-backups).
 
 ## 3. Docs map
 
@@ -40,7 +40,7 @@ The development branch adds persistent import history, storage measurements and 
 | `guide/reader-guide.md` | User-facing reader instructions |
 | `docs/building-and-packaging.md` | Android build, sign, verify, and upgrade-test steps |
 | `docs/android-releases.md` | Release identity, signing continuity, GitHub publishing |
-| `docs/changelog-v1.5.0.md` | Current Android release notes and instructions for existing installations |
+| `docs/changelog-v1.6.0.md` | Current Android release notes and instructions for existing installations |
 
 ## 4. Code map (key files)
 
@@ -97,9 +97,17 @@ The development branch adds persistent import history, storage measurements and 
 
 Follow the [build and packaging guide](./building-and-packaging.md) for EAS or local Windows packaging, signing and verification. Release APKs use `sirum-<version>.apk` regardless of the Android application ID.
 
-The owner requested a local signed **v1.5.0** build. Publish only on request, using the [versioned release notes](./changelog-v1.5.0.md). Keep public instructions in the [Reader Guide](../guide/reader-guide.md).
+The owner requested a local signed **v1.6.0** build. Publish only on request, using the [versioned release notes](./changelog-v1.6.0.md). Keep public instructions in the [Reader Guide](../guide/reader-guide.md).
 
 ## 9. Testing notes
+
+### v1.6.0 signed release
+
+**Local artifact** · `releases/android/sirum-1.6.0.apk` · code 9 · based on `testing` at `05615bf` plus the release changes. Follow the [release record](./android-releases.md#v160-signed-android-build) for the checksum, storage measurements and upgrade results. No tag or publication.
+
+- The existing short-path workspace `C:/sr140` held the same dependency lock before the version bump. The source, module and runtime assets were checked against the repository. See `C:/sr140/build-1.6.0.log` for the offline Gradle build. Sign using the repository script. Keep signing materials out of the short-path workspace.
+- The upgrade test uses an isolated, read-only Android API 37 emulator. The temporary helper is `%TEMP%/sirum-160-upgrade.py`. Repeat with the [packaging checklist](./building-and-packaging.md#check-installation-and-distribute). Use the APK installed over the previous release to check the saved position, old folder backup and in-place storage conversion. The first test emulator stalled in Android system services before the upgrade. A fresh read-only instance completed the test. Its first post-upgrade launch required a relaunch. Subsequent cold starts passed. Check on a physical device before publishing. The test emulator was closed. Leave existing workspaces and test files for the owner.
+- Run lint, TypeScript and all 99 Node tests. For focused checks, run `node --test scripts/github-release.test.mjs scripts/source-book.test.mjs scripts/storage-maintenance.test.mjs scripts/reading-backup.test.mjs`.
 
 ### v1.5.0 signed release
 
@@ -107,7 +115,7 @@ The owner requested a local signed **v1.5.0** build. Publish only on request, us
 
 | Location | Status |
 | --- | --- |
-| `C:/sr140` | Reused for **v1.5.0** with the same dependencies. Native output now belongs to v1.5.0. The 1.4.0 logs and rejected startup build are historical. Never distribute the rejected APK. |
+| `C:/sr140` | Reused for **v1.5.0** with the same dependencies. The release workspace has since been reused for v1.6.0. The 1.4.0 logs and rejected startup build are historical. Never distribute the rejected APK. |
 | `C:/sr140/build-1.5.0.log` | Successful offline Gradle build. The Room constructor survived R8. The signed APK in the repository is the distribution copy. |
 | `%TEMP%/sirum150-*`, `SirumQA150.txt`, `Illustrated150.epub` | Disposable emulator logs, screenshots and two synthetic test books. Leave file cleanup to the owner. |
 | Earlier workspaces | No changes to `C:/srbqa1`, `C:/sr120`, `C:/sr130` or `C:/sr130-native-before-131`. Their historical notes follow. |

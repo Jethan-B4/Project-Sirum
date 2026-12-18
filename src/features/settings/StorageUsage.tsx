@@ -13,13 +13,13 @@ import { OptionGroup, Section, PrimaryButton } from '@/components/ui/controls';
 import { formatBytes } from '@/lib/formatBytes';
 import { storage, summarizeBooks, trimTemporaryFiles } from './storageMaintenance';
 
-type Book = { id: string; title: string; size_bytes: number | null; deleted_at: string | null };
+type Book = { id: string; title: string; size_bytes: number | null; deleted_at: string | null; text_dir: string | null };
 const stored = 'deleted_at IS NULL OR device_files_erased=0';
 
 async function libraryFiles() {
   const db = await getDb();
   const rows = await db.getAllAsync<Book & {local_uri: string | null}>(
-    'SELECT id,title,size_bytes,local_uri,deleted_at FROM documents WHERE ' + stored + ' ORDER BY title');
+    'SELECT id,title,size_bytes,local_uri,deleted_at,text_dir FROM documents WHERE ' + stored + ' ORDER BY title');
   for (const book of rows) {
     if (book.deleted_at !== null || book.size_bytes !== null || !book.local_uri) continue;
     const info = await getInfoAsync(book.local_uri).catch(() => null);
@@ -50,7 +50,7 @@ export function StorageUsage() {
     return () => { active = false; };
   }, []));
   const usage = report?.usage;
-  const { books, retained } = useMemo(() => summarizeBooks(report?.rows ?? [], usage), [report, usage]);
+  const { books, retained, olderImports } = useMemo(() => summarizeBooks(report?.rows ?? [], usage), [report, usage]);
   const known = books.filter(book => book.bytes !== null);
 
   async function maintain(action: 'compress' | 'clear' | 'link') {
@@ -100,7 +100,7 @@ export function StorageUsage() {
           }
         }
         const message = (saved ? 'Freed ' + formatBytes(saved) + '.' : 'No space reclaimed.') +
-          (kept ? ' Kept unverified chapter files for ' + kept + ' books.' : '');
+          (kept ? ' Kept chapter files for ' + kept + (kept === 1 ? ' book' : ' books') + ' that could not be verified.' : '');
         setSummary(message);
         notify('storage', 'Storage check finished', message);
       }
@@ -144,8 +144,9 @@ export function StorageUsage() {
         <Metric label="Chapter files, covers and fonts" value={formatBytes(usage.derived)} />
         {retained > 0 && <Text className="font-ui text-mu text-[13px]">These totals include {formatBytes(retained)} in recoverable copies of removed books.</Text>}
       </>}
-      {(!!books.length || retained > 0) && <>
-        <Text className="font-ui text-mu text-[13px]">Check older imports and recoverable copies against their originals. Remove verified extractions and compress remaining chapter files. Keep original books and reading data.</Text>
+      {olderImports > 0 && <>
+        <Text className="font-ui text-tx">{olderImports === 1 ? '1 older import' : olderImports + ' older imports'}</Text>
+        <Text className="font-ui text-mu text-[13px]">Updates keep older chapter files. Check them against the originals, including recoverable books. Sirum removes verified copies and compresses remaining chapters. Originals and reading data stay safe.</Text>
         <PrimaryButton ghost label={busy === 'compress' ? 'Checking…' : 'Reduce book storage'} disabled={!!busy} onPress={() => void maintain('compress')} />
       </>}
       {supportsLinks && !!usage?.originals && <OptionGroup title="Link existing books" detail="Free space used by private copies">

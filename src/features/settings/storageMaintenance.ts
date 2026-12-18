@@ -30,12 +30,14 @@ export async function trimTemporaryFiles(manual = false) {
   return trimmed;
 }
 
-export function summarizeBooks<T extends { id: string; deleted_at: string | null; size_bytes: number | null }>(
+export function summarizeBooks<T extends { id: string; deleted_at: string | null; size_bytes: number | null; text_dir?: string | null }>(
   rows: T[], usage?: Usage | null,
 ) {
   let retained = 0;
+  let olderImports = 0;
   const books = [];
   for (const row of rows) {
+    if (row.text_dir?.endsWith('/chapters')) olderImports++;
     const bytes = usage?.bookBytes?.[row.id];
     if (row.deleted_at !== null) {
       retained += bytes ?? 0;
@@ -45,5 +47,5 @@ export function summarizeBooks<T extends { id: string; deleted_at: string | null
     }
   }
   books.sort((a, b) => (b.bytes ?? -1) - (a.bytes ?? -1));
-  return { books, retained };
+  return { books, retained, olderImports };
 }

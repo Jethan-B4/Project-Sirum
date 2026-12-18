@@ -1,8 +1,8 @@
 # Building and packaging Sirum for Android
 
-*Android v1.5.0 · version code 8 · Node 24 · Expo SDK 58*
+*Android v1.6.0 · version code 9 · Node 24 · Expo SDK 58*
 
-[Release record](./android-releases.md#v150-signed-android-build) · [Release notes](./changelog-v1.5.0.md) · [Upgrade steps](#check-installation-and-distribute)
+[Release record](./android-releases.md#v160-signed-android-build) · [Release notes](./changelog-v1.6.0.md) · [Upgrade steps](#check-installation-and-distribute)
 
 ## During development
 
@@ -37,7 +37,7 @@ Runtime images live in **assets/images/**. Find [original artwork](../assets/des
 3. For the authorized version, update `expo.version` and increment `expo.android.versionCode` in `app.json`. Match the version in `package.json` and the root entries of `package-lock.json`. Write the versioned release notes in `docs/changelog-v<version>.md` before running Expo. The app configuration bundles this Markdown into the release for offline use.
 4. Use the project’s existing release signing identity. [Release signing](./android-releases.md#preserve-the-release-identity)
 
-**Upgrade baseline** · Use the signed v1.4.0 release and record the test book’s reading percentage and bookmark before updating.
+**Upgrade baseline** · In signed v1.5.0, import a TXT and an illustrated EPUB. Open both. Bookmark the TXT and record the reading percentage. Under **Settings → Import and storage** export and verify a folder backup. Record the installation, cache and book sizes separately.
 
 **Check a cold launch of the optimized release.** Scheduled backups use WorkManager. Room creates `androidx.work.impl.WorkDatabase_Impl` through reflection during Android startup. Keep its public no-argument constructor through `expo-build-properties` in `app.json`. After prebuild, verify the generated rule in `android/app/proguard-rules.pro`. If the app fails before the splash screen, check AndroidRuntime in Logcat and the R8 reports under `android/app/build/outputs/mapping/release/`. Debug builds can miss this failure.
 
@@ -49,10 +49,10 @@ The `production` profile in `eas.json` builds a signed APK using the version in 
 npx eas-cli@latest build --platform android --profile production
 ~~~
 
-Save the signed artifact as `releases/android/sirum-1.5.0.apk`. Inspect it with Android Build Tools before the upgrade test.
+Save the signed artifact as `releases/android/sirum-1.6.0.apk`. Inspect it with Android Build Tools before the upgrade test.
 
 ~~~powershell
-$apk = 'releases/android/sirum-1.5.0.apk'
+$apk = 'releases/android/sirum-1.6.0.apk'
 $tools = Join-Path $env:ANDROID_HOME 'build-tools/37.0.0'
 & (Join-Path $tools 'aapt2.exe') dump badging $apk | Select-Object -First 1
 & (Join-Path $tools 'apksigner.bat') verify --verbose --print-certs $apk
@@ -78,7 +78,9 @@ Prebuild generates the native Android project. Review any tracked changes it pro
 
 ## Check installation and distribute
 
-1. In signed v1.4.0, import a book and save a position and bookmark. Install `sirum-1.5.0.apk` over it. Check that Android kept the original app and that the book reopens with its saved progress and bookmark.
+1. **Test the signed upgrade.** Install `sirum-1.6.0.apk` over v1.5.0 with `adb -s <serial> install --no-streaming -r releases/android/sirum-1.6.0.apk`. Compare the app ID, first installation time and installed APK checksum. Confirm both books, the saved position, bookmark, backup folder and offline release notes.
+   - In **Import and storage**, verify the count of older imports. Compare book storage before and after **Reduce book storage**. Reopen the illustrated chapter and check the TXT bookmark.
+   - Test **Link existing books** against the originals. Restart and verify the books again. Use the [reader upgrade instructions](../guide/reader-guide.md#updating-on-android) when answering questions about uninstalling, backups and sync.
 2. **After review**, commit the source, version metadata and documentation. Keep the APK as a local release artifact. The repository tracks the initial 1.0.0 APK and ignores subsequent APKs.
-3. **When publication is authorized**, tag the reviewed source, attach the single signed `sirum-1.5.0.apk` to the v1.5.0 GitHub Release, and use the versioned changelog as the description. Mark the release **Latest**. [Publication command](./android-releases.md#publish-through-github)
-4. After publication, check that **Settings → About → App updates** in v1.4.0 offers the published APK.
+3. **When publication is authorized**, tag the reviewed source, attach the single signed `sirum-1.6.0.apk` to the v1.6.0 GitHub Release, and use the versioned changelog as the description. Mark the release **Latest**. [Publication command](./android-releases.md#publish-through-github)
+4. After publication, check that **Settings → About → App updates** in v1.5.0 offers the published APK.

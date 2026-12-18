@@ -3,6 +3,7 @@ import * as FS from 'expo-file-system/legacy';
 import { getDb } from '@/db/client';
 import { access } from '../library/bookAccess';
 import { fromSource, sourceBook } from '@/formats/sourceBook';
+import { openArchive } from '@/formats/epub/importEpub';
 import { chapters } from '@/db/repositories/chapters';
 import type { DocumentRow } from '@/db/repositories/documents';
 import { readChapterFile } from '@/formats/chapterStorage';
@@ -53,6 +54,9 @@ export async function linkPrivateCopy(uri: string, progress: (fraction: number) 
   if (await original.digest('SHA-256') !== hash || !await access?.retainBook?.(uri)) return false;
   try {
     if (await new File(uri).digest('SHA-256') !== hash) return false;
+    // A successful streaming digest alone doesn't prove that the reader can
+    // seek through this provider's EPUB. Exercise the same archive handle first.
+    if (book.format === 'epub') (await openArchive(uri)).close();
     const result = await db.runAsync(
       'UPDATE documents SET local_uri=? WHERE id=? AND local_uri=? AND deleted_at IS NULL AND content_hash=?',
       uri, book.id, book.local_uri, hash);

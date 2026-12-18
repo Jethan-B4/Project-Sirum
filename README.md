@@ -10,7 +10,7 @@ Sirum is an offline EPUB and TXT reader for Android. Import books from your devi
 
 ## Download and updates
 
-Keep your installed copy of Sirum and accept the update when prompted. You can also check in **Settings → About → App updates**. Version 1.3.1 updates v1.2.0 and earlier releases in place and keeps your library. [GitHub Releases](https://github.com/Jethan-B4/Project-Sirum/releases) · [Reader guide](./guide/reader-guide.md#updating-on-android)
+Keep your installed copy of Sirum and accept the update when prompted. You can also check in **Settings → About → App updates**. We recommend exporting a reading data backup before updating. Keep your original book files separately. [GitHub Releases](https://github.com/Jethan-B4/Project-Sirum/releases) · [Reader guide](./guide/reader-guide.md#updating-on-android)
 
 ## Contact
 

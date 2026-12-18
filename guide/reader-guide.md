@@ -2,7 +2,7 @@
 
 *Read EPUB and TXT books offline.*
 
-*Includes unreleased Android changes after v1.5.0.* New here? Start with [your first book](#open-your-first-book). Upgrading? Check [storage](#check-storage), [home screen titles](#android-home-screen) and [optional sync](#sync-with-google).
+*Android v1.6.0.* New here? Start with [your first book](#open-your-first-book). Upgrading? Check [storage](#check-storage), [home screen titles](#android-home-screen) and [optional sync](#sync-with-google).
 
 [First book](#open-your-first-book) · [Reading](#reading-flow) · [Notes](#highlights-and-notes) · [Library](#importing-and-organizing-books) · [Backups](#import-history-storage-and-backups) · [Sync](#sync-with-google) · [Themes](#appearance) · [Display](#reading-display) · [Updates](#updating-on-android)
 
@@ -164,7 +164,7 @@ Open **Settings → Import and storage → Storage usage**. On Android, the tota
 **To free space without losing your reading data**
 
 1. On Android, tap **Clear temporary files** to remove cached images, obsolete installers and old temporary copies. Sirum protects pending downloads and recent work. Some Android cache may remain or grow back.
-2. Tap **Reduce book storage** to verify older extractions against each original, including recoverable books. Sirum removes reproducible chapter files and keeps the book, index and annotations. The first check can take time for large libraries.
+2. Look for a count of **older imports**. If shown, tap **Reduce book storage** to check the original and compare all chapter text, including recoverable books. Sirum removes reproducible files and keeps the book, index and annotations. When a match cannot be verified, the chapter files stay and may be compressed. The check can take time for large libraries. The button disappears when no older imports remain.
 3. To reclaim space from existing private book copies on Android, open **Link existing books → Choose originals and link matches**. Choose the originals you intend to keep. Sirum removes a private copy only after matching the file contents and securing lasting access. Keep backups of your originals.
 
 Sirum aims for **100 MB** of installed app and data. Android's installed files, downloaded updates, large illustrations, private copies and growing reading data can take the total above this target. Linking an existing file saves space inside Sirum. The original still occupies device storage.
@@ -259,13 +259,12 @@ Allow notifications when prompted to see available updates, download progress, i
 
 ## Updating on Android
 
-1. Keep your existing installation. Check **Settings → About → App updates** or accept the update prompt.
-2. Download the APK and choose **Update** in Android’s installer. Open Sirum to continue reading.
-3. Revisit **Last release notes** in **About** at any time, even offline.
+**Keep the current app installed.** Choose **Update** over v1.5.0 or an earlier original installation, including one labeled **Sirum Library Transfer**. Uninstalling or using Android’s **Clear storage** can erase your books and reading data. Keep the separate v1.3.0 reader if you need data saved only there.
 
-**Coming from v1.4.0 or an older original installation?** Version 1.5.0 updates it in place, including an installation labeled **Sirum Library Transfer**.
-
-**Also installed the separate v1.3.0 reader?** Keep that app if you still need books or annotations saved only there. They stay in that installation.
+1. **Before updating**, we recommend a folder backup. In v1.5.0, go to **Settings → Import and storage → Reading data backup → Export backup**. Choose a folder outside the app and check **Last backup**. Keep original EPUBs, TXTs and any custom artwork separately. [Google sync](#sync-with-google) is optional. Neither method includes book files or covers.
+2. **Install over your current version.** Open the signed APK or use **Settings → About → App updates** once the release is published. If Android asks you to uninstall, cancel and check the package source. Open Sirum and check a recent book and bookmark. A normal update requires no reimport, restore or sign-in.
+3. **Reclaim space when convenient.** Startup clears stale temporary files and obsolete update downloads. New imports read chapters on demand. Existing extracted chapters stay until you run **Settings → Import and storage → Storage usage → Reduce book storage**. See [Check storage](#check-storage) for the optional step to link your originals.
+4. **After updating**, find exports under **Settings → Backups**. If you sync, update both devices before sharing data for new imports. You can revisit **Settings → About → Last release notes** offline.
 
 ## Welcome tour
 

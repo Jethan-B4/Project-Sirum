@@ -11,6 +11,7 @@ const data = new Map();
 const closed = [];
 const changes = [];
 const unlinked = [];
+let seekUnavailable = false;
 export class File {
   constructor(...path) { this.uri = path.join('/'); }
   get exists() { return data.has(this.uri); }
@@ -21,6 +22,7 @@ export class File {
   delete() { data.delete(this.uri); }
   open(mode) {
     assert.equal(mode, 'read');
+    if (seekUnavailable && this.uri.startsWith('content:')) throw new Error('Cannot seek');
     const bytes = data.get(this.uri);
     return { size: bytes.length, offset: 0, close: () => closed.push(this.uri),
       async readBytes(n) {
@@ -109,5 +111,17 @@ test('legacy storage retains mismatched text and only removes a verified private
   assert.equal(changes[1][1], uri);
   assert.ok(!data.has(privatePath));
   assert.ok(data.has(uri));
+});
+test('a streamable EPUB without reader seek access keeps its private original', async () => {
+  const privatePath = root + '/original.epub';
+  data.set(privatePath, book);
+  stored = { ...doc, local_uri: privatePath, text_dir: root + '/source', chapter_count: 1 };
+  const before = changes.length;
+  seekUnavailable = true;
+  try {
+    await assert.rejects(linkPrivateCopy(uri, () => {}), /Cannot seek/);
+    assert.equal(changes.length, before);
+    assert.ok(data.has(privatePath));
+  } finally { seekUnavailable = false; }
 });
 test.after(() => hook.deregister());

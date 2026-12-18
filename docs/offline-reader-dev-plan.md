@@ -1465,7 +1465,7 @@ These are local-data rules for an app that stores books, notes, and (later) an a
 | **M8** | Sync v1 | Partial | Additive account snapshots and revision checks implemented. Validate live RLS and two-device sync. |
 | **M9** | Hardening | Partial | Large-book regression tests and Android emulator coverage are in place. Profile release builds on lower-end physical devices and expand the EPUB corpus (9.2). |
 | **M10** | Beta | ⬜ Not started | TestFlight / Play internal testing. |
-| **M11** | Release | Partial | The [v1.5.0 Android build](./android-releases.md#v150-signed-android-build) adds library shortcuts, chapter compression and optional Google sync. Store submission and production monitoring remain open. |
+| **M11** | Release | Partial | The [v1.6.0 Android build](./android-releases.md#v160-signed-android-build) adds on-demand reading, linked originals, upgrade storage checks and notifications. Store submission and production monitoring remain open. |
 
 ---
 

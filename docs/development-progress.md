@@ -2,9 +2,11 @@
 
 *Last updated December 18, 2026* · [Development plan](./offline-reader-dev-plan.md) · [Reader Guide](../guide/reader-guide.md)
 
-## Unreleased Android reader and storage patch
+## v1.6.0 Android release
 
-This development build adds local Android notifications for available releases, APK download and verification, import totals, storage work and failed scheduled backups. Permission is requested in context. Android controls delivery. The existing installer still checks length and SHA-256. There is no new background download service.
+**Android code 9** · [Release notes](./changelog-v1.6.0.md) · [APK verification](./android-releases.md#v160-signed-android-build) · [Build steps](./building-and-packaging.md)
+
+This release adds local Android notifications for available releases, APK download and verification, import totals, storage work and failed scheduled backups. Permission is requested in context. Android controls delivery. The existing installer still checks length and SHA-256. There is no new background download service.
 
 ### Imports and reading
 
@@ -24,11 +26,19 @@ The local Lithium 0.24.6.1 APK was inspected statically for folder, scanning, ZI
 
 A Node fixture run measured directory and metadata I/O separately from hashing. Overgeared read 286,398 bytes of 11,776,804 and indexed 2,062 sections. Lord of the Mysteries read 463,900 of 69,433,242 bytes and indexed 1,469 sections. Catching Fire read 111,866 of 512,965 bytes for 29 sections. These figures exclude copying, hashing, image resizing and database writes.
 
-### Verification on December 18, 2026
+### Release checks on December 18, 2026
+
+- The storage page counts older imports including recoverable titles and hides the reduction action when none remain. Help explains how to update in place. Before replacing a private EPUB, the reader now opens the selected archive through its seekable file handle as well as matching the hashes.
+- Expo lint, TypeScript and 99 automated tests passed. Regression cases include upgrade availability from v1.5.0, counting legacy files and retaining private originals when a provider supports streaming but fails random access.
+- The offline Windows Gradle release build succeeded. The signed universal APK passed the package checks recorded in the [Android release log](./android-releases.md#v160-signed-android-build).
+- On a signed v1.5.0 to v1.6.0 upgrade, position and bookmark both stayed at 5% through storage reduction, linking and restart. An illustration rendered from the linked EPUB. The backup preview opened from the existing folder. The two-book sample measured 100.7 MB after updating and 99.4 MB after all three optional cleanup actions.
+- On the first launch after the upgrade, the emulator stayed on the splash screen until the app was relaunched. This did not recur on subsequent cold starts or on a second installation of the signed v1.6.0 APK. Verify a physical-device upgrade before publishing. A folder scan recognized two duplicates and linked a third book, which reopened after restarting. Android delivered storage and import notifications.
+
+### Development checks before packaging
 
 - Expo lint, TypeScript, 97 Node tests, the Android module’s debug Kotlin compile and whitespace checks passed. A separate full archive test read all 3,560 indexed sections in the three local EPUBs and checked their ZIP integrity.
 - Expo Go on a read-only Android emulator imported a 12-section fixture alongside an existing duplicate. It opened a legacy book and the new fixture, counted 12 matching lines, jumped to section 2, cleared a held selection after a trip to History, and displayed estimated pages and original size in List view.
-- Use a native build for system notifications, persisted file grants after reboot, native shortcut artwork and installed storage measurements. The test used private-copy mode in Expo Go. Physical-device feel, prolonged storage, live update installation and iOS remain unverified. No release was built.
+- Use a native build for system notifications, persisted file grants after reboot, native shortcut artwork and installed storage measurements. The test used private-copy mode in Expo Go. Physical-device feel, prolonged storage, live update installation and iOS remain unverified. These early checks used the development build.
 
 ## v1.5.0 Android release
 
@@ -60,7 +70,7 @@ A Node fixture run measured directory and metadata I/O separately from hashing. 
 
 ## v1.4.0 Android release
 
-The [release notes](./changelog-v1.4.0.md) cover the changes since v1.3.1. Android code 7 keeps the original package ID. The [Reader Guide](../guide/reader-guide.md) now opens with a quick start and links to common tasks, including a separate restore checklist.
+The [release notes](https://github.com/Jethan-B4/Project-Sirum/blob/e27c5e5f6335a5dd2165b9a3530dc464a2617d2e/docs/changelog-v1.4.0.md) cover the changes since v1.3.1. Android code 7 keeps the original package ID. The [Reader Guide](../guide/reader-guide.md) now opens with a quick start and links to common tasks, including a separate restore checklist.
 
 The release review added a message when search reaches 200 matching lines. If access to a backup folder fails, the restore picker clears stale entries and still offers **Browse other files**. A temporary file cleanup failure no longer changes the reported result of a cover edit.
 

@@ -60,6 +60,15 @@ test('private book totals sort by disk use and separate recoverable copies from 
   assert.deepEqual(summarizeBooks(rows).books.map(b => b.bytes), [30, 10, 8]);
 });
 
+test('only older imports and recoverable extractions need the storage check after upgrading', async () => {
+  const { summarizeBooks } = await import('../src/features/settings/storageMaintenance.ts');
+  const rows = ['/chapters', '/chapters', '/spine', '/source', null].map((text_dir, index) => ({
+    id: String(index), deleted_at: index === 1 ? 'removed' : null, size_bytes: null, text_dir,
+  }));
+  assert.equal(summarizeBooks(rows).olderImports, 2);
+  assert.equal(summarizeBooks(rows.slice(2)).olderImports, 0);
+});
+
 test('interrupted or invalid APKs are discarded and a verified download can be reused', async () => {
   const { verifiedApkFile } = await import('../src/features/updates/androidInstaller.ts');
   const download = () => verifiedApkFile({ size: 50, digest: 'ok' }, 'sirum-update.apk', () => {});
