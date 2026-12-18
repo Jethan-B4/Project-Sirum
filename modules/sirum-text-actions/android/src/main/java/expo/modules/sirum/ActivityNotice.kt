@@ -13,11 +13,11 @@ internal object ActivityNotice {
   fun show(context: Context, kind: String, title: String, body: String, progress: Int?) {
     val manager = context.getSystemService(NotificationManager::class.java) ?: return
     if (!manager.areNotificationsEnabled()) return
-    val id = when (kind) { "update" -> 1; "import" -> 2; "backup" -> 3; else -> 4 }
+    val id = when (kind) { "update" -> 1; "import" -> 2; "backup" -> 3; "sync" -> 5; else -> 4 }
     if (title.isEmpty()) { manager.cancel(id); return }
     val channel = "sirum_" + kind
     val builder = if (Build.VERSION.SDK_INT >= 26) {
-      val label = when (kind) { "update" -> "App updates"; "import" -> "Book imports"; else -> "Backups and storage" }
+      val label = when (kind) { "sync" -> "Reading data sync"; "update" -> "App updates"; "import" -> "Book imports"; else -> "Backups and storage" }
       manager.createNotificationChannel(NotificationChannel(channel, label, NotificationManager.IMPORTANCE_LOW))
       Notification.Builder(context, channel).apply { if (progress != null) setTimeoutAfter(30 * 60 * 1000L) }
     } else Notification.Builder(context).setPriority(Notification.PRIORITY_LOW)

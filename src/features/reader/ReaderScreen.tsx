@@ -1,3 +1,4 @@
+import { useTranslate } from '@/features/settings/useTranslate';
 import { fromSource, sourceBook } from '@/formats/sourceBook';
 import { prepareImages } from '@/formats/epub/bookImages';
 import { SkeletonWave } from '@/components/ui/SkeletonWave';
@@ -12,9 +13,9 @@ import { createChapterCache } from './chapterCache';
 import { consumePassage, rememberPassage, type ReaderLocation } from './readerHistory';
 import type { Direction } from './useSwipeTurn';
 import { StatusBar } from 'expo-status-bar';
-import { Stack, useIsFocused, useFocusEffect, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
+import { useIsFocused, useFocusEffect, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from 'react';
-import { ActivityIndicator, AccessibilityInfo, Animated, BackHandler, Easing, Linking, AppState, Platform, Pressable, Share, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, AccessibilityInfo, Animated, BackHandler, Easing, Linking, AppState, Pressable, Share, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { readChapterFile } from '@/formats/chapterStorage';
@@ -23,7 +24,7 @@ import { useReaderBrightness } from './useReaderBrightness';
 import { useKeepAwake } from 'expo-keep-awake';
 
 import { AppBar, Screen, useChrome } from '@/components/chrome/app-bar';
-import { Icon, IconButton } from '@/components/ui/icon';
+import { Icon, IconButton, IconPressable } from '@/components/ui/icon';
 import { pressFeedback } from '@/components/ui/press-feedback';
 import { bookmarks as bookmarksRepo } from '@/db/repositories/bookmarks';
 import { chapters as chaptersRepo } from '@/db/repositories/chapters';
@@ -113,13 +114,14 @@ export default function ReaderScreen() {
 }
 
 function BookReader({ id }: { id: string }) {
+  const t = useTranslate();
   const router = useRouter();
   const { width: winWidth, height: winHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [viewportHeight, setViewportHeight] = useState(winHeight);
   const { get, getJson, setJson, has, set, remove } = useSettings();
   const { toast } = useChrome();
-  const { accent, name: themeName } = useAppTheme();
+  const { accent, colors, name: themeName } = useAppTheme();
   useKeepAwake();
 
   const percentageMode = get(SettingKeys.readerPercentageMode);
@@ -767,7 +769,6 @@ function BookReader({ id }: { id: string }) {
     else void returnToPassage();
   }
   const disableBackGuard = usePreventRemove(handleBackInBook, readerBack);
-  const [exitOpacity] = useState(() => new Animated.Value(1));
   const exiting = useRef(false);
   function openLibrary() {
     if (exiting.current) return;
@@ -775,10 +776,7 @@ function BookReader({ id }: { id: string }) {
     request.current++;
     setLeavingForLibrary(true);
     disableBackGuard();
-    const leave = () => router.dismissTo('/');
-    if (reducedMotion) { leave(); return; }
-    Animated.timing(exitOpacity, { toValue: 0, duration: { fast: 120, balanced: 190, relaxed: 270 }[get(SettingKeys.motionTiming)],
-      easing: Easing.out(Easing.quad), useNativeDriver: true }).start(({ finished }) => { if (finished) leave(); });
+    router.dismissTo('/');
   }
   const backAction = useRef(readerBack);
   useLayoutEffect(() => { backAction.current = readerBack; });
@@ -1104,11 +1102,9 @@ function BookReader({ id }: { id: string }) {
 
   return (
     <ReadingDim.Provider value={readingDimOpacity(brightnessSetting)}><ReaderMotion.Provider value={{ duration, slide: transition === 'slide' }}>
-      {Platform.OS === 'ios' ? <Stack.Screen options={{ statusBarHidden: hideStatusBar,
-        statusBarAnimation: reducedMotion ? 'none' : 'fade', statusBarStyle: themeName === 'dark' ? 'light' : 'dark' }} />
-        : focused && <StatusBar style={themeName === 'dark' ? 'light' : 'dark'} hidden={hideStatusBar}
+      {focused && <StatusBar style={themeName === 'dark' ? 'light' : 'dark'} hidden={hideStatusBar}
           animated={!reducedMotion} hideTransitionAnimation="fade" />}
-      <Animated.View pointerEvents={leavingForLibrary ? 'none' : 'auto'} className="flex-1" style={{ opacity: exitOpacity, backgroundColor: style.bg }} onLayout={e => setViewportHeight(e.nativeEvent.layout.height)}>
+      <Animated.View pointerEvents={leavingForLibrary ? 'none' : 'auto'} className="flex-1" style={{ backgroundColor: style.bg }} onLayout={e => setViewportHeight(e.nativeEvent.layout.height)}>
         <Animated.View className="absolute top-0 left-0 right-0 z-10 bg-surface border-b border-line"
           pointerEvents={showControls ? 'auto' : 'none'} accessibilityElementsHidden={!showControls}
           importantForAccessibility={showControls ? 'auto' : 'no-hide-descendants'}
@@ -1127,15 +1123,10 @@ function BookReader({ id }: { id: string }) {
             ]}
             customAction={
               <View className="flex-row items-center">
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Display options"
-                  onPress={() => setOverlay('display')}
-                  className={`px-2 py-1 ${pressFeedback}`}>
-                  <Text className="font-ui text-tx text-[17px] font-semibold">
-                    Aa
-                  </Text>
-                </Pressable>
+                <IconPressable accessibilityRole="button" accessibilityLabel={t('Display options')}
+                  onPress={() => setOverlay('display')} className="min-h-11 min-w-11 items-center justify-center">
+                  <Text className="font-ui text-tx text-[17px] font-semibold">Aa</Text>
+                </IconPressable>
                 <IconButton
                   icon="ellipsis-vertical"
                   label="More"
@@ -1170,7 +1161,7 @@ function BookReader({ id }: { id: string }) {
                 }}
                 className={`flex-row items-center gap-3 px-5 py-3.5 ${pressFeedback}`}>
                 <Icon name={icon} size={18} tone="default" />
-                <Text className="font-ui text-tx text-[15px]">{label}</Text>
+                <Text className="font-ui text-tx text-[15px]">{t(label)}</Text>
               </Pressable>
             ))}
           </View>
@@ -1190,10 +1181,9 @@ function BookReader({ id }: { id: string }) {
           <View className="flex-1 items-center justify-center px-8">
             <Text className="font-ui text-mu text-center">No readable text found.</Text>
           </View>
-        ) : !ch || activeText === null ? (
-          chapterTitlePage(chIdx, true)
         ) : (
-          <ContentTransition loading={false} placeholder={chapterTitlePage(chIdx, true)}>
+          <ContentTransition loading={!ch || activeText === null} placeholder={chapterTitlePage(chIdx, true)}>
+            {ch && activeText !== null && <>
             <Animated.View pointerEvents={swipeTarget ? 'none' : 'auto'} accessibilityElementsHidden={!!swipeTarget}
               importantForAccessibility={swipeTarget ? 'no-hide-descendants' : 'auto'} style={{ flex: 1,
               opacity: pageMotion, transform: [{ translateX: pageMotion.interpolate({
@@ -1270,10 +1260,11 @@ function BookReader({ id }: { id: string }) {
                 onValueChange={previewSlider}
                 onSlidingComplete={finishSlider}
                 minimumTrackTintColor={accent.hex}
-                maximumTrackTintColor={'rgb(' + ThemePalettes[themeName].sf2.replace(/ /g, ',') + ')'}
+                maximumTrackTintColor={colors.ln}
                 thumbTintColor={accent.hex}
               />
             </Animated.View>
+            </>}
           </ContentTransition>
         )}
         {swipeTarget ? <View style={StyleSheet.absoluteFill}>{chapterTitlePage(swipeTarget.index, true)}</View>
@@ -1398,13 +1389,13 @@ function BookReader({ id }: { id: string }) {
             <View className="flex-row justify-end mt-4 gap-2">
               <Pressable className={`px-4 py-2 rounded-full ${pressFeedback}`}
                 onPress={() => { setPmDismissed(true); void set(SettingKeys.readerPercentageMode, 'chapter'); }}>
-                <Text className="font-ui text-accent font-semibold">Current chapter</Text>
+                <Text className="font-ui text-accent font-semibold">{t('Current chapter')}</Text>
               </Pressable>
               <Pressable
                 className={`px-4 py-2 rounded-full ${pressFeedback}`}
                 style={{ backgroundColor: accent.hex }}
                 onPress={() => { setPmDismissed(true); void set(SettingKeys.readerPercentageMode, 'book'); }}>
-                <Text className="font-ui font-semibold" style={{ color: contrastText(accent.hex) }}>Whole book</Text>
+                <Text className="font-ui font-semibold" style={{ color: contrastText(accent.hex) }}>{t('Whole book')}</Text>
               </Pressable>
             </View>
           </View>

@@ -1,6 +1,8 @@
+import { MotionModal } from '@/components/ui/MotionModal';
+import { useMotion } from '@/components/ui/useMotion';
 import { ReadingDimmer } from '@/components/ui/ReadingDimmer';
-import React, { createContext, useContext, useEffect, useLayoutEffect, useState } from 'react';
-import { Animated, BackHandler, Easing, Modal, StyleSheet, View } from 'react-native';
+import React, { createContext, useEffect, useLayoutEffect, useState } from 'react';
+import { Animated, BackHandler, Easing, StyleSheet, View } from 'react-native';
 
 export const ReaderMotion = createContext({ duration: 0, slide: false });
 
@@ -13,7 +15,7 @@ const OverlayContents = React.memo(function OverlayContents({ children }: { visi
 export function ReaderOverlay({ visible, inline, onClose, onShow, children }: {
   visible: boolean; inline?: boolean; onClose(): void; onShow?(): void; children: React.ReactNode;
 }) {
-  const { duration } = useContext(ReaderMotion);
+  const { duration } = useMotion();
   const [mounted, setMounted] = useState(visible);
   const [progress] = useState(() => new Animated.Value(0));
   if (inline && visible && !mounted) setMounted(true);
@@ -25,7 +27,7 @@ export function ReaderOverlay({ visible, inline, onClose, onShow, children }: {
       progress.setValue(target);
       return;
     }
-    const animation = Animated.timing(progress, { toValue: target, duration: Math.min(duration, visible ? 110 : 85), easing: Easing.out(Easing.cubic),
+    const animation = Animated.timing(progress, { toValue: target, duration: Math.round(duration * (visible ? 0.6 : 0.45)), easing: Easing.out(Easing.cubic),
       useNativeDriver: true, isInteraction: false });
     animation.start(({ finished }) => { if (finished && !visible) setMounted(false); });
     return () => animation.stop();
@@ -35,13 +37,13 @@ export function ReaderOverlay({ visible, inline, onClose, onShow, children }: {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => { onClose(); return true; });
     return () => sub.remove();
   }, [inline, visible, onClose]);
-  if (!inline) return <Modal visible={visible} onShow={onShow} transparent animationType={duration ? 'fade' : 'none'}
+  if (!inline) return <MotionModal visible={visible} onShow={onShow}
     statusBarTranslucent navigationBarTranslucent supportedOrientations={['portrait', 'landscape']} onRequestClose={onClose}>
     <View style={{ flex: 1 }} accessibilityViewIsModal>
-      <OverlayContents visible={visible}>{children}</OverlayContents>
+      {children}
       <ReadingDimmer />
     </View>
-  </Modal>;
+  </MotionModal>;
   if (!visible && !mounted) return null;
   return <Animated.View pointerEvents={visible ? 'box-none' : 'none'} accessibilityElementsHidden={!visible}
     importantForAccessibility={visible ? 'auto' : 'no-hide-descendants'} style={[StyleSheet.absoluteFill, { zIndex: 20, opacity: progress }]}>

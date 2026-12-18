@@ -1,3 +1,4 @@
+import { useTranslate } from '@/features/settings/useTranslate';
 import Slider from '@react-native-community/slider';
 import React from 'react';
 import { ChoiceDropdown, type ChoiceProps } from './ChoiceDropdown';
@@ -11,10 +12,11 @@ import { pressFeedback } from './press-feedback';
 export function ToggleRow({ label, value, onChange, disabled = false }: {
   label: string; value: boolean; onChange(value: boolean): void; disabled?: boolean;
 }) {
+  const t = useTranslate();
   const { accent } = useAppTheme();
-  return <Pressable accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: value, disabled }}
+  return <Pressable accessibilityRole="switch" accessibilityLabel={t(label)} accessibilityState={{ checked: value, disabled }}
     disabled={disabled} onPress={() => onChange(!value)} className="flex-row items-center justify-between gap-3 min-h-12 active:opacity-70">
-    <Text className="flex-1 font-ui text-tx">{label}</Text>
+    <Text className="flex-1 font-ui text-tx">{t(label)}</Text>
     <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Switch accessible={false} disabled={disabled} value={value} trackColor={{ true: accent.hex }} />
     </View>
@@ -33,6 +35,7 @@ export function Chip({
   onPress?: () => void;
   disabled?: boolean;
 }) {
+  const t = useTranslate();
   const { accent, colors } = useAppTheme();
   return (
     <Pressable
@@ -47,7 +50,7 @@ export function Chip({
       <Text
         className="font-ui text-tx"
         style={selected ? { color: contrastText(accent.acb) } : undefined}>
-        {label}
+        {t(label)}
       </Text>
     </Pressable>
   );
@@ -55,12 +58,14 @@ export function Chip({
 
 /** Keep short choices inline and present longer lists above the current screen. */
 export function SegmentedControl<T extends string | number | boolean>(props: ChoiceProps<T>) {
-  const { options, value, onChange, disabled } = props;
+  const t = useTranslate();
+  const { value, onChange, disabled } = props;
+  const options = props.options.map(([key, text]) => [key, t(text)] as const);
   const { colors, accent } = useAppTheme();
   const activeText = contrastText(accent.acb);
   const { width, fontScale } = useWindowDimensions();
   const crowded = options.some(([, label]) => (label.length * 7 * fontScale + 30) * options.length > width - 56);
-  if (options.length > 3 || crowded) return <ChoiceDropdown {...props} />;
+  if (options.length > 3 || crowded) return <ChoiceDropdown {...props} options={options} />;
   return <View className="flex-row rounded-full overflow-hidden my-1" accessibilityRole="radiogroup"
     style={{ borderWidth: 1, borderColor: colors.ln, opacity: disabled ? 0.45 : 1 }}>
     {options.map(([key, label], index) => {
@@ -86,10 +91,12 @@ export function Section({
   description?: string;
   children?: React.ReactNode;
 }) {
+  const t = useTranslate();
+  const { colors, isPureBlack } = useAppTheme();
   return (
-    <View className="bg-surface rounded-[14px] p-3.5 mb-3">
-      <Text accessibilityRole="header" className="font-ui text-tx text-base font-semibold">{title}</Text>
-      {description ? <Text className="font-ui text-mu text-[13px] mt-1 mb-2">{description}</Text> : <View className="mb-1" />}
+    <View className="bg-surface rounded-[14px] p-3.5 mb-3" style={isPureBlack && { borderWidth: 1, borderColor: colors.ln }}>
+      <Text accessibilityRole="header" className="font-ui text-tx text-base font-semibold">{t(title)}</Text>
+      {description ? <Text className="font-ui text-mu text-[13px] mt-1 mb-2">{t(description)}</Text> : <View className="mb-1" />}
       {children}
     </View>
   );
@@ -98,12 +105,13 @@ export function Section({
 export function OptionGroup({ title, detail, children }: {
   title: string; detail?: string; children: React.ReactNode;
 }) {
+  const t = useTranslate();
   const [expanded, setExpanded] = React.useState(false);
   return <View className="border-t border-line mt-2">
     <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpanded(v => !v)}
       className="min-h-12 flex-row gap-2 py-3 items-center active:opacity-70">
       <View className="flex-1">
-        <Text className="font-ui text-tx font-semibold">{title}</Text>
+        <Text className="font-ui text-tx font-semibold">{t(title)}</Text>
         {!!detail && <Text className="font-ui text-mu text-[13px] mt-1">{detail}</Text>}
       </View>
       <Icon name={expanded ? 'chevron-up' : 'chevron-down'} size={18} tone="muted" />
@@ -114,14 +122,16 @@ export function OptionGroup({ title, detail, children }: {
 
 /** Section heading inside sheets/pages (prototype `h3`). */
 export function SectionDivider({ children }: { children: React.ReactNode }) {
+  const t = useTranslate();
   const { colors } = useAppTheme();
   return <View style={{ borderTopColor: colors.ln, borderTopWidth: 1 }} className="mt-4 pt-3 mb-1">
-    <Text accessibilityRole="header" className="font-ui text-tx font-semibold">{children}</Text>
+    <Text accessibilityRole="header" className="font-ui text-tx font-semibold">{typeof children === 'string' ? t(children) : children}</Text>
   </View>;
 }
 
 export function SectionLabel({ children }: { children: React.ReactNode }) {
-  return <Text className="font-ui text-mu text-[13px] font-medium mt-4 mb-2">{children}</Text>;
+  const t = useTranslate();
+  return <Text className="font-ui text-mu text-[13px] font-medium mt-4 mb-2">{typeof children === 'string' ? t(children) : children}</Text>;
 }
 
 /** Labeled range slider (prototype `.sl` with input[type=range]). */
@@ -144,16 +154,17 @@ export function SliderRow({
   step: number;
   onChange: (v: number) => void;
 }) {
+  const t = useTranslate();
   const { accent, colors } = useAppTheme();
   const [draft, setDraft] = React.useState<number | null>(null);
   return (
     <View className="mb-3">
       <View className="flex-row justify-between mb-1">
-        <Text className="font-ui text-mu text-[13px]">{label}</Text>
+        <Text className="font-ui text-mu text-[13px]">{t(label)}</Text>
         <Text className="font-ui text-mu text-[13px] font-semibold">{commitUnit ? (draft ?? value) + commitUnit : display ?? value}</Text>
       </View>
       <Slider
-        accessibilityLabel={label}
+        accessibilityLabel={t(label)}
         minimumValue={min}
         maximumValue={max}
         step={step}
@@ -170,16 +181,17 @@ export function SliderRow({
 
 /** Primary button (prototype `.btn`). */
 export function PrimaryButton({
-  label,
+  label, literal,
   onPress,
   disabled,
   ghost,
 }: {
-  label: string;
+  label: string; literal?: boolean;
   onPress?: () => void;
   disabled?: boolean;
   ghost?: boolean;
 }) {
+  const t = useTranslate();
   const { accent } = useAppTheme();
   return (
     <Pressable
@@ -191,7 +203,7 @@ export function PrimaryButton({
       <Text
         className={ghost ? 'font-ui text-accent font-semibold underline' : 'font-ui font-semibold'}
         style={ghost ? undefined : { color: contrastText(accent.hex) }}>
-        {label}
+        {literal ? label : t(label)}
       </Text>
     </Pressable>
   );

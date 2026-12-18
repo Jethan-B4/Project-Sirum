@@ -10,15 +10,15 @@ export function BookListPlaceholder({ columns }: { columns?: number }) {
     {Array.from({ length: rows }, (_, row) => columns
       ? <View key={row} className="flex-row gap-3">
           {Array.from({ length: columns }, (_, col) => (
-            <View key={col} className="flex-1 rounded-lg bg-surface-2" style={{ aspectRatio: 2 / 3 }} />
+            <View key={col} className="flex-1 rounded-lg bg-line" style={{ aspectRatio: 2 / 3 }} />
           ))}
         </View>
       : <View key={row} className="bg-surface rounded-xl p-3 flex-row items-center gap-4">
           <View className="flex-1 gap-2">
-            <View className="w-2/3 h-3 rounded bg-surface-2" />
-            <View className="w-1/3 h-2 rounded bg-surface-2" />
+            <View className="w-2/3 h-3 rounded bg-line" />
+            <View className="w-1/3 h-2 rounded bg-line" />
           </View>
-          <View className="w-16 h-24 rounded-md bg-surface-2" />
+          <View className="w-16 h-24 rounded-md bg-line" />
         </View>)}
     <SkeletonWave />
   </View>;

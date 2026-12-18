@@ -28,6 +28,8 @@ export const SettingKeys = {
   libraryPlacementBasis: 'device.libraryPlacementBasis',
   libraryManualIds: 'device.libraryManualIds', // Previous development version
   historyManualIds: 'device.historyManualIds',
+  historySimplified: 'device.historySimplified',
+  language: 'device.language',
   historyOrder: 'device.historyOrder',
   librarySort: 'library.sort',
   librarySortDirection: 'library.sortDirection',
@@ -183,6 +185,8 @@ export interface SettingValues {
   [SettingKeys.libraryPlacementBasis]: string;
   [SettingKeys.libraryManualIds]: string[];
   [SettingKeys.historyManualIds]: string[];
+  [SettingKeys.historySimplified]: boolean;
+  [SettingKeys.language]: import('./translations').Language;
   [SettingKeys.historyOrder]: 'newest' | 'oldest' | 'manual';
   [SettingKeys.librarySort]: LibrarySort;
   [SettingKeys.librarySortDirection]: SortDirection;
@@ -274,6 +278,8 @@ export const SettingDefaults: SettingValues = {
   [SettingKeys.libraryPlacementBasis]: '',
   [SettingKeys.libraryManualIds]: [],
   [SettingKeys.historyManualIds]: [],
+  [SettingKeys.historySimplified]: false,
+  [SettingKeys.language]: 'en',
   [SettingKeys.historyOrder]: 'newest',
   [SettingKeys.librarySort]: 'added',
   [SettingKeys.librarySortDirection]: 'desc',

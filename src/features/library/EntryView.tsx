@@ -31,8 +31,8 @@ export function EntryDetails({ view, name, path, size, format, title, author, co
   title?: string; author?: string | null; cover?: string | null;
 }) {
   const displayTitle = title || name?.replace(/\.[^.]+$/, '').replace(/_/g, ' ') || 'Untitled book';
-  if (view === 'book') return <View className="flex-1 flex-row items-center gap-3">
-    <BookCover compact title={displayTitle} author={author} coverUri={cover} width={48} height={68} radius={4} />
+  if (view === 'book') return <View className="flex-1 flex-row items-center gap-2">
+    <View style={{ marginVertical: -4 }}><BookCover compact title={displayTitle} author={author} coverUri={cover} width={52} height={76} radius={4} /></View>
     <View className="flex-1"><Text numberOfLines={2} className="font-ui text-tx font-semibold">{displayTitle}</Text>
       <Text className="font-ui text-mu text-sm">{[author, format.toUpperCase()].filter(Boolean).join(' · ')}</Text></View>
   </View>;

@@ -1,3 +1,5 @@
+import { MotionModal } from '@/components/ui/MotionModal';
+import { useTranslate } from '@/features/settings/useTranslate';
 import { ThemedScrollView as ScrollView } from '@/components/ui/ThemedScrollView';
 import { SortableEntries } from '@/components/ui/SortableEntries';
 import { useLibraryOrder } from './useLibraryOrder';
@@ -5,7 +7,7 @@ import { useWelcomeTour } from '@/features/settings/WelcomeTour';
 import { ContentTransition } from '@/components/ui/ContentTransition';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useDeferredValue, useMemo, useRef, useState } from 'react';
-import { BackHandler, Modal, PanResponder, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { BackHandler, PanResponder, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppBar, Screen, useChrome } from '@/components/chrome/app-bar';
@@ -45,6 +47,7 @@ const STATUS_OPTIONS: readonly (readonly [ReadingStatus, string])[] = [
 export default function LibraryScreen() {
   const showScrollbar = useScrollIndicator('main');
   const router = useRouter();
+  const t = useTranslate();
   const { get, set, has } = useSettings();
   const { toast, openDrawer } = useChrome();
   const { isDark, accent, colors } = useAppTheme();
@@ -274,7 +277,7 @@ export default function LibraryScreen() {
           autoFocus
           value={search}
           onChangeText={setSearch}
-          placeholder="Search titles or authors…"
+          placeholder={t('Search titles or authors…')}
           placeholderTextColor={colors.mu}
           style={styles.searchInput}
         />
@@ -317,7 +320,7 @@ export default function LibraryScreen() {
                 accessibilityState={{ selected: on }}
                 onPress={() => { if (key !== tab) { setLoadState('loading'); setTab(key); } }}
                 className={pressFeedback} style={[styles.tabButton, on && styles.tabButtonActive]}>
-                <Text style={[styles.tabButtonText, on && styles.tabButtonTextActive]}>{label}</Text>
+                <Text style={[styles.tabButtonText, on && styles.tabButtonTextActive]}>{key === 'all' ? t(label) : label}</Text>
                 <View style={[styles.tabCountBadge, on && styles.tabCountBadgeActive]}>
                   <Text style={[styles.tabCountText, on && styles.tabCountTextActive]}>{count}</Text>
                 </View>
@@ -342,9 +345,9 @@ export default function LibraryScreen() {
         <ScrollView showsVerticalScrollIndicator={showScrollbar} contentContainerStyle={styles.emptyContainer}>
           <View style={{ marginBottom: 16 }}><SirumIllustration name={filtered ? 'search' : 'library'} /></View>
           <Text style={styles.emptyTitle}>
-            {emptyCategory ? 'This category is empty' : filtered
+            {t(emptyCategory ? 'This category is empty' : filtered
               ? 'No matching books found'
-              : 'Your library is empty'}
+              : 'Your library is empty')}
           </Text>
           <Text style={styles.emptySubtitle}>
             {emptyCategory ? 'Choose books from your library to add here.' : filtered
@@ -362,7 +365,7 @@ export default function LibraryScreen() {
                 className={pressFeedback} style={styles.emptyPrimaryButton}
                 onPress={() => router.navigate('/import')}>
                 <Icon name="add" size={18} tone="onAccent" />
-                <Text style={[styles.emptyPrimaryButtonText, { color: contrastText(accent.hex) }]}>Import Books</Text>
+                <Text style={[styles.emptyPrimaryButtonText, { color: contrastText(accent.hex) }]}>{t('Import Books')}</Text>
               </Pressable>
             </View>
           )}
@@ -426,7 +429,7 @@ export default function LibraryScreen() {
           <SegmentedControl options={[[false, 'Add to'], [true, 'Move to']]} value={move} disabled={busy} onChange={setMove} />
           <Text className="font-ui text-mu my-2">{move ? 'Replace existing category memberships with the chosen category.' : 'Keep existing categories and add the books to another.'}</Text>
           {categoryTabs.filter(group => group.id !== 'all').map(group =>
-            <PrimaryButton key={group.id} ghost disabled={busy} label={group.name} onPress={() => void applyAction(group.id)} />)}
+            <PrimaryButton key={group.id} ghost disabled={busy} literal label={group.name} onPress={() => void applyAction(group.id)} />)}
           {categoryTabs.length <= 1 && <PrimaryButton ghost label="Create a category in Settings" onPress={() => {
             setAction(null); router.push('/settings-categories');
           }} />}
@@ -442,11 +445,9 @@ export default function LibraryScreen() {
       </BottomSheet>
 
       {/* Ask-once: library order (plan 5.9) */}
-      <Modal
+      <MotionModal
         supportedOrientations={['portrait', 'landscape']}
         visible={orderPrompt && !orderPromptDismissed && !tourActive}
-        transparent
-        animationType="fade"
         onRequestClose={() => {
           setOrderPrompt(false);
           setOrderPromptDismissed(true);
@@ -456,16 +457,16 @@ export default function LibraryScreen() {
             contentContainerStyle={[
               styles.modalBox,
               {
-                backgroundColor: isDark ? '#1d1d22' : '#ffffff',
-                borderColor: isDark ? '#32323c' : '#e4e4ec',
+                backgroundColor: colors.sf,
+                borderColor: colors.ln,
               },
             ]}>
             <View style={styles.modalHeaderRow}>
-              <View style={[styles.modalIconBox, { backgroundColor: isDark ? '#2a2a34' : '#eef2ff' }]}>
+              <View style={[styles.modalIconBox, { backgroundColor: colors.sf2 }]}>
                 <Icon name="swap-vertical" size={20} tone={accent.hex} />
               </View>
               <Text style={[styles.modalTitle, { color: isDark ? '#ffffff' : '#18181b' }]}>
-                Library Order
+                {t('Library order')}
               </Text>
             </View>
 
@@ -493,24 +494,24 @@ export default function LibraryScreen() {
                 className={pressFeedback} style={[
                   styles.modalGhostButton,
                   {
-                    backgroundColor: isDark ? '#282830' : '#f0f0f4',
-                    borderColor: isDark ? '#383844' : '#dcdce2',
+                    backgroundColor: colors.sf2,
+                    borderColor: colors.ln,
                   },
                 ]}
                 onPress={() => chooseOrder('fixed')}>
                 <Text style={[styles.modalGhostButtonText, { color: isDark ? '#ffffff' : '#18181b' }]}>
-                  Keep my order
+                  {t('Keep my order')}
                 </Text>
               </Pressable>
               <Pressable
                 className={pressFeedback} style={[styles.modalPrimaryButton, { backgroundColor: accent.hex }]}
                 onPress={() => chooseOrder('recent')}>
-                <Text style={[styles.modalPrimaryButtonText, { color: contrastText(accent.hex) }]}>Recent first</Text>
+                <Text style={[styles.modalPrimaryButtonText, { color: contrastText(accent.hex) }]}>{t('Recent first')}</Text>
               </Pressable>
             </View>
           </ScrollView>
         </View>
-      </Modal>
+      </MotionModal>
     </Screen>
   );
 }
@@ -646,7 +647,7 @@ function useLibraryStyles() {
   return useMemo(() => createStyles(theme), [theme]);
 }
 
-const createStyles = ({ colors, accent }: AppTheme) => StyleSheet.create({
+const createStyles = ({ colors, accent, isPureBlack }: AppTheme) => StyleSheet.create({
   searchHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -661,6 +662,8 @@ const createStyles = ({ colors, accent }: AppTheme) => StyleSheet.create({
     alignItems: 'center',
     backgroundColor: colors.sf2,
     borderRadius: 24,
+    borderWidth: isPureBlack ? 1 : 0,
+    borderColor: colors.ln,
     paddingHorizontal: 14,
     paddingVertical: 8,
     gap: 8,
@@ -699,7 +702,7 @@ const createStyles = ({ colors, accent }: AppTheme) => StyleSheet.create({
     color: colors.mu,
   },
   tabButtonTextActive: {
-    color: colors.tx,
+    color: isPureBlack ? accent.hex : colors.tx,
     fontWeight: '600',
   },
   tabCountBadge: {

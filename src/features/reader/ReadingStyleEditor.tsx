@@ -10,7 +10,7 @@ import {
   SegmentedControl, ToggleRow,
   SliderRow,
 } from '@/components/ui/controls';
-import { defaultPresets, ReadingThemePicker } from './ReadingThemePicker';
+import { ReadingThemePicker } from './ReadingThemePicker';
 import { DEFAULT_PARAGRAPH_GAP_EM } from '@/formats/types';
 import { dividerOrigins, dividerStyles, type ReadingStyle } from '@/lib/settingsKeys';
 
@@ -115,7 +115,7 @@ export function ReadingStyleEditor({
 }) {
   return (
     <View>
-      <ReadingThemePicker value={value} onChange={onChange} presets={defaultPresets} />
+      <ReadingThemePicker value={value} onChange={onChange} />
 
       <OptionGroup title="Typography" detail="Font, size and line spacing">
         <SectionLabel>Font</SectionLabel>

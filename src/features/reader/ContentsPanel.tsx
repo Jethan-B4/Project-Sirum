@@ -1,3 +1,4 @@
+import { useTranslate } from '@/features/settings/useTranslate';
 import { ThemedScrollView as ScrollView, renderThemedScroll } from '@/components/ui/ThemedScrollView';
 import { contentsWidth } from './useContentsEdge';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
@@ -92,6 +93,7 @@ export function ContentsPanel({
       else void onSaveWidth(contentsWidth(width, origin.current - e.translationX)).finally(() => setDraftWidth(undefined));
     },
   });
+  const t = useTranslate();
   const panelRoot = useRef<React.ComponentRef<typeof View>>(null);
   const rowHeight = Math.max(52, Math.ceil(42 * fontScale + 12));
   const [tab, setTab] = useState<Tab>('toc');
@@ -231,7 +233,7 @@ export function ContentsPanel({
                 <Pressable
                   key={key}
                   accessibilityRole="button"
-                  accessibilityLabel={label}
+                  accessibilityLabel={t(label)}
                   accessibilityState={{ selected: on }}
                   onPress={() => {
                     if (on) setToolsOpen((v) => !v);
@@ -256,7 +258,7 @@ export function ContentsPanel({
                 <TextInput
                   value={query}
                   onChangeText={setQuery}
-                  placeholder={SEARCH_PLACEHOLDER[tab]}
+                  placeholder={t(SEARCH_PLACEHOLDER[tab])}
                   placeholderTextColor={colors.mu}
                   autoCorrect={false}
                   autoCapitalize="none"
@@ -289,7 +291,7 @@ export function ContentsPanel({
                       <Text
                         className="font-ui text-[12px] font-semibold"
                         style={{ color: on ? contrastText(accent.hexStrong) : colors.mu }}>
-                        {label}
+                        {t(label)}
                       </Text>
                     </Pressable>
                   );
@@ -307,7 +309,7 @@ export function ContentsPanel({
               getItemLayout={(_, index) => ({ length: rowHeight, offset: rowHeight * index, index })}
               keyExtractor={(item) => String(item.ch.chapter_index)}
               ListEmptyComponent={
-                <Text className="font-ui text-mu px-6 py-8">No matching chapters.</Text>
+                <Text className="font-ui text-mu px-6 py-8">{t('No matching chapters.')}</Text>
               }
               renderItem={({ item: { ch, index: i } }) => {
                 const on = i === currentIndex;
@@ -336,7 +338,7 @@ export function ContentsPanel({
               keyExtractor={item => item.id}
               keyboardShouldPersistTaps="handled"
               ListEmptyComponent={<Text className="font-ui text-mu px-6 py-8">
-                {highlights.length ? 'No matching annotations.' : 'No highlights or notes yet.'}
+                {t(highlights.length ? 'No matching annotations.' : 'No highlights or notes yet.')}
               </Text>}
               renderItem={({ item: h }) => {
                   const snippet = snippets[snippetKey(h)];
@@ -356,7 +358,7 @@ export function ContentsPanel({
                         {!!h.note && <Pressable accessibilityRole="button" accessibilityLabel={showNote ? 'Hide note' : 'Show note'}
                           accessibilityState={{ expanded: showNote }} className="min-h-11 flex-row items-center gap-1 active:opacity-70"
                           onPress={() => setExpanded(old => ({ ...old, [h.id + '/note']: !showNote }))}>
-                          <Text className="font-ui text-[13px] font-semibold text-mu">Note</Text>
+                          <Text className="font-ui text-[13px] font-semibold text-mu">{t('Note')}</Text>
                           <Icon name={showNote ? 'chevron-down' : 'chevron-forward'} size={15} tone="muted" />
                         </Pressable>}
                         <AnnotationOptionsButton expanded={menu?.row.id === h.id} onOpen={(x, y, bottom) => {
@@ -371,17 +373,17 @@ export function ContentsPanel({
                       {editingId === h.id && (
                         <View className="mt-2">
                           <TextInput value={noteDraft} onChangeText={setNoteDraft} multiline
-                            placeholder="Add a note" className="font-ui text-tx text-[14px] rounded-lg border border-line bg-surface px-3 py-2" />
+                            placeholder={t('Add a note')} className="font-ui text-tx text-[14px] rounded-lg border border-line bg-surface px-3 py-2" />
                           <View className="flex-row justify-end gap-3 mt-2">
                             <Pressable accessibilityRole="button" onPress={() => setEditingId(null)} className={`px-2 py-1 ${pressFeedback}`}>
-                              <Text className="font-ui text-mu text-[13px]">Cancel</Text>
+                              <Text className="font-ui text-mu text-[13px]">{t('Cancel')}</Text>
                             </Pressable>
                             <Pressable accessibilityRole="button" onPress={async () => {
                               if (await onUpdateHighlightNote(h.id, noteDraft)) {
                                 setEditingId(current => current === h.id ? null : current);
                               }
                             }} className={`px-2 py-1 ${pressFeedback}`}>
-                              <Text className="font-ui text-[13px]" style={{ color: accent.hex }}>Save note</Text>
+                              <Text className="font-ui text-[13px]" style={{ color: accent.hex }}>{t('Save note')}</Text>
                             </Pressable>
                           </View>
                         </View>
@@ -396,7 +398,7 @@ export function ContentsPanel({
                   No bookmarks yet. Use the menu, then Add bookmark.
                 </Text>
               ) : bmItems.length === 0 ? (
-                <Text className="font-ui text-mu px-6 py-8">No matching bookmarks.</Text>
+                <Text className="font-ui text-mu px-6 py-8">{t('No matching bookmarks.')}</Text>
               ) : (
                 bmItems.map((b) => {
                   const frac = bookmarkFraction(b);
@@ -447,13 +449,13 @@ export function ContentsPanel({
             <Pressable accessibilityRole="button" className={`min-h-11 justify-center px-3 ${pressFeedback}`} onPress={() => {
               setExpanded(old => ({ ...old, [menu.row.id + '/highlight']: !menuHighlightVisible }));
               setMenu(undefined);
-            }}><Text className="font-ui text-tx">{menuHighlightVisible ? 'Hide highlight' : 'Show highlight'}</Text></Pressable>
+            }}><Text className="font-ui text-tx">{t(menuHighlightVisible ? 'Hide highlight' : 'Show highlight')}</Text></Pressable>
             <Pressable accessibilityRole="button" className={`min-h-11 justify-center px-3 ${pressFeedback}`} onPress={() => {
               setNoteDraft(menu.row.note ?? ''); setEditingId(menu.row.id); setMenu(undefined);
-            }}><Text className="font-ui text-tx">{menu.row.note ? 'Edit note' : 'Add note'}</Text></Pressable>
+            }}><Text className="font-ui text-tx">{t(menu.row.note ? 'Edit note' : 'Add note')}</Text></Pressable>
             <Pressable accessibilityRole="button" className={`min-h-11 justify-center px-3 ${pressFeedback}`} onPress={() => {
               onDeleteHighlight(menu.row.id); setMenu(undefined);
-            }}><Text className="font-ui text-tx">Delete highlight</Text></Pressable>
+            }}><Text className="font-ui text-tx">{t('Delete highlight')}</Text></Pressable>
           </View>
         </View>}
       </View>

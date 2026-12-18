@@ -1,3 +1,4 @@
+import { useTranslate } from '@/features/settings/useTranslate';
 import { formatBytes } from '@/lib/formatBytes';
 import { useDates } from '@/features/settings/useDates';
 import { Image } from 'expo-image';
@@ -190,9 +191,10 @@ interface CardProps {
 }
 
 export function BookCard({ book, gridSize, showDetails, showProgressBadge, showProgressBar, onPress, onLongPress, moveBy, selected }: CardProps) {
+  const t = useTranslate();
   const overlay = gridSize >= 3;
   const p = pct(book);
-  const { isDark, accent } = useAppTheme();
+  const { isDark, accent, colors } = useAppTheme();
   const isLocal = book.local_uri != null;
   const authorText = book.author?.trim() || 'Unknown author';
   const progressText = p > 0 ? `${p}% read` : 'Unread';
@@ -216,7 +218,7 @@ export function BookCard({ book, gridSize, showDetails, showProgressBadge, showP
       className={pressFeedback} style={[
         styles.cardWrapper,
         {
-          backgroundColor: isDark ? '#212125' : '#ffffff',
+          backgroundColor: colors.sf,
           borderColor: selected ? accent.hex : isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)',
           borderWidth: selected ? 3 : 1,
         },
@@ -255,12 +257,12 @@ export function BookCard({ book, gridSize, showDetails, showProgressBadge, showP
 
       {/* 2-column detailed card info below cover (matching landing_screen.jpg) */}
       {!overlay && showDetails && (
-        <View style={[styles.cardDetails, { backgroundColor: isDark ? '#212125' : '#ffffff' }]}>
+        <View style={[styles.cardDetails, { backgroundColor: colors.sf }]}>
           <Text numberOfLines={1} style={[styles.cardTitle, { color: isDark ? '#f4f4f6' : '#18181b' }]}>
             {book.title}
           </Text>
           <Text numberOfLines={1} style={[styles.cardAuthor, { color: isDark ? '#9a9aa4' : '#64646e' }]}>
-            {book.author ?? 'Unknown Author'}
+            {book.author ?? t('Unknown author')}
           </Text>
         </View>
       )}
@@ -268,9 +270,10 @@ export function BookCard({ book, gridSize, showDetails, showProgressBadge, showP
   );
 }
 
-export function BookRow({ book, position, onPress, onLongPress, moveBy, selected, showProgressBadge = true, showProgressBar = true }: {
+export function BookRow({ book, position, simplified = false, onPress, onLongPress, moveBy, selected, showProgressBadge = true, showProgressBar = true }: {
   book: LibraryDocument;
   position?: string;
+  simplified?: boolean;
   showProgressBadge?: boolean;
   showProgressBar?: boolean;
   onPress: (book: LibraryDocument) => void;
@@ -280,6 +283,7 @@ export function BookRow({ book, position, onPress, onLongPress, moveBy, selected
 }) {
   const { get } = useSettings();
   const p = pct(book);
+  const t = useTranslate();
   const selectedColor = useAppTheme().accent.hex;
   const showFormat = get(SettingKeys.deviceShowFormatBadge);
   const formatDate = useDates();
@@ -293,12 +297,12 @@ export function BookRow({ book, position, onPress, onLongPress, moveBy, selected
   const remoteText = isLocal ? '' : ', Not on this device';
   const pages = Math.max(book.chapter_count, Math.ceil((book.char_count ?? 0) / 1500));
   const length = get(SettingKeys.listLength) === 'pages' && book.char_count
-    ? '≈ ' + pages.toLocaleString() + (pages === 1 ? ' page' : ' pages')
-    : book.chapter_count.toLocaleString() + (book.chapter_count === 1 ? ' chapter' : ' chapters');
-  const details = [length, book.size_bytes ? formatBytes(book.size_bytes) : '', book.local_uri?.startsWith('content:') ? 'Linked' : '']
+    ? '≈ ' + pages.toLocaleString() + ' ' + t(pages === 1 ? 'page' : 'pages')
+    : book.chapter_count.toLocaleString() + ' ' + t(book.chapter_count === 1 ? 'chapter' : 'chapters');
+  const details = [length, book.size_bytes ? formatBytes(book.size_bytes) : '', book.local_uri?.startsWith('content:') ? t('Linked') : '']
     .filter(Boolean).join(' · ');
   const dateInfo = position ? `Last read ${date}` : `Added ${date}`;
-  const accessibilityLabel = `${book.title}, by ${authorText}, ${book.format.toUpperCase()} format, ${details}, ${progressText}, ${dateInfo}${remoteText}`;
+  const accessibilityLabel = `${book.title}, by ${authorText}, ${book.format.toUpperCase()} format, ${simplified ? '' : details + ', '} ${progressText}, ${dateInfo}${remoteText}`;
 
   return (
     <Pressable
@@ -315,24 +319,24 @@ export function BookRow({ book, position, onPress, onLongPress, moveBy, selected
       delayLongPress={380}
       onLongPress={() => onLongPress?.(book)}
       style={selected ? { borderWidth: 2, borderColor: selectedColor } : undefined}
-      className={`mb-2 flex-row items-center gap-4 rounded-xl border border-line bg-surface p-3.5 ${pressFeedback}`}>
+      className={`mb-2 flex-row items-center gap-3 rounded-xl border border-line bg-surface px-3 py-3.5 ${pressFeedback}`}>
       <View className="flex-1 min-w-0">
         <Text numberOfLines={2} className="font-ui text-tx text-base font-semibold">{book.title}</Text>
-        <Text numberOfLines={1} className="font-ui text-mu text-sm mt-0.5">{book.author?.trim() || 'Unknown author'}</Text>
-        <Text className="font-ui text-mu text-[13px] mt-1">{details}</Text>
+        <Text numberOfLines={1} className="font-ui text-mu text-sm mt-0.5">{book.author?.trim() || t('Unknown author')}</Text>
+        {!simplified && <Text className="font-ui text-mu text-[13px] mt-1">{details}</Text>}
         {position && <Text numberOfLines={2} className="font-ui text-tx text-sm mt-2">{position}</Text>}
-        <Text className="font-ui text-mu text-[12px] mt-1">{position ? 'Last read' : 'Added'} {date}</Text>
+        <Text className="font-ui text-mu text-[12px] mt-1">{t(position ? 'Last read' : 'Added')} {date}</Text>
         {book.local_uri == null && <Text className="font-ui text-mu text-xs">Not on this device</Text>}
         {(showFormat || showProgressBadge || showProgressBar) && <View className="mt-2 flex-row items-center gap-2">
           {showFormat && <Text className="font-ui text-mu text-[11px] font-semibold">{book.format.toUpperCase()}</Text>}
-          {showProgressBar && <View className="h-1 flex-1 max-w-[100px] overflow-hidden rounded-full bg-surface-2">
+          {!simplified && showProgressBar && <View className="h-1 flex-1 max-w-[100px] overflow-hidden rounded-full bg-line">
             <View className="h-full rounded-full bg-accent" style={{ width: `${p}%` }} />
           </View>}
           {showProgressBadge && <Text className="font-ui text-mu text-xs">{p}%</Text>}
         </View>}
       </View>
-      <BookCover key={book.cover_uri} title={book.title} author={book.author} coverUri={book.cover_uri}
-        width={64} height={96} radius={6} compact />
+      <View style={{ marginVertical: -6 }}><BookCover key={book.cover_uri} title={book.title} author={book.author} coverUri={book.cover_uri}
+        width={72} height={108} radius={6} compact /></View>
     </Pressable>
   );
 }
@@ -476,7 +480,6 @@ const styles = StyleSheet.create({
     aspectRatio: 2 / 3,
     position: 'relative',
     overflow: 'hidden',
-    backgroundColor: '#161619',
   },
   compactOverlay: {
     position: 'absolute',

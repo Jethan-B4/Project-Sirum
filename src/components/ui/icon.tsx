@@ -1,10 +1,11 @@
+import { useTranslate } from '@/features/settings/useTranslate';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React from 'react';
 import { Pressable, View } from 'react-native';
 
 import { contrastText } from '@/lib/color';
 import { useAppTheme } from '@/theme/ThemeProvider';
-import { pressFeedback } from './press-feedback';
+
 
 export type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -32,6 +33,17 @@ export function Icon({ name, size = 24, tone = 'default', style }: IconProps) {
   return <Ionicons name={name} size={size} color={color} style={style} />;
 }
 
+/** Keep the feedback inside the icon while preserving the full touch target. */
+export function IconPressable({ children, ...props }: Omit<React.ComponentProps<typeof Pressable>, 'children'> & { children: React.ReactNode }) {
+  const { accent } = useAppTheme();
+  return <Pressable {...props}>
+    {({ pressed }) => <View style={{ width: 34, height: 34, borderRadius: 17, justifyContent: 'center',
+      alignItems: 'center', backgroundColor: pressed ? accent.hex + '19' : 'transparent' }}>
+      {children}
+    </View>}
+  </Pressable>;
+}
+
 /** Circular icon button used in app bars and cards (prototype `.ib`). */
 export function IconButton({
   icon,
@@ -47,16 +59,16 @@ export function IconButton({
   size?: number;
 }) {
   const color = useIconColor(tone);
+  const t = useTranslate();
   return (
-    <Pressable
+    <IconPressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={t(label)}
       onPress={onPress}
       hitSlop={4}
-      android_ripple={{ color: color + '22', radius: 22, borderless: true }}
-      className={`min-w-11 min-h-11 items-center justify-center rounded-full ${pressFeedback}`}>
+      className="min-w-11 min-h-11 items-center justify-center">
       <Ionicons name={icon} size={size} color={color} />
-    </Pressable>
+    </IconPressable>
   );
 }
 

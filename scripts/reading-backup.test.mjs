@@ -107,7 +107,11 @@ test('sync remaps IDs, keeps newer progress and edits, leaves device settings ou
     assert.deepEqual(combineReadingData(phone, merged, 'cloud'), merged);
     const result = combineReadingData(phone, tablet, 'local');
     assert.equal(result.preferences[0].value,'{"size":108}');
-    assert.deepEqual(await mergeSnapshot(a, merged, () => 'new-id'), { matched: 1, missing: 1 });
+    const changes = () => a.db.prepare('SELECT total_changes() AS total').get().total;
+    const before = changes();
+    assert.deepEqual(await mergeSnapshot(a, merged, () => 'new-id', phone), { matched: 1, missing: 1 });
+    // IDs differ across devices, yet only the changed per-book preference should be written.
+    assert.equal(changes() - before, 1);
     assert.equal(a.db.prepare("SELECT value FROM settings WHERE key='reader.book.phone'").get().value, '{"size":120}');
   } finally { a.db.close(); b.db.close(); }
 });

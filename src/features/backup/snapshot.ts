@@ -1,3 +1,4 @@
+import { languages } from '../../lib/translations.ts';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { DEFAULT_READING_STYLE, dividerOrigins, dividerStyles, SettingDefaults, SettingKeys, type SettingKey } from '../../lib/settingsKeys.ts';
 
@@ -53,6 +54,7 @@ const enums: Record<string, string[]> = {
   'device.appFont': ['system','serif','humanist','mono'], 'device.navMode': ['bottom','side','auto'],
   'device.dateFormat': ['system','day','month'], 'device.timeFormat': ['system','12','24'],
   'device.scrollbars': ['both','main','reader','none'], 'device.libraryLayout': ['cols2','cols3'],
+  'device.language': languages.map(([code]) => code),
   'device.listLength': ['chapters','pages'],
   'device.viewMode': ['grid','list'], 'device.importMethod': ['scan','manual'],
   'device.libraryProgress': ['both','badge','bar','none'], 'device.coverFit': ['full','crop'],
@@ -111,8 +113,8 @@ export function parseSnapshot(raw: string): Snapshot {
   return validateSnapshot(data);
 }
 
-// Validate local rows before rotation and imported rows before a restore.
-function validateSnapshot(data: Snapshot): Snapshot {
+// Validate local rows before export and imported rows before a restore.
+export function validateSnapshot(data: Snapshot): Snapshot {
   if (data?.format !== 'sirum-reading-data' || data.version !== 1) throw new Error('Choose a supported Sirum reading-data backup.');
   check(typeof data.created === 'string' && Number.isFinite(Date.parse(data.created)));
   const numbers = new Set(['char_offset','chapter_index','chapter_char_offset','start_offset','end_offset','percent','position']);
@@ -147,14 +149,17 @@ function validateSnapshot(data: Snapshot): Snapshot {
 }
 
 /** Import inside one exclusive transaction. Keep local-only files and unrelated records. */
-export async function mergeSnapshot(tx: SQLiteDatabase, data: Snapshot, newId: () => string) {
+export async function mergeSnapshot(tx: SQLiteDatabase, data: Snapshot, newId: () => string, current?: Snapshot) {
   const library = await tx.getAllAsync<{id: string; content_hash: string}>('SELECT id,content_hash FROM documents WHERE deleted_at IS NULL');
   const byHash = new Map(library.map(book => [book.content_hash.toLowerCase(), book.id]));
   const ids = new Map<string, string>();
+  const existingBooks = new Map(current?.books.map(row => [row.id, row]));
   for (const book of data.books) {
     const local = byHash.get(String(book.content_hash).toLowerCase());
     if (!local) continue;
     ids.set(String(book.id), local);
+    const existing = existingBooks.get(local);
+    if (existing && existing.last_opened_at === book.last_opened_at && existing.history_hidden_at === book.history_hidden_at) continue;
     await tx.runAsync('UPDATE documents SET last_opened_at=COALESCE(?,last_opened_at),history_hidden_at=? WHERE id=?', book.last_opened_at, book.history_hidden_at, local);
   }
   const legacy = new Map<string, { index: number; start: number; oldBase: number }[]>();
@@ -213,9 +218,13 @@ export async function mergeSnapshot(tx: SQLiteDatabase, data: Snapshot, newId: (
       table + '.document_id)=(SELECT content_hash FROM documents WHERE id=excluded.document_id)';
     const sql = 'INSERT INTO ' + table + ' (' + fields.join(',') + ') VALUES (' + fields.map(() => '?').join(',') +
       ') ON CONFLICT(' + key + ') DO UPDATE SET ' + assignments.join(',') + ',deleted_at=NULL,dirty=1,sync_error=NULL' + sameBook;
+    const existing = new Map(current?.[table].map(row => [row[key], row]));
     for (const row of data[table]) {
       const id = ids.get(String(row.document_id));
       if (!id) continue;
+      const old = existing.get(key === 'id' ? row.id : id);
+      if (old?.document_id === id && old.chapter_href === row.chapter_href && old.chapter_base === row.chapter_base &&
+          fields.every(field => field === 'document_id' || old[field] === row[field])) continue;
       const local = await relocate(id, row);
       const written = await tx.runAsync(sql, fields.map(k => k === 'document_id' ? id : local[k]));
       if (!written.changes) throw new Error('An annotation ID belongs to a different book. Restore was cancelled.');
@@ -232,6 +241,7 @@ export async function mergeSnapshot(tx: SQLiteDatabase, data: Snapshot, newId: (
     const id = ids.get(String(row.document_id));
     if (id) await tx.runAsync('INSERT OR IGNORE INTO category_books(category_id,document_id) VALUES (?,?)', groups.get(String(row.category_id))!, id);
   }
+  const prefs = new Map(current?.preferences.map(row => [row.key, row.value]));
   for (const row of data.preferences) {
     let key = String(row.key);
     let value = String(row.value);
@@ -240,6 +250,7 @@ export async function mergeSnapshot(tx: SQLiteDatabase, data: Snapshot, newId: (
       if (!id) continue;
       key = 'reader.book.' + id;
     }
+    if (prefs.get(key) === value) continue;
     if (key === SettingKeys.historyManualIds || key === SettingKeys.libraryManualIds) {
       value = JSON.stringify((JSON.parse(value) as string[]).flatMap(id => ids.get(id) ?? []));
     }

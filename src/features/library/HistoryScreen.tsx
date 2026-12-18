@@ -1,3 +1,4 @@
+import { useTranslate } from '@/features/settings/useTranslate';
 import { renderThemedScroll } from '@/components/ui/ThemedScrollView';
 import { BookSelection, useBookSelection } from './BookSelection';
 import { ContentTransition } from '@/components/ui/ContentTransition';
@@ -11,13 +12,14 @@ import { useAppTheme } from '@/theme/ThemeProvider';
 import { BookRow } from '@/components/ui/book';
 import { SirumIllustration } from '@/components/ui/sirum-art';
 import { BookListPlaceholder } from './BookListPlaceholder';
-import { SectionLabel, SegmentedControl } from '@/components/ui/controls';
+import { SectionLabel, SegmentedControl, ToggleRow } from '@/components/ui/controls';
 import { BottomSheet } from '@/components/ui/sheet';
 import { documents, type HistoryDocument } from '@/db/repositories/documents';
 import { useScrollIndicator, useSettings } from '@/features/settings/SettingsProvider';
 import { FINISHED_THRESHOLD, SettingKeys } from '@/lib/settingsKeys';
 
 export default function HistoryScreen() {
+  const t = useTranslate();
   const selection = useBookSelection();
   const showScrollbar = useScrollIndicator('main');
   const router = useRouter();
@@ -77,9 +79,9 @@ export default function HistoryScreen() {
         ]}
       />}
       {!selection.ids && searchOpen && (
-        <View className="mx-3 mb-2 px-3 flex-row items-center rounded-xl bg-surface">
+        <View className="mx-3 mb-2 px-3 flex-row items-center rounded-xl bg-surface border border-line">
           <TextInput autoFocus accessibilityLabel="Search reading history" value={query} onChangeText={setQuery}
-            placeholder="Title, author or chapter" placeholderTextColor={colors.mu}
+            placeholder={t('Title, author or chapter')} placeholderTextColor={colors.mu}
             className="flex-1 py-2 font-ui text-tx" returnKeyType="search" />
           <IconButton icon="close" label="Close history search" onPress={() => { setQuery(''); setSearchOpen(false); }} />
         </View>
@@ -94,22 +96,22 @@ export default function HistoryScreen() {
             <View className="items-center mt-10 gap-3">
               {!failed && <SirumIllustration name={books?.length ? 'search' : 'history'} />}
               <Text className="font-ui text-mu text-center">
-                {failed
+                {t(failed
                   ? 'Could not load reading history.'
                   : books?.length
                     ? term ? 'No matching books in history.' : 'No books match this filter.'
-                    : 'Nothing read yet.'}
+                    : 'Nothing read yet.')}
               </Text>
             </View>
           )
         }
         renderItem={({ item }) => (
           <BookRow
-            book={item}
+            book={item} simplified={get(SettingKeys.historySimplified)}
             position={
               item.chapter_title?.trim() && item.chapter_title !== item.title
                 ? item.chapter_title
-                : 'Chapter ' + (item.chapter_index + 1)
+                : t('Chapter') + ' ' + (item.chapter_index + 1)
             }
             selected={selection.ids?.has(item.id)} onLongPress={selection.toggle}
             onPress={(book) => {
@@ -126,6 +128,7 @@ export default function HistoryScreen() {
         onClose={() => setShowOptions(false)}
         title="Reading history"
       >
+        <ToggleRow label="Simplified" value={get(SettingKeys.historySimplified)} onChange={value => set(SettingKeys.historySimplified, value)} />
         <SectionLabel>History order</SectionLabel>
         <SegmentedControl
           options={[

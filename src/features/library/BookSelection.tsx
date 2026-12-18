@@ -100,7 +100,7 @@ export function BookSelection({ selection, visible, category, history, refresh }
       {sheet === 'organize' ? <>
         <SegmentedControl options={[[false,'Add to'],[true,'Move to']]} value={move} disabled={busy} onChange={setMove} />
         <Text className="font-ui text-mu py-2">{move ? 'Replace existing memberships with the chosen category.' : 'Keep existing category memberships.'}</Text>
-        {groups.map(g => <PrimaryButton key={g.id} ghost disabled={busy} label={g.name} onPress={() => void apply(g.id)} />)}
+        {groups.map(g => <PrimaryButton key={g.id} ghost disabled={busy} literal label={g.name} onPress={() => void apply(g.id)} />)}
         {!groups.length && <Text className="font-ui text-mu">Create a category in Settings to organize books.</Text>}
       </> : <>
         <SegmentedControl options={modes.map(m => [m,labels[m]] as const)} value={mode} onChange={setMode} disabled={busy} />

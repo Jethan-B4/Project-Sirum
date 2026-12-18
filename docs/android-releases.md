@@ -45,7 +45,7 @@ Rescanning the original folder reported two duplicates, one new linked EPUB and 
 
 ## v1.5.0 signed Android build
 
-**Version code 8** · Original package `com.jethan44.sirum` · [Release notes](./changelog-v1.5.0.md) · [Reader Guide](../guide/reader-guide.md#updating-on-android)
+**Version code 8** · Original package `com.jethan44.sirum` · [Release summary](./development-progress.md#v150-android-release) · [Reader Guide](../guide/reader-guide.md#updating-on-android)
 
 | Signed APK | Verified value |
 | --- | --- |

@@ -101,6 +101,10 @@ The owner requested a local signed **v1.6.0** build. Publish only on request, us
 
 ## 9. Testing notes
 
+### Unreleased work after v1.6.0
+
+Manual and scheduled exports share a device-specific filename. The Android document-provider writer and sync notifications need a new native build. Old exports remain accessible. Manual sync still uses **reading_snapshots**. Check [the sync design](./cloud-sync.md#why-one-snapshot-per-account) before changing the schema. Language and Simplified History are device preferences. Keep user text out of the translation dictionary. Route timing uses Expo Router JS stacks, tabs and shared motion settings. Test both reader exit paths and system reduced motion.
+
 ### v1.6.0 signed release
 
 **Local artifact** · `releases/android/sirum-1.6.0.apk` · code 9 · based on `testing` at `05615bf` plus the release changes. Follow the [release record](./android-releases.md#v160-signed-android-build) for the checksum, storage measurements and upgrade results. No tag or publication.

@@ -1,3 +1,4 @@
+import { useTranslate } from '@/features/settings/useTranslate';
 import { ThemedScrollView as ScrollView } from '@/components/ui/ThemedScrollView';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { version } from '../../../package.json';
@@ -31,6 +32,7 @@ const CATEGORIES: {
 ];
 
 export default function SettingsHubScreen() {
+  const t = useTranslate();
   const showScrollbar = useScrollIndicator('main');
   const router = useRouter();
   const { from } = useLocalSearchParams<{ from?: string }>();
@@ -54,8 +56,8 @@ export default function SettingsHubScreen() {
               className={`flex-row items-center gap-5 px-2 py-4 ${pressFeedback}`}>
               <Icon name={c.icon} size={24} tone="accent" />
               <View className="flex-1">
-                <Text className="font-ui text-tx text-[17px] font-medium">{c.title}</Text>
-                <Text className="font-ui text-mu text-[13px]">{c.description}</Text>
+                <Text className="font-ui text-tx text-[17px] font-medium">{t(c.title)}</Text>
+                <Text className="font-ui text-mu text-[13px]">{t(c.description)}</Text>
               </View>
               <Icon name="chevron-forward" size={18} tone="muted" />
             </Pressable>
@@ -63,7 +65,7 @@ export default function SettingsHubScreen() {
         ))}
         <View className="items-center gap-2 py-6">
           <SirumLogo />
-          <Text className="font-ui text-mu text-sm">Version {version}</Text>
+          <Text className="font-ui text-mu text-sm">{t('Version')} {version}</Text>
         </View>
       </ScrollView>
       {/* </ContentTransition> */}

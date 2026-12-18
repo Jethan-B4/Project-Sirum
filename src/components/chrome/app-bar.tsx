@@ -1,3 +1,4 @@
+import { useTranslate } from '@/features/settings/useTranslate';
 import { ThemedScrollView as ScrollView } from '@/components/ui/ThemedScrollView';
 import { useGlobalSearchParams, usePathname, useRouter } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
@@ -37,6 +38,7 @@ export function AppBar({
   customAction?: React.ReactNode;
 }) {
   const router = useRouter();
+  const t = useTranslate();
   const showMenu = leading === 'menu';
 
   return (
@@ -48,7 +50,7 @@ export function AppBar({
       <View className="flex-1 min-w-0 flex-row items-center gap-2.5">
         {typeof title === 'string' ? (
           <Text className="font-ui text-tx text-[22px] font-semibold flex-shrink" numberOfLines={1}>
-            {title}
+            {compact ? title : t(title)}
           </Text>
         ) : (
           title
@@ -85,6 +87,7 @@ function NavButton({ label, icon, selected, onPress }: {
   label: string; icon: IconName; selected: boolean; onPress(): void;
 }) {
   const { accent } = useAppTheme();
+  const t = useTranslate();
   const active = useSharedValue(selected ? 1 : 0);
   const scale = useSharedValue(1);
   React.useEffect(() => {
@@ -96,7 +99,7 @@ function NavButton({ label, icon, selected, onPress }: {
   }));
   const pressStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
   return (
-    <Pressable accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected }}
+    <Pressable accessibilityRole="tab" accessibilityLabel={t(label)} accessibilityState={{ selected }}
       onPress={onPress} onPressIn={() => {
         scale.set(withSequence(withTiming(0.93, { duration: 85 }),
           withDelay(240, withTiming(0.87, { duration: 160 }))));
@@ -109,7 +112,7 @@ function NavButton({ label, icon, selected, onPress }: {
           <Icon name={icon} size={22} tone={selected ? contrastText(accent.acb) : 'muted'} />
         </View>
         <Text className={`font-ui text-[12px] ${selected ? '' : 'text-mu'}`}
-          style={selected ? { color: accent.hex, fontWeight: '600' } : undefined}>{label}</Text>
+          style={selected ? { color: accent.hex, fontWeight: '600' } : undefined}>{t(label)}</Text>
       </Animated.View>
     </Pressable>
   );
@@ -160,6 +163,7 @@ export function useChrome(): ChromeContextValue {
 }
 
 export function ChromeProvider({ children }: { children: React.ReactNode }) {
+  const { colors, accent } = useAppTheme();
   const [drawerOpen, setDrawerOpen] = React.useState(false);
   const [toastData, setToastData] = React.useState<{ message: string; action?: ToastAction } | null>(null);
   const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -184,7 +188,7 @@ export function ChromeProvider({ children }: { children: React.ReactNode }) {
       {toastData ? (
         <View pointerEvents="box-none" style={{ position: 'absolute', left: 16, right: 16, bottom: 84, zIndex: 999 }}>
           <View style={{
-            backgroundColor: '#1f1f24',
+            backgroundColor: colors.sf,
             borderRadius: 14,
             paddingVertical: 12,
             paddingHorizontal: 16,
@@ -192,14 +196,14 @@ export function ChromeProvider({ children }: { children: React.ReactNode }) {
             alignItems: 'center',
             justifyContent: 'space-between',
             borderWidth: 1,
-            borderColor: '#32323c',
+            borderColor: colors.ln,
             shadowColor: '#000',
             shadowOffset: { width: 0, height: 4 },
             shadowOpacity: 0.35,
             shadowRadius: 8,
             elevation: 8,
           }}>
-            <Text style={{ color: '#ffffff', fontSize: 14, flex: 1, marginRight: 12 }} numberOfLines={2}>
+            <Text style={{ color: colors.tx, fontSize: 14, flex: 1, marginRight: 12 }} numberOfLines={2}>
               {toastData.message}
             </Text>
             {toastData.action && (
@@ -216,9 +220,9 @@ export function ChromeProvider({ children }: { children: React.ReactNode }) {
                   paddingVertical: 6,
                   paddingHorizontal: 12,
                   borderRadius: 8,
-                  backgroundColor: 'rgba(255,255,255,0.14)',
+                  backgroundColor: colors.sf2,
                 }}>
-                <Text style={{ color: '#60a5fa', fontWeight: '700', fontSize: 13.5 }}>
+                <Text style={{ color: accent.hex, fontWeight: '700', fontSize: 13.5 }}>
                   {toastData.action.label}
                 </Text>
               </Pressable>
@@ -245,6 +249,7 @@ function SideDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
     return () => sub.remove();
   }, [open, onClose]);
 
+  const t = useTranslate();
   if (!open) return null;
 
   const go = (route: string) => {
@@ -270,7 +275,7 @@ function SideDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
       <Text
         className="font-ui text-base text-tx"
         style={activeItem ? { color: contrastText(accent.acb) } : undefined}>
-        {label}
+        {t(label)}
       </Text>
     </Pressable>
   );
@@ -279,11 +284,11 @@ function SideDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
     <View className="absolute inset-0 z-20">
       <Pressable accessibilityRole="button" accessibilityLabel="Close navigation" className="absolute inset-0 bg-black/55" onPress={onClose} />
       <View {...swipe}
-        className="absolute top-0 bottom-0 left-0 w-[78%] max-w-[320px] bg-surface"
+        className="absolute top-0 bottom-0 left-0 w-[78%] max-w-[320px] bg-surface border-r border-line"
         style={{ paddingTop: insets.top }}>
         <ScrollView showsVerticalScrollIndicator={showScrollbar}>
           <View className="px-2 pt-4 pb-3"><SirumWordmark /></View>
-          {item('library', 'My books', () => go('/'), onLibrary)}
+          {item('library', 'My Books', () => go('/'), onLibrary)}
           {item('pricetags-outline', 'Categories', () => go('/settings-categories'), pathname === '/settings-categories')}
           <View className="border-t border-line my-2" />
           {item('time-outline', 'History', () => go('/history'), pathname === '/history')}

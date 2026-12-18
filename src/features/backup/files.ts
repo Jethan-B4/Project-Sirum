@@ -4,6 +4,8 @@ import { Directory, File, Paths } from 'expo-file-system';
 import { Platform } from 'react-native';
 import { requireOptionalNativeModule } from 'expo';
 import { getDb } from '@/db/client';
+import { getAndroidId } from 'expo-application';
+import { CryptoDigestAlgorithm, digestStringAsync } from 'expo-crypto';
 import { uuid } from '@/lib/uuid';
 import { mergeSnapshot, parseSnapshot, snapshot } from './snapshot';
 
@@ -22,6 +24,18 @@ type IOSFolderAccess = {
   readBackupFile(bookmark: string, name: string, limit: number): Promise<string>;
 };
 const ios = Platform.OS === 'ios' ? requireOptionalNativeModule<IOSFolderAccess>('SirumTextActions') : null;
+const android = Platform.OS === 'android' ? requireOptionalNativeModule<{
+  saveBackup?(tree: string, name: string, content: string): Promise<string>;
+}>('SirumTextActions') : null;
+
+async function backupName() {
+  const id = Platform.OS === 'android' ? getAndroidId() :
+    (await (await getDb()).getFirstAsync<{value: string}>("SELECT value FROM sync_state WHERE key='device_id'"))?.value;
+  if (!id) throw new Error('Could not identify this device for backup.');
+  const token = await digestStringAsync(CryptoDigestAlgorithm.SHA256, 'sirum.backup.v1:' + id);
+  return 'Sirum reading backup ' + token.slice(0, 24) + '.json';
+}
+
 const maxBytes = 32 * 1024 * 1024;
 const sizeLimitLabel = maxBytes.toLocaleString() + ' B';
 let working = false;
@@ -138,37 +152,49 @@ export async function exportBackup(whenDue = false) {
     if (whenDue && !(await backupIsDue())) return;
     const folder = await backupDirectory();
     if (!folder) throw new Error('Choose a backup folder first.');
-    const last = await lastBackup(folder.uri);
     const db = await getDb();
     let content = '';
     await db.withExclusiveTransactionAsync(async tx => { content = JSON.stringify(await snapshot(tx)); });
     if (new TextEncoder().encode(content).length > maxBytes) throw new Error('Reading data exceeds the backup limit of ' + sizeLimitLabel + '.');
-    const name = 'Sirum reading backup';
+    const name = await backupName();
     let uri: string;
-    const entries = await directoryEntries(folder);
-    const current = last && entries.includes(last.current) ? last.current : undefined;
-    const older = last?.previous && entries.includes(last.previous) ? last.previous : undefined;
-    const spare = current && older !== current ? older : undefined;
-    const previous = current ?? older;
-    if (Platform.OS === 'android') {
-      const saf = FS.StorageAccessFramework;
-      uri = spare ?? await saf.createFileAsync(folder.uri, name, 'application/json');
-      try {
-        await saf.writeAsStringAsync(uri, content);
-        if (await saf.readAsStringAsync(uri) !== content) throw new Error('Could not verify the saved backup.');
-      } catch (error) {
-        if (!spare) await FS.deleteAsync(uri, { idempotent: true }).catch(() => {});
-        throw error;
-      }
+    if (android?.saveBackup) {
+      uri = await android.saveBackup(folder.uri, name, content);
     } else if (folder.bookmark && ios) {
-      uri = await ios.writeBackupFile(folder.bookmark, spare ? folderName(spare) : name + ' ' + uuid() + '.json', content);
+      uri = await ios.writeBackupFile(folder.bookmark, name, content);
     } else {
-      const file = spare ? new File(spare) : new Directory(folder.uri).createFile(name + ' ' + uuid() + '.json', 'application/json');
-      file.write(content);
-      if (await file.text() !== content) throw new Error('Could not verify the saved backup.');
-      uri = file.uri;
+      const entries = await directoryEntries(folder);
+      const matches = entries.filter(entry => folderName(entry) === name);
+      if (matches.length > 1) throw new Error('Multiple backups have this device name. Rename the extra copies first.');
+      const existing = matches[0];
+      if (Platform.OS === 'android') {
+        // Expo Go fallback. Standalone Android resolves opaque provider IDs natively.
+        const saf = FS.StorageAccessFramework;
+        const previous = existing ? await saf.readAsStringAsync(existing) : null;
+        uri = existing ?? await saf.createFileAsync(folder.uri, name.slice(0, -5), 'application/json');
+        try {
+          await saf.writeAsStringAsync(uri, content);
+          if (await saf.readAsStringAsync(uri) !== content) throw new Error('Could not verify the saved backup.');
+        } catch (error) {
+          if (previous !== null) await saf.writeAsStringAsync(uri, previous);
+          else await FS.deleteAsync(uri, { idempotent: true }).catch(() => {});
+          throw error;
+        }
+      } else {
+        const file = existing ? new File(existing) : new Directory(folder.uri).createFile(name, 'application/json');
+        const previous = existing ? await file.text() : null;
+        try {
+          await file.write(content);
+          if (await file.text() !== content) throw new Error('Could not verify the saved backup.');
+        } catch (error) {
+          if (previous !== null) await file.write(previous);
+          else file.delete();
+          throw error;
+        }
+        uri = file.uri;
+      }
     }
-    await AsyncStorage.setItem(savedKey + ':' + folder.uri, JSON.stringify({ folder: folder.uri, current: uri, previous, time: Date.now() }));
+    await AsyncStorage.setItem(savedKey + ':' + folder.uri, JSON.stringify({ folder: folder.uri, current: uri, time: Date.now() }));
     await AsyncStorage.removeItem(failureKey);
     for (const refresh of listeners) refresh();
   });

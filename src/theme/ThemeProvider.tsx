@@ -21,6 +21,7 @@ export interface AppTheme {
   name: ResolvedThemeName;
   colors: ThemePalette;
   isDark: boolean;
+  isPureBlack: boolean;
   isLight: boolean;
   accent: ResolvedAccent;
   appFont: string;
@@ -47,6 +48,7 @@ export function AppThemeProvider({ children }: { children: React.ReactNode }) {
       colors: { bg: nativeColor(palette.bg), sf: nativeColor(palette.sf), sf2: nativeColor(palette.sf2),
         tx: nativeColor(palette.tx), mu: nativeColor(palette.mu), ln: nativeColor(palette.ln) },
       isDark,
+      isPureBlack: isDark && pureBlack,
       isLight: !isDark,
       accent: resolveAccent(accentChoice, !isDark),
       appFont: appFontFamily(fontChoice),

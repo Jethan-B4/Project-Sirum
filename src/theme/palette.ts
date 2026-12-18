@@ -122,8 +122,10 @@ export function themePalette(theme: ResolvedThemeName, pureBlack: boolean, accen
   const palette = ThemePalettes[theme];
   if (theme !== 'dark') return palette;
   const latte = accent === 'cappuccin';
-  return { ...palette, bg: pureBlack ? palette.bg : hexToRgb(latte ? '#1e1e2e' : '#131517'),
-    ...(latte && { sf: hexToRgb('#252535'), sf2: hexToRgb('#39394f'), tx: hexToRgb('#cdd6f4'), ln: hexToRgb('#555568') }) };
+  const dark = latte ? { ...palette, sf: hexToRgb('#252535'), sf2: hexToRgb('#39394f'),
+    tx: hexToRgb('#cdd6f4'), ln: hexToRgb('#555568') } : palette;
+  if (pureBlack) return { ...dark, sf: dark.bg, sf2: dark.bg };
+  return { ...dark, bg: hexToRgb(latte ? '#1e1e2e' : '#131517') };
 }
 
 /** Build the CSS variable map consumed by NativeWind's vars(). */

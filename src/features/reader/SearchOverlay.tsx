@@ -1,3 +1,4 @@
+import { useTranslate } from '@/features/settings/useTranslate';
 import { ThemedScrollView as ScrollView, renderThemedScroll } from '@/components/ui/ThemedScrollView';
 import { useScrollIndicator } from '@/features/settings/SettingsProvider';
 import { ReaderOverlay } from './ReaderOverlay';
@@ -5,7 +6,7 @@ import React, { useEffect, useState } from 'react';
 import { FlatList, Pressable, Text, TextInput, View, useWindowDimensions, type TextStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Icon } from '@/components/ui/icon';
+import { Icon, IconButton } from '@/components/ui/icon';
 import { SirumIllustration } from '@/components/ui/sirum-art';
 import { pressFeedback } from '@/components/ui/press-feedback';
 import type { ReaderChapter, SearchResult } from './types';
@@ -16,7 +17,7 @@ import { SkeletonWave } from '@/components/ui/SkeletonWave';
 function SearchPlaceholder({ rows }: { rows: number }) {
   return <View accessible accessibilityRole="progressbar" accessibilityLabel="Searching book" className="overflow-hidden">
     {Array.from({ length: rows }, (_, i) => <View key={i} className="gap-2 px-5 py-4 border-b border-line">
-      <View className="h-3 w-4/5 rounded bg-surface-2" /><View className="h-2 w-1/3 rounded bg-surface-2" />
+      <View className="h-3 w-4/5 rounded bg-line" /><View className="h-2 w-1/3 rounded bg-line" />
     </View>)}
     <SkeletonWave />
   </View>;
@@ -50,6 +51,7 @@ export function SearchOverlay({
   onClearHistory(): void;
   onResult(result: SearchResult): void;
 }) {
+  const t = useTranslate();
   const showScrollbar = useScrollIndicator('reader');
   const insets = useSafeAreaInsets();
   const { width, fontScale } = useWindowDimensions();
@@ -108,38 +110,24 @@ export function SearchOverlay({
       <View className="flex-1 bg-surface" style={{ paddingTop: insets.top }}>
         {/* Search bar */}
         <View className="flex-row items-center gap-1 px-2 pt-2 pb-2">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Back"
-            onPress={onClose}
-            className={`w-11 h-11 items-center justify-center ${pressFeedback}`}
-          >
-            <Icon name="arrow-back" size={22} tone="default" />
-          </Pressable>
+          <IconButton icon="arrow-back" label="Back" size={22} onPress={onClose} />
           <TextInput
             autoFocus
             value={query}
             onChangeText={setQuery}
             onSubmitEditing={submit}
-            placeholder="Search in book"
+            placeholder={t('Search in book')}
             returnKeyType="search"
-            className="flex-1 bg-surface-2 rounded-full px-4 py-2.5 font-ui text-tx text-[16px]"
+            className="flex-1 bg-surface rounded-full border border-line px-4 py-2.5 font-ui text-tx text-[16px]"
           />
           {query.length > 0 && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Clear search"
-              onPress={() => setQuery('')}
-              className={`w-11 h-11 items-center justify-center ${pressFeedback}`}
-            >
-              <Icon name="close" size={20} tone="muted" />
-            </Pressable>
+            <IconButton icon="close" label="Clear search" size={20} tone="muted" onPress={() => setQuery('')} />
           )}
         </View>
 
         {!!query.trim() && <Text accessibilityLiveRegion="polite" className="px-5 pb-2 font-ui text-mu text-sm">
-          {results.length === RESULT_CAP ? 'First ' + RESULT_CAP : results.length} {results.length === 1 ? 'result' : 'results'}
-          {status === 'Searching...' ? ' · Searching…' : ''}
+          {results.length === RESULT_CAP ? 'First ' + RESULT_CAP : results.length} {t(results.length === 1 ? 'result' : 'results')}
+          {status === 'Searching...' ? ' · ' + t('Searching…') : ''}
         </Text>}
         {!query.trim() ? (
           <ScrollView showsVerticalScrollIndicator={showScrollbar} keyboardShouldPersistTaps="handled">
@@ -155,14 +143,14 @@ export function SearchOverlay({
             ))}
             {history.length > 0 && (
               <Pressable onPress={onClearHistory}  className={`px-5 py-4 ${pressFeedback}`}>
-                <Text className="font-ui text-mu text-[13px]">Clear history</Text>
+                <Text className="font-ui text-mu text-[13px]">{t('Clear history')}</Text>
               </Pressable>
             )}
           </ScrollView>
         ) : results.length === 0 && status !== 'Searching...' ? (
           <View className="items-center gap-3 px-6 py-8">
             {!status && <SirumIllustration name="search" />}
-            <Text className="font-ui text-mu">{status || 'No matches in this book.'}</Text>
+            <Text className="font-ui text-mu">{t(status || 'No matches in this book.')}</Text>
           </View>
         ) : (
           <FlatList renderScrollComponent={renderThemedScroll} showsVerticalScrollIndicator={showScrollbar}

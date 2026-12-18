@@ -17,6 +17,7 @@ function clamp(value: number, limit: number) {
 
 function ZoomImage({ image, view, onSize }: { image: ReaderImage; view: { width: number; height: number };
   onSize(size: { width: number; height: number }): void }) {
+  const { colors } = useAppTheme();
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
   const scale = useSharedValue(1);
   const x = useSharedValue(0);
@@ -51,7 +52,7 @@ function ZoomImage({ image, view, onSize }: { image: ReaderImage; view: { width:
   const gestures = useSimultaneousGestures(pinch, pan);
   const transform = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }, { translateY: y.value }, { scale: scale.value }] }));
   return <>
-    <View style={[view, { alignSelf: 'center', backgroundColor: '#373737', borderRadius: 4,
+    <View style={[view, { alignSelf: 'center', backgroundColor: colors.sf2, borderRadius: 4,
       shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowRadius: 4, shadowOpacity: 0.24, elevation: 3 }]}>
     <GestureDetector gesture={gestures}>
       <View collapsable={false} style={{ flex: 1, overflow: 'hidden', borderRadius: 4 }}>
