@@ -1,85 +1,44 @@
 #!/usr/bin/env node
-/**
- * scripts/verify-migrations.js
- *
- * Validates the local SQLite migration chain without booting the full app:
- *   - Opens an in-memory SQLite database (via better-sqlite3, dev-only)
- *   - Runs every migration in version order
- *   - Reports the final PRAGMA user_version
- *
- * This is a lightweight sanity check you can run in CI to catch SQL syntax
- * errors in new migrations before anyone runs the app.
- *
- * Usage:
- *   node scripts/verify-migrations.js
- *   npm run verify-migrations
- *
- * NOTE: better-sqlite3 is a devDependency. If it is not installed, this
- * script prints instructions and exits without error so it does not block CI.
- *
- * The TypeScript migration sources are transpiled on the fly with esbuild
- * (also a devDependency). If esbuild is unavailable the script falls back to
- * printing the SQL strings from the compiled JS in node_modules cache.
- */
+// Run the app's migration list using the same Node 24 runtime as the test suite.
+const assert = require('node:assert/strict');
+const { registerHooks } = require('node:module');
+const { DatabaseSync } = require('node:sqlite');
+const { pathToFileURL } = require('node:url');
 
-const path = require('path');
-const { spawnSync } = require('child_process');
-const fs = require('fs');
+const entry = require.resolve('../src/db/migrations/index.ts');
+const entryURL = pathToFileURL(entry).href;
+const hooks = registerHooks({
+  resolve(specifier, context, nextResolve) {
+    // Metro resolves the registry's relative TypeScript imports without extensions.
+    if (context.parentURL === entryURL && specifier.startsWith('./') && !specifier.endsWith('.ts')) {
+      return nextResolve(specifier + '.ts', context);
+    }
+    return nextResolve(specifier, context);
+  },
+});
+const { migrations } = require(entry);
+hooks.deregister();
 
-// ---- transpile migrations/index with esbuild --------------------------------
-const MIGRATIONS_ENTRY = path.join(__dirname, '..', 'src', 'db', 'migrations', 'index.ts');
-const TMP_OUT = path.join(__dirname, '..', 'node_modules', '.cache', 'verify-migrations.cjs');
-
-fs.mkdirSync(path.dirname(TMP_OUT), { recursive: true });
-
-const build = spawnSync(
-  'npx',
-  ['esbuild', MIGRATIONS_ENTRY, '--bundle', '--platform=node', '--format=cjs', `--outfile=${TMP_OUT}`],
-  { stdio: 'inherit', shell: true }
-);
-
-if (build.status !== 0) {
-  console.warn('⚠  esbuild not available — skipping migration verification.');
-  process.exit(0);
-}
-
-// ---- load migrations --------------------------------------------------------
-let migrations;
+const db = new DatabaseSync(':memory:');
 try {
-  ({ migrations } = require(TMP_OUT));
-} catch (e) {
-  console.error('✗  Could not load migrations:', e.message);
-  process.exit(1);
-}
-
-// ---- open in-memory SQLite --------------------------------------------------
-let Database;
-try {
-  Database = require('better-sqlite3');
-} catch {
-  console.warn('⚠  better-sqlite3 not installed — skipping migration verification.');
-  console.warn('   Run: npm install --save-dev better-sqlite3');
-  process.exit(0);
-}
-
-const db = new Database(':memory:');
-db.pragma('foreign_keys = ON');
-
-const sorted = [...migrations].sort((a, b) => a.version - b.version);
-
-for (const m of sorted) {
-  console.log(`  Running migration v${m.version} …`);
-  try {
-    db.transaction(() => {
-      db.exec(m.sql);
-      db.pragma(`user_version = ${m.version}`);
-    })();
-  } catch (e) {
-    console.error(`✗  Migration v${m.version} failed:\n   ${e.message}`);
-    process.exit(1);
+  assert.ok(migrations.length, 'Missing migrations');
+  db.exec('PRAGMA foreign_keys = ON');
+  for (const [index, { version, sql }] of migrations.entries()) {
+    assert.equal(version, index + 1, 'Migrations must be consecutive and ordered');
+    db.exec('BEGIN');
+    try {
+      db.exec(sql);
+      db.exec(`PRAGMA user_version = ${version}`);
+      assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
+      db.exec('COMMIT');
+    } catch (cause) {
+      db.exec('ROLLBACK');
+      throw new Error(`Migration v${version} failed`, { cause });
+    }
   }
+  const { user_version } = db.prepare('PRAGMA user_version').get();
+  assert.equal(user_version, migrations.length);
+  console.log(`Applied ${migrations.length} migrations. Schema version ${user_version}.`);
+} finally {
+  db.close();
 }
-
-const { user_version } = db.pragma('user_version', { simple: true });
-console.log(`✓  All ${sorted.length} migration(s) applied. Schema version: ${user_version}`);
-

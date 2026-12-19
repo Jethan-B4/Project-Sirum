@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
+import { accentChoices } from '../src/lib/settingsKeys.ts';
 import { languages, translate } from '../src/lib/translations.ts';
 import { validateSnapshot } from '../src/features/backup/snapshot.ts';
 
@@ -87,6 +88,12 @@ test('manual sync skips unchanged transfers, handles cloud edits and releases pr
 test('language choices translate navigation, preserve unknown text and validate in backups', async () => {
   assert.equal(translate('fil', 'History'), 'Kasaysayan');
   assert.equal(translate('zh', 'Library'), '书库');
+  assert.equal(translate('ja', 'Settings'), '設定');
+  assert.equal(translate('de', 'Reading style'), 'Lesestil');
+  assert.equal(translate('id', 'History'), 'Riwayat');
+  for (const [accent] of accentChoices) {
+    validateSnapshot({ ...await snapshot(), preferences: [{key:'device.accent', value:JSON.stringify(accent)}] });
+  }
   for (const [language] of languages) {
     assert.equal(translate(language, 'A novel'), 'A novel');
     validateSnapshot({ ...await snapshot(), preferences: [{key:'device.language',value:JSON.stringify(language)}] });

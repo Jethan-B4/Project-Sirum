@@ -106,12 +106,12 @@ function NavButton({ label, icon, selected, onPress }: {
       }}
       onPressOut={() => { scale.set(withSpring(1, { damping: 16, stiffness: 280 })); }}
       className="flex-1 min-h-12 items-center justify-center">
-      <Animated.View style={[{ alignItems: 'center' }, pressStyle]} pointerEvents="none">
+      <Animated.View style={[{ alignItems: 'center', maxWidth: '100%' }, pressStyle]} pointerEvents="none">
         <View className="px-5 py-1 mb-0.5 items-center justify-center">
           <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: 18, backgroundColor: accent.acb }, pillStyle]} />
           <Icon name={icon} size={22} tone={selected ? contrastText(accent.acb) : 'muted'} />
         </View>
-        <Text className={`font-ui text-[12px] ${selected ? '' : 'text-mu'}`}
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} className={`font-ui text-[12px] ${selected ? '' : 'text-mu'}`}
           style={selected ? { color: accent.hex, fontWeight: '600' } : undefined}>{t(label)}</Text>
       </Animated.View>
     </Pressable>

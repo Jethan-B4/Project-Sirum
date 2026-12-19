@@ -1,6 +1,6 @@
 # Google sign-in and reading data sync
 
-*For maintainers of Sirum v1.6.0 and the next update.* For device instructions, see [Sync with Google](../guide/reader-guide.md#sync-with-google).
+*For maintainers of Sirum v1.7.0.* For device instructions, see [Sync with Google](../guide/reader-guide.md#sync-with-google).
 
 **Before enabling sync**, verify the database migration, Google provider and return URL on the intended project. Building an APK does not configure the hosted service. Offline reading and folder backups work without a login. [Updating in place](../guide/reader-guide.md#updating-on-android) needs no cloud sync. Recommend a verified folder export before the upgrade.
 
@@ -26,7 +26,7 @@ The [original schema inventory](./sirum-supabase-schema.md) describes **document
 
 Snapshots suit occasional whole-library merges. When even one note changes, the app can still need a full download and replacement. For frequent edits or large accounts, measure transfer size and latency first. Incremental sync would require stable cross-device IDs, per-record change tracking, deletion records, conflict rules and migration of existing snapshots. Splitting the current request into six independent table writes would risk partial updates.
 
-### Unreleased client optimizations
+### Client optimizations in v1.7.0
 
 A successful local transaction stores a per-account SHA-256 fingerprint, server revision, preference choice and missing count in SQLite. The fingerprint excludes the export timestamp and device-only preferences. A repeat sync still reads local data but requests only revision and update time when the fingerprint and preference match. A missing or changed revision triggers the full merge. An identical merged cloud payload skips the upload. Unchanged local records can skip relocation and writes. No server migration is needed for this patch.
 

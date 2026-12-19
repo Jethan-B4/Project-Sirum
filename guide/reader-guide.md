@@ -2,7 +2,7 @@
 
 *Read EPUB and TXT books offline.*
 
-*Android v1.6.0.* New here? Start with [your first book](#open-your-first-book). Upgrading? Check [storage](#check-storage), [home screen titles](#android-home-screen) and [optional sync](#sync-with-google).
+*Android v1.7.0.* New here? Start with [your first book](#open-your-first-book). Upgrading? Check [storage](#check-storage), [home screen titles](#android-home-screen) and [optional sync](#sync-with-google).
 
 [First book](#open-your-first-book) · [Reading](#reading-flow) · [Notes](#highlights-and-notes) · [Library](#importing-and-organizing-books) · [Backups](#import-history-storage-and-backups) · [Sync](#sync-with-google) · [Themes](#appearance) · [Display](#reading-display) · [Updates](#updating-on-android)
 
@@ -131,7 +131,7 @@ Choose **View, sort and filter → List View**. Set **Book length** to **Chapter
 
 Open **View, sort and filter** to filter by format. Choose **Sort by field** for the field and direction. Changes apply immediately. In History, choose **Newest first** or **Oldest first**.
 
-**In the next update**, open the filter button in History and turn on **Simplified**. The current chapter, last read date and percentage remain visible. The bar, length, file size and Linked label disappear. This choice is saved on the device and leaves Library unchanged.
+Open the filter menu in History and turn on **Simplified**. The current chapter, last read date and percentage remain visible. The bar, length, file size and Linked label disappear. This choice is saved on the device and leaves Library unchanged.
 
 | Action | What happens |
 | --- | --- |
@@ -179,7 +179,7 @@ On older versions, close Sirum and use **Clear cache** in Android’s app settin
 
 1. Open **Settings → Backups → Reading data backup**.
 2. Tap **Export backup**. On Android, the first export suggests your scan folder when available. Tap **Use this folder** to keep the backup with your books, or choose a different destination.
-3. Check **Backup folder** and **Last backup**. The v1.6.0 release rotates between two copies. The next update reuses one file per device in the chosen folder. Use **Change backup folder** to switch destinations.
+3. Check **Backup folder** and **Last backup**. Use **Change backup folder** to switch destinations.
 4. On Android, choose **Daily**, **Weekly** or **Off** for manual exports. Android controls the exact timing. Opening Sirum also checks for overdue backups, even offline. On iOS, export manually.
 
 **After updating from v1.6.0**, the first export creates a file named **Sirum reading backup** followed by a device code and **.json**. Each manual or scheduled export updates that file. Deleting or moving it causes the next export to create it again. Older files remain available for restore. Keep a separate copy elsewhere if you need an archive. A device reset, a different Android profile or a new iOS installation can change the code.
@@ -203,7 +203,7 @@ Each backup supports up to **33.6 MB** of reading data (33,554,432 bytes). If ac
 2. Choose which reading preferences win if they differ, **Cloud** or **This device**.
 3. Tap **Sync now** on each device. Repeat on the first device to collect the other device’s edits.
 
-**In the next update**, the progress bar shows the current step. The percentage tracks steps, so it can pause during a large transfer. Android can show the same progress and a final result in notifications. You can decline notifications and still follow the bar. If the data and your preference choice are unchanged, Sirum checks the cloud revision and skips the transfer when it matches.
+The progress bar shows the current step. The percentage tracks steps, so it can pause during a large transfer. Android can show the same progress and a final result in notifications. You can decline notifications and still follow the bar. If the data and your preference choice are unchanged, Sirum checks the cloud revision and skips the transfer when it matches.
 
 Positions and edits use the newest timestamp. Bookmarks, highlights, notes and category memberships merge. Deletions do not carry over, so an older item can return. If a book is missing, import it and sync again.
 
@@ -213,10 +213,10 @@ Use **Remove cloud data** to delete the online copy. Your devices retain their o
 
 ## Appearance
 
-Open **Settings → Appearance** and choose **System**, **Light**, **Dark** or the **Sepia theme** switch. Swipe across the previews to try a palette. **Dynamic** uses Android 12 or later system colors in a native build and falls back to teal elsewhere. **Pure black dark mode** switches between black and a softer dark background. In the next update, Pure black also covers the navigation bars, cards, menus, dialogs and reader controls when Dark is active. It preserves your chosen page colors. To make the page black too, select **Black** in the reading themes.
+Open **Settings → Appearance** and choose **System**, **Light**, **Dark** or the **Sepia theme** switch. Swipe across the previews to choose Green, Blue, Dynamic, Cappuccin, Purple, Teal, Rose or Amber. **Dynamic** uses Android 12 or later system colors in a native build and falls back to teal elsewhere. **Pure black dark mode** switches between black and a softer dark background. Pure black also covers the navigation bars, cards, menus, dialogs and reader controls when Dark is active. It preserves your chosen page colors. To make the page black too, select **Black** in the reading themes.
 
-- **App language** in the next update starts in English. Choose Filipino, Español, Français, 简体中文 or Português to change navigation, settings and common reading controls. Some help, error messages and other text remain in English. Book contents and personal notes stay as written.
-- **Screen transitions** in the next update controls navigation, lists, panels and the slide up and down when opening and closing a book. Choose **Quick**, **Balanced** or **Relaxed**. Page turns have their own reader setting. System reduced motion takes priority.
+- **App language** starts in English. Choose Filipino, Español, Français, 简体中文, Português, Deutsch, 日本語 or Bahasa Indonesia to change navigation, settings and common reading controls. Some help, error messages and other text remain in English. Book contents and personal notes stay as written.
+- **Screen transitions** controls navigation, lists, panels and the slide up and down when opening and closing a book. Choose **Quick**, **Balanced** or **Relaxed**. Page turns have their own reader setting. System reduced motion takes priority.
 - **Navigation layout → Auto** uses a side drawer in windows at least 700 logical pixels wide and a bottom bar on smaller screens.
 - **Date format** and **Time format** show samples for Library, History, import and backup timestamps. **System** follows your device.
 
@@ -244,7 +244,7 @@ Choose a solid, double, wavy, diamond, circle-ended or dashed rule. Adjust the g
 ### Brightness and colors
 
 - **Follow device brightness** — Tap the sun marked **A**. A manual level ranges from 1% to 100%. Below 10%, Sirum also dims the page. Leaving the book or switching apps restores device control. **Settings → Reader → Brightness** changes the same preference on this device.
-- **Choose a theme** — Tap a swatch to change page and text colors together. In the next update, swipe the row sideways to browse 15 themes, including Blush, Lavender, Forest and Plum. The dots beside **Theme** show which group is visible. Opening the editor brings your selected theme into view. Each **Aa** sample shows the ink and paper together. A checkmark and the theme name show your selection. The **…** button stays at the end of the row while you swipe. The previous default Sepia in Settings is now called **Parchment** and keeps its colors.
+- **Choose a theme** — Tap a swatch to change page and text colors together. Swipe the row sideways to browse 15 themes, including Blush, Lavender, Forest and Plum. The dots beside **Theme** show which group is visible. Opening the editor brings your selected theme into view. Each **Aa** sample shows the ink and paper together. A checkmark and the theme name show your selection. The **…** button stays at the end of the row while you swipe. The previous default Sepia in Settings is now called **Parchment** and keeps its colors.
 - **Mix your own colors** — Tap **…** beside the swatches. Choose **Page** or **Text** and paste a hex value or use the color field, hue and RGB sliders. The final two optional digits set opacity. For example, `#33669980` is blue at about 50% opacity. Tap **Apply colors** to save both colors or **Cancel** to discard changes.
 
 ### Reading controls and motion
@@ -267,9 +267,9 @@ Allow notifications when prompted to see available updates, download progress, i
 
 ## Updating on Android
 
-**Keep the current app installed.** Choose **Update** over v1.5.0 or an earlier original installation, including one labeled **Sirum Library Transfer**. Uninstalling or using Android’s **Clear storage** can erase your books and reading data. Keep the separate v1.3.0 reader if you need data saved only there.
+**Keep the current app installed.** Choose **Update** over v1.6.0 or an earlier original installation, including one labeled **Sirum Library Transfer**. Uninstalling or using Android’s **Clear storage** can erase your books and reading data. Keep the separate v1.3.0 reader if you need data saved only there.
 
-1. **Before updating**, we recommend a folder backup. In v1.5.0, go to **Settings → Import and storage → Reading data backup → Export backup**. Choose a folder outside the app and check **Last backup**. Keep original EPUBs, TXTs and any custom artwork separately. [Google sync](#sync-with-google) is optional. Neither method includes book files or covers.
+1. **Before updating**, we recommend a folder backup. In v1.6.0, use **Settings → Backups → Export backup**. In v1.5.0, go to **Settings → Import and storage → Reading data backup → Export backup**. Choose a folder outside the app and check **Last backup**. Keep original EPUBs, TXTs and any custom artwork separately. [Google sync](#sync-with-google) is optional. Neither method includes book files or covers.
 2. **Install over your current version.** Open the signed APK or use **Settings → About → App updates** once the release is published. If Android asks you to uninstall, cancel and check the package source. Open Sirum and check a recent book and bookmark. A normal update requires no reimport, restore or sign-in.
 3. **Reclaim space when convenient.** Startup clears stale temporary files and obsolete update downloads. New imports read chapters on demand. Existing extracted chapters stay until you run **Settings → Import and storage → Storage usage → Reduce book storage**. See [Check storage](#check-storage) for the optional step to link your originals.
 4. **After updating**, find exports under **Settings → Backups**. If you sync, update both devices before sharing data for new imports. You can revisit **Settings → About → Last release notes** offline.

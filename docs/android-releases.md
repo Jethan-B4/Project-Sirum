@@ -4,6 +4,33 @@ Sirum distributes Android releases as signed APKs. Each release record includes 
 
 [Build and sign](./building-and-packaging.md) · [Release identity](#preserve-the-release-identity) · [Publish](#publish-through-github)
 
+## v1.7.0 signed Android build
+
+**Version code 10** · Original package `com.jethan44.sirum` · [Release notes](./changelog-v1.7.0.md) · [Reader upgrade steps](../guide/reader-guide.md#updating-on-android)
+
+| Signed APK | Verified value |
+| --- | --- |
+| File | `releases/android/sirum-1.7.0.apk` |
+| Size | **55,252,168 bytes** · 167,936 bytes larger than v1.6.0 |
+| SHA-256 | `12cd83d22002be8ed8efddf1e3a52c4f24851a06f0df94fc45df655c032036c4` |
+| CPU architectures | ARM and x86, each in 32-bit and 64-bit variants |
+
+**Package verification** · The offline Windows build used Expo SDK 58. The package and production certificate match v1.6.0. The APK passed v2 and v3 signature checks, 16 KB alignment, the package size limit and CRC checks across all 1,365 entries. It includes the offline release notes, notification permission and both public sync settings. R8 retained the WorkManager database implementation.
+
+**Upgrade guidance** · Keep Sirum installed. In v1.6.0, use **Settings → Backups → Export backup**, verify the saved date and keep the original books separately. Choose **Update**. Sync is optional. The first export after updating creates a device-specific file and leaves older exports intact. Subsequent exports reuse the device file.
+
+### Upgrade test from v1.6.0
+
+On a read-only Android API 37 x86-64 emulator, the signed update kept app ID 10236, the original install time, notification permission, both books, the TXT position at 1%, one bookmark and the selected folders. The installed APK checksum matched the file above.
+
+- The initial v1.6.0 batch reported a SQLite lock on an illustrated EPUB. The final build serializes book and import history writes and retries transient locks. Rescanning the same three files imported the missing EPUB and recognized the other two as duplicates, with zero failures.
+- Two manual exports updated the same device filename and file ID. The older v1.6.0 file remained intact. Restore previews showed two books and one bookmark in the old backup and three books and one bookmark in the new one.
+- All three new languages and palettes were selected in Appearance. Indonesian navigation persisted across restart. The illustrated chapter and reading style popup opened. Simplified History hid file details while retaining the current chapter and percentage.
+
+**Test limits** · The emulator used local test files. Live Supabase transfers, sync notifications, a timed automatic backup, physical device performance and iOS were outside this run. Automated tests covered sync decisions, conflicts and backup recovery. The APK size excludes user data and Android installation overhead.
+
+**Distribution** · Local signed build only. No publication or tag.
+
 ## v1.6.0 signed Android build
 
 **Version code 9** · Original package `com.jethan44.sirum` · [Release notes](./changelog-v1.6.0.md) · [Reader upgrade steps](../guide/reader-guide.md#updating-on-android)
@@ -148,14 +175,14 @@ Follow the [build and packaging guide](./building-and-packaging.md) for the Wind
 
 ## Publish through GitHub
 
-1. Push the reviewed release commit and its version tag (for example `v1.6.0`).
-2. Create a GitHub Release for that tag. Attach the matching signed APK, use the versioned Markdown changelog as the description, and mark the stable release **Latest**. The update prompt and **About → App updates** display the same formatted notes. To publish v1.6.0 with an authenticated GitHub CLI, run
+1. Push the reviewed release commit and its version tag (for example `v1.7.0`).
+2. Create a GitHub Release for that tag. Attach the matching signed APK, use the versioned Markdown changelog as the description, and mark the stable release **Latest**. The update prompt and **About → App updates** display the same formatted notes. To publish v1.7.0 with an authenticated GitHub CLI, run
 
    ```sh
-   gh release create v1.6.0 releases/android/sirum-1.6.0.apk --repo Jethan-B4/Project-Sirum --verify-tag --latest --notes-file docs/changelog-v1.6.0.md
+   gh release create v1.7.0 releases/android/sirum-1.7.0.apk --repo Jethan-B4/Project-Sirum --verify-tag --latest --notes-file docs/changelog-v1.7.0.md
    ```
 
-   The updater matches the APK by filename and tagged download URL, and verifies its digest. Attach the signed file under the exact name `sirum-1.6.0.apk`. [GitHub Releases API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)
-3. From v1.5.0, install the offered update. Check that Android updated the existing installation and reopen a book to verify its saved position and bookmark.
+   The updater matches the APK by filename and tagged download URL, and verifies its digest. Attach the signed file under the exact name `sirum-1.7.0.apk`. [GitHub Releases API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)
+3. From v1.6.0, install the offered update. Check that Android updated the existing installation and reopen a book to verify its saved position and bookmark.
 
 Checks run when the standalone Android app starts and when the user taps the settings button. Users can dismiss the prompt, continue reading offline, or retry an interrupted download. The updater only opens files matching the expected GitHub asset URL, size and SHA-256. Android verifies the package signature before replacing the installed app. To roll back a faulty release for devices that already installed it, publish a corrected build with higher version numbers.

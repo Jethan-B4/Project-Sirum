@@ -3,7 +3,7 @@ import { registerHooks } from 'node:module';
 import test from 'node:test';
 import { relativeLuminance } from '../src/lib/color.ts';
 import { readingThemes, readingThemeIndex, themePageSize } from '../src/features/reader/themeColor.ts';
-import { DEFAULT_READING_STYLE } from '../src/lib/settingsKeys.ts';
+import { accentChoices, DEFAULT_READING_STYLE } from '../src/lib/settingsKeys.ts';
 
 export const Platform = { OS: 'android', select: options => options.android ?? options.default };
 export const requireOptionalNativeModule = () => null;
@@ -13,8 +13,18 @@ test('pure black applies to both surface levels for every accent and preserves t
     return name === 'expo' || name === 'react-native' ? { url: import.meta.url, shortCircuit: true } : next(name, context);
   }});
   try {
-    const { themeVars, themePalette } = await import('../src/theme/palette.ts');
-    for (const accent of ['green', 'blue', 'purple', 'cappuccin', 'dynamic']) {
+    const { themeVars, themePalette, resolveAccent } = await import('../src/theme/palette.ts');
+    for (const [accent] of accentChoices) {
+      if (['rose', 'amber', 'teal'].includes(accent)) {
+        for (const theme of ['dark', 'light', 'sepia']) {
+          const ink = relativeLuminance(resolveAccent(accent, theme !== 'dark').hex);
+          const palette = themePalette(theme, false, accent);
+          for (const surface of [palette.bg, palette.sf, palette.sf2]) {
+            const paper = relativeLuminance('#' + surface.split(' ').map(x => Number(x).toString(16).padStart(2,'0')).join(''));
+            assert.ok((Math.max(ink, paper)+0.05)/(Math.min(ink, paper)+0.05) >= 4.5, accent + ' on ' + theme);
+          }
+        }
+      }
       const vars = themeVars('dark', accent, 'system', true);
       const standard = themeVars('dark', accent, 'system', false);
       for (const key of ['--bg', '--sf', '--sf2']) {

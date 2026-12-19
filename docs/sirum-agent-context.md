@@ -8,11 +8,11 @@
 
 | Area | Current reference |
 | --- | --- |
-| **Release** | [v1.6.0](./android-releases.md#v160-signed-android-build) · code 9 · original package `com.jethan44.sirum`. The v1.3.0 reader remains separate. |
+| **Release** | [v1.7.0](./android-releases.md#v170-signed-android-build) · code 10 · original package `com.jethan44.sirum`. The v1.3.0 reader remains separate. |
 | **Repository** | [Project Sirum](https://github.com/Jethan-B4/Project-Sirum) · develop on `testing`, publish reviewed releases on `master` when requested. |
 | **Runtime** | Expo 58.1.0, React Native, Expo Router, NativeWind v4, SQLite, TypeScript and Node 24. EPUB parsing uses fflate, fast-xml-parser and htmlparser2. |
 | **Environment** | Windows and PowerShell. Find test books and references in `local/`. Use a short path for native builds. |
-| **User features** | [Reader Guide](../guide/reader-guide.md) · [Current changes](./development-progress.md#v160-android-release) · [Optional Google sync](./cloud-sync.md) |
+| **User features** | [Reader Guide](../guide/reader-guide.md) · [Current changes](./development-progress.md#v170-android-release) · [Optional Google sync](./cloud-sync.md) |
 | **Distribution** | The updater reads the latest stable GitHub release. [Publication instructions](./android-releases.md#publish-through-github) |
 
 ## 2. Owner's working rules (follow these)
@@ -25,7 +25,7 @@
 6. The owner sends numbered change lists. Address every item, state how each was verified, and say plainly what could not be verified (no device, iOS, final visuals). Ask a short question only when a fact is truly missing (for example, the credited development location). The owner answered "just use the GitHub repository".
 7. UI details the owner cares about: compact and consistent controls, theme-aware colors, press and hold feedback, responsive layouts (small screens and 140% text), reduced-motion support, and smooth transitions.
 
-**Upgrading to v1.6.0** · Recommend a folder export, keep the original installation and run **Reduce book storage** explicitly. [Upgrade instructions](../guide/reader-guide.md#updating-on-android). The local **/spine** and **/source** directory suffixes are source-reading markers. Do not assume each document has extracted text files. Preserve local chapter offsets when changing backup or sync code. The native Android module now also owns persisted file access, shortcut artwork and system notifications. Test these features with a native build.
+**Upgrading to v1.7.0** · Recommend a folder export in Settings → Backups. Keep the original installation. **Reduce book storage** is optional for older extracted imports. [Upgrade instructions](../guide/reader-guide.md#updating-on-android). The local **/spine** and **/source** directory suffixes are source-reading markers. Do not assume each document has extracted text files. Preserve local chapter offsets when changing backup or sync code. The native Android module now also owns persisted file access, shortcut artwork and system notifications. Test these features with a native build.
 
 Sirum includes persistent import history, storage measurements and local reading-data backups. A dedicated backup directory is selected on the first export or in Settings. Its path and detected backup files are available under Settings → Backups. The versioned format matches reimported books by content hash. See the [reader guide](../guide/reader-guide.md#import-history-storage-and-backups).
 
@@ -40,7 +40,7 @@ Sirum includes persistent import history, storage measurements and local reading
 | `guide/reader-guide.md` | User-facing reader instructions |
 | `docs/building-and-packaging.md` | Android build, sign, verify, and upgrade-test steps |
 | `docs/android-releases.md` | Release identity, signing continuity, GitHub publishing |
-| `docs/changelog-v1.6.0.md` | Current Android release notes and instructions for existing installations |
+| `docs/changelog-v1.7.0.md` | Current Android release notes and instructions for existing installations |
 
 ## 4. Code map (key files)
 
@@ -97,13 +97,15 @@ Sirum includes persistent import history, storage measurements and local reading
 
 Follow the [build and packaging guide](./building-and-packaging.md) for EAS or local Windows packaging, signing and verification. Release APKs use `sirum-<version>.apk` regardless of the Android application ID.
 
-The owner requested a local signed **v1.6.0** build. Publish only on request, using the [versioned release notes](./changelog-v1.6.0.md). Keep public instructions in the [Reader Guide](../guide/reader-guide.md).
+The owner requested a local signed **v1.7.0** build. Publish only on request, using the [versioned release notes](./changelog-v1.7.0.md). Keep public instructions in the [Reader Guide](../guide/reader-guide.md).
 
 ## 9. Testing notes
 
-### Unreleased work after v1.6.0
+### v1.7.0 signed release
 
-Manual and scheduled exports share a device-specific filename. The Android document-provider writer and sync notifications need a new native build. Old exports remain accessible. Manual sync still uses **reading_snapshots**. Check [the sync design](./cloud-sync.md#why-one-snapshot-per-account) before changing the schema. Language and Simplified History are device preferences. Keep user text out of the translation dictionary. Route timing uses Expo Router JS stacks, tabs and shared motion settings. Test both reader exit paths and system reduced motion.
+**Local artifact** · `releases/android/sirum-1.7.0.apk` · code 10 · based on `testing` at `55f34b9` plus release changes. See [verification](./android-releases.md#v170-signed-android-build). Appearance offers eight palettes and nine languages. Keep `accentChoices` shared with backup validation. Use Node 24 for `node scripts/verify-migrations.js`.
+
+The final incremental build log is `C:/sr140/build-1.7.0-final.log`. Include `src/features/library/importWriter.ts` when staging the source. Manual and scheduled exports share a device-specific filename. The Android document-provider writer and sync notifications require the native build. Old exports remain accessible. Manual sync still uses **reading_snapshots**. Check [the sync design](./cloud-sync.md#why-one-snapshot-per-account) before changing the schema. Language and Simplified History are device preferences. Keep user text out of the translation dictionary. Route timing uses Expo Router JS stacks, tabs and shared motion settings. Test both reader exit paths and system reduced motion.
 
 ### v1.6.0 signed release
 
@@ -119,7 +121,7 @@ Manual and scheduled exports share a device-specific filename. The Android docum
 
 | Location | Status |
 | --- | --- |
-| `C:/sr140` | Reused for **v1.5.0** with the same dependencies. The release workspace has since been reused for v1.6.0. The 1.4.0 logs and rejected startup build are historical. Never distribute the rejected APK. |
+| `C:/sr140` | Reused for **v1.5.0** with the same dependencies. The release workspace has since been reused for v1.6.0 and v1.7.0. The 1.4.0 logs and rejected startup build are historical. Never distribute the rejected APK. |
 | `C:/sr140/build-1.5.0.log` | Successful offline Gradle build. The Room constructor survived R8. The signed APK in the repository is the distribution copy. |
 | `%TEMP%/sirum150-*`, `SirumQA150.txt`, `Illustrated150.epub` | Disposable emulator logs, screenshots and two synthetic test books. Leave file cleanup to the owner. |
 | Earlier workspaces | No changes to `C:/srbqa1`, `C:/sr120`, `C:/sr130` or `C:/sr130-native-before-131`. Their historical notes follow. |

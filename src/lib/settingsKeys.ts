@@ -135,7 +135,11 @@ export function resolveLibraryProgress(stored: unknown, legacyBadge: boolean): L
 }
 export type ImportMethod = 'scan' | 'manual';
 export type AppThemeChoice = 'system' | 'dark' | 'light' | 'sepia';
-export type AccentChoice = 'green' | 'purple' | 'blue' | 'dynamic' | 'cappuccin';
+export const accentChoices = [
+  ['green', 'Green'], ['blue', 'Blue'], ['dynamic', 'Dynamic'], ['cappuccin', 'Cappuccin'],
+  ['purple', 'Purple'], ['teal', 'Teal'], ['rose', 'Rose'], ['amber', 'Amber'],
+] as const;
+export type AccentChoice = typeof accentChoices[number][0];
 export type AppFontChoice = 'system' | 'serif' | 'humanist' | 'mono';
 export type CoverFit = 'full' | 'crop';
 

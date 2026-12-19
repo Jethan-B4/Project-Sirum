@@ -1,4 +1,5 @@
 import { importTxt } from '@/formats/txt/importTxt';
+import { queueImportWrite, commitImport } from './importWriter';
 import { access } from './bookAccess';
 import { assertArchiveCompressedSize } from '@/formats/epub/archiveSafety';
 import * as Crypto from 'expo-crypto';
@@ -226,7 +227,7 @@ async function repairCover(existing: DocumentRow, originalUri: string, stagingDi
   const dest = parent + '/cover-' + Crypto.randomUUID() + '.' + ext;
   await FileSystem.moveAsync({ from: cover.uri, to: dest });
   try {
-    await documents.updateLocalCover(existing.id, dest, cover.width, cover.height);
+    await queueImportWrite(() => documents.updateLocalCover(existing.id, dest, cover.width, cover.height));
   } catch (error) {
     await cleanup(dest);
     throw error;
@@ -342,8 +343,7 @@ export async function importDocument(picked: PickedFile, stage?: (label: string)
           : 'failed';
   const reason =
     result.status === 'added' ? undefined : 'reason' in result ? result.reason : result.title;
-  await importLog
-    .add({ fileName: picked.name, sourceUri: picked.uri, status, reason })
+  await queueImportWrite(() => importLog.add({ fileName: picked.name, sourceUri: picked.uri, status, reason }))
     .catch(() => {});
   return result;
 }
@@ -356,15 +356,6 @@ function chapterIndex(chapters: Chapter[]) {
     start_offset: chapter.startOffset,
     char_count: chapter.charCount,
   }));
-}
-
-// Exclusive SQLite transactions use different connections. Serialize their writes
-// while file access, hashing and package work for the next book proceed.
-let writer = Promise.resolve();
-function commit(write: () => Promise<void>) {
-  const next = writer.then(write);
-  writer = next.catch(() => {});
-  return next;
 }
 
 async function runImport(picked: PickedFile, stage?: (label: string) => void): Promise<ImportResult> {
@@ -408,10 +399,10 @@ async function runImport(picked: PickedFile, stage?: (label: string) => void): P
         await FileSystem.makeDirectoryAsync(FileSystem.documentDirectory + 'books/' + existing.id, { intermediates: true });
         kept = linked ? originalUri : FileSystem.documentDirectory + 'books/' + existing.id + '/original.' + ext;
         if (!linked) await stageFile(originalUri, kept);
-        await db.runAsync('UPDATE documents SET local_uri=? WHERE id=?', kept, existing.id);
+        await queueImportWrite(() => db.runAsync('UPDATE documents SET local_uri=? WHERE id=?', kept, existing.id));
         if (previous) await releaseUnusedBook(previous).catch(() => {});
       }
-      if (!active) await documents.restore(existing.id);
+      if (!active) await queueImportWrite(() => documents.restore(existing.id));
       if (format === 'epub') await repairCover(existing, originalUri, bookDir).catch(() => {});
       await cleanup(bookDir);
       return active ? { status: 'duplicate', title: existing.title, documentId: existing.id }
@@ -422,12 +413,12 @@ async function runImport(picked: PickedFile, stage?: (label: string) => void): P
     const options = { title, contentHash, sizeBytes };
     const book = format === 'epub' ? await importEpub(originalUri, options) : importTxt(options);
     if (existing) {
-      await commit(() => db.withExclusiveTransactionAsync(async tx => {
+      await commitImport(() => db.withExclusiveTransactionAsync(async tx => {
         await chapters.replaceForDocument(existing.id, chapterIndex(book.chapters), tx);
         await tx.runAsync('UPDATE documents SET chapter_count=?,char_count=?,text_dir=? WHERE id=?',
           book.chapters.length, book.charCount, FileSystem.documentDirectory + 'books/' + existing.id + '/spine', existing.id);
       }));
-      if (!active) await documents.restore(existing.id);
+      if (!active) await queueImportWrite(() => documents.restore(existing.id));
       await cleanup(bookDir);
       return { status: 'duplicate', title: existing.title, documentId: existing.id };
     }
@@ -450,7 +441,7 @@ async function runImport(picked: PickedFile, stage?: (label: string) => void): P
       await FileSystem.writeAsStringAsync(bookDir + '/.no-embedded-cover', '');
     }
     stage?.('Adding to library');
-    await commit(() => db.withExclusiveTransactionAsync(async (transaction) => {
+    await commitImport(() => db.withExclusiveTransactionAsync(async (transaction) => {
       await documents.create({
         id: documentId,
         format: book.format,

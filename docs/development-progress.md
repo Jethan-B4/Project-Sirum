@@ -1,22 +1,27 @@
 # Sirum development progress
 
-*Last updated December 18, 2026* · [Development plan](./offline-reader-dev-plan.md) · [Reader Guide](../guide/reader-guide.md)
+*Last updated December 19, 2026* · [Development plan](./offline-reader-dev-plan.md) · [Reader Guide](../guide/reader-guide.md)
 
-## Unreleased changes after v1.6.0
+## v1.7.0 Android release
 
+**Android code 10** · [Release notes](./changelog-v1.7.0.md) · [APK verification](./android-releases.md#v170-signed-android-build) · [Upgrade guide](../guide/reader-guide.md#updating-on-android)
+
+- Appearance offers eight palettes. Teal, Rose and Amber tint light and dark surfaces while preserving Sepia and Pure black. Backup validation and the palette picker share one list.
+
+- Import history, cover repairs and book writes now share a SQLite write queue. A book transaction that encounters a temporary writer lock retries up to three times over 250 ms. File preparation stays concurrent. Regression tests cover ordering, persistent contention and immediate failure on unrelated errors.
 - Folder exports now use one stable filename per device. Android resolves provider display names even when document IDs are opaque, verifies writes and keeps a temporary private recovery copy during replacement. iOS uses the installation ID and atomic writes. Previous exports remain available. See the [Reader Guide](../guide/reader-guide.md#import-history-storage-and-backups).
 - Manual sync keeps the existing JSONB format. A local fingerprint and cloud revision let repeat syncs skip unchanged transfers. The app avoids redundant writes and shows stage progress in Settings and Android notifications. See [the schema comparison and test plan](./cloud-sync.md#why-one-snapshot-per-account).
 - The reading style popup now fits a maximum width of 288 dp. A swipeable row shared with Reader settings shows 15 page and ink pairs, including Blush, Lavender, Forest and Plum. At full popup width, three groups of five fit beside a fixed custom color button. The row adapts to the available space and reopens on the selected theme. Existing color values still work. The lighter Sepia from Settings is labeled Parchment.
 - Pure black dark mode sets all three app background and surface colors to black across every accent. Cards, navigation, dialogs, the style editor and toolbars follow the palette. Borders and progress indicators remain visible. Page colors remain independent.
 - History has a persistent **Simplified** switch. List covers use more of the existing row space. Compact icon presses show a 34 dp translucent accent circle inside the touch target.
-- **Appearance → App language** adds Filipino, Spanish, French, Simplified Chinese and Portuguese alongside English. Navigation, main settings, common reader controls and sync stages use the selected language. Some detailed help, messages and accessibility descriptions remain in English.
+- **Appearance → App language** adds Filipino, Spanish, French, Simplified Chinese, Portuguese, German, Japanese and Indonesian alongside English. Navigation, main settings, common reader controls and sync stages use the selected language. Some detailed help, messages and accessibility descriptions remain in English.
 - Expo Router stacks and tabs, app dialogs, reading panels and loading transitions use the selected timing. Quick, Balanced and Relaxed book transitions run for 340, 510 and 740 ms respectively. Books slide up and down. A single placeholder carries the initial wave into the content reveal. Page turns keep their reader setting.
 
-### Verification for the unreleased changes
+### Verification for v1.7.0
 
-All 104 Node tests, TypeScript and Expo lint passed. Android emulator checks confirmed black pixels on Appearance cards and the reader popup, and the return of softer backgrounds with Pure black off. The compact popup showed three complete groups of five swatches. Closing and reopening it with Forest selected returned to the third group. The custom editor opened and cancelled correctly in the previous pass. Tests cover all five accent palettes, the contrast of all 15 reading themes and the number of swatches that fit at different widths.
+All 106 Node tests, TypeScript and Expo lint passed. The migration verifier now runs all six migrations with Node 24 SQLite and checks foreign keys. Missing dependencies used to skip the check silently. Earlier Android emulator checks confirmed black pixels on Appearance cards and the reader popup, and the return of softer backgrounds with Pure black off. The compact popup showed three complete groups of five swatches. Closing and reopening it with Forest selected returned to the third group. The custom editor opened and cancelled correctly in the previous pass. Tests cover all eight accent palettes, the contrast of all 15 reading themes and the number of swatches that fit at different widths.
 
-The Node suite includes file replacement and recovery, cloud request counts, conflict handling, language validation and a SQLite merge that changes only one preference across different book IDs. Android Expo Go checks covered Filipino navigation, Simplified History, opening a book, reader search, system Back to History and the toolbar arrow to Library. The native module compiled offline. Expo Go cannot verify the custom Android folder writer or sync notification delivery. Test those on a new native build. Live Supabase, iOS and physical-device animation measurements remain unverified. The signed v1.6.0 APK is unchanged.
+The Node suite includes file replacement and recovery, cloud request counts, conflict handling, language validation and a SQLite merge that changes only one preference across different book IDs. Android Expo Go checks covered Filipino navigation, Simplified History, opening a book, reader search, system Back to History and the toolbar arrow to Library. See [signed Android checks](./android-releases.md#v170-signed-android-build) for native testing. Live Supabase sync, iOS and physical-device animation measurements remain unverified.
 
 ## v1.6.0 Android release
 

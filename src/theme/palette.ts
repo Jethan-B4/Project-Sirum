@@ -62,6 +62,9 @@ const systemColors = Platform.OS === 'android'
   ? requireOptionalNativeModule<{systemAccent?(): string[] | null}>('SirumTextActions')?.systemAccent?.() : null;
 export const dynamicAvailable = systemColors?.length === 4;
 const ACCENTS: Record<AccentChoice, [string, string, string, string]> = {
+  teal: ['#61e1cc', '#00554e', '#005e55', '#b4efe4'],
+  rose: ['#ff9fb9', '#782442', '#912548', '#ffd6e1'],
+  amber: ['#ffc464', '#664108', '#794400', '#ffe2af'],
   green: ['#7cdb94', '#00753c', '#00753c', '#bcefc8'],
   dynamic: systemColors?.length === 4 ? [systemColors[0], systemColors[1], systemColors[2], systemColors[3]] : ['#a4cee0','#285663','#21637a','#c8ebf6'],
   cappuccin: ['#cba6f7','#564373','#71458f','#ead9ff'],
@@ -118,9 +121,20 @@ export function resolveThemeName(
   return Platform.OS === 'android' ? 'dark' : 'light';
 }
 
+// Light canvas and secondary surface, then dark canvas and both dark surfaces.
+const surfaceTints: Partial<Record<AccentChoice, [string, string, string, string, string]>> = {
+  teal: ['#eef8f6', '#d8eeea', '#0d1c1b', '#142725', '#1c3532'],
+  rose: ['#fff4f6', '#f9e0e7', '#201319', '#2e1d25', '#402932'],
+  amber: ['#fff8eb', '#f6e9d0', '#1f1810', '#2d2317', '#3b3022'],
+};
+
 export function themePalette(theme: ResolvedThemeName, pureBlack: boolean, accent: AccentChoice) {
   const palette = ThemePalettes[theme];
-  if (theme !== 'dark') return palette;
+  // Preserve Sepia's paper color. Pure Black takes precedence over tinted dark surfaces.
+  if (theme === 'sepia') return palette;
+  const tint = surfaceTints[accent];
+  if (theme === 'light') return tint ? { ...palette, bg: hexToRgb(tint[0]), sf2: hexToRgb(tint[1]) } : palette;
+  if (tint && !pureBlack) return { ...palette, bg: hexToRgb(tint[2]), sf: hexToRgb(tint[3]), sf2: hexToRgb(tint[4]) };
   const latte = accent === 'cappuccin';
   const dark = latte ? { ...palette, sf: hexToRgb('#252535'), sf2: hexToRgb('#39394f'),
     tx: hexToRgb('#cdd6f4'), ln: hexToRgb('#555568') } : palette;

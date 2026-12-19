@@ -1,6 +1,6 @@
 import { languages } from '../../lib/translations.ts';
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { DEFAULT_READING_STYLE, dividerOrigins, dividerStyles, SettingDefaults, SettingKeys, type SettingKey } from '../../lib/settingsKeys.ts';
+import { accentChoices, DEFAULT_READING_STYLE, dividerOrigins, dividerStyles, SettingDefaults, SettingKeys, type SettingKey } from '../../lib/settingsKeys.ts';
 
 export type Row = Record<string, string | number | null>;
 const columns = {
@@ -50,7 +50,7 @@ export async function snapshot(tx: SQLiteDatabase): Promise<Snapshot> {
 
 const enums: Record<string, string[]> = {
   'reader.pageLabel': ['fraction','words'], 'reader.pageScope': ['book','chapter'],
-  'device.theme': ['dark','light','sepia','system'], 'device.accent': ['green','purple','blue','dynamic','cappuccin'],
+  'device.theme': ['dark','light','sepia','system'], 'device.accent': accentChoices.map(([code]) => code),
   'device.appFont': ['system','serif','humanist','mono'], 'device.navMode': ['bottom','side','auto'],
   'device.dateFormat': ['system','day','month'], 'device.timeFormat': ['system','12','24'],
   'device.scrollbars': ['both','main','reader','none'], 'device.libraryLayout': ['cols2','cols3'],
