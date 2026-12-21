@@ -2,6 +2,7 @@ import { useLauncherBooks } from '@/features/library/useLauncherBooks';
 import { useFonts } from 'expo-font';
 import { Stack, CardStyleInterpolators } from 'expo-router/js-stack';
 import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { View } from 'react-native';
 import { useMotion, stackTiming } from '@/components/ui/useMotion';
@@ -20,7 +21,7 @@ void SplashScreen.preventAutoHideAsync();
 SplashScreen.setOptions({ fade: true, duration: 180 });
 
 function RootNavigation() {
-  const { colors } = useAppTheme();
+  const { colors, isDark } = useAppTheme();
   useLauncherBooks();
   const { ready } = useSettings();
   const [fontsReady, fontError] = useFonts({
@@ -33,6 +34,7 @@ function RootNavigation() {
   useEffect(() => { if (ready) return watchBackupSchedule(); }, [ready]);
   if (!ready || (!fontsReady && !fontError)) return null;
   return <View style={{ flex: 1, backgroundColor: colors.bg }} onLayout={() => { void SplashScreen.hideAsync(); }}>
+    <StatusBar style={isDark ? 'light' : 'dark'} hidden={false} />
     <Stack screenOptions={{ headerShown: false, animation: reduced ? 'none' : 'fade', transitionSpec: stackTiming(duration),
       cardStyle: { backgroundColor: colors.bg } }}>
       <Stack.Screen name="(main)" />

@@ -1,12 +1,12 @@
 # Sirum Reader Guide
 
-*Read EPUB and TXT books offline. The next native build also opens Markdown files and unlocked PDFs.*
+*Read EPUB, TXT, Markdown and unlocked PDF files offline.*
 
-*Android v1.7.0.* New here? Start with [your first book](#open-your-first-book). Upgrading? Check [storage](#check-storage), [home screen titles](#android-home-screen) and [optional sync](#sync-with-google).
+*Android v1.8.0.* New here? Start with [your first book](#open-your-first-book). Upgrading? Check [storage](#check-storage), [home screen titles](#android-home-screen) and [optional sync](#sync-with-google).
 
 [First book](#open-your-first-book) · [Reading](#reading-flow) · [Notes](#highlights-and-notes) · [Library](#importing-and-organizing-books) · [Backups](#import-history-storage-and-backups) · [Sync](#sync-with-google) · [Themes](#appearance) · [Display](#reading-display) · [Updates](#updating-on-android)
 
-## Changes in the next native build
+## Changes in v1.8.0
 
 - **TXT and Markdown** · Use the same file picker or folder scan for `.txt` and `.md` files. Save text as UTF-8 or UTF-16 with a byte order mark. TXT keeps the original punctuation. Markdown displays headings, lists, emphasis and web links. Images show their descriptions. A file opens as one chapter with search, bookmarks, highlights and notes. Very large Markdown files (over 1,048,576 UTF-16 units) and files that cannot be formatted open as plain text. Keep the original extension when transferring books between devices. Identical file contents count as a duplicate even if the extension changes. A cover export turns TXT or Markdown into a text-based EPUB. PDF cover changes stay in the library.
 - **Book counts** · Open **Settings → Library → Book counts**. **Library total** counts all books once, even with filters or another category selected. Choose **Always**, **All tab only** or **Never**. **Category counts** can appear on every tab, only on the active tab or nowhere.
@@ -16,19 +16,19 @@
 - **PDF reading** · Choose an unlocked PDF in Import. Each file keeps its original page layout. Swipe sideways to turn a page or tap the center to bring up the page slider. Use **Zoom in** for pinch zoom and panning, **Contents** for individual pages and bookmarks, or **More → Add bookmark** to mark a page. The reader remembers your page. The page image keeps its printed colors even in dark mode. PDF text search, highlighting, reflow and password entry are unavailable.
 - **Categories** · Swipe left or right across the Library grid, list or empty category to move one tab. Vertical scrolling, category strip scrolling and holding a book to organize it stay separate. End selection before swiping.
 - **Background work** · Start a backup, restore, sync, folder scan, import, storage check or update download while Sirum is visible. On Android, you can switch apps and follow the notification. Return to review a scan or open a verified update. Keep Sirum running until the operation finishes. Force-stopping the app or removing it from Recents may interrupt work. Daily and weekly backups still use Android scheduling.
-- **Installation size** · The updater prefers a matching CPU-specific APK when one is available. If downloading manually and unsure of the CPU, use the universal APK. Keep the existing installation and original book files.
+- **Installation size** · Starting with v1.8.0, the updater prefers a matching CPU-specific APK when one is available. If downloading manually and unsure of the CPU, use the universal APK. Keep the existing installation and original book files.
 
 ## Open your first book
 
 1. Open **Import → Manual import → Choose files**.
-2. Select a DRM-free, reflowable EPUB or a plain TXT file. Review the selection and tap **Add to library**.
+2. Choose a DRM-free reflowable EPUB, an unlocked PDF, a TXT file or a Markdown file (.md). Review the selection and tap **Add to library**.
 3. Open **Library** and tap the cover. Sirum saves your place as you read.
 
-**Read local books in place** is on by default in the new Android build. Keep those files in their original folder. If Android cannot grant lasting access, Sirum saves a private copy. Turn this option off in the review screen or **Settings → Import and storage** to always keep a private copy. The import report shows which was used.
+**Read local books in place** is on by default on Android. Keep those files in their original folder. If Android cannot grant lasting access, Sirum saves a private copy. Turn this option off in the review screen or **Settings → Import and storage** to always keep a private copy. The import report shows which was used.
 
 **Importing a whole folder on Android?** Choose **Import → Scan device → Allow access and scan**. Grant access to the folder, review the books and tap **Add to library**. Use **Scan now** to check the folder again.
 
-> **Tip** · Tap the page to show or hide the reading controls. Open **Aa** for fonts, colors and reading flow.
+> **Tip** · Tap the page to show or hide the reading controls. Open **Aa** for fonts, colors and reading flow in text books. In a PDF, use **Zoom in** to see a page in more detail.
 
 ## Reading flow
 
@@ -129,7 +129,7 @@ To return every book to the current sort, open **View, sort and filter → Refre
 
 ### Library categories
 
-**All** always contains every book. Tap category tabs or swipe across the Library title bar to switch. Sirum reopens your last category, or **All** if that category was deleted.
+**All** always contains every book. Tap category tabs or swipe across the Library title bar, books or empty area to switch. Sirum reopens your last category, or **All** if that category was deleted.
 
 1. Go to **Settings → Categories** to create a category or check its book count.
 2. Use the grip or arrows to reorder tabs. **All** stays first.
@@ -157,7 +157,7 @@ Open the filter menu in History and turn on **Simplified**. The current chapter,
 Select **one book** in Library, a category or History. Tap **Edit book cover** (the image icon), choose an image and select a save option.
 
 - **Save in Sirum** changes the cover for that library entry.
-- **Save in Sirum and export EPUB** also creates a new EPUB in your chosen folder. TXT files become EPUBs because plain text cannot store a cover.
+- **Save in Sirum and export EPUB** also creates a new EPUB in your chosen folder. TXT and Markdown files become EPUBs. PDF cover changes stay in Sirum.
 
 *Keep reading the existing entry* to retain your position, bookmarks and notes. Importing the edited EPUB creates a separate book because its file contents have changed.
 
@@ -194,7 +194,7 @@ On older versions, close Sirum and use **Clear cache** in Android’s app settin
 3. Check **Backup folder** and **Last backup**. Use **Change backup folder** to switch destinations.
 4. On Android, choose **Daily**, **Weekly** or **Off** for manual exports. Android controls the exact timing. Opening Sirum also checks for overdue backups, even offline. On iOS, export manually.
 
-**After updating from v1.6.0**, the first export creates a file named **Sirum reading backup** followed by a device code and **.json**. Each manual or scheduled export updates that file. Deleting or moving it causes the next export to create it again. Older files remain available for restore. Keep a separate copy elsewhere if you need an archive. A device reset, a different Android profile or a new iOS installation can change the code.
+**Since v1.7.0**, the first export creates a file named **Sirum reading backup** followed by a device code and **.json**. Each manual or scheduled export updates that file. Deleting or moving it causes the next export to create it again. Older files remain available for restore. Keep a separate copy elsewhere if you need an archive. A device reset, a different Android profile or a new iOS installation can change the code.
 
 Each backup supports up to **33.6 MB** of reading data (33,554,432 bytes). If access expires, select the folder again.
 
@@ -275,14 +275,14 @@ Tap a cover or illustration to open it over the passage. Pinch or use the zoom b
 
 ## Android notifications
 
-Allow notifications when prompted to see available updates, download progress, import counts, storage checks and scheduled backup failures. Android groups these alerts by task. In **Settings → About → Notifications**, open Android settings to manage them. Declining permission leaves in-app progress and results available. Keep Sirum running until a batch or download finishes.
+Allow notifications when prompted to see available updates, download progress, import counts, storage checks, sync and backup results. Android groups these alerts by task. In **Settings → About → Notifications**, open Android settings to manage them. Declining permission leaves in-app progress and results available. Keep Sirum running until a batch or download finishes.
 
 ## Updating on Android
 
-**Keep the current app installed.** Choose **Update** over v1.6.0 or an earlier original installation, including one labeled **Sirum Library Transfer**. Uninstalling or using Android’s **Clear storage** can erase your books and reading data. Keep the separate v1.3.0 reader if you need data saved only there.
+**Keep the current app installed.** Choose **Update** over v1.7.0 or an earlier original installation, including one labeled **Sirum Library Transfer**. Uninstalling or using Android’s **Clear storage** can erase your books and reading data. Keep the separate v1.3.0 reader if you need data saved only there.
 
-1. **Before updating**, we recommend a folder backup. In v1.6.0, use **Settings → Backups → Export backup**. In v1.5.0, go to **Settings → Import and storage → Reading data backup → Export backup**. Choose a folder outside the app and check **Last backup**. Keep original EPUBs, TXTs and any custom artwork separately. [Google sync](#sync-with-google) is optional. Neither method includes book files or covers.
-2. **Install over your current version.** Open the signed APK or use **Settings → About → App updates** once the release is published. If Android asks you to uninstall, cancel and check the package source. Open Sirum and check a recent book and bookmark. A normal update requires no reimport, restore or sign-in.
+1. **Before updating**, we recommend a folder backup. In v1.6.0 and later, use **Settings → Backups → Export backup**. In v1.5.0, go to **Settings → Import and storage → Reading data backup → Export backup**. Choose a folder outside the app and check **Last backup**. Keep your original books and any custom artwork separately. [Google sync](#sync-with-google) is optional. Neither method includes book files or covers.
+2. **Install over your current version.** Use **Settings → About → App updates** once the release is published. The v1.7.0 updater downloads the universal APK. For a manual update, install just one file. Choose **sirum-1.8.0.apk** for any supported Android CPU or the smaller file ending in your device’s exact architecture. Both keep the same reading data. If Android asks you to uninstall, cancel and check the package source. Open Sirum and check a recent book and bookmark. A normal update requires no reimport, restore or sign-in.
 3. **Reclaim space when convenient.** Startup clears stale temporary files and obsolete update downloads. New imports read chapters on demand. Existing extracted chapters stay until you run **Settings → Import and storage → Storage usage → Reduce book storage**. See [Check storage](#check-storage) for the optional step to link your originals.
 4. **After updating**, find exports under **Settings → Backups**. If you sync, update both devices before sharing data for new imports. You can revisit **Settings → About → Last release notes** offline.
 

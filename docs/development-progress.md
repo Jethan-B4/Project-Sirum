@@ -2,7 +2,17 @@
 
 *Last updated December 21, 2026* · [Development plan](./offline-reader-dev-plan.md) · [Reader Guide](../guide/reader-guide.md)
 
-## Development after v1.7.0
+## v1.8.0 Android release
+
+**Android code 11** · [Release notes](./changelog-v1.8.0.md) · [Signed APKs and checksums](./android-releases.md#v180-signed-android-build) · [Upgrade guide](../guide/reader-guide.md#updating-on-android)
+
+### Release preparation and verification
+
+- The universal configuration explicitly sets all four Android ABIs so a previous single-CPU prebuild cannot leave the release targeting one CPU. Signing checks the embedded release notes, version, JavaScript bundle, required libraries and compression mode before writing the final artifact.
+- When Android declines to start a foreground service, a subsequent user action can now request promotion even if an earlier task is still active. Clearing a progress notification also releases its service slot.
+- Root navigation now applies the app theme to status icons. The focused reader retains its own fullscreen and color controls. This prevents white icons persisting on light screens after leaving a dark book.
+- TypeScript, Expo lint, all 116 Node tests, all six migrations and whitespace checks passed. Added coverage for universal packaging, invalid CPU selection, PDF bookmarks and Markdown highlights in backup and sync merges, and the device-only scope of count settings.
+- A signed in-place upgrade from v1.7.0 to v1.8.0 and a subsequent switch to the x86-64 package retained the test library and Android installation identity. Installation alone fell from 93.9 MB to 56.6 MB when switching from universal to x86-64 on the API 37 emulator. See the [upgrade test](./android-releases.md#upgrade-test-from-v170) for the procedure, results and remaining device checks.
 
 ### Text files, counts, search and Help
 
@@ -16,10 +26,10 @@
 ### PDF, background work and installation size
 
 - Android now promotes user-initiated progress notifications to a data sync foreground service. The first active operation owns the service notification. Another active operation can take over when it finishes. Manual export and restore report progress, while scheduled Android backup stays on WorkManager. A verified download waits for the user to return before opening the installer. iOS requests temporary background execution time.
-- The [device-specific build option](./building-and-packaging.md#device-specific-apks-in-development) uses one ABI and loads aligned native libraries directly from the APK. The updater checks for a signed download matching the primary CPU and retains the universal fallback. It checks the tagged asset URL, size and digest. The universal build keeps compressed libraries. Release resource shrinking and minification are explicit.
+- The [device-specific build option](./building-and-packaging.md#device-specific-apks) uses one ABI and loads aligned native libraries directly from the APK. The updater checks for a signed download matching the primary CPU and retains the universal fallback. It checks the tagged asset URL, size and digest. The universal build keeps compressed libraries. Release resource shrinking and minification are explicit.
 - Compact icon buttons and selection actions share a translucent circular outline, hold animation and spring return. Reduced motion preserves immediate feedback. Library swipes use the reader’s angle, direction, distance, speed and cancellation checks. The selected category stays visible in the horizontal strip.
 - The PDF adapter uses Android PdfRenderer and iOS Core Graphics. Import records page count and title, stores a small first-page thumbnail and reserves one position per page. The shared reader uses its normal library, bookmarks, progress, contents, slider, page gestures and image zoom. It renders the current page and neighbors on demand with a 2,048-pixel maximum edge and a five-file temporary cache. Unlocked PDFs up to 20,000 pages are supported. Text extraction, full-text search, highlights and reflow are unavailable for fixed pages.
-- The new code requires a native build. The signed v1.7.0 APK and changelog are unchanged.
+- The native release preserves the original package ID and signing key. The signed v1.7.0 APK and changelog are unchanged.
 
 ### Development checks
 
@@ -29,7 +39,7 @@ On an isolated Android API 37 emulator, a four-page test PDF imported in place. 
 
 A first background import left the last progress count visible after the service stopped. The Android implementation now removes the service notification and posts the result under a different ID. In the repeat test, Android showed **Import finished** with 28 added, 29 duplicates and zero failures while the emulator was on its Home screen. After another export followed by Home, the folder contained one device file. The completion notification read **Backup saved and verified** and the restore preview showed 57 books and one bookmark.
 
-The offline x86-64 debug build passed 16 KB alignment. Its 30 native libraries were uncompressed and all belonged to that CPU. In the signed v1.7.0 universal APK, native libraries occupy 37,177,354 compressed bytes. Replacing those with the 26,801,848 uncompressed ARM64 bytes gives a rough **44.88 MB** APK before alignment and code changes. This estimate excludes Android compilation, installation metadata, user data and cache. A signed release and physical device measurement are still needed to determine installed size.
+The offline x86-64 debug build passed 16 KB alignment. Its 30 native libraries were uncompressed and all belonged to that CPU. See the [signed builds and measured sizes](./android-releases.md#v180-signed-android-build) for the release figures.
 
 Metro logged a Reanimated warning about reading a shared value during render. Its source remains unconfirmed. Live Supabase, a timed scheduled task, installer handoff, iOS and physical hardware remain unverified.
 

@@ -19,7 +19,11 @@ internal object ActivityNotice {
     // Android can restore the service's last progress notification as it stops.
     // Publish the result under a separate ID so teardown cannot overwrite it.
     val resultId = resultId(id)
-    if (title.isEmpty()) { manager.cancel(id); manager.cancel(resultId); return }
+    if (progress == null || title.isEmpty()) {
+      ReadingWorkService.finish(id)
+      manager.cancel(id)
+    }
+    if (title.isEmpty()) { manager.cancel(resultId); return }
     val channel = "sirum_" + kind
     val builder = if (Build.VERSION.SDK_INT >= 26) {
       val label = when (kind) { "sync" -> "Reading data sync"; "update" -> "App updates"; "import" -> "Book imports"; else -> "Backups and storage" }
@@ -38,12 +42,7 @@ internal object ActivityNotice {
     }
     val notice = builder.build()
     // Android still requires a service notification when the permission is denied.
-    ReadingWorkService.update(context.applicationContext, id, notice, progress != null)
-    if (progress == null) {
-      manager.cancel(id)
-      if (manager.areNotificationsEnabled()) manager.notify(resultId, notice)
-    } else if (manager.areNotificationsEnabled()) {
-      manager.notify(id, notice)
-    }
+    if (progress != null) ReadingWorkService.update(context.applicationContext, id, notice)
+    if (manager.areNotificationsEnabled()) manager.notify(if (progress == null) resultId else id, notice)
   }
 }

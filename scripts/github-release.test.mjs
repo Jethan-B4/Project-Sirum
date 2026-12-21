@@ -14,12 +14,12 @@ const release = { tag_name: 'v1.10.0', assets: [asset] };
 
 test('Android releases update the original Sirum installation', () => {
   assert.equal(applicationId, 'com.jethan44.sirum');
-  assert.ok(config.expo.android.versionCode > 9);
+  assert.ok(config.expo.android.versionCode > 10);
   const version = config.expo.version;
   const filename = 'sirum-' + version + '.apk';
   const download = 'https://github.com/Jethan-B4/Project-Sirum/releases/download/v' + version + '/' + filename;
   const candidate = { tag_name: 'v' + version, assets: [{ ...asset, name: filename, browser_download_url: download }] };
-  assert.equal(availableApk(candidate, '1.6.0')?.version, version);
+  assert.equal(availableApk(candidate, '1.7.0')?.version, version);
   assert.equal(availableApk(candidate, version), null);
 });
 
@@ -91,6 +91,12 @@ test('device-specific builds avoid extraction and select the primary ABI with ve
     assert.equal(availableApk(both, '1.7.0', ['arm64-v8a','armeabi-v7a']).url, arm.browser_download_url);
     assert.equal(availableApk(both, '1.7.0', ['x86_64']).url, url);
     assert.equal(availableApk(release, '1.7.0', ['arm64-v8a']).url, url);
+    delete process.env.SIRUM_ANDROID_ABI;
+    const universal = configure({ config: config.expo }).plugins.find(plugin => plugin[0] === 'expo-build-properties')[1].android;
+    assert.deepEqual(universal.buildArchs, ['armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64']);
+    assert.equal(universal.useLegacyPackaging, true);
+    process.env.SIRUM_ANDROID_ABI = 'invalid';
+    assert.throws(() => configure({ config: config.expo }), /Unsupported Android ABI/);
     arm.digest = null;
     assert.throws(() => availableApk(both, '1.7.0', ['arm64-v8a']));
   } finally {

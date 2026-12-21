@@ -16,25 +16,23 @@ class ReadingWorkService : Service() {
     private val pending = linkedMapOf<Int, Notification>()
     private var running: ReadingWorkService? = null
 
-    fun update(context: Context, id: Int, notice: Notification, active: Boolean) {
-      if (active) {
-        if (!pending.containsKey(id)) {
-          context.getSystemService(NotificationManager::class.java)?.cancel(ActivityNotice.resultId(id))
-        }
-        val first = pending.isEmpty()
-        pending[id] = notice
-        if (first) {
-          val intent = Intent(context, ReadingWorkService::class.java)
-          try {
-            if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(intent)
-            else context.startService(intent)
-          } catch (_: IllegalStateException) {
-            // Android may already have backgrounded us. The transfer can still finish.
-          } catch (_: SecurityException) { /* OS policy may disallow promotion. */ }
-        }
-      } else if (pending.remove(id) != null) {
-        running?.refresh()
-      }
+    fun update(context: Context, id: Int, notice: Notification) {
+      // If Android denied promotion for an earlier job, let a new user action
+      // try again even when the earlier job is still reporting progress.
+      if (pending.put(id, notice) != null) return
+      context.getSystemService(NotificationManager::class.java)?.cancel(ActivityNotice.resultId(id))
+      if (running != null) return
+      val intent = Intent(context, ReadingWorkService::class.java)
+      try {
+        if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(intent)
+        else context.startService(intent)
+      } catch (_: IllegalStateException) {
+        // Android may already have backgrounded us. The transfer can still finish.
+      } catch (_: SecurityException) { /* OS policy may disallow promotion. */ }
+    }
+
+    fun finish(id: Int) {
+      if (pending.remove(id) != null) running?.refresh()
     }
 
     fun cancelAll(context: Context) {

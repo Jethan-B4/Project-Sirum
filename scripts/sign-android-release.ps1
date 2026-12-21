@@ -22,6 +22,34 @@ if ($abis.Count -eq 1) {
 } elseif ($abis.Count -ne 4) {
   throw 'Expected a single Android architecture or a complete universal build.'
 }
+# Check the packaged files as well as the manifest. A stale prebuild or cached
+# release bundle can otherwise leave a correctly named APK with older content.
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$archive = [IO.Compression.ZipFile]::OpenRead($apkPath)
+try {
+  $reader = [IO.StreamReader]::new($archive.GetEntry('assets/app.config').Open())
+  try { $embedded = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
+  $notes = [IO.File]::ReadAllText((Join-Path $root "docs/changelog-v$($config.version).md"))
+  if ($embedded.version -ne $config.version -or $embedded.android.versionCode -ne $config.android.versionCode -or
+      ($embedded.extra.releaseNotes.Trim() -replace "\r\n", [char]10) -cne ($notes.Trim() -replace "\r\n", [char]10) -or
+      !$archive.GetEntry('assets/index.android.bundle').Length) {
+    throw 'The embedded version, release notes or JavaScript bundle failed verification.'
+  }
+  $libs = @($archive.Entries | Where-Object { $_.FullName -match '^lib/[^/]+/[^/]+\.so$' })
+  foreach ($abi in $abis) {
+    foreach ($required in @('libreactnative.so', 'libexpo-modules-core.so', 'libexpo-sqlite.so')) {
+      if (!$archive.GetEntry("lib/$abi/$required").Length) { throw "Missing $required for $abi." }
+    }
+  }
+  $compressed = @($libs | Where-Object { $_.CompressedLength -ne $_.Length })
+  if ($abis.Count -eq 1 -and $compressed.Count) {
+    throw 'A device-specific APK must store native libraries uncompressed.'
+  }
+  if ($abis.Count -gt 1 -and $compressed.Count -ne $libs.Count) {
+    throw 'The universal APK must use compressed native libraries.'
+  }
+} finally { $archive.Dispose() }
+
 $directory = Join-Path $root 'releases/android'
 [IO.Directory]::CreateDirectory($directory) | Out-Null
 $output = Join-Path $directory $asset

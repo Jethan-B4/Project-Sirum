@@ -1,6 +1,6 @@
 # Google sign-in and reading data sync
 
-*For maintainers of Sirum v1.7.0.* For device instructions, see [Sync with Google](../guide/reader-guide.md#sync-with-google).
+*For maintainers of Sirum v1.8.0.* For device instructions, see [Sync with Google](../guide/reader-guide.md#sync-with-google).
 
 **Before enabling sync**, verify the database migration, Google provider and return URL on the intended project. Building an APK does not configure the hosted service. Offline reading and folder backups work without a login. [Updating in place](../guide/reader-guide.md#updating-on-android) needs no cloud sync. Recommend a verified folder export before the upgrade.
 
@@ -26,7 +26,7 @@ The [original schema inventory](./sirum-supabase-schema.md) describes **document
 
 Snapshots suit occasional whole-library merges. When even one note changes, the app can still need a full download and replacement. For frequent edits or large accounts, measure transfer size and latency first. Incremental sync would require stable cross-device IDs, per-record change tracking, deletion records, conflict rules and migration of existing snapshots. Splitting the current request into six independent table writes would risk partial updates.
 
-### Background transfers in development
+### Background transfers in v1.8.0
 
 **Sync now** remains a user action. Start it while Sirum is visible. The Android data sync foreground service uses the existing stage notification until success or failure, including an unchanged revision. The system may hide notifications if permission is denied. iOS requests limited background time. Neither path schedules cloud sync or repeats a partially completed upload. If the OS terminates the process, open Sirum and sync again. The existing account, revision and local-change checks still apply.
 
@@ -39,7 +39,7 @@ The progress bar and optional Android notification show stages of the sync opera
 ## What Sync now does
 
 - The user starts a **two-way merge** in Settings. Signing in reads cloud status. It does not upload the library.
-- Sirum uses the validated reading backup format. It matches books by content hash and remaps per-book settings, progress, annotations and memberships. Books that exist on only one device stay in the cloud copy.
+- Sirum uses the validated reading backup format. It matches books by content hash and remaps per-book settings, progress, annotations and memberships. Books that exist on only one device stay in the cloud copy. Use v1.8.0 or later on both devices for Markdown and PDF. The same format stores PDF page bookmarks and Markdown text positions. Library count controls stay local to each device and are included in folder backups.
 - Sirum v1.6.0 records each annotation’s EPUB chapter reference and chapter base alongside the existing offsets. Updated clients use them to match highlights and positions across older extracted books and on-demand imports. Use the updated reader on both devices before exchanging on-demand indexes. Android document permissions and linked file locations stay local.
 - Newer timestamps win for progress and edits to the same annotation ID. Keep both device clocks accurate. Category names match without regard to case. Entries and memberships are combined. Deleting something on one device can allow an older copy to reappear.
 - **Cloud** or **This device** chooses which reading preferences win when both copies define a value. Device-only keys, account credentials, file paths, search history, import logs, book contents and cover images are excluded. Titles, snippets and notes may contain sensitive information. The snapshot is readable by the service and is not end-to-end encrypted.

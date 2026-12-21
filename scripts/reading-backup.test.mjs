@@ -134,3 +134,41 @@ test('restores sparse chapter offsets onto a legacy book and back without moving
     assert.equal((await snapshot(source)).highlights[0].start_offset, 512);
   } finally { source.db.close(); target.db.close(); }
 });
+
+test('PDF page bookmarks and Markdown highlights survive backup and cloud merges while counts stay local', async () => {
+  const source = await library('original');
+  const target = await library('copy');
+  try {
+    for (const [db, id] of [[source, 'original'], [target, 'copy']]) {
+      db.runAsync("UPDATE documents SET format='pdf', chapter_count=4, char_count=4 WHERE id=?", id);
+      for (let i = 0; i < 4; i++) {
+        db.runAsync('INSERT INTO document_chapters VALUES (?,?,?,?,?,1)', id, i, 'Page ' + (i + 1), String(i), i);
+      }
+      db.runAsync("INSERT INTO documents(id,format,title,content_hash,created_at,updated_at) VALUES (?,'md','Notes',?,'2026','2026')",
+        id + '-md', 'b'.repeat(64));
+      db.runAsync("INSERT INTO document_chapters VALUES (?,0,'Notes',NULL,0,128)", id + '-md');
+    }
+    source.db.exec("INSERT INTO reading_progress(document_id,char_offset,chapter_index,percent,last_read_at,created_at,updated_at) VALUES ('original',1,1,0.5,'2026','2026','2026');" +
+      "INSERT INTO bookmarks(id,document_id,char_offset,chapter_index,snippet,created_at,updated_at) VALUES ('mark','original',1,1,'Page 2','2026','2026');" +
+      "INSERT INTO highlights(id,document_id,start_offset,end_offset,note,created_at,updated_at) VALUES ('hl','original-md',7,12,'Notes','2026','2026');");
+    source.runAsync("INSERT INTO settings(key,value,updated_at) VALUES ('device.headerCount',?,'2026'),('device.categoryCount',?,'2026')",
+      JSON.stringify('never'), JSON.stringify('active'));
+    const file = parseSnapshot(JSON.stringify(await snapshot(source)));
+    const cloud = combineReadingData(file, await snapshot(target), 'local');
+    assert.deepEqual(cloud.preferences, []);
+    for (const data of [cloud, file]) {
+      assert.deepEqual(await mergeSnapshot(target, data, () => 'unused'), { matched: 2, missing: 0 });
+      const copy = await snapshot(target);
+      assert.equal(copy.bookmarks.length, 1);
+      assert.equal(copy.bookmarks[0].chapter_href, '1');
+      assert.equal(copy.bookmarks[0].document_id, 'copy');
+      assert.equal(copy.reading_progress[0].chapter_index, 1);
+      assert.equal(copy.reading_progress[0].percent, 0.5);
+      assert.equal(copy.highlights[0].document_id, 'copy-md');
+      assert.equal(copy.highlights[0].start_offset, 7);
+      assert.equal(copy.preferences.length, data === file ? 2 : 0);
+    }
+    file.preferences[0].value = JSON.stringify('wrong');
+    assert.throws(() => parseSnapshot(JSON.stringify(file)));
+  } finally { source.db.close(); target.db.close(); }
+});

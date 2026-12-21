@@ -9,7 +9,7 @@ module.exports = ({ config }) => ({
   plugins: config.plugins.map(plugin => {
     const abi = process.env.SIRUM_ANDROID_ABI;
     if (!abi || plugin[0] !== 'expo-build-properties') return plugin;
-    if (!['arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86'].includes(abi)) throw new Error('Unsupported Android ABI');
+    if (!plugin[1].android.buildArchs.includes(abi)) throw new Error('Unsupported Android ABI');
     return [plugin[0], { ...plugin[1], android: {
       ...plugin[1].android, buildArchs: [abi], useLegacyPackaging: false,
     } }];
