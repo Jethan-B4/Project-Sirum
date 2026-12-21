@@ -1,3 +1,4 @@
+import { notify, requestNotices } from '@/lib/notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as FS from 'expo-file-system/legacy';
 import { Directory, File, Paths } from 'expo-file-system';
@@ -87,18 +88,31 @@ export async function lastBackup(folder: string): Promise<Saved | null> {
 
 // The background worker can start in a separate JS runtime. A short SQLite lease
 // serializes work across runtimes without locking reader writes during file I/O.
-async function exclusive<T>(operation: () => Promise<T>) {
+async function exclusive<T>(action: 'export' | 'restore' | 'scheduled', operation: () => Promise<T>) {
   if (working) throw new Error('A backup operation is already running.');
   working = true;
+  const manual = action !== 'scheduled';
+  const restoring = action === 'restore';
   try {
+    if (manual) {
+      await requestNotices();
+      notify('backup', restoring ? 'Restoring backup' : 'Saving backup', 'Preparing reading data…', -1);
+    }
     const db = await getDb();
     const lease = Date.now() + 15 * 60 * 1000 + ':' + uuid();
     const claim = await db.runAsync(
       "INSERT INTO sync_state(key,value) VALUES ('local:backupLease',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value WHERE CAST(value AS INTEGER) < ?",
       lease, Date.now());
     if (!claim.changes) throw new Error('Another backup operation is in progress. Try again later.');
-    try { return await operation(); }
+    let result: T;
+    try { result = await operation(); }
     finally { await db.runAsync("DELETE FROM sync_state WHERE key='local:backupLease' AND value=?", lease); }
+    if (manual) notify('backup', restoring ? 'Backup restored' : 'Backup saved and verified',
+      restoring ? 'Open your library to review the restored data.' : 'Keep original book files separately.');
+    return result;
+  } catch (error) {
+    if (manual) notify('backup', 'Backup could not finish', 'Review your backup settings and try again.');
+    throw error;
   } finally { working = false; }
 }
 
@@ -148,7 +162,7 @@ async function backupIsDue() {
 
 export async function exportBackup(whenDue = false) {
   if (whenDue && (working || !(await backupIsDue()))) return;
-  return exclusive(async () => {
+  return exclusive(whenDue ? 'scheduled' : 'export', async () => {
     if (whenDue && !(await backupIsDue())) return;
     const folder = await backupDirectory();
     if (!folder) throw new Error('Choose a backup folder first.');
@@ -156,6 +170,7 @@ export async function exportBackup(whenDue = false) {
     let content = '';
     await db.withExclusiveTransactionAsync(async tx => { content = JSON.stringify(await snapshot(tx)); });
     if (new TextEncoder().encode(content).length > maxBytes) throw new Error('Reading data exceeds the backup limit of ' + sizeLimitLabel + '.');
+    if (!whenDue) notify('backup', 'Saving backup', 'Writing and verifying your file…', 55);
     const name = await backupName();
     let uri: string;
     if (android?.saveBackup) {
@@ -220,7 +235,7 @@ export async function readBackup(uri: string, reportedSize?: number) {
 }
 
 export function restoreBackup(data: ReturnType<typeof parseSnapshot>) {
-  return exclusive(async () => {
+  return exclusive('restore', async () => {
     const db = await getDb();
     let result = { matched: 0, missing: 0 };
     await db.withExclusiveTransactionAsync(async tx => { result = await mergeSnapshot(tx, data, uuid); });

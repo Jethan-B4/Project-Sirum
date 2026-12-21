@@ -26,6 +26,10 @@ The [original schema inventory](./sirum-supabase-schema.md) describes **document
 
 Snapshots suit occasional whole-library merges. When even one note changes, the app can still need a full download and replacement. For frequent edits or large accounts, measure transfer size and latency first. Incremental sync would require stable cross-device IDs, per-record change tracking, deletion records, conflict rules and migration of existing snapshots. Splitting the current request into six independent table writes would risk partial updates.
 
+### Background transfers in development
+
+**Sync now** remains a user action. Start it while Sirum is visible. The Android data sync foreground service uses the existing stage notification until success or failure, including an unchanged revision. The system may hide notifications if permission is denied. iOS requests limited background time. Neither path schedules cloud sync or repeats a partially completed upload. If the OS terminates the process, open Sirum and sync again. The existing account, revision and local-change checks still apply.
+
 ### Client optimizations in v1.7.0
 
 A successful local transaction stores a per-account SHA-256 fingerprint, server revision, preference choice and missing count in SQLite. The fingerprint excludes the export timestamp and device-only preferences. A repeat sync still reads local data but requests only revision and update time when the fingerprint and preference match. A missing or changed revision triggers the full merge. An identical merged cloud payload skips the upload. Unchanged local records can skip relocation and writes. No server migration is needed for this patch.

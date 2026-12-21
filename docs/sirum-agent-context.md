@@ -4,7 +4,7 @@
 
 ## 1. Snapshot
 
-**Sirum** is JB Barcenas’s offline EPUB and TXT reader for Android. Check the working tree and recent commits before resuming. The dated entries below preserve past decisions and test evidence.
+**Sirum** is JB Barcenas’s offline reader for Android. The development build adds fixed-page PDF reading to EPUB and TXT. Check the working tree and recent commits before resuming. The dated entries below preserve past decisions and test evidence.
 
 | Area | Current reference |
 | --- | --- |
@@ -12,7 +12,7 @@
 | **Repository** | [Project Sirum](https://github.com/Jethan-B4/Project-Sirum) · develop on `testing`, publish reviewed releases on `master` when requested. |
 | **Runtime** | Expo 58.1.0, React Native, Expo Router, NativeWind v4, SQLite, TypeScript and Node 24. EPUB parsing uses fflate, fast-xml-parser and htmlparser2. |
 | **Environment** | Windows and PowerShell. Find test books and references in `local/`. Use a short path for native builds. |
-| **User features** | [Reader Guide](../guide/reader-guide.md) · [Current changes](./development-progress.md#v170-android-release) · [Optional Google sync](./cloud-sync.md) |
+| **User features** | [Reader Guide](../guide/reader-guide.md) · [Current changes](./development-progress.md#development-after-v170) · [Optional Google sync](./cloud-sync.md) |
 | **Distribution** | The updater reads the latest stable GitHub release. [Publication instructions](./android-releases.md#publish-through-github) |
 
 ## 2. Owner's working rules (follow these)
@@ -100,6 +100,10 @@ Follow the [build and packaging guide](./building-and-packaging.md) for EAS or l
 The owner requested a local signed **v1.7.0** build. Publish only on request, using the [versioned release notes](./changelog-v1.7.0.md). Keep public instructions in the [Reader Guide](../guide/reader-guide.md).
 
 ## 9. Testing notes
+
+### Development after v1.7.0
+
+Use a native development build for PDFs, Android background work and device-specific packaging. A PDF uses one chapter row per page with a zero-based page number in `source_href` and a one-unit range. Keep fixed pages out of text pagination and extraction. Use the [development notes](./development-progress.md#development-after-v170) and [packaging guide](./building-and-packaging.md#device-specific-apks-in-development). Do not publish or replace the signed v1.7.0 file for a development patch.
 
 ### v1.7.0 signed release
 

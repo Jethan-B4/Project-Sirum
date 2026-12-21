@@ -45,6 +45,7 @@ export function sourceBook(doc: Pick<DocumentRow, 'local_uri' | 'id' | 'format' 
   let opening: ReturnType<typeof publication> | undefined;
   let verified: Promise<void> | undefined;
   let disposed = false;
+  let currentPage = 0;
   let media = Promise.resolve();
   const recent: string[][] = [];
   const cached = new Map<string, number>();
@@ -58,6 +59,31 @@ export function sourceBook(doc: Pick<DocumentRow, 'local_uri' | 'id' | 'format' 
     if (disposed) throw new Error('Reader closed.');
     if (doc.format === 'txt') return { text: normalizeText(await new File(uri).text()), navigation: null };
     if (!href) throw new Error('Missing chapter path.');
+    if (doc.format === 'pdf') {
+      const index = Number(href);
+      if (!Number.isSafeInteger(index) || index < 0) throw new Error('Invalid PDF page.');
+      if (!render) return { text: '', navigation: null };
+      const file = 'page-' + index + '.jpg';
+      const task = media.then(async () => {
+        if (disposed) throw new Error('Reader closed.');
+        const { renderPdfPage } = await import('./pdf');
+        await FS.makeDirectoryAsync(dir, { intermediates: true });
+        const target = new File(dir, file);
+        if (!cached.has(file) || !target.exists) await renderPdfPage(uri, index, target.uri);
+        cached.delete(file);
+        cached.set(file, target.size);
+        // Keep only a small window for the current page, neighbors and slider previews.
+        while (cached.size > 5) {
+          const oldest = [...cached.keys()].find(name => Math.abs(Number(name.slice(5, -4)) - currentPage) > 1)!;
+          await FS.deleteAsync(dir + '/' + oldest, { idempotent: true });
+          cached.delete(oldest);
+        }
+      });
+      media = task.catch(() => {});
+      await task;
+      const navigation: ChapterNavigation = { anchors: [], links: [], images: [{ file, offset: 0, alt: 'Page ' + (index + 1) }] };
+      return { text: '', navigation };
+    }
     const zip = await (opening ??= publication(uri));
     const path = absolute ? href : resolvePath(zip.packageDir, href);
     const image = zip.assets.images.get(path);
@@ -110,12 +136,12 @@ export function sourceBook(doc: Pick<DocumentRow, 'local_uri' | 'id' | 'format' 
     }
     return { text, navigation };
   }
-  return { dir, read, activate() { disposed = false; }, close() {
+  return { dir, read, focus(index: number) { currentPage = index; }, activate() { disposed = false; }, close() {
     disposed = true;
     void opening?.then(zip => zip.close()).catch(() => {});
     opening = undefined;
     void media.then(async () => {
-      if (disposed && cached.size) await FS.deleteAsync(dir, { idempotent: true });
+      if (disposed && (cached.size || doc.format === 'pdf')) await FS.deleteAsync(dir, { idempotent: true });
     }).catch(() => {});
   } };
 }

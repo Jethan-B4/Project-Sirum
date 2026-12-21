@@ -46,7 +46,16 @@ export const getDb = async () => ({
   async getFirstAsync() { return stored; },
   async runAsync(...params) { changes.push(params); return { changes: 1 }; },
 });
-const mocks = ['expo-file-system','expo-file-system/legacy','@/db/client','@/db/repositories/chapters',
+const pdfRenders = [];
+export const requireOptionalNativeModule = () => ({
+  pdfPageCount: async uri => uri.includes('invalid') ? 0 : 12,
+  renderPdfPage: async (_, index, file) => {
+    pdfRenders.push(index);
+    data.set(file, new Uint8Array(3));
+    return { width: 800, height: 1000 };
+  },
+});
+const mocks = ['expo', 'expo-file-system','expo-file-system/legacy','@/db/client','@/db/repositories/chapters',
   '../library/bookAccess','../library/importer','@/formats/chapterStorage'];
 const hook = registerHooks({ resolve(name, context, next) {
   if (mocks.includes(name)) return { url: import.meta.url, shortCircuit: true };
@@ -125,3 +134,26 @@ test('a streamable EPUB without reader seek access keeps its private original', 
   } finally { seekUnavailable = false; }
 });
 test.after(() => hook.deregister());
+
+test('PDF indexes use stable page offsets and only render requested pages with bounded caching', async () => {
+  const { importPdf, pdfPageCount } = await import('../src/formats/pdf.ts');
+  await assert.rejects(pdfPageCount('file:///invalid.pdf'), /unlocked/);
+  const uri = 'file:///valid.pdf';
+  const book = importPdf(await pdfPageCount(uri), { title: 'Letters', contentHash: 'a'.repeat(64), sizeBytes: 123 });
+  assert.equal(book.charCount, 12);
+  assert.equal(book.chapters[3].title, 'Page 4');
+  assert.equal(book.chapters[3].startOffset, 3);
+  const reader = sourceBook({ id: 'pdf', format: 'pdf', local_uri: uri });
+  await reader.read('1', false);
+  assert.deepEqual(pdfRenders, []);
+  const first = await reader.read('0');
+  assert.equal(first.navigation.images[0].alt, 'Page 1');
+  await reader.read('0');
+  assert.deepEqual(pdfRenders, [0]);
+  for (let i = 1; i < 12; i++) await reader.read(String(i));
+  assert.equal(unlinked.filter(uri => uri.startsWith(reader.dir + '/')).length, 7);
+  assert.ok(!unlinked.includes(reader.dir + '/page-0.jpg'));
+  reader.close();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.ok(unlinked.includes(reader.dir));
+});

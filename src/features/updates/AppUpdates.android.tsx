@@ -2,11 +2,12 @@ import { notify, requestNotices } from '@/lib/notifications';
 import { trimTemporaryFiles } from '../settings/storageMaintenance';
 import { ReleaseNotes } from './ReleaseNotes';
 import { formatBytes } from '@/lib/formatBytes';
+import { supportedCpuArchitectures } from 'expo-device';
 import { expo } from '../../../app.json';
 import { applicationId, nativeApplicationVersion } from 'expo-application';
 import { discardCachedInstaller, verifiedApkFile, openApkInstaller } from './androidInstaller';
 import { useSyncExternalStore } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { AppState, ActivityIndicator, Text, View } from 'react-native';
 
 import { BottomSheet } from '@/components/ui/sheet';
 import { ReleasePanel, rememberNotes } from './ReleasePanel';
@@ -41,7 +42,7 @@ async function check() {
     }
     if (!response.ok) throw new Error('GitHub is unavailable');
     const release = await response.json();
-    const apk = availableApk(release, nativeApplicationVersion!);
+    const apk = availableApk(release, nativeApplicationVersion!, supportedCpuArchitectures);
     if (!release.draft && !release.prerelease && release.tag_name) {
       const notes = await rememberNotes(release.tag_name, release.body);
       if (apk) apk.notes = notes.body;
@@ -80,6 +81,10 @@ async function downloadAndInstall(apk: ReleaseApk) {
     });
     verified = true;
     notify('update', 'Update verified', 'Finish installing Sirum ' + apk.version + ' in Android.');
+    if (AppState.currentState !== 'active') {
+      publish({ apk, downloaded: true, prompt: true, message: 'Update verified. Continue to the Android installer when ready.' });
+      return;
+    }
     await openApkInstaller(file);
     publish({ apk, downloaded: true, message: 'Update downloaded. You can reopen the Android installer here.' });
   } catch {

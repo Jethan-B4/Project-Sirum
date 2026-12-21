@@ -2,6 +2,8 @@
 
 Sirum is an offline EPUB and TXT reader for Android. Import books from your device, organize them into categories, and return to your last reading position. Sirum saves your books, bookmarks, highlights and notes on your device.
 
+The development build also opens unlocked PDFs with page navigation, zoom and bookmarks. See [changes since v1.7.0](./guide/reader-guide.md#changes-in-the-next-native-build).
+
 ## Reading with Sirum
 
 - Read with the publisher’s typography and spacing, or choose your own fonts, colors and layout.

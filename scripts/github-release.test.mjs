@@ -78,3 +78,23 @@ test('the installed release includes its complete changelog offline', async () =
   assert.equal(markdown.split(/\r?\n/, 1)[0], '# Sirum v' + expo.version);
   assert.equal(configure({ config: expo }).extra.releaseNotes, markdown.trim());
 });
+
+test('device-specific builds avoid extraction and select the primary ABI with verified universal fallback', () => {
+  const original = process.env.SIRUM_ANDROID_ABI;
+  try {
+    process.env.SIRUM_ANDROID_ABI = 'arm64-v8a';
+    const properties = configure({ config: config.expo }).plugins.find(plugin => plugin[0] === 'expo-build-properties')[1].android;
+    assert.deepEqual(properties.buildArchs, ['arm64-v8a']);
+    assert.equal(properties.useLegacyPackaging, false);
+    const arm = { ...asset, name: name.replace('.apk','-arm64-v8a.apk'), browser_download_url: url.replace('.apk','-arm64-v8a.apk') };
+    const both = { ...release, assets: [asset, arm] };
+    assert.equal(availableApk(both, '1.7.0', ['arm64-v8a','armeabi-v7a']).url, arm.browser_download_url);
+    assert.equal(availableApk(both, '1.7.0', ['x86_64']).url, url);
+    assert.equal(availableApk(release, '1.7.0', ['arm64-v8a']).url, url);
+    arm.digest = null;
+    assert.throws(() => availableApk(both, '1.7.0', ['arm64-v8a']));
+  } finally {
+    if (original == null) delete process.env.SIRUM_ANDROID_ABI;
+    else process.env.SIRUM_ANDROID_ABI = original;
+  }
+});

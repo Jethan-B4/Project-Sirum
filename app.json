@@ -52,6 +52,8 @@
         {
           "android": {
             "useLegacyPackaging": true,
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true,
             "extraProguardRules": "-keep class androidx.work.impl.WorkDatabase_Impl { public <init>(); }"
           }
         }

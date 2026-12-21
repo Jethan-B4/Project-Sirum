@@ -47,7 +47,7 @@ export async function linkPrivateCopy(uri: string, progress: (fraction: number) 
   const db = await getDb();
   const book = await db.getFirstAsync<LegacyBook>(
     'SELECT * FROM documents WHERE content_hash=? AND deleted_at IS NULL AND text_dir IS NOT NULL', hash);
-  if (!book || !/^[a-f\d-]{36}$/i.test(book.id) || (book.format !== 'epub' && book.format !== 'txt') ||
+  if (!book || !/^[a-f\d-]{36}$/i.test(book.id) || (book.format !== 'epub' && book.format !== 'txt' && book.format !== 'pdf') ||
     book.local_uri !== FS.documentDirectory + 'books/' + book.id + '/original.' + book.format) return false;
   if (!fromSource(book.text_dir) && await retireExtraction(book, progress) === null) return false;
   const original = new File(book.local_uri);
@@ -57,6 +57,7 @@ export async function linkPrivateCopy(uri: string, progress: (fraction: number) 
     // A successful streaming digest alone doesn't prove that the reader can
     // seek through this provider's EPUB. Exercise the same archive handle first.
     if (book.format === 'epub') (await openArchive(uri)).close();
+    if (book.format === 'pdf') await (await import('../../formats/pdf')).pdfPageCount(uri);
     const result = await db.runAsync(
       'UPDATE documents SET local_uri=? WHERE id=? AND local_uri=? AND deleted_at IS NULL AND content_hash=?',
       uri, book.id, book.local_uri, hash);

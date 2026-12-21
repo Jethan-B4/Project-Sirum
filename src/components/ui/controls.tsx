@@ -198,7 +198,7 @@ export function PrimaryButton({
       accessibilityRole="button"
       disabled={disabled}
       onPress={onPress}
-      className={`min-h-12 justify-center self-start mt-1 ${ghost ? 'px-2' : 'rounded-full px-5'} ${disabled ? 'opacity-40' : ''} ${pressFeedback}`}
+      className={`min-h-12 justify-center self-start mt-1 rounded-full ${ghost ? 'px-2' : 'px-5'} ${disabled ? 'opacity-40' : ''} active:opacity-75 active:scale-[0.95]`}
       style={{ backgroundColor: ghost ? 'transparent' : accent.hex }}>
       <Text
         className={ghost ? 'font-ui text-accent font-semibold underline' : 'font-ui font-semibold'}

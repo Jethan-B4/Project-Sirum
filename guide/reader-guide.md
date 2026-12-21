@@ -1,10 +1,17 @@
 # Sirum Reader Guide
 
-*Read EPUB and TXT books offline.*
+*Read EPUB and TXT books offline. The next native build also opens unlocked PDFs.*
 
 *Android v1.7.0.* New here? Start with [your first book](#open-your-first-book). Upgrading? Check [storage](#check-storage), [home screen titles](#android-home-screen) and [optional sync](#sync-with-google).
 
 [First book](#open-your-first-book) · [Reading](#reading-flow) · [Notes](#highlights-and-notes) · [Library](#importing-and-organizing-books) · [Backups](#import-history-storage-and-backups) · [Sync](#sync-with-google) · [Themes](#appearance) · [Display](#reading-display) · [Updates](#updating-on-android)
+
+## Changes in the next native build
+
+- **PDF reading** · Choose an unlocked PDF in Import. Each file keeps its original page layout. Swipe sideways to turn a page or tap the center to bring up the page slider. Use **Zoom in** for pinch zoom and panning, **Contents** for individual pages and bookmarks, or **More → Add bookmark** to mark a page. The reader remembers your page. The page image keeps its printed colors even in dark mode. PDF text search, highlighting, reflow and password entry are unavailable.
+- **Categories** · Swipe left or right across the Library grid, list or empty category to move one tab. Vertical scrolling, category strip scrolling and holding a book to organize it stay separate. End selection before swiping.
+- **Background work** · Start a backup, restore, sync, folder scan, import, storage check or update download while Sirum is visible. On Android, you can switch apps and follow the notification. Return to review a scan or open a verified update. Keep Sirum running until the operation finishes. Force-stopping the app or removing it from Recents may interrupt work. Daily and weekly backups still use Android scheduling.
+- **Installation size** · The updater prefers a matching CPU-specific APK when one is available. If downloading manually and unsure of the CPU, use the universal APK. Keep the existing installation and original book files.
 
 ## Open your first book
 
@@ -175,7 +182,7 @@ On older versions, close Sirum and use **Clear cache** in Android’s app settin
 
 ### Back up your reading data
 
-> **Before changing devices** · <ins>Keep your original EPUB and TXT files separately.</ins> The backup contains positions, bookmarks, highlights, notes, categories and preferences. It excludes books and custom cover images. Anyone with access to the backup can read your notes.
+> **Before changing devices** · <ins>Keep your original book files separately.</ins> The backup contains positions, bookmarks, highlights, notes, categories and preferences. It excludes books and custom cover images. Anyone with access to the backup can read your notes.
 
 1. Open **Settings → Backups → Reading data backup**.
 2. Tap **Export backup**. On Android, the first export suggests your scan folder when available. Tap **Use this folder** to keep the backup with your books, or choose a different destination.

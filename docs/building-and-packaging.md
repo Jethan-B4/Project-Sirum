@@ -44,6 +44,15 @@ Runtime images live in **assets/images/**. Find [original artwork](../assets/des
 
 **Check a cold launch of the optimized release.** Scheduled backups use WorkManager. Room creates `androidx.work.impl.WorkDatabase_Impl` through reflection during Android startup. Keep its public no-argument constructor through `expo-build-properties` in `app.json`. After prebuild, verify the generated rule in `android/app/proguard-rules.pro`. If the app fails before the splash screen, check AndroidRuntime in Logcat and the R8 reports under `android/app/build/outputs/mapping/release/`. Debug builds can miss this failure.
 
+## Device-specific APKs in development
+
+Keep the universal build for older updaters. For smaller installations, run a separate prebuild and build for each desired CPU with `SIRUM_ANDROID_ABI` set to `arm64-v8a`, `armeabi-v7a`, `x86_64` or `x86`. For example, set `$env:SIRUM_ANDROID_ABI = 'arm64-v8a'` before the Windows steps below. Keep it set throughout the build. Clear it with `Remove-Item Env:SIRUM_ANDROID_ABI` and rerun prebuild to restore the universal configuration. Never use a checkout with stale generated Gradle properties.
+
+- Single-ABI builds set `reactNativeArchitectures` to one CPU and `expo.useLegacyPackaging=false`. Check the APK contains only that ABI and uncompressed, aligned native libraries. Keep resource shrinking, code minification and the Room rule enabled. The universal APK retains compressed libraries.
+- The signing script reads the APK's native code list and uses `sirum-<version>-<abi>.apk` for a single ABI. Publish reviewed variants alongside `sirum-<version>.apk` when authorized. Each asset must have its own expected URL, byte size and SHA-256 digest. Older clients need the universal name.
+- Verify an in-place update on each target CPU, including one from a universal build. Measure installed app, user data and cache separately in a signed optimized build. Debug APK sizes include development code.
+- In a native build, import a multipage PDF, turn one page in each direction, zoom, bookmark, scrub and reopen. Check linked and private files. Start a batch import, press Home, inspect its foreground service and verify completion before returning. Check overlapping work, permission denial, failure and cleanup. Validate live sync separately with test accounts.
+
 ## Build a signed APK with EAS
 
 The `production` profile in `eas.json` builds a signed APK using the version in `app.json`. Use the project’s production environment and public configuration. [Expo APK build guide](https://docs.expo.dev/build-reference/apk/) · [Expo version management](https://docs.expo.dev/build-reference/app-versions/)
@@ -85,5 +94,5 @@ Prebuild generates the native Android project. On a machine with all dependencie
    - In **Import and storage**, verify the count of older imports. Compare book storage before and after **Reduce book storage**. Reopen the illustrated chapter and check the TXT bookmark.
    - Test **Link existing books** against the originals. Restart and verify the books again. Use the [reader upgrade instructions](../guide/reader-guide.md#updating-on-android) when answering questions about uninstalling, backups and sync.
 2. **After review**, commit the source, version metadata and documentation. Keep the APK as a local release artifact. The repository tracks the initial 1.0.0 APK and ignores subsequent APKs.
-3. **When publication is authorized**, tag the reviewed source, attach the single signed `sirum-1.7.0.apk` to the v1.7.0 GitHub Release, and use the versioned changelog as the description. Mark the release **Latest**. [Publication command](./android-releases.md#publish-through-github)
+3. **When publication is authorized**, tag the reviewed source, attach the signed universal `sirum-1.7.0.apk` to the v1.7.0 GitHub Release, and use the versioned changelog as the description. Mark the release **Latest**. [Publication command](./android-releases.md#publish-through-github)
 4. After publication, check that **Settings → About → App updates** in v1.6.0 offers the published APK.

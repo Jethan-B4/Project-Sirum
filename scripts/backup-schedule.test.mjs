@@ -15,7 +15,9 @@ let picked;
 let pickerStart;
 let available = true;
 let registered = false;
-export const notify = () => {};
+const notices = [];
+export const notify = (...args) => notices.push(args);
+export const requestNotices = async () => {};
 export const uuid = randomUUID;
 export const Platform = { OS: 'android' };
 export const requireOptionalNativeModule = () => null;
@@ -82,6 +84,8 @@ test('choosing a separate backup directory reuses one file per device through fo
   assert.equal(await chooseBackupDirectory(), null);
   assert.equal(pickerStart, 'scan-folder');
   await assert.rejects(exportBackup(), /backup folder/);
+  assert.equal(notices.at(-2)[3], -1);
+  assert.equal(notices.at(-1)[1], 'Backup could not finish');
   picked = folder;
   await chooseBackupDirectory();
   assert.equal(directoryPath(folder), 'Internal storage/Documents/Reading');
@@ -95,6 +99,7 @@ test('choosing a separate backup directory reuses one file per device through fo
   await exportBackup();
   const second = await saved();
   assert.equal(first.current, second.current);
+  assert.ok(notices.some(([,title]) => title === 'Backup saved and verified'));
   assert.match(first.current, /Sirum reading backup [0-9a-f]{24}\.json$/);
   failedWrite = true;
   await assert.rejects(exportBackup(), /verify/);

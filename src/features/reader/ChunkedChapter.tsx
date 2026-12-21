@@ -243,6 +243,7 @@ type ChapterProps = {
   endPadding?: number;
   /** Full viewport for the opening illustration of an image-only cover chapter. */
   coverHeight?: number;
+  fixedPage?: { file: string; alt?: string };
   customCoverUri?: string;
   leadingCover?: { uri: string; label: string; height: number };
   children: React.ReactNode;
@@ -368,7 +369,7 @@ export function ChunkedChapter(props: ChapterProps) {
     props.onPageMetrics?.(page.current, page.total);
   }
   function nextScrollY(step: Direction) {
-    if (!paged) return null;
+    if (props.fixedPage || !paged) return null;
     const page = pages(scrollY.current);
     if (!page) return undefined;
     const next = page.current + step;
@@ -635,8 +636,14 @@ export function ChunkedChapter(props: ChapterProps) {
   }
 
   // Keep the current passage mounted while an overlay temporarily disables reader taps.
-  const interactivePassage = !!props.onHoldRange || !!onToggleControls;
-  const content = (
+  const interactivePassage = !!props.fixedPage || !!props.onHoldRange || !!onToggleControls;
+  // A fixed PDF page is already paginated. Text overlap, scroll padding and
+  // the cover backdrop would introduce an extra screen and a second bitmap.
+  const content = props.fixedPage && mediaDir ? (
+    <Image cachePolicy="memory" accessible accessibilityLabel={props.fixedPage.alt}
+      source={{ uri: mediaDir + '/' + props.fixedPage.file }} contentFit="contain"
+      style={{ flex: 1 }} onLoadEnd={onPresented} />
+  ) : (
     <ThemedScrollView gestureScroll={interactivePassage} pageColor={props.pageColor} showsVerticalScrollIndicator={showScrollbar}
       ref={scroll}
       {...(interactivePassage && { requireToFail: [hold, swipe.pan] })}

@@ -75,11 +75,16 @@ export function StorageUsage() {
         setSummary(message);
         notify('storage', 'Finished checking originals', message);
       } else if (action === 'clear') {
+        await requestNotices();
+        notify('storage', 'Clearing temporary files', 'Checking cached files…', -1);
         const ok = await trimTemporaryFiles(true);
-        setSummary(ok ? 'Temporary files checked. Android may keep some cache.' : 'Some temporary files could not be cleared.');
+        const message = ok ? 'Temporary files checked. Android may keep some cache.' : 'Some temporary files could not be cleared.';
+        setSummary(message);
+        notify('storage', 'Storage check finished', message);
       } else {
         const db = await getDb();
         await requestNotices();
+        notify('storage', 'Reducing book storage', 'Checking books…', -1);
         const rows = await db.getAllAsync<LegacyBook>(
           "SELECT * FROM documents WHERE (" + stored + ") AND text_dir LIKE '%/chapters'");
         let kept = 0;
@@ -105,7 +110,7 @@ export function StorageUsage() {
         notify('storage', 'Storage check finished', message);
       }
     } catch {
-      if (action !== 'clear') notify('storage', 'Storage check stopped', 'Review book storage in Settings.');
+      notify('storage', 'Storage check stopped', 'Review book storage in Settings.');
       setSummary(action === 'clear' ? 'Could not finish clearing temporary files.' : 'Check stopped. Check free space and try again.');
     } finally {
       const next = await measure().catch(() => null);

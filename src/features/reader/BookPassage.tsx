@@ -17,13 +17,13 @@ type PassageProps = Pick<React.ComponentProps<typeof ChunkedChapter>, 'initialOf
   | 'onPresented' | 'onImage' | 'onScrollStart' | 'onPageTurn' | 'onChapterSwipe' | 'prepareChapter' | 'edgeTaps' | 'footer' | 'paged' | 'onLink'
   | 'safeTop' | 'safeBottom' | 'margin' | 'mediaDir' | 'startPadding' | 'endPadding' | 'onPickRange' | 'selectionLayoutRef'
   | 'onHoldRange' | 'onHoldEnd' | 'onPassageScroll' | 'onPageMetrics' | 'continuation' | 'preview' | 'initialPage' | 'scrubTarget'> & {
-    page: LoadedChapter; style: ReadingStyle; viewportHeight: number; coverUri?: string | null;
+    page: LoadedChapter; fixedPage?: boolean; style: ReadingStyle; viewportHeight: number; coverUri?: string | null;
     bookTitle: string; fallbackTitle?: string | null;
       highlights?: (Pick<HighlightRow, 'id' | 'start_offset' | 'end_offset' | 'color' | 'note'>)[];
       onSelectHighlight?: (id: string, anchor: SelectionAnchor) => void;
   };
 
-export function BookPassage({ page, style, viewportHeight, coverUri, bookTitle, fallbackTitle, highlights, onSelectHighlight, ...reader }: PassageProps) {
+export function BookPassage({ page, fixedPage, style, viewportHeight, coverUri, bookTitle, fallbackTitle, highlights, onSelectHighlight, ...reader }: PassageProps) {
   const { text, index, nav } = page;
   const paragraphs = useMemo(() => nav?.paragraphs?.length ? nav.paragraphs :
     (style.indentParagraphs || style.paragraphSpacing !== 0) ? plainParagraphs(text) : undefined, [nav, style.indentParagraphs, style.paragraphSpacing, text]);
@@ -38,6 +38,7 @@ export function BookPassage({ page, style, viewportHeight, coverUri, bookTitle, 
   const fontSize = BASE_FONT_SIZE * style.size / 100;
   const fontFamily = useReadingFont(style.fam, nav?.bookFont, reader.mediaDir);
   return <ChunkedChapter key={fontFamily} {...reader} pageColor={style.bg} chunks={chunks} linkText={text} length={text.length} links={links} linkColor={linkColor(style.bg)}
+    fixedPage={fixedPage ? nav?.images?.[0] : undefined}
     customCoverUri={coverUri?.includes('/user-cover-') ? coverUri : undefined}
     coverHeight={embeddedCover ? viewportHeight : undefined} paragraphs={paragraphs} publisherStyles={nav?.styles}
     leadingCover={index === 0 && !embeddedCover && coverUri ? { uri: coverUri, label: bookTitle + ' cover', height: viewportHeight } : undefined}

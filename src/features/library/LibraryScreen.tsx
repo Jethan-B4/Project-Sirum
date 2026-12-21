@@ -1,3 +1,6 @@
+import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler';
+import { useReducedMotion } from 'react-native-reanimated';
+import { shouldTurn } from '../reader/swipe';
 import { MotionModal } from '@/components/ui/MotionModal';
 import { useTranslate } from '@/features/settings/useTranslate';
 import { ThemedScrollView as ScrollView } from '@/components/ui/ThemedScrollView';
@@ -7,7 +10,7 @@ import { useWelcomeTour } from '@/features/settings/WelcomeTour';
 import { ContentTransition } from '@/components/ui/ContentTransition';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useDeferredValue, useMemo, useRef, useState } from 'react';
-import { BackHandler, PanResponder, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { BackHandler, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppBar, Screen, useChrome } from '@/components/chrome/app-bar';
@@ -246,17 +249,28 @@ export default function LibraryScreen() {
     }
   }
 
-  const categorySwipe = useMemo(() => PanResponder.create({
-    onMoveShouldSetPanResponderCapture: (_, g) => categoryTabs.length > 1 && g.numberActiveTouches === 1 &&
-      Math.abs(g.dx) > 14 && Math.abs(g.dx) > 2 * Math.abs(g.dy),
-    onPanResponderRelease: (_, g) => {
-      const distance = Math.abs(g.dx);
-      if (distance < 1.5 * Math.abs(g.dy) || (distance < 44 && !(distance >= 18 && g.vx * g.dx > 0 && Math.abs(g.vx) >= 0.55))) return;
+  const tabStrip = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const tabCenters = useRef(new Map<string, number>());
+  const reduced = useReducedMotion();
+  const revealTab = useCallback(() => {
+    const center = tabCenters.current.get(tab);
+    if (center != null) tabStrip.current?.scrollTo({ x: Math.max(0, center - contentWidth / 2), animated: !reduced });
+  }, [contentWidth, reduced, tab]);
+  React.useEffect(revealTab, [revealTab, selecting]);
+
+  const swipeOptions = {
+    enabled: categoryTabs.length > 1 && !busy && !selecting && !sheetOpen && !findOpen && loadState === 'ready',
+    activeOffsetX: [-14, 14] as [number, number], failOffsetY: [-12, 12] as [number, number],
+    maxPointers: 1, runOnJS: true,
+    onDeactivate: (event: { translationX: number; translationY: number; velocityX: number; canceled: boolean }) => {
+      if (!shouldTurn(contentWidth, event.translationX, event.translationY, event.velocityX, event.canceled)) return;
       const index = categoryTabs.findIndex(group => group.id === tab);
-      const next = categoryTabs[index + (g.dx < 0 ? 1 : -1)];
-      if (next) { setLoadState('loading'); setTab(next.id); }
+      const next = categoryTabs[index + (event.translationX < 0 ? 1 : -1)];
+      if (index >= 0 && next) { setLoadState('loading'); setTab(next.id); }
     },
-  }), [categoryTabs, tab, setTab]);
+  };
+  const categorySwipe = usePanGesture(swipeOptions);
+  const headerSwipe = usePanGesture(swipeOptions);
   const header = selecting ? <SelectionToolbar><View className="px-3 py-1">
     <View className="flex-row items-center">
       <SelectionButton icon="close" label="Exit selection" onPress={() => setSelection(null)} />
@@ -297,7 +311,7 @@ export default function LibraryScreen() {
       />
     </View>
   ) : (
-    <View {...categorySwipe.panHandlers}><AppBar
+    <GestureDetector gesture={headerSwipe}><View collapsable={false}><AppBar
       title={navMode === 'side' ? 'My Books' : 'Library'}
       count={loadState === 'ready' ? books.length : undefined}
       leading={navMode === 'side' ? 'menu' : 'none'}
@@ -305,17 +319,21 @@ export default function LibraryScreen() {
         { icon: 'search', label: 'Search', onPress: () => setFindOpen(true) },
         { icon: 'options-outline', label: 'View, sort and filter', onPress: () => setSheetOpen(true) },
       ]}
-    /></View>
+    /></View></GestureDetector>
   );
 
   const tabs = (
       <View style={styles.tabBarWrapper}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabBarContent}>
+        <ScrollView ref={tabStrip} horizontal onContentSizeChange={revealTab} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabBarContent}>
           {categoryTabs.map(({ id: key, name: label, total: count }) => {
             const on = tab === key;
             return (
               <Pressable
                 key={key}
+                onLayout={({ nativeEvent: { layout } }) => {
+                  tabCenters.current.set(key, layout.x + layout.width / 2);
+                  if (on) revealTab();
+                }}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: on }}
                 onPress={() => { if (key !== tab) { setLoadState('loading'); setTab(key); } }}
@@ -333,10 +351,13 @@ export default function LibraryScreen() {
 
   return (
     <Screen>
+      <GestureHandlerRootView style={{ flex: 1 }}>
       {selecting && tab !== 'all' ? <BookSelection selection={{ ids: selection, setIds: setSelection, toggle: toggleBook }}
         visible={books} category={tab} refresh={() => { reload.current?.(); }} /> : header}
       {!selecting && tabs}
 
+      <GestureDetector gesture={categorySwipe} touchAction="pan-y">
+      <View collapsable={false} style={{ flex: 1 }}>
       <ContentTransition key={tab} loading={loadState === 'loading'}
         placeholder={<BookListPlaceholder columns={viewMode === 'grid' ? gridSize : undefined} />}>
       {loadState === 'failed' ? (
@@ -352,7 +373,7 @@ export default function LibraryScreen() {
           <Text style={styles.emptySubtitle}>
             {emptyCategory ? 'Choose books from your library to add here.' : filtered
               ? 'Try adjusting your search terms or clearing filters.'
-              : 'Import an EPUB or TXT book to start reading offline.'}
+              : 'Import an EPUB, PDF or TXT book to start reading offline.'}
           </Text>
 
           {emptyCategory && <Pressable accessibilityRole="button" className={pressFeedback} style={styles.emptyPrimaryButton}
@@ -412,6 +433,9 @@ export default function LibraryScreen() {
       )}
 
       </ContentTransition>
+      </View>
+      </GestureDetector>
+      </GestureHandlerRootView>
 
       <FilterSheet
         visible={sheetOpen}

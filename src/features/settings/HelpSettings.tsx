@@ -6,8 +6,8 @@ import { ProjectLinks } from './ProjectLinks';
 import { SettingsPage } from './SettingsPage';
 
 const questions = [
-  ['Which books can I import?', 'Sirum reads reflowable, DRM-free EPUB and plain TXT files. Choose files in Import, review the selection, then tap Add to library. Android also supports folder scans.'],
-  ['Why did an import fail?', 'Open Import history below the scan or file picker controls to see the filename, time, outcome and reason. For a cloud file, download a local copy first. DRM-protected books and PDF text extraction are unsupported.'],
+  ['Which books can I import?', 'Sirum reads reflowable DRM-free EPUBs, plain TXT files and unlocked PDFs. Choose files in Import, review the selection, then tap Add to library. Android also supports folder scans.'],
+  ['Why did an import fail?', 'Open Import history below the scan or file picker controls to see the filename, time, outcome and reason. For a cloud file, download a local copy first. Use unlocked PDFs. Swipe between pages and use Zoom to inspect details. PDF text selection and search are unavailable.'],
   ['How do I organize several books?', 'Hold a book, then tap more entries. Hold a toolbar icon for its description. Add to keeps other categories. Move to replaces them.'],
   ['Where are my books and notes stored?', 'Books, progress and annotations are stored locally. Uninstalling Sirum or clearing app storage can erase them. Keep your original book files backed up.'],
   ['Do I need to reinstall or sync to save space?', 'Keep Sirum installed and choose Update. We recommend exporting a reading data backup first. Sync is optional. Startup clears old temporary files. For older books, open Settings → Import and storage → Reduce book storage. Check your place in a book before linking any originals.'],

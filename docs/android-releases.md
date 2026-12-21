@@ -4,6 +4,8 @@ Sirum distributes Android releases as signed APKs. Each release record includes 
 
 [Build and sign](./building-and-packaging.md) · [Release identity](#preserve-the-release-identity) · [Publish](#publish-through-github)
 
+For future releases, use the [device-specific packaging checklist](./building-and-packaging.md#device-specific-apks-in-development). Keep the universal download for installed versions that only recognize the original filename.
+
 ## v1.7.0 signed Android build
 
 **Version code 10** · Original package `com.jethan44.sirum` · [Release notes](./changelog-v1.7.0.md) · [Reader upgrade steps](../guide/reader-guide.md#updating-on-android)
@@ -33,7 +35,7 @@ On a read-only Android API 37 x86-64 emulator, the signed update kept app ID 102
 
 ## v1.6.0 signed Android build
 
-**Version code 9** · Original package `com.jethan44.sirum` · [Release notes](./changelog-v1.6.0.md) · [Reader upgrade steps](../guide/reader-guide.md#updating-on-android)
+**Version code 9** · Original package `com.jethan44.sirum` · [Release notes](https://github.com/Jethan-B4/Project-Sirum/blob/cd01eda9a0a6ca0e703512c4b30f95493c9b9543/docs/changelog-v1.6.0.md) · [Reader upgrade steps](../guide/reader-guide.md#updating-on-android)
 
 | Signed APK | Verified value |
 | --- | --- |

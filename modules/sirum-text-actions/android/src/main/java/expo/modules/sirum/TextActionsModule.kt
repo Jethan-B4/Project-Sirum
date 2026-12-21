@@ -16,6 +16,13 @@ class TextActionsModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("SirumTextActions")
 
+    AsyncFunction("pdfPageCount") { uri: String ->
+      PdfPages.count(requireNotNull(appContext.reactContext), uri)
+    }
+    AsyncFunction("renderPdfPage") { uri: String, index: Int, target: String, thumbnail: Boolean ->
+      PdfPages.render(requireNotNull(appContext.reactContext), uri, index, target, thumbnail)
+    }
+
     AsyncFunction("saveBackup") { tree: String, name: String, content: String ->
       BackupFile.save(requireNotNull(appContext.reactContext), Uri.parse(tree), name, content)
     }
@@ -28,6 +35,9 @@ class TextActionsModule : Module() {
     }
     AsyncFunction("activityNotice") { kind: String, title: String, body: String, progress: Int? ->
       ActivityNotice.show(requireNotNull(appContext.reactContext), kind, title, body, progress)
+    }.runOnQueue(Queues.MAIN)
+    OnDestroy {
+      appContext.reactContext?.let { ReadingWorkService.cancelAll(it.applicationContext) }
     }
 
     AsyncFunction("bookImages") { dir: String, requested: List<String>? ->

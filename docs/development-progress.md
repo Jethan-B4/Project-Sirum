@@ -1,6 +1,26 @@
 # Sirum development progress
 
-*Last updated December 19, 2026* · [Development plan](./offline-reader-dev-plan.md) · [Reader Guide](../guide/reader-guide.md)
+*Last updated December 21, 2026* · [Development plan](./offline-reader-dev-plan.md) · [Reader Guide](../guide/reader-guide.md)
+
+## Development after v1.7.0
+
+- Android now promotes user-initiated progress notifications to a data sync foreground service. The first active operation owns the service notification. Another active operation can take over when it finishes. Manual export and restore report progress, while scheduled Android backup stays on WorkManager. A verified download waits for the user to return before opening the installer. iOS requests temporary background execution time.
+- The [device-specific build option](./building-and-packaging.md#device-specific-apks-in-development) uses one ABI and loads aligned native libraries directly from the APK. The updater checks for a signed download matching the primary CPU and retains the universal fallback. It checks the tagged asset URL, size and digest. The universal build keeps compressed libraries. Release resource shrinking and minification are explicit.
+- Compact icon buttons and selection actions share a translucent circular outline, hold animation and spring return. Reduced motion preserves immediate feedback. Library swipes use the reader’s angle, direction, distance, speed and cancellation checks. The selected category stays visible in the horizontal strip.
+- The PDF adapter uses Android PdfRenderer and iOS Core Graphics. Import records page count and title, stores a small first-page thumbnail and reserves one position per page. The shared reader uses its normal library, bookmarks, progress, contents, slider, page gestures and image zoom. It renders the current page and neighbors on demand with a 2,048-pixel maximum edge and a five-file temporary cache. Unlocked PDFs up to 20,000 pages are supported. Text extraction, full-text search, highlights and reflow are unavailable for fixed pages.
+- The new code requires a native build. The signed v1.7.0 APK and changelog are unchanged.
+
+### Development checks
+
+TypeScript, Expo lint and 108 Node tests passed. The suite covers PDF index offsets, on-demand rendering, cache eviction, damaged files, notification handling, backup recovery, sync conflicts, CPU targeting and updater digest validation.
+
+On an isolated Android API 37 emulator, a four-page test PDF imported in place. Initial testing exposed an extra viewport caused by text pagination. The corrected image path showed page 2 and 2/4 together after one swipe. Zoom opened, a page 2 bookmark appeared in Contents, and reopening from Library restored page 2 at 50%. A horizontal gesture across the populated 29-book grid switched to an empty Travel category.
+
+A first background import left the last progress count visible after the service stopped. The Android implementation now removes the service notification and posts the result under a different ID. In the repeat test, Android showed **Import finished** with 28 added, 29 duplicates and zero failures while the emulator was on its Home screen. After another export followed by Home, the folder contained one device file. The completion notification read **Backup saved and verified** and the restore preview showed 57 books and one bookmark.
+
+The offline x86-64 debug build passed 16 KB alignment. Its 30 native libraries were uncompressed and all belonged to that CPU. In the signed v1.7.0 universal APK, native libraries occupy 37,177,354 compressed bytes. Replacing those with the 26,801,848 uncompressed ARM64 bytes gives a rough **44.88 MB** APK before alignment and code changes. This estimate excludes Android compilation, installation metadata, user data and cache. A signed release and physical device measurement are still needed to determine installed size.
+
+Metro logged a Reanimated warning about reading a shared value during render. Its source remains unconfirmed. Live Supabase, a timed scheduled task, installer handoff, iOS and physical hardware remain unverified.
 
 ## v1.7.0 Android release
 
@@ -25,7 +45,7 @@ The Node suite includes file replacement and recovery, cloud request counts, con
 
 ## v1.6.0 Android release
 
-**Android code 9** · [Release notes](./changelog-v1.6.0.md) · [APK verification](./android-releases.md#v160-signed-android-build) · [Build steps](./building-and-packaging.md)
+**Android code 9** · [Release notes](https://github.com/Jethan-B4/Project-Sirum/blob/cd01eda9a0a6ca0e703512c4b30f95493c9b9543/docs/changelog-v1.6.0.md) · [APK verification](./android-releases.md#v160-signed-android-build) · [Build steps](./building-and-packaging.md)
 
 This release adds local Android notifications for available releases, APK download and verification, import totals, storage work and failed scheduled backups. Permission is requested in context. Android controls delivery. The existing installer still checks length and SHA-256. There is no new background download service.
 

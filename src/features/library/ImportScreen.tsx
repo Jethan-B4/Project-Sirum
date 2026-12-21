@@ -185,7 +185,15 @@ export default function ImportScreen() {
       setRun(null);
       setScan(null);
       const errors: string[] = [];
-      const files = await scanTree(folder, 0, new Set(), errors);
+      await requestNotices();
+      notify('import', 'Scanning folder', 'Looking for books…', -1);
+      const files = await scanTree(folder, 0, new Set(), errors).then(found => {
+        notify('import', 'Scan finished', found.length + ' files found. Review them in Import.');
+        return found;
+      }, error => {
+        notify('import', 'Scan stopped', 'Check access to the selected folder.');
+        throw error;
+      });
       if (ticket !== reviewGeneration.current) return;
       setReviewMethod('scan');
       setScan({ files: files.map((f, i) => ({ ...f, reviewId: String(i) })), errors });
@@ -193,7 +201,6 @@ export default function ImportScreen() {
   }
 
   async function importFiles(files: PickedFile[]) {
-    const { importDocument } = await import('./importer');
     const items: RunItem[] = new Array(files.length);
     setRun(null);
     setScan(null);
@@ -207,6 +214,10 @@ export default function ImportScreen() {
       notify('import', 'Importing books', message, Math.floor(completed * 100 / files.length));
     }
     report();
+    const { importDocument } = await import('./importer').catch(error => {
+      notify('import', 'Import stopped', 'Could not load the importer.');
+      throw error;
+    });
     async function worker() {
       while (cursor < files.length) {
         const index = cursor++;
@@ -229,7 +240,12 @@ export default function ImportScreen() {
       }
     }
     // Overlap native hashing and file I/O without opening the whole selection at once.
-    await Promise.all([worker(), worker()]);
+    try {
+      await Promise.all([worker(), worker()]);
+    } catch (error) {
+      notify('import', 'Import stopped', 'Review import history for details.');
+      throw error;
+    }
     setRun(items);
     const added = items.filter(item => item.status === 'added').length;
     const failed = items.filter(item => item.status === 'error').length;

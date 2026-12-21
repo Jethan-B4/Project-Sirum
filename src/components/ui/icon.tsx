@@ -2,6 +2,7 @@ import { useTranslate } from '@/features/settings/useTranslate';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React from 'react';
 import { Pressable, View } from 'react-native';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 
 import { contrastText } from '@/lib/color';
 import { useAppTheme } from '@/theme/ThemeProvider';
@@ -36,11 +37,24 @@ export function Icon({ name, size = 24, tone = 'default', style }: IconProps) {
 /** Keep the feedback inside the icon while preserving the full touch target. */
 export function IconPressable({ children, ...props }: Omit<React.ComponentProps<typeof Pressable>, 'children'> & { children: React.ReactNode }) {
   const { accent } = useAppTheme();
-  return <Pressable {...props}>
-    {({ pressed }) => <View style={{ width: 34, height: 34, borderRadius: 17, justifyContent: 'center',
-      alignItems: 'center', backgroundColor: pressed ? accent.hex + '19' : 'transparent' }}>
+  const reduced = useReducedMotion();
+  const scale = useSharedValue(1);
+  const motion = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
+  return <Pressable {...props}
+    onPressIn={event => {
+      if (!reduced) scale.set(withSequence(withTiming(0.94, { duration: 80 }), withDelay(230, withTiming(0.87, { duration: 150 }))));
+      props.onPressIn?.(event);
+    }}
+    onPressOut={event => {
+      scale.set(reduced ? 1 : withSpring(1, { damping: 16, stiffness: 280 }));
+      props.onPressOut?.(event);
+    }}>
+    {({ pressed }) => <Animated.View pointerEvents="none" style={[{ width: 36, height: 36, borderRadius: 18,
+      justifyContent: 'center', alignItems: 'center', borderWidth: 1,
+      borderColor: pressed ? accent.hex + '70' : 'transparent',
+      backgroundColor: pressed ? accent.hex + '33' : 'transparent' }, motion]}>
       {children}
-    </View>}
+    </Animated.View>}
   </Pressable>;
 }
 

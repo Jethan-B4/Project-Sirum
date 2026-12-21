@@ -1,3 +1,4 @@
+import { importPdf, pdfPageCount, renderPdfPage } from '@/formats/pdf';
 import { importTxt } from '@/formats/txt/importTxt';
 import { queueImportWrite, commitImport } from './importWriter';
 import { access } from './bookAccess';
@@ -370,7 +371,6 @@ async function runImport(picked: PickedFile, stage?: (label: string) => void): P
   const bookDir = `${FileSystem.documentDirectory}books/${documentId}`;
   const chaptersDir = bookDir + '/spine';
   const privateUri = bookDir + '/original.' + ext;
-  if (format === 'pdf') return { status: 'unsupported', title, reason: 'PDF text extraction is not available yet' };
   let contentHash: string | undefined;
   let linked = false;
   try {
@@ -378,6 +378,15 @@ async function runImport(picked: PickedFile, stage?: (label: string) => void): P
     if (format === 'epub' && picked.size != null) assertArchiveCompressedSize(picked.size);
     linked = !!(picked.link && picked.uri.startsWith('content:') &&
       await access?.retainBook?.(picked.uri).catch(() => false));
+    // A provider can grant persistent access to a non-seekable pipe.
+    let pdfPages: number | undefined;
+    if (linked && format === 'pdf') {
+      try { pdfPages = await pdfPageCount(picked.uri); }
+      catch {
+        await releaseUnusedBook(picked.uri).catch(() => {});
+        linked = false;
+      }
+    }
     const originalUri = linked ? picked.uri : privateUri;
     await FileSystem.makeDirectoryAsync(bookDir, { intermediates: true });
     if (!linked) {
@@ -411,7 +420,8 @@ async function runImport(picked: PickedFile, stage?: (label: string) => void): P
 
     stage?.('Indexing book details');
     const options = { title, contentHash, sizeBytes };
-    const book = format === 'epub' ? await importEpub(originalUri, options) : importTxt(options);
+    const book = format === 'pdf' ? importPdf(pdfPages ?? await pdfPageCount(originalUri), options)
+      : format === 'epub' ? await importEpub(originalUri, options) : importTxt(options);
     if (existing) {
       await commitImport(() => db.withExclusiveTransactionAsync(async tx => {
         await chapters.replaceForDocument(existing.id, chapterIndex(book.chapters), tx);
@@ -428,7 +438,11 @@ async function runImport(picked: PickedFile, stage?: (label: string) => void): P
     let coverUri: string | null = null;
     let coverWidth: number | null = null;
     let coverHeight: number | null = null;
-    if (book.coverData && book.coverData.length > 0) {
+    if (format === 'pdf') {
+      const target = bookDir + '/cover.jpg';
+      const cover = await renderPdfPage(originalUri, 0, target, true).catch(() => null);
+      if (cover) { coverUri = target; coverWidth = cover.width; coverHeight = cover.height; }
+    } else if (book.coverData && book.coverData.length > 0) {
       const cover = await normalizeCover(book.coverData, bookDir);
       if (cover) {
         coverUri = cover.uri;

@@ -296,7 +296,9 @@ export function BookRow({ book, position, simplified = false, onPress, onLongPre
   const progressText = p > 0 ? `${p}% read` : 'Unread';
   const remoteText = isLocal ? '' : ', Not on this device';
   const pages = Math.max(book.chapter_count, Math.ceil((book.char_count ?? 0) / 1500));
-  const length = get(SettingKeys.listLength) === 'pages' && book.char_count
+  const length = book.format === 'pdf'
+    ? book.chapter_count.toLocaleString() + ' ' + t(book.chapter_count === 1 ? 'page' : 'pages')
+    : get(SettingKeys.listLength) === 'pages' && book.char_count
     ? '≈ ' + pages.toLocaleString() + ' ' + t(pages === 1 ? 'page' : 'pages')
     : book.chapter_count.toLocaleString() + ' ' + t(book.chapter_count === 1 ? 'chapter' : 'chapters');
   const details = [length, book.size_bytes ? formatBytes(book.size_bytes) : '', book.local_uri?.startsWith('content:') ? t('Linked') : '']

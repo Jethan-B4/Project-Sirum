@@ -2,6 +2,14 @@ import ExpoModulesCore
 import UIKit
 
 public final class TextActionsModule: Module {
+  private var transfers: [String: UIBackgroundTaskIdentifier] = [:]
+
+  private func finishTransfer(_ kind: String) {
+    if let id = transfers.removeValue(forKey: kind), id != .invalid {
+      UIApplication.shared.endBackgroundTask(id)
+    }
+  }
+
   private let backupPicker = BackupDirectoryPicker()
   private static func allocatedBytes(in directory: URL) throws -> Int64 {
     let keys: Set<URLResourceKey> = [.isRegularFileKey, .totalFileAllocatedSizeKey, .fileAllocatedSizeKey]
@@ -18,6 +26,47 @@ public final class TextActionsModule: Module {
 
   public func definition() -> ModuleDefinition {
     Name("SirumTextActions")
+
+    AsyncFunction("activityNotice") { (kind: String, title: String, body: String, progress: Int?) in
+      if progress == nil {
+        self.finishTransfer(kind)
+      } else if self.transfers[kind] == nil {
+        self.transfers[kind] = UIApplication.shared.beginBackgroundTask(withName: kind) { [weak self] in
+          self?.finishTransfer(kind)
+        }
+      }
+    }.runOnQueue(.main)
+
+    AsyncFunction("pdfPageCount") { (uri: URL) -> Int in
+      guard let document = CGPDFDocument(uri as CFURL), document.isUnlocked else { return 0 }
+      return document.numberOfPages
+    }
+
+    AsyncFunction("renderPdfPage") { (uri: URL, index: Int, target: URL, thumbnail: Bool) -> [String: Int] in
+      guard let document = CGPDFDocument(uri as CFURL), document.isUnlocked,
+            let page = document.page(at: index + 1) else { throw CocoaError(.fileReadCorruptFile) }
+      let box = page.getBoxRect(.cropBox)
+      guard box.width > 0, box.height > 0 else { throw CocoaError(.fileReadCorruptFile) }
+      let scale: CGFloat = (thumbnail ? 288 : 2048) / max(box.width, box.height)
+      let rotated = page.rotationAngle % 180 != 0
+      let size = CGSize(width: max(1, ((rotated ? box.height : box.width) * scale).rounded()),
+                        height: max(1, ((rotated ? box.width : box.height) * scale).rounded()))
+      let rect = CGRect(origin: .zero, size: size)
+      let format = UIGraphicsImageRendererFormat()
+      format.scale = 1
+      format.opaque = true
+      let bytes = UIGraphicsImageRenderer(size: size, format: format).jpegData(withCompressionQuality: thumbnail ? 0.78 : 0.92) { context in
+        let cg = context.cgContext
+        cg.setFillColor(UIColor.white.cgColor)
+        cg.fill(rect)
+        cg.translateBy(x: 0, y: size.height)
+        cg.scaleBy(x: 1, y: -1)
+        cg.concatenate(page.getDrawingTransform(.cropBox, rect: rect, rotate: 0, preserveAspectRatio: true))
+        cg.drawPDFPage(page)
+      }
+      try bytes.write(to: target, options: .atomic)
+      return ["width": Int(size.width), "height": Int(size.height)]
+    }
 
     AsyncFunction("pickBackupDirectory") { (promise: Promise) in
       guard let presenter = self.appContext?.utilities?.currentViewController() else {

@@ -75,7 +75,7 @@ Implementation tracking lives in `development-progress.md`. Compared with this p
 5. **Never hard-delete synced rows.** Use soft deletes (tombstones) so deletions propagate to other devices.
 6. **Build in layers and verify each one.** Offline reader first, then backend, then auth, then sync. Do not mix them early.
 7. **Decide conflict rules up front.** Conflicts are guaranteed with multiple devices. Decide how each data type resolves them before writing sync code.
-8. **One text model for every format.** Each importer (EPUB, TXT, PDF) converts its file into the same shape: a list of chapters of normalized text. The reader, positions, bookmarks, highlights, and sync all work on that shape and never on format-specific structures.
+8. **Shared chapter index.** EPUB and TXT represent normalized text. PDFs reserve a single position for each printed page. The same chapter index, bookmarks and sync paths work across all three formats.
 9. **Extraction must be deterministic.** The same file must produce byte-identical normalized text and the same chapter offsets on every device, because saved offsets are only meaningful if every device agrees on them.
 
 ---
@@ -102,7 +102,7 @@ Implementation tracking lives in `development-progress.md`. Compared with this p
 - DRM-protected EPUBs (detected and rejected with a clear message)
 - Fixed-layout (pre-paginated) EPUBs, comics, and image-heavy books
 - Full publisher CSS layout, embedded fonts, complex tables, and typeset mathematics
-- Layout-faithful PDF viewing, and OCR for scanned PDFs
+- OCR and text extraction for PDFs
 - MOBI / AZW / DOCX
 - Syncing the files themselves (Option B)
 - Social features, sharing, or public libraries
@@ -115,7 +115,7 @@ Implementation tracking lives in `development-progress.md`. Compared with this p
 |---|---|---|---|
 | **EPUB** | **Primary.** Gets the most design and testing effort. | Unzip, parse OPF/TOC, extract each spine item to normalized text, one chapter per readable spine item (see 5.2) | Supports common publisher typography and local illustrations. DRM, fixed-layout books and full CSS layout are outside scope |
 | **TXT** | Secondary, and the simplest. Used as the first "walking skeleton" to validate the pipeline. | Decode (with encoding detection), normalize, treat the file as a single chapter | Messy encodings; no chapters, so chapter percentage falls back to book percentage |
-| **PDF** | Best-effort. | Extract text with pdf.js inside a hidden WebView, normalize, group into chapters by outline or page blocks (see 5.4) | Scanned PDFs have no text; multi-column layouts, tables, and headers/footers extract poorly |
+| **PDF** | Native development build | Render original pages on demand through the operating system (see 5.4) | No text search, reflow, highlighting or password entry |
 
 ### 2.3 What syncs (decided: Option A, metadata only)
 
@@ -180,7 +180,7 @@ This is the central design of the reader. Every format is converted to **normali
 
 **Definitions**
 - **Normalized text:** a deterministic string produced from the file by the importer (rules in 5.2 to 5.5). Never page numbers, because pagination depends on font size, screen size, and margins.
-- **Chapter:** one contiguous piece of normalized text. EPUB: one per readable spine item. TXT: exactly one for the whole file. PDF: one per outline entry, or a fixed block of pages.
+- **Chapter** · One readable EPUB spine item, one TXT document or one fixed PDF page.
 - **Book text:** all chapters concatenated in order. A chapter's `start_offset` is where it begins in the book text.
 - **Offset unit:** **UTF-16 code units**, i.e. the index you get from a JavaScript string. Use this everywhere, on every device, never bytes or grapheme clusters. Emoji and other characters outside the basic plane count as two units; test for this (see 9.1).
 
@@ -306,7 +306,7 @@ Install packages when a phase needs them, so each stage stays small and runs in 
 | `fflate` (or `jszip`) | Phase 3, EPUB | Unzip EPUB archives (pure JS) | Yes |
 | `fast-xml-parser` | Phase 3, EPUB | Parse `container.xml`, OPF, NCX | Yes |
 | `htmlparser2` (or `node-html-parser`) | Phase 3, EPUB | Parse XHTML chapters into text | Yes |
-| `react-native-webview` | Phase 3, PDF | Host pdf.js for PDF text extraction | Yes |
+| Native PDF APIs | PDF | Android PdfRenderer and iOS Core Graphics in the local module | Requires native build |
 | `@supabase/supabase-js`, `react-native-url-polyfill`, `@react-native-async-storage/async-storage` | When the Supabase client is first used (Phase 4 testing, Phase 5) | Backend client and session storage | Yes |
 | `@react-native-community/netinfo` | Phase 6 | Sync triggers | Yes |
 | `expo-secure-store` | Phase 5, optional | Stronger session storage | Yes |
@@ -675,17 +675,11 @@ A text file is treated as a **single chapter**. Chapter percentage falls back to
 - Store the chosen encoding in `documents.encoding`. Changing it re-runs extraction and bumps the book's text, so confirm with the user, because offsets may shift.
 - Optional later: split long TXT files into chapters by heading heuristics ("Chapter 1", "CHAPTER I", and so on).
 
-### 5.4 PDF (best-effort)
+### 5.4 PDF in development
 
-PDFs are page-layout documents, not reflowable text, so PDF support is intentionally limited in v1.
+Use the platform renderer on a seekable original. Store a small thumbnail and a one-unit chapter range per page. Render only the current page, its neighbors and requested previews. Keep page images in bounded session cache. The image layer bypasses text pagination so an exact page turn does not introduce a blank viewport.
 
-**Approach: reflowable text extraction.** Run **pdf.js inside a hidden `react-native-webview`** (it runs in Expo Go) to extract text per page, then pass the result back to React Native over the WebView message bridge. The pdf.js assets must be bundled locally so extraction works offline. Treat this as a **spike to validate on a real device first**, since loading local assets and workers inside a WebView has platform quirks.
-
-- Reconstruct lines from text positions, then join lines into paragraphs by vertical spacing. Remove line-ending hyphenation where safe, and drop repeated page headers, footers, and bare page numbers.
-- **Chapters:** top-level outline (bookmark) entries if the PDF has them; otherwise fixed blocks (for example 10 pages each).
-- The heuristics above are the "normalization rules" for PDF. They must be deterministic and versioned, and the pdf.js version must be pinned, so every device extracts the same text.
-- **Limitations to tell the user:** scanned or image-only PDFs have no extractable text (show "No readable text found"); multi-column pages, tables, and math extract poorly. Offer "Open in another app" as a fallback.
-- A **layout-faithful PDF viewer** (native module such as `react-native-pdf`) needs a development build, so it is a post-Phase 5 option. If added, positions for that view would be page-based and would not match the text-offset model, so treat it as a separate mode.
+Use the shared page slider, contents list, image zoom, bookmarks, history, backup and sync. A bookmark points to a zero-based page and an offset of zero within that page. Scanned pages can be viewed. Fixed-layout text search, selection, highlighting, OCR and password entry are outside the current implementation.
 
 ### 5.5 Shared normalization
 

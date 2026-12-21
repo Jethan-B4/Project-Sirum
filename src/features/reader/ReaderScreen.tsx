@@ -130,6 +130,7 @@ function BookReader({ id }: { id: string }) {
   const activeHighlightStyle = get(SettingKeys.readerHighlightStyle);
 
   const [doc, setDoc] = useState<DocumentRow | null>(null);
+  const pdf = doc?.format === 'pdf';
   const [chs, setChs] = useState<ReaderChapter[]>([]);
   const [loadError, setLoadError] = useState<{ message: string; storage?: boolean } | null>(null);
   const [overlay, setOverlay] = useState<Overlay>('none');
@@ -313,6 +314,7 @@ function BookReader({ id }: { id: string }) {
   const loadChapter = chapterCache.load;
 
   useEffect(() => {
+    source?.focus(chIdx);
     chapterCache.focus(chIdx, loaded?.index === chIdx ? loaded : undefined);
     if (loaded?.index !== chIdx) return;
     const idle = requestIdleCallback(() => {
@@ -324,7 +326,7 @@ function BookReader({ id }: { id: string }) {
       }
     }, { timeout: 500 });
     return () => cancelIdleCallback(idle);
-  }, [chs.length, chIdx, loaded, chapterCache, loadChapter]);
+  }, [chs.length, chIdx, loaded, chapterCache, loadChapter, source]);
 
   useEffect(() => {
     if (missingLocalFile || !ch || loaded?.index === chIdx) return;
@@ -361,6 +363,7 @@ function BookReader({ id }: { id: string }) {
   const recordPosition = useCallback((index: number, offset: number, displayOffset = offset, length = activeText?.length) => {
     const row = chs[index];
     const global = row.start_offset + offset;
+    if (pdf) { lastOffset.current = global; return; }
     showPosition(index, displayOffset, length);
     if (global === lastOffset.current && index === chIdx) return;
     lastOffset.current = global;
@@ -371,7 +374,15 @@ function BookReader({ id }: { id: string }) {
     };
     clearTimeout(timer.current);
     timer.current = setTimeout(flush, 750);
-  }, [chs, chIdx, loaded, charCount, flush, showPosition, activeText]);
+  }, [chs, chIdx, loaded, charCount, flush, showPosition, activeText, pdf]);
+
+  // A fixed page has no moving text offset. Record the first page as well.
+  useEffect(() => {
+    if (!pdf || !loaded || !ch || loaded.index !== chIdx) return;
+    pending.current = { charOffset: ch.start_offset, chapterIndex: chIdx, chapterCharOffset: 0,
+      percent: bookPercent(chIdx + 1, charCount), snippet: ch.title ?? undefined };
+    flush();
+  }, [pdf, loaded, ch, chIdx, charCount, flush]);
 
   const request = useRef(0);
   const [direction, setDirection] = useState(1);
@@ -381,14 +392,14 @@ function BookReader({ id }: { id: string }) {
   const [swipeTarget, setSwipeTarget] = useState<{ index: number; ticket: number } | null>(null);
   const [neighbors, setNeighbors] = useState<LoadedChapter[]>([]);
   useEffect(() => {
-    if (style.flow !== 'continuous' || !loaded) return;
+    if (pdf || style.flow !== 'continuous' || !loaded) return;
     let active = true;
     const adjacent = [chIdx - 1, chIdx + 1].filter(i => i >= 0 && i < chs.length);
     void Promise.all(adjacent.map(i => loadChapter(i).catch(() => null))).then(pages => {
       if (active) setNeighbors(pages.filter((page): page is LoadedChapter => page !== null));
     });
     return () => { active = false; };
-  }, [style.flow, loaded, chIdx, chs.length, loadChapter]);
+  }, [pdf, style.flow, loaded, chIdx, chs.length, loadChapter]);
   const [history, setHistory] = useState<ReaderLocation[]>([]);
   const returning = useRef(false);
   const [supplementVisible, setSupplementVisible] = useState(false);
@@ -434,7 +445,10 @@ function BookReader({ id }: { id: string }) {
       startChapterTransition(() => {
         setScrub(null);
         setSliderStart(null);
-        setHistory(items => typeof mode === 'object' ? consumePassage(items, mode.backTo) : rememberPassage(items, origin, { chapter: index, offset }));
+        // PDF pages use chapter storage, but a normal page turn isn't a jump.
+        if (!pdf || mode !== 'swipe') {
+          setHistory(items => typeof mode === 'object' ? consumePassage(items, mode.backTo) : rememberPassage(items, origin, { chapter: index, offset }));
+        }
         setSupplementVisible(false);
         setDirection(backwards ? -1 : 1);
         setActiveChapter({ index, page, requestedPage: pageNumber });
@@ -458,7 +472,7 @@ function BookReader({ id }: { id: string }) {
     } finally {
       if (request.current === ticket) setChapterLoading(false);
     }
-  }, [chs, chIdx, loaded, chapterCache, loadChapter, recordPosition, toast, currentLocation, setSwipeTarget, setHistory, setDirection]);
+  }, [pdf, chs, chIdx, loaded, chapterCache, loadChapter, recordPosition, toast, currentLocation, setSwipeTarget, setHistory, setDirection]);
 
   const [readerImage, setReaderImage] = useState<ReaderImage | null>(null);
   const [linkPopup, setLinkPopup] = useState<LinkPopupState | null>(null);
@@ -563,12 +577,12 @@ function BookReader({ id }: { id: string }) {
       chapter_index: chIdx,
       chapter_char_offset: local,
       label: null,
-      snippet: snippet || null,
+      snippet: snippet || (pdf ? ch.title : null),
     });
     setBms(await bookmarksRepo.list(doc.id));
     haptics.success();
     toast('Bookmark added');
-  }, [doc, ch, charCount, chIdx, activeText, toast]);
+  }, [doc, ch, charCount, chIdx, activeText, toast, pdf]);
 
   const deleteBookmark = useCallback(
     async (bid: string) => {
@@ -700,9 +714,9 @@ function BookReader({ id }: { id: string }) {
   }, [set]);
 
   // --- Progress label ---------------------------------------------------------------
-  const turnByViewport = !screenReader && (style.flow === 'paged' || (style.flow === 'auto' && winWidth >= 700));
-  const continuous = style.flow === 'continuous';
-  const bookScope = (turnByViewport ? get(SettingKeys.pageScope) : percentageMode) === 'book';
+  const turnByViewport = pdf || !screenReader && (style.flow === 'paged' || (style.flow === 'auto' && winWidth >= 700));
+  const continuous = !pdf && style.flow === 'continuous';
+  const bookScope = pdf || (turnByViewport ? get(SettingKeys.pageScope) : percentageMode) === 'book';
   const progressFraction = bookScope && ch ? bookPercent(ch.start_offset + frac * ch.char_count, charCount) : frac;
   const percent = displayPercent(scrub === null ? progressFraction : scrub / 100);
   const percentLabel = progressLabel(percent, bookScope ? 'book' : 'chapter', chIdx, chs.length,
@@ -802,15 +816,16 @@ function BookReader({ id }: { id: string }) {
     });
   }, [chIdx, layoutKey]);
   const pageCounts = measurement.counts;
-  const currentPage = measurement.index === chIdx ? measurement.page : 1;
-  const chapterPages = pageCounts.get(chIdx) ?? 1;
+  const currentPage = !pdf && measurement.index === chIdx ? measurement.page : 1;
+  const chapterPages = pdf ? 1 : pageCounts.get(chIdx) ?? 1;
   const pageEnds = useMemo(() => {
     if (!turnByViewport || !bookScope) return [];
+    if (pdf) return chs.map((_, i) => i + 1);
     const columns = Math.max(1, (winWidth - marginH * 2) / (fontSize * 0.52));
     const lines = Math.max(1, (viewportHeight - insets.top - insets.bottom) / (fontSize * (style.bookLineHeight ? 1.25 : style.lh)) - 1);
     let total = 0;
     return chs.map((row, index) => total += pageCounts.get(index) ?? Math.max(1, Math.ceil(row.char_count / (columns * lines))));
-  }, [turnByViewport, bookScope, chs, pageCounts, winWidth, marginH, fontSize, viewportHeight, insets.top, insets.bottom, style.bookLineHeight, style.lh]);
+  }, [turnByViewport, bookScope, pdf, chs, pageCounts, winWidth, marginH, fontSize, viewportHeight, insets.top, insets.bottom, style.bookLineHeight, style.lh]);
   const pageTotal = bookScope ? pageEnds.at(-1) ?? 1 : chapterPages;
   const sliderDestination = useCallback((value: number): SliderTarget => {
     if (turnByViewport) return pagedSliderDestination(value, chIdx, chapterPages, pageEnds);
@@ -854,7 +869,7 @@ function BookReader({ id }: { id: string }) {
       foreignPage?.index === destination.index ? foreignPage : undefined, 'slider', destination.page);
   }
   const pageNumber = scrub === null ? currentPage + (pageEnds[chIdx - 1] ?? 0) : 1 + Math.round(scrub / 100 * (pageTotal - 1));
-  const displayedTotal = bookScope && pageCounts.size < chs.length ? '~' + pageTotal : String(pageTotal);
+  const displayedTotal = !pdf && bookScope && pageCounts.size < chs.length ? '~' + pageTotal : String(pageTotal);
   const label = !turnByViewport ? percentLabel : get(SettingKeys.pageLabel) === 'words'
     ? 'Page ' + pageNumber + ' of ' + displayedTotal : pageNumber + '/' + displayedTotal;
   const focused = useIsFocused();
@@ -1036,9 +1051,9 @@ function BookReader({ id }: { id: string }) {
   }, [highlightsByChapter, chIdx, selection, ch, navigationRevision, searchMark]);
 
   function passageProps(page: LoadedChapter) {
-    const cover = page.index === 0 && (!!doc?.cover_uri || (page.nav?.images?.length === 1 && !page.text.trim()));
-    return { safeTop: cover ? 0 : insets.top, safeBottom: cover ? 0 : insets.bottom, style, coverUri: doc?.cover_uri, bookTitle: doc?.title ?? '', viewportHeight, margin: marginH,
-      mediaDir, fallbackTitle: doc?.format === 'epub' ? undefined : chs[page.index]?.title,
+    const cover = pdf || page.index === 0 && (!!doc?.cover_uri || (page.nav?.images?.length === 1 && !page.text.trim()));
+    return { safeTop: cover ? 0 : insets.top, safeBottom: cover ? 0 : insets.bottom, style, fixedPage: pdf, coverUri: pdf ? null : doc?.cover_uri, bookTitle: doc?.title ?? '', viewportHeight, margin: marginH,
+      mediaDir, fallbackTitle: pdf || doc?.format === 'epub' ? undefined : chs[page.index]?.title,
       startPadding: cover ? 0 : screenReader ? Math.max(0, toolbarHeight - insets.top) + 4 : 4,
       endPadding: (screenReader ? progressHeight + 4 : insets.bottom + 6) - (cover ? 0 : insets.bottom) + (selection?.picking ? 116 : 0),
       highlights: page.index === chIdx ? chapterHighlights : highlightsByChapter.get(page.index),
@@ -1062,7 +1077,7 @@ function BookReader({ id }: { id: string }) {
   }
   function nextButtonFor(index: number) {
     const foreground = style.tx;
-    return get(SettingKeys.readerNextButton) && index + 1 < chs.length && (
+    return !pdf && get(SettingKeys.readerNextButton) && index + 1 < chs.length && (
       <View style={{ marginHorizontal: Math.max(16, marginH), paddingVertical: 2, alignItems: 'flex-end' }}>
         <Pressable accessibilityRole="button" onPress={(event) => {
           event.stopPropagation();
@@ -1070,7 +1085,7 @@ function BookReader({ id }: { id: string }) {
         }} accessibilityLabel={'Next chapter, ' + (chs[index + 1].title ?? (index + 2))}
           android_ripple={{ color: foreground + '28', borderless: false }}
           className={pressFeedback} style={{
-            minHeight: 44, justifyContent: 'center', alignItems: 'center',
+            minHeight: 44, paddingHorizontal: 12, borderRadius: 22, overflow: 'hidden', justifyContent: 'center', alignItems: 'center',
           }}>
           <Text style={{ color: foreground, fontFamily, fontSize: fontSize * 0.9, fontWeight: style.wt }}>{continuous ? '↓  ' + (chs[index + 1].title || 'Next chapter') : 'Next chapter'}</Text>
           <View style={{ alignSelf: 'stretch', height: 1, marginTop: 3, backgroundColor: foreground }} />
@@ -1083,7 +1098,7 @@ function BookReader({ id }: { id: string }) {
       <Text accessibilityRole="header" style={{ color: style.tx, fontFamily, fontSize: fontSize * 1.2 }}>
         {chs[index]?.title || 'Chapter ' + (index + 1)}
       </Text>
-      {buffering && <View accessible accessibilityRole="progressbar" accessibilityLabel="Loading chapter" style={{ width: '100%', gap: 12, overflow: 'hidden' }}>
+      {buffering && <View accessible accessibilityRole="progressbar" accessibilityLabel={pdf ? 'Loading page' : 'Loading chapter'} style={{ width: '100%', gap: 12, overflow: 'hidden' }}>
         {Array.from({ length: Math.ceil(viewportHeight / 22) }, (_, i) => (
           <View key={i} style={{ width: `${[65, 92, 84, 96, 72, 88, 57][i % 7]}%`, height: 10, borderRadius: 3, backgroundColor: style.tx, opacity: 0.12 }} />
         ))}
@@ -1114,7 +1129,12 @@ function BookReader({ id }: { id: string }) {
             leading="back"
             backLabel="Return to Library"
             onBack={openLibrary}
-            actions={[
+            actions={pdf ? [{
+              icon: 'expand-outline', label: 'Zoom in', onPress: () => {
+                const image = loaded?.nav?.images?.[0];
+                if (image && mediaDir) setReaderImage({ uri: mediaDir + '/' + image.file, label: image.alt || 'PDF page' });
+              },
+            }] : [
               {
                 icon: 'search',
                 label: 'Search in book',
@@ -1123,10 +1143,11 @@ function BookReader({ id }: { id: string }) {
             ]}
             customAction={
               <View className="flex-row items-center">
+                {pdf ? <IconButton icon="list" label="Contents" onPress={openContents} /> :
                 <IconPressable accessibilityRole="button" accessibilityLabel={t('Display options')}
                   onPress={() => setOverlay('display')} className="min-h-11 min-w-11 items-center justify-center">
                   <Text className="font-ui text-tx text-[17px] font-semibold">Aa</Text>
-                </IconPressable>
+                </IconPressable>}
                 <IconButton
                   icon="ellipsis-vertical"
                   label="More"
@@ -1146,7 +1167,7 @@ function BookReader({ id }: { id: string }) {
                 ['list', 'Contents'],
                 ['settings-outline', 'Settings'],
               ] as const
-            ).map(([icon, label]) => (
+            ).filter(([icon]) => !pdf || (icon !== 'create-outline' && icon !== 'list')).map(([icon, label]) => (
               <Pressable
                 key={label}
                 disabled={icon === 'create-outline' && !activeText?.length}
@@ -1192,7 +1213,7 @@ function BookReader({ id }: { id: string }) {
               <BookPassage key={[chIdx, navigationRevision, turnByViewport, continuous, winWidth, viewportHeight, style.fam, style.size, style.lh,
                 style.wt, style.mar, style.align, style.indentParagraphs, style.indentLength, style.paragraphSpacing,
                 style.headingAlign, style.headingDivider, style.customizeDivider, style.dividerLength, style.dividerOrigin, style.dividerStyle, style.dividerTop, style.dividerBottom, style.bookLineHeight].join('/')}
-                {...passageProps(loaded!)} selectionLayoutRef={selectionLayoutRef} onImage={setReaderImage} page={loaded!}
+                {...passageProps(loaded!)} selectionLayoutRef={selectionLayoutRef} onImage={pdf ? undefined : setReaderImage} page={loaded!}
                 scrubTarget={target?.index === chIdx ? target : undefined}
                 onPresented={swipeTarget?.ticket === navigationRevision ? () => {
                   setSwipeTarget(current => current?.ticket === navigationRevision ? null : current);
@@ -1206,7 +1227,7 @@ function BookReader({ id }: { id: string }) {
                 onMove={(offset, displayOffset) => {
                   if (scrub === null && navigationRevision === passageRevision.current) recordPosition(chIdx, offset, displayOffset);
                 }} onLink={followLink}
-                onHoldRange={holdRange} onHoldEnd={() => setHoldingText(false)} onPassageScroll={pauseSelectionToolbar}
+                onHoldRange={pdf ? undefined : holdRange} onHoldEnd={() => setHoldingText(false)} onPassageScroll={pauseSelectionToolbar}
                 onToggleControls={selection && !selection.picking ? dismissScrolledSelection : canTapReader ? () => setControlsVisible(value => !value) : undefined}
                 initialPage={turnByViewport ? activeChapter.requestedPage : undefined}
                 onPageMetrics={countPages}
@@ -1269,13 +1290,13 @@ function BookReader({ id }: { id: string }) {
         )}
         {swipeTarget ? <View style={StyleSheet.absoluteFill}>{chapterTitlePage(swipeTarget.index, true)}</View>
         : (chapterLoading || (renderingChapter && !continuous)) && <View pointerEvents="none" className="absolute inset-0 items-center justify-center">
-          <View className="rounded-full bg-surface p-3"><ActivityIndicator accessibilityLabel="Loading chapter" color={accent.hex} /></View>
+          <View className="rounded-full bg-surface p-3"><ActivityIndicator accessibilityLabel={pdf ? 'Loading page' : 'Loading chapter'} color={accent.hex} /></View>
         </View>}
         {contentsEdge.enabled && <GestureDetector gesture={contentsEdge.gesture}><View collapsable={false} accessible={false}
           testID="reader-contents-edge" importantForAccessibility="no" style={{ position: 'absolute', zIndex: 11,
             right: 0, top: insets.top, width: 44, height: Math.max(44, toolbarHeight - insets.top) }} /></GestureDetector>}
         {/* Overflow panel: contents / annotations / bookmarks */}
-        <ContentsPanel
+        <ContentsPanel fixedPages={pdf}
           visible={overlay === 'panel' || !!contentsEdge.progress}
           onSaveWidth={value => setJson(widthKey, value).catch(() => toast('Could not save the panel width'))}
           drag={contentsEdge.progress} panelWidth={contentsEdge.panelWidth}

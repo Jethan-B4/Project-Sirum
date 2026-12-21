@@ -16,6 +16,12 @@ if ($LASTEXITCODE -or ($badging -contains 'application-debuggable') -or
     !($badging[0].Contains("versionName='$($config.version)'"))) {
   throw 'Build a release APK matching the package, version and versionCode in app.json.'
 }
+$abis = @((($badging | Select-String '^native-code:').Line -split "'") | Where-Object { $_ -match '^(arm64-v8a|armeabi-v7a|x86_64|x86)$' })
+if ($abis.Count -eq 1) {
+  $asset = "sirum-$($config.version)-$($abis[0]).apk"
+} elseif ($abis.Count -ne 4) {
+  throw 'Expected a single Android architecture or a complete universal build.'
+}
 $directory = Join-Path $root 'releases/android'
 [IO.Directory]::CreateDirectory($directory) | Out-Null
 $output = Join-Path $directory $asset

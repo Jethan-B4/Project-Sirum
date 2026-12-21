@@ -46,7 +46,7 @@ const TABS: readonly (readonly [Tab, IconName, string])[] = [
  * Bookmarks tabs. Tapping an item jumps to that position in the book.
  */
 export function ContentsPanel({
-  visible, drag, panelWidth, onSaveWidth,
+  visible, drag, panelWidth, onSaveWidth, fixedPages,
   onClose,
   chapters,
   currentIndex,
@@ -59,6 +59,7 @@ export function ContentsPanel({
   onDeleteHighlight,
   onUpdateHighlightNote,
 }: {
+  fixedPages?: boolean;
   visible: boolean; drag?: Animated.Value; panelWidth: number; onSaveWidth(width: number): Promise<void>;
   onClose: () => void;
   chapters: ReaderChapter[];
@@ -227,7 +228,7 @@ export function ContentsPanel({
           <View {...swipe} className="flex-1">
           {/* Tab bar */}
           <View className="flex-row border-b border-line pt-3">
-            {TABS.map(([key, icon, label]) => {
+            {TABS.filter(([key]) => !fixedPages || key !== 'ann').map(([key, icon, label]) => {
               const on = tab === key;
               return (
                 <Pressable
@@ -258,7 +259,7 @@ export function ContentsPanel({
                 <TextInput
                   value={query}
                   onChangeText={setQuery}
-                  placeholder={t(SEARCH_PLACEHOLDER[tab])}
+                  placeholder={fixedPages && tab === 'toc' ? 'Find page' : t(SEARCH_PLACEHOLDER[tab])}
                   placeholderTextColor={colors.mu}
                   autoCorrect={false}
                   autoCapitalize="none"
@@ -309,7 +310,7 @@ export function ContentsPanel({
               getItemLayout={(_, index) => ({ length: rowHeight, offset: rowHeight * index, index })}
               keyExtractor={(item) => String(item.ch.chapter_index)}
               ListEmptyComponent={
-                <Text className="font-ui text-mu px-6 py-8">{t('No matching chapters.')}</Text>
+                <Text className="font-ui text-mu px-6 py-8">{fixedPages ? 'No matching pages.' : t('No matching chapters.')}</Text>
               }
               renderItem={({ item: { ch, index: i } }) => {
                 const on = i === currentIndex;
@@ -414,7 +415,7 @@ export function ContentsPanel({
                           {chapterTitle(b.chapter_index)}
                         </Text>
                         <Text className="font-ui text-mu text-[13px]">
-                          {frac != null ? `${Math.round(frac * 100)}% of chapter` : 'Bookmark'}
+                          {!fixedPages && frac != null ? `${Math.round(frac * 100)}% of chapter` : 'Bookmark'}
                         </Text>
                       </Pressable>
                       <Pressable
