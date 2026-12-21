@@ -15,7 +15,7 @@ import { chapters, documents, importLog } from '@/db/repositories';
 import { importEpub, previewEpub, readEpubCover } from '@/formats/epub/importEpub';
 import { NORMALIZATION_VERSION } from '@/text/normalize';
 import type { Chapter } from '@/formats/types';
-import type { DocumentFormat } from '@/lib/settingsKeys';
+import { documentFormats, type DocumentFormat } from '@/lib/settingsKeys';
 
 export interface PickedFile {
   uri: string;
@@ -30,8 +30,6 @@ export type ImportResult =
   | { status: 'duplicate'; title: string; documentId: string }
   | { status: 'unsupported'; title: string; reason: string }
   | { status: 'error'; title: string; reason: string };
-
-const ACCEPTED: DocumentFormat[] = ['epub', 'txt', 'pdf'];
 
 function extOf(name: string): string {
   const i = name.lastIndexOf('.');
@@ -362,7 +360,7 @@ function chapterIndex(chapters: Chapter[]) {
 async function runImport(picked: PickedFile, stage?: (label: string) => void): Promise<ImportResult> {
   const ext = extOf(picked.name);
   const title = titleFromFilename(picked.name);
-  if (!ACCEPTED.includes(ext as DocumentFormat)) {
+  if (!documentFormats.includes(ext as DocumentFormat)) {
     return { status: 'unsupported', title: picked.name, reason: 'Unsupported file type' };
   }
 
@@ -421,7 +419,7 @@ async function runImport(picked: PickedFile, stage?: (label: string) => void): P
     stage?.('Indexing book details');
     const options = { title, contentHash, sizeBytes };
     const book = format === 'pdf' ? importPdf(pdfPages ?? await pdfPageCount(originalUri), options)
-      : format === 'epub' ? await importEpub(originalUri, options) : importTxt(options);
+      : format === 'epub' ? await importEpub(originalUri, options) : importTxt(options, format);
     if (existing) {
       await commitImport(() => db.withExclusiveTransactionAsync(async tx => {
         await chapters.replaceForDocument(existing.id, chapterIndex(book.chapters), tx);

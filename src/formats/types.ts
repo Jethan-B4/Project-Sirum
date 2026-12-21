@@ -73,12 +73,12 @@ export interface Chapter {
 }
 
 export interface ImportedBook {
-  format: 'epub' | 'txt' | 'pdf';
+  format: import('../lib/settingsKeys').DocumentFormat;
   title: string;
   author?: string;
   contentHash: string;    // SHA-256 hex
   sizeBytes: number;
-  encoding?: string;      // TXT only
+  encoding?: string;      // TXT and Markdown
   normalizationVersion: number;
   charCount: number;      // sum of section ranges, estimated until decoded for on-demand books
   coverData?: Uint8Array; // raw image bytes, saved to cover.jpg locally

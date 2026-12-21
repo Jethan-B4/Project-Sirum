@@ -2,7 +2,7 @@ import { useTranslate } from '@/features/settings/useTranslate';
 import { ThemedScrollView as ScrollView, renderThemedScroll } from '@/components/ui/ThemedScrollView';
 import { useScrollIndicator } from '@/features/settings/SettingsProvider';
 import { ReaderOverlay } from './ReaderOverlay';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, Text, TextInput, View, useWindowDimensions, type TextStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -11,14 +11,19 @@ import { SirumIllustration } from '@/components/ui/sirum-art';
 import { pressFeedback } from '@/components/ui/press-feedback';
 import type { ReaderChapter, SearchResult } from './types';
 
-import { RESULT_CAP, searchBook } from './searchBook';
+import { RESULT_CAP, createBookSearch } from './searchBook';
 import { SkeletonWave } from '@/components/ui/SkeletonWave';
 
-function SearchPlaceholder({ rows }: { rows: number }) {
-  return <View accessible accessibilityRole="progressbar" accessibilityLabel="Searching book" className="overflow-hidden">
-    {Array.from({ length: rows }, (_, i) => <View key={i} className="gap-2 px-5 py-4 border-b border-line">
-      <View className="h-3 w-4/5 rounded bg-line" /><View className="h-2 w-1/3 rounded bg-line" />
-    </View>)}
+function SearchPlaceholder() {
+  const [height, setHeight] = useState(0);
+  const rows = Math.ceil(height / 60);
+  return <View accessible accessibilityRole="progressbar" accessibilityLabel="Searching book"
+    className="overflow-hidden" style={{ flex: 1, minHeight: 60 }} onLayout={e => setHeight(e.nativeEvent.layout.height)}>
+    <View style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>
+      {Array.from({ length: rows }, (_, i) => <View key={i} className="gap-2 px-5 py-4 border-b border-line">
+        <View className="h-3 w-4/5 rounded bg-line" /><View className="h-2 w-1/3 rounded bg-line" />
+      </View>)}
+    </View>
     <SkeletonWave />
   </View>;
 }
@@ -59,6 +64,7 @@ export function SearchOverlay({
   const prefix = Math.min(96, Math.floor(columns * 0.7));
   const [query, changeQuery] = useState('');
   function setQuery(text: string) {
+    if (text === query) return;
     setScan({ query: '', results: [], status: '' });
     changeQuery(text);
   }
@@ -66,14 +72,13 @@ export function SearchOverlay({
   const [scan, setScan] = useState({ query: '', results: [] as SearchResult[], status: '' });
   const results = scan.query === query ? scan.results : [];
   const status = scan.query === query ? scan.status : 'Searching...';
+  const search = useMemo(() => visible ? createBookSearch(chapters, readChapter) : null, [visible, chapters, readChapter]);
   useEffect(() => {
-    if (!visible || !query.trim()) return;
+    if (!search || !query.trim()) return;
     let cancelled = false;
     const timer = setTimeout(() => {
-      searchBook(
-        chapters,
+      search(
         query,
-        readChapter,
         () => cancelled,
         (next) => {
           if (!cancelled) setScan({ query, results: next, status: 'Searching...' });
@@ -93,12 +98,12 @@ export function SearchOverlay({
         .catch(() => {
           if (!cancelled) setScan(prev => ({ query, results: prev.query === query ? prev.results : [], status: 'Search could not finish.' }));
         });
-    }, 180);
+    }, 120);
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [visible, query, chapters, readChapter]);
+  }, [query, search]);
 
   const submit = () => {
     const q = query.trim();
@@ -107,7 +112,7 @@ export function SearchOverlay({
 
   return (
     <ReaderOverlay visible={visible} onClose={onClose}>
-      <View className="flex-1 bg-surface" style={{ paddingTop: insets.top }}>
+      <View className="flex-1 bg-surface" style={{ paddingTop: insets.top, paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }}>
         {/* Search bar */}
         <View className="flex-row items-center gap-1 px-2 pt-2 pb-2">
           <IconButton icon="arrow-back" label="Back" size={22} onPress={onClose} />
@@ -153,9 +158,11 @@ export function SearchOverlay({
             <Text className="font-ui text-mu">{t(status || 'No matches in this book.')}</Text>
           </View>
         ) : (
-          <FlatList renderScrollComponent={renderThemedScroll} showsVerticalScrollIndicator={showScrollbar}
+          <FlatList key={query} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}
+            ListFooterComponentStyle={status === 'Searching...' ? { flexGrow: 1, minHeight: 60 } : undefined}
+            renderScrollComponent={renderThemedScroll} showsVerticalScrollIndicator={showScrollbar}
             ListFooterComponent={
-              status === 'Searching...' ? <SearchPlaceholder rows={results.length ? 1 : 4} />
+              status === 'Searching...' ? <SearchPlaceholder />
                 : status ? <Text className="font-ui text-mu px-6 py-3">{status}</Text> : undefined
             }
             data={results}

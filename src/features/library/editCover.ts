@@ -7,6 +7,7 @@ import { assertArchiveCompressedSize, MAX_ARCHIVE_TOTAL_BYTES } from '@/formats/
 import { packagePath, resolvePath } from '@/formats/epub/importEpub';
 import { epubWriter } from '@/formats/epub/coverArchive';
 import { coverPackage, textBookEntries } from '@/formats/epub/coverPackage';
+import { readText } from '@/formats/txt/readText';
 import { uuid } from '@/lib/uuid';
 
 async function readEntry(uri: string, path: string) {
@@ -25,7 +26,7 @@ async function embeddedCover(source: File, unique: string) {
 
 async function exportBook(book: LibraryDocument, source: File, image: File, folder: Directory,
   plan: Awaited<ReturnType<typeof embeddedCover>> | undefined, unique: string) {
-  const title = (book.import_name || book.title).replace(/\.(epub|txt)$/i, '').replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').slice(0, 80) || 'Book';
+  const title = (book.import_name || book.title).replace(/\.(epub|txt|pdf|md)$/i, '').replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').slice(0, 80) || 'Book';
   const output = folder.createFile(title + ' - edited cover ' + unique.slice(0, 8) + '.epub', 'application/epub+zip');
   try {
     const handle = output.open(FileMode.WriteOnly);
@@ -38,7 +39,8 @@ async function exportBook(book: LibraryDocument, source: File, image: File, fold
           return bytes => add(name, name === plan.path ? strToU8(plan.xml) : bytes, /\.(jpe?g|png|gif|webp|mp[34]|woff2?)$/i.test(name));
         }, () => false, MAX_ARCHIVE_TOTAL_BYTES);
       } else {
-        const entries = textBookEntries(book.title, await source.text(), unique);
+        if (book.format !== 'txt' && book.format !== 'md') throw new Error('This format cannot be exported as text.');
+        const entries = textBookEntries(book.title, readText(await source.bytes(), book.format).text, unique);
         for (const [name, content] of Object.entries(entries)) add(name, strToU8(content));
       }
       add(plan?.imagePath ?? 'cover.jpg', await image.bytes(), true);

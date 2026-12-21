@@ -81,6 +81,12 @@ export function SegmentedControl<T extends string | number | boolean>(props: Cho
   </View>;
 }
 
+export const SettingsTarget = React.createContext<{
+  section?: string;
+  group?: string;
+  reveal(y: number): void;
+} | null>(null);
+
 /** Grouped settings card (prototype `.set`). */
 export function Section({
   title,
@@ -92,9 +98,13 @@ export function Section({
   children?: React.ReactNode;
 }) {
   const t = useTranslate();
-  const { colors, isPureBlack } = useAppTheme();
+  const { colors, accent, isPureBlack } = useAppTheme();
+  const target = React.useContext(SettingsTarget);
+  const selected = target?.section === title;
   return (
-    <View className="bg-surface rounded-[14px] p-3.5 mb-3" style={isPureBlack && { borderWidth: 1, borderColor: colors.ln }}>
+    <View className="bg-surface rounded-[14px] p-3.5 mb-3"
+      onLayout={selected ? e => target.reveal(e.nativeEvent.layout.y) : undefined}
+      style={(selected || isPureBlack) && { borderWidth: 1, borderColor: selected ? accent.hex : colors.ln }}>
       <Text accessibilityRole="header" className="font-ui text-tx text-base font-semibold">{t(title)}</Text>
       {description ? <Text className="font-ui text-mu text-[13px] mt-1 mb-2">{t(description)}</Text> : <View className="mb-1" />}
       {children}
@@ -106,7 +116,8 @@ export function OptionGroup({ title, detail, children }: {
   title: string; detail?: string; children: React.ReactNode;
 }) {
   const t = useTranslate();
-  const [expanded, setExpanded] = React.useState(false);
+  const target = React.useContext(SettingsTarget);
+  const [expanded, setExpanded] = React.useState(target?.group === title);
   return <View className="border-t border-line mt-2">
     <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpanded(v => !v)}
       className="min-h-12 flex-row gap-2 py-3 items-center active:opacity-70">

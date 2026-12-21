@@ -47,7 +47,7 @@ export async function linkPrivateCopy(uri: string, progress: (fraction: number) 
   const db = await getDb();
   const book = await db.getFirstAsync<LegacyBook>(
     'SELECT * FROM documents WHERE content_hash=? AND deleted_at IS NULL AND text_dir IS NOT NULL', hash);
-  if (!book || !/^[a-f\d-]{36}$/i.test(book.id) || (book.format !== 'epub' && book.format !== 'txt' && book.format !== 'pdf') ||
+  if (!book || !/^[a-f\d-]{36}$/i.test(book.id) || (book.format !== 'epub' && book.format !== 'txt' && book.format !== 'pdf' && book.format !== 'md') ||
     book.local_uri !== FS.documentDirectory + 'books/' + book.id + '/original.' + book.format) return false;
   if (!fromSource(book.text_dir) && await retireExtraction(book, progress) === null) return false;
   const original = new File(book.local_uri);

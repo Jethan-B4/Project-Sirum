@@ -36,8 +36,9 @@ import { useScrollIndicator, useSettings } from '@/features/settings/SettingsPro
 import type { ImportResult, PickedFile } from './importer';
 import { SettingKeys, type ImportMethod } from '@/lib/settingsKeys';
 
-const ACCEPTED_RE = /\.(txt|epub|pdf)$/i;
+const ACCEPTED_RE = /\.(txt|epub|pdf|md)$/i;
 const MIME_EXTENSIONS: Record<string, string> = {
+  'text/markdown': 'md', 'text/x-markdown': 'md',
   'application/epub+zip': 'epub', 'text/plain': 'txt', 'application/pdf': 'pdf',
 };
 const MAX_DEPTH = 12;
@@ -258,7 +259,7 @@ export default function ImportScreen() {
       const ticket = reviewGeneration.current;
       const res = await DocumentPicker.getDocumentAsync({
         type: [
-          'text/plain',
+          'text/plain', 'text/markdown', 'text/x-markdown',
           'application/epub+zip',
           'application/pdf',
           'application/octet-stream',
@@ -507,7 +508,7 @@ export default function ImportScreen() {
             {effectiveTab === 'scan' ? (
               <Section
                 title={scanUri ? 'Scan folder' : 'Choose a folder'}
-                description="Scan a folder for TXT, EPUB and PDF files."
+                description="Scan a folder for EPUB, PDF, TXT and Markdown (.md) files."
               >
                 <PrimaryButton
                   label={scanUri ? 'Scan now' : 'Allow access and scan'}

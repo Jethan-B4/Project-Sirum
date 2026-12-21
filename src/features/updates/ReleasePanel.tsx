@@ -63,7 +63,7 @@ export function ReleasePanel({ children, description }: { children?: ReactNode; 
     finally { clearTimeout(timeout); request.current = null; setChecking(false); }
   }
   return <Section title="App updates" description={description ?? 'Check published releases here. In-app APK installation is available in production Android builds.'}>
-    <View className="flex-row flex-wrap items-center justify-between gap-x-2">
+    <View className="flex-row flex-wrap items-center justify-start gap-2">
       {children ?? <PrimaryButton label={checking ? 'Checking…' : 'Check for updates'} disabled={checking} onPress={scan} />}
       <PrimaryButton ghost label="Last release notes" onPress={showNotes} />
     </View>

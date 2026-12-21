@@ -41,6 +41,8 @@ export const SettingKeys = {
   deviceScrollbars: 'device.scrollbars',
   deviceLibraryLayout: 'device.libraryLayout',
   deviceViewMode: 'device.viewMode',
+  headerCount: 'device.headerCount',
+  categoryCount: 'device.categoryCount',
   listLength: 'device.listLength',
   linkBooks: 'device.linkBooks',
   deviceGridSize: 'device.gridSize',
@@ -107,7 +109,13 @@ export type LibraryPlacement = { id: string; slot: number };
 export type LibrarySort = 'title' | 'author' | 'added' | 'lastRead' | 'progress';
 export type SortDirection = 'asc' | 'desc';
 
-export type DocumentFormat = 'epub' | 'txt' | 'pdf';
+export const documentFormats = ['epub', 'txt', 'pdf', 'md'] as const;
+export type DocumentFormat = typeof documentFormats[number];
+export type CountVisibility = 'always' | 'active' | 'never';
+
+export function countVisible(mode: CountVisibility, active: boolean) {
+  return mode === 'always' || (mode === 'active' && active);
+}
 export type ReadingStatus = 'unread' | 'inProgress' | 'finished';
 
 export interface LibraryFilters {
@@ -202,6 +210,8 @@ export interface SettingValues {
   [SettingKeys.deviceScrollbars]: 'both' | 'main' | 'reader' | 'none';
   [SettingKeys.deviceLibraryLayout]: LibraryLayout;
   [SettingKeys.deviceViewMode]: ViewMode;
+  [SettingKeys.headerCount]: CountVisibility;
+  [SettingKeys.categoryCount]: CountVisibility;
   [SettingKeys.listLength]: 'chapters' | 'pages';
   [SettingKeys.linkBooks]: boolean;
   [SettingKeys.deviceGridSize]: GridSize;
@@ -295,6 +305,8 @@ export const SettingDefaults: SettingValues = {
   [SettingKeys.deviceScrollbars]: 'both',
   [SettingKeys.deviceLibraryLayout]: 'cols2',
   [SettingKeys.deviceViewMode]: 'grid',
+  [SettingKeys.headerCount]: 'always',
+  [SettingKeys.categoryCount]: 'always',
   [SettingKeys.listLength]: 'chapters',
   [SettingKeys.linkBooks]: true,
   [SettingKeys.deviceGridSize]: 2,

@@ -4,7 +4,7 @@
 
 **App name:** Sirum
 
-**Goal:** Sirum is a reader for **EPUB (primary)**, plain text, and PDF files that works fully offline, and optionally syncs reading progress, bookmarks, highlights, notes, and settings across devices when the user is signed in and online. Only **metadata** syncs; the book files stay on each device.
+**Goal:** Sirum is a reader for **EPUB (primary)**, plain text, Markdown and PDF files that works fully offline, and optionally syncs reading progress, bookmarks, highlights, notes, and settings across devices when the user is signed in and online. Only **metadata** syncs; the book files stay on each device.
 
 ---
 
@@ -75,7 +75,7 @@ Implementation tracking lives in `development-progress.md`. Compared with this p
 5. **Never hard-delete synced rows.** Use soft deletes (tombstones) so deletions propagate to other devices.
 6. **Build in layers and verify each one.** Offline reader first, then backend, then auth, then sync. Do not mix them early.
 7. **Decide conflict rules up front.** Conflicts are guaranteed with multiple devices. Decide how each data type resolves them before writing sync code.
-8. **Shared chapter index.** EPUB and TXT represent normalized text. PDFs reserve a single position for each printed page. The same chapter index, bookmarks and sync paths work across all three formats.
+8. **Shared chapter index.** EPUB, TXT and Markdown represent normalized text. PDFs reserve a single position for each printed page. The same chapter index, bookmarks and sync paths work across all four formats.
 9. **Extraction must be deterministic.** The same file must produce byte-identical normalized text and the same chapter offsets on every device, because saved offsets are only meaningful if every device agrees on them.
 
 ---
@@ -115,6 +115,7 @@ Implementation tracking lives in `development-progress.md`. Compared with this p
 |---|---|---|---|
 | **EPUB** | **Primary.** Gets the most design and testing effort. | Unzip, parse OPF/TOC, extract each spine item to normalized text, one chapter per readable spine item (see 5.2) | Supports common publisher typography and local illustrations. DRM, fixed-layout books and full CSS layout are outside scope |
 | **TXT** | Secondary, and the simplest. Used as the first "walking skeleton" to validate the pipeline. | Decode (with encoding detection), normalize, treat the file as a single chapter | Messy encodings; no chapters, so chapter percentage falls back to book percentage |
+| **Markdown** | Development build | Format one chapter on demand using marked and the EPUB presentation pipeline | Large files fall back to source text. Images use alt text. |
 | **PDF** | Native development build | Render original pages on demand through the operating system (see 5.4) | No text search, reflow, highlighting or password entry |
 
 ### 2.3 What syncs (decided: Option A, metadata only)
@@ -180,7 +181,7 @@ This is the central design of the reader. Every format is converted to **normali
 
 **Definitions**
 - **Normalized text:** a deterministic string produced from the file by the importer (rules in 5.2 to 5.5). Never page numbers, because pagination depends on font size, screen size, and margins.
-- **Chapter** · One readable EPUB spine item, one TXT document or one fixed PDF page.
+- **Chapter** · One readable EPUB spine item, one TXT or Markdown document or one fixed PDF page.
 - **Book text:** all chapters concatenated in order. A chapter's `start_offset` is where it begins in the book text.
 - **Offset unit:** **UTF-16 code units**, i.e. the index you get from a JavaScript string. Use this everywhere, on every device, never bytes or grapheme clusters. Emoji and other characters outside the basic plane count as two units; test for this (see 9.1).
 
@@ -258,7 +259,7 @@ This is the central design of the reader. Every format is converted to **normali
 
 **As built (2026-11-19):** routes are in `src/app/` (`index`, `history`, `import`, `settings`, `settings-*`, `reader/[id]`), shared UI in `src/components/{chrome,ui}`, theme tokens in `src/theme/`, settings in `src/features/settings/`, and NativeWind config files at the project root.
 
-**Rule:** screens import from `features/` and `db/repositories`. Only `sync/` and `auth/` import the Supabase client. Only `formats/` knows about EPUB, PDF, or TXT internals.
+**Rule:** screens import from `features/` and `db/repositories`. Only `sync/` and `auth/` import the Supabase client. Only `formats/` knows about EPUB, PDF, Markdown or TXT internals.
 
 ### 3.3 Tooling
 - **TypeScript** in strict mode.
@@ -342,7 +343,7 @@ Target schema:
 -- documents (synced metadata + local-only columns)
 CREATE TABLE documents (
   id TEXT PRIMARY KEY NOT NULL,
-  format TEXT NOT NULL CHECK (format IN ('epub','txt','pdf')),
+  format TEXT NOT NULL CHECK (format IN ('epub','txt','pdf','md')),
   title TEXT NOT NULL,
   author TEXT,
   local_uri TEXT,                 -- LOCAL ONLY: original file in app sandbox; NULL if not on this device
@@ -351,7 +352,7 @@ CREATE TABLE documents (
   last_opened_at TEXT,            -- LOCAL ONLY: when this device last opened the book (never synced)
   content_hash TEXT NOT NULL,     -- SHA-256 of file bytes (hex)
   size_bytes INTEGER,
-  encoding TEXT,                  -- TXT only: detected/selected encoding
+  encoding TEXT,                  -- TXT or Markdown, auto for new imports
   normalization_version INTEGER NOT NULL DEFAULT 1,
   chapter_count INTEGER NOT NULL DEFAULT 1,
   char_count INTEGER,             -- total length of the book text (UTF-16 code units)
@@ -570,7 +571,7 @@ Build and validate all of this **before** adding auth or sync. Test with airplan
 
 ### 5.1 File import (common pipeline)
 
-- Use `expo-document-picker` to choose files. Accept `.epub`, `.txt`, and `.pdf`. Do not trust MIME types alone, because Android pickers often report odd ones (EPUB is `application/epub+zip`, but may arrive as `application/octet-stream`). Validate by extension **and** content: EPUB is a ZIP (starts with `PK\x03\x04`), PDF starts with `%PDF-`.
+- Use `expo-document-picker` to choose files. Accept `.epub`, `.txt`, `.md` and `.pdf`. Do not trust MIME types alone, because Android pickers often report odd ones (EPUB is `application/epub+zip`, but may arrive as `application/octet-stream`). Validate by extension **and** content: EPUB is a ZIP (starts with `PK\x03\x04`), PDF starts with `%PDF-`.
 - **Copy the picked file into the app sandbox** (`documentDirectory/books/{documentId}/original.{ext}`) so access does not depend on the original URI, which may be temporary or revoked.
   - *Android SAF & Content URI Note:* To prevent `ExponentFileSystem.copyAsync` from being rejected with `java.io.IOException` on Android content providers, stage files through a multi-strategy staging helper: try `copyAsync` first, and if rejected, fallback to base64 stream reading/writing (using `readAsStringAsync` / `StorageAccessFramework.readAsStringAsync`). Additionally, SAF directory tree scanning directly uses the child URIs returned by `readDirectoryAsync` rather than string-concatenating URIs.
 - On import:
@@ -669,11 +670,9 @@ documentDirectory/books/{documentId}/
 
 A text file is treated as a **single chapter**. Chapter percentage falls back to book percentage for TXT (the setting is hidden or ignored for single-chapter documents).
 
-**Encoding handling.** Text files in the wild are messy:
-- **UTF-8** (with and without BOM), **UTF-16 LE/BE** (BOM-detected), **Windows-1252 / ISO-8859-1**, and regional encodings (Shift-JIS, GBK, Big5, EUC-KR, etc.)
-- Detect BOM first; then try strict UTF-8 validation; fall back to a detection library or let the user pick the encoding manually ("Text looks garbled? Change encoding").
-- Store the chosen encoding in `documents.encoding`. Changing it re-runs extraction and bumps the book's text, so confirm with the user, because offsets may shift.
-- Optional later: split long TXT files into chapters by heading heuristics ("Chapter 1", "CHAPTER I", and so on).
+**TXT and Markdown in development.** Import stores one position range based on file size. The reader decodes UTF-8 and BOM-tagged UTF-16 LE/BE on demand. Legacy encodings and automatic chapter splitting are outside this change.
+
+Markdown uses the existing marked dependency and the EPUB chapter renderer. Web links retain their ranges. Local links keep their labels, external images use alt text and raw HTML is escaped. Files over 1,048,576 normalized UTF-16 units fall back to source text to bound parser overhead. The reader and search share the same offsets. There is no extracted text copy.
 
 ### 5.4 PDF in development
 
@@ -789,7 +788,7 @@ Some readers want the book they just opened on top; others want a stable, predic
 
 - **Recency** is the latest of three timestamps: the device-local `last_opened_at`, the synced `reading_progress.last_read_at`, and `created_at`. Using both means a book you read on another device also rises in the list, and a book you merely opened on this device does too.
 - **Sort options (fixed mode):** title, author, date added, last read, and progress, each ascending or descending. Title, author, and date added are stable keys. Last read and progress change as the user reads, which is acceptable because the user chose them explicitly.
-- **Filter options:** format (EPUB, TXT, PDF) and status (unread, in progress, finished). Status is derived from progress: unread = no progress row, finished = book percent at or above 0.99, in progress otherwise. "Not on this device" is not a stored filter, because it differs per device.
+- **Filter options:** format (EPUB, TXT, MD, PDF) and status (unread, in progress, finished). Status is derived from progress: unread = no progress row, finished = book percent at or above 0.99, in progress otherwise. "Not on this device" is not a stored filter, because it differs per device.
 - **Do not reorder the list while it is on screen.** Apply the new order the next time the library screen gains focus, so rows never jump under the user's thumb.
 - **Ask once.** The first time the user opens a book while the library holds two or more books, show a short prompt: "How should your library be ordered? Move the book I open to the top, or keep my order (use sort and filters)." Explain that it can be changed later in **Settings > Library > Order**. Same rule as 5.8: until the user answers, behave as `recent` in memory, but do **not** store a default, so a default cannot override a choice made on another device.
 - **Persistence:** `library.orderMode`, `library.sort`, `library.sortDirection`, and `library.filters` are stored in the `settings` table and sync. Write only values the user actually changed.

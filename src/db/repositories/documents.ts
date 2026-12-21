@@ -1,10 +1,10 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { getDb } from '../client';
-import { FINISHED_THRESHOLD, type DocumentFormat, type ReadingStatus } from '../../lib/settingsKeys';
+import { documentFormats, FINISHED_THRESHOLD, type DocumentFormat, type ReadingStatus } from '../../lib/settingsKeys';
 
 export interface DocumentRow {
   id: string;
-  format: 'epub' | 'txt' | 'pdf';
+  format: DocumentFormat;
   title: string;
   author: string | null;
   local_uri: string | null;
@@ -58,8 +58,6 @@ export interface ListDocumentsOptions {
   formats?: DocumentFormat[];
   status?: ReadingStatus[];
 }
-
-const FORMAT_VALUES: DocumentFormat[] = ['epub', 'txt', 'pdf'];
 
 /**
  * Columns `update()` may write. Any other key in the patch is ignored.
@@ -130,7 +128,7 @@ export const documents = {
       params.push(`%${opts.search}%`, `%${opts.search}%`);
     }
 
-    const formats = (opts?.formats ?? []).filter((f) => FORMAT_VALUES.includes(f));
+    const formats = (opts?.formats ?? []).filter((f) => documentFormats.includes(f));
     if (formats.length > 0) {
       conditions.push(`d.format IN (${formats.map(() => '?').join(',')})`);
       params.push(...formats);

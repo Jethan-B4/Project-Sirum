@@ -52,10 +52,11 @@ export function CoverButton({ book, refresh }: { book: LibraryDocument; refresh(
       <View className="gap-3">
         {!!uri && <Image cachePolicy="memory" source={{ uri }} contentFit="contain" accessibilityLabel="New book cover" style={{ height: 160 }} />}
         <Text className="font-ui text-tx">{book.title}</Text>
-        <Text className="font-ui text-mu">Save the cover in your library, or also embed it in a new EPUB in a folder you choose. Your original book and reading progress stay in place.</Text>
+        <Text className="font-ui text-mu">{book.format === 'pdf' ? 'Save the cover in your library.' :
+          'Save the cover in your library, or also embed it in a new EPUB in a folder you choose.'} Your original book and reading progress stay in place.</Text>
         {!!error && <Text accessibilityLiveRegion="polite" className="font-ui text-tx">{error}</Text>}
         <PrimaryButton disabled={busy} label={busy ? 'Saving cover…' : 'Save in Sirum'} onPress={() => save(false)} />
-        <PrimaryButton ghost disabled={busy} label="Save in Sirum and export EPUB" onPress={() => save(true)} />
+        {book.format !== 'pdf' && <PrimaryButton ghost disabled={busy} label="Save in Sirum and export EPUB" onPress={() => save(true)} />}
       </View>
     </BottomSheet>
   </>;

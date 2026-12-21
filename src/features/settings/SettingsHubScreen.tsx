@@ -1,16 +1,16 @@
 import { useTranslate } from '@/features/settings/useTranslate';
 import { ThemedScrollView as ScrollView } from '@/components/ui/ThemedScrollView';
-import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { version } from '../../../package.json';
-// import { ContentTransition, SettingsPlaceholder } from '@/components/ui/ContentTransition';
 import { SectionDivider } from '@/components/ui/controls';
 import { SirumLogo } from '@/components/ui/sirum-art';
-import React from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { BackHandler, Keyboard, Platform, Pressable, Text, TextInput, View } from 'react-native';
 
 import { AppBar, Screen } from '@/components/chrome/app-bar';
 import { pressFeedback } from '@/components/ui/press-feedback';
-import { Icon, type IconName } from '@/components/ui/icon';
+import { findSettings } from './settingsSearch';
+import { Icon, IconButton, type IconName } from '@/components/ui/icon';
 import { useScrollIndicator, useSettings } from './SettingsProvider';
 import { SettingKeys } from '@/lib/settingsKeys';
 
@@ -40,35 +40,76 @@ export default function SettingsHubScreen() {
   const { get } = useSettings();
   const navMode = get(SettingKeys.deviceNavMode);
 
+  const [query, setQuery] = useState<string | null>(null);
+  const searching = query !== null;
+  const results = findSettings(query ?? '', Platform.OS, t);
+  useFocusEffect(useCallback(() => {
+    if (!searching) return;
+    const back = BackHandler.addEventListener('hardwareBackPress', () => { setQuery(null); return true; });
+    return () => back.remove();
+  }, [searching]));
+
   return (
     <Screen showNav={!fromReader}>
-      <AppBar title="Settings" leading={fromReader ? 'back' : navMode === 'side' ? 'menu' : 'none'} />
-      {/* <ContentTransition loading={false} placeholder={<SettingsPlaceholder />}> */}
-      <ScrollView showsVerticalScrollIndicator={showScrollbar} contentContainerStyle={{ padding: 12, paddingBottom: 24 }}>
-        {CATEGORIES.filter(c => Platform.OS !== 'web' || c.route !== '/settings-backups').map((c) => (
-          <React.Fragment key={c.route}>
-            {c.route === '/settings-appearance' && <SectionDivider>Reading and appearance</SectionDivider>}
-            {c.route === '/settings-import' && <SectionDivider>Storage and account</SectionDivider>}
-            {c.route === '/settings-help' && <SectionDivider>Help and information</SectionDivider>}
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push({ pathname: c.route, params: fromReader ? { from: 'reader' } : {} } as Href)}
-              className={`flex-row items-center gap-5 px-2 py-4 ${pressFeedback}`}>
-              <Icon name={c.icon} size={24} tone="accent" />
+      {searching ? <View className="flex-row gap-1 items-center py-2 px-2">
+        <IconButton icon="arrow-back" label="Back" onPress={() => setQuery(null)} />
+        <TextInput autoFocus autoCorrect={false} value={query} onChangeText={setQuery}
+          placeholder={t('Search settings')} accessibilityLabel={t('Search settings')} returnKeyType="search"
+          className="flex-1 min-h-11 rounded-full border border-line bg-surface text-tx font-ui text-base px-4 py-2" />
+        {!!query && <IconButton icon="close" label="Clear search" onPress={() => setQuery('')} />}
+      </View> : <AppBar title="Settings" leading={fromReader ? 'back' : navMode === 'side' ? 'menu' : 'none'}
+        actions={[{ icon: 'search', label: 'Search settings', onPress: () => setQuery('') }]} />}
+      <ScrollView key={query?.trim() || 'menu'} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={showScrollbar}
+        contentContainerStyle={{ padding: 12, paddingBottom: 24 }}>
+        {query?.trim() ? <>
+          <Text accessibilityLiveRegion="polite" className="font-ui text-mu px-2 py-2">
+            {results.length ? results.length + ' ' + t(results.length === 1 ? 'result' : 'results') : t('No matching settings')}
+          </Text>
+          {results.map(({ title, page, section, group }) => {
+            const category = CATEGORIES.find(item => item.title === page)!;
+            const path = [page, section, group].filter((label, i, labels): label is string =>
+              !!label && label !== title && labels.indexOf(label) === i);
+            return <Pressable key={page + '/' + title} accessibilityRole="button"
+              className={`flex-row items-center gap-4 px-2 py-3.5 border-b border-line ${pressFeedback}`}
+              onPress={() => {
+                Keyboard.dismiss();
+                router.push({ pathname: category.route, params: {
+                  ...(fromReader ? { from: 'reader' } : {}), section, ...(group ? { group } : {}),
+                } } as Href);
+              }}>
+              <Icon name={category.icon} size={22} tone="accent" />
               <View className="flex-1">
-                <Text className="font-ui text-tx text-[17px] font-medium">{t(c.title)}</Text>
-                <Text className="font-ui text-mu text-[13px]">{t(c.description)}</Text>
+                <Text className="font-ui text-tx text-base font-medium">{t(title)}</Text>
+                {!!path.length && <Text className="font-ui text-mu text-[13px]">{path.map(t).join(' › ')}</Text>}
               </View>
               <Icon name="chevron-forward" size={18} tone="muted" />
-            </Pressable>
-          </React.Fragment>
-        ))}
-        <View className="items-center gap-2 py-6">
-          <SirumLogo />
-          <Text className="font-ui text-mu text-sm">{t('Version')} {version}</Text>
-        </View>
+            </Pressable>;
+          })}
+        </> : <>
+          {CATEGORIES.filter(c => Platform.OS !== 'web' || c.route !== '/settings-backups').map((c) => (
+            <React.Fragment key={c.route}>
+              {c.route === '/settings-appearance' && <SectionDivider>Reading and appearance</SectionDivider>}
+              {c.route === '/settings-import' && <SectionDivider>Storage and account</SectionDivider>}
+              {c.route === '/settings-help' && <SectionDivider>Help and information</SectionDivider>}
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.push({ pathname: c.route, params: fromReader ? { from: 'reader' } : {} } as Href)}
+                className={`flex-row items-center gap-5 px-2 py-4 ${pressFeedback}`}>
+                <Icon name={c.icon} size={24} tone="accent" />
+                <View className="flex-1">
+                  <Text className="font-ui text-tx text-[17px] font-medium">{t(c.title)}</Text>
+                  <Text className="font-ui text-mu text-[13px]">{t(c.description)}</Text>
+                </View>
+                <Icon name="chevron-forward" size={18} tone="muted" />
+              </Pressable>
+            </React.Fragment>
+          ))}
+          <View className="items-center gap-2 py-6">
+            <SirumLogo />
+            <Text className="font-ui text-mu text-sm">{t('Version')} {version}</Text>
+          </View>
+        </>}
       </ScrollView>
-      {/* </ContentTransition> */}
     </Screen>
   );
 }

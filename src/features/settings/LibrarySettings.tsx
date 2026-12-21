@@ -27,6 +27,14 @@ export default function LibrarySettings() {
         <ToggleRow label="Show file type" value={get(SettingKeys.deviceShowFormatBadge)}
           onChange={v => set(SettingKeys.deviceShowFormatBadge, v)} />
       </Section>
+      <Section title="Book counts">
+        <SectionLabel>Library total</SectionLabel>
+        <SegmentedControl options={[['always', 'Always'], ['active', 'All tab only'], ['never', 'Never']]}
+          value={get(SettingKeys.headerCount)} onChange={v => set(SettingKeys.headerCount, v)} />
+        <SectionLabel>Category counts</SectionLabel>
+        <SegmentedControl options={[['always', 'Always'], ['active', 'Active only'], ['never', 'Never']]}
+          value={get(SettingKeys.categoryCount)} onChange={v => set(SettingKeys.categoryCount, v)} />
+      </Section>
       <Section
         title="Library order"
         description="Dragged books keep their positions across sorts. Refresh the order to sort every book again.">

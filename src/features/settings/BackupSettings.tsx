@@ -69,7 +69,7 @@ export function BackupSettings() {
       setChoosingFile(false);
     }
   }
-  return <Section title="Reading data backup" description="Each device updates one file in this folder. Keep your original EPUB, PDF and TXT files separately.">
+  return <Section title="Reading data backup" description="Each device updates one file in this folder. Keep your original EPUB, PDF, MD and TXT files separately.">
     <Text selectable className="font-ui text-tx mb-1">{folder ? t('Backup folder') + ' · ' + directoryPath(folder.uri) : t('Choose where Sirum saves and looks for backups.')}</Text>
     <PrimaryButton ghost label={folder ? 'Change backup folder' : 'Choose backup folder'} disabled={busy || !!pending}
       onPress={() => void run(async () => { await chooseBackupDirectory(); })} />

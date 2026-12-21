@@ -34,13 +34,14 @@ import { haptics } from '@/lib/haptics';
 import { logger } from '@/lib/logger';
 import {
   SettingKeys,
+  countVisible,
+  documentFormats,
   libraryProgressIndicators,
   type DocumentFormat,
   type LibraryFilters,
   type ReadingStatus,
 } from '@/lib/settingsKeys';
 
-const FORMATS: DocumentFormat[] = ['epub', 'txt', 'pdf'];
 const STATUS_OPTIONS: readonly (readonly [ReadingStatus, string])[] = [
   ['unread', 'Unread'],
   ['inProgress', 'In progress'],
@@ -313,7 +314,7 @@ export default function LibraryScreen() {
   ) : (
     <GestureDetector gesture={headerSwipe}><View collapsable={false}><AppBar
       title={navMode === 'side' ? 'My Books' : 'Library'}
-      count={loadState === 'ready' ? books.length : undefined}
+      count={countVisible(get(SettingKeys.headerCount), tab === 'all') ? categoryTabs[0]?.total : undefined}
       leading={navMode === 'side' ? 'menu' : 'none'}
       actions={[
         { icon: 'search', label: 'Search', onPress: () => setFindOpen(true) },
@@ -339,9 +340,9 @@ export default function LibraryScreen() {
                 onPress={() => { if (key !== tab) { setLoadState('loading'); setTab(key); } }}
                 className={pressFeedback} style={[styles.tabButton, on && styles.tabButtonActive]}>
                 <Text style={[styles.tabButtonText, on && styles.tabButtonTextActive]}>{key === 'all' ? t(label) : label}</Text>
-                <View style={[styles.tabCountBadge, on && styles.tabCountBadgeActive]}>
+                {countVisible(get(SettingKeys.categoryCount), on) && <View style={[styles.tabCountBadge, on && styles.tabCountBadgeActive]}>
                   <Text style={[styles.tabCountText, on && styles.tabCountTextActive]}>{count}</Text>
-                </View>
+                </View>}
               </Pressable>
             );
           })}
@@ -373,7 +374,7 @@ export default function LibraryScreen() {
           <Text style={styles.emptySubtitle}>
             {emptyCategory ? 'Choose books from your library to add here.' : filtered
               ? 'Try adjusting your search terms or clearing filters.'
-              : 'Import an EPUB, PDF or TXT book to start reading offline.'}
+              : 'Import an EPUB, PDF, TXT or Markdown file to start reading offline.'}
           </Text>
 
           {emptyCategory && <Pressable accessibilityRole="button" className={pressFeedback} style={styles.emptyPrimaryButton}
@@ -640,7 +641,7 @@ function FilterSheet({
       <SectionDivider>Filter books</SectionDivider>
       <SectionLabel>Format</SectionLabel>
       <View style={styles.chipRow}>
-        {FORMATS.map((f) => (
+        {documentFormats.map((f) => (
           <Chip
             key={f}
             label={f.toUpperCase()}
@@ -730,8 +731,10 @@ const createStyles = ({ colors, accent, isPureBlack }: AppTheme) => StyleSheet.c
     fontWeight: '600',
   },
   tabCountBadge: {
-    backgroundColor: colors.sf,
-    borderRadius: 10,
+    minWidth: 22,
+    alignItems: 'center',
+    backgroundColor: colors.sf2,
+    borderRadius: 12,
     paddingHorizontal: 6,
     paddingVertical: 1,
   },
@@ -739,7 +742,8 @@ const createStyles = ({ colors, accent, isPureBlack }: AppTheme) => StyleSheet.c
     backgroundColor: accent.hex,
   },
   tabCountText: {
-    fontSize: 11,
+    fontVariant: ['tabular-nums'],
+    fontSize: 12,
     color: colors.mu,
     fontWeight: '600',
   },

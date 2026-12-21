@@ -4,7 +4,7 @@
 
 ## 1. Snapshot
 
-**Sirum** is JB Barcenas’s offline reader for Android. The development build adds fixed-page PDF reading to EPUB and TXT. Check the working tree and recent commits before resuming. The dated entries below preserve past decisions and test evidence.
+**Sirum** is JB Barcenas’s offline reader for Android. The development build adds fixed-page PDF and Markdown reading to EPUB and TXT. Check the working tree and recent commits before resuming. The dated entries below preserve past decisions and test evidence.
 
 | Area | Current reference |
 | --- | --- |
@@ -46,9 +46,9 @@ Sirum includes persistent import history, storage measurements and local reading
 
 - **Routes/chrome:** `src/app/_layout.tsx` (transitions), `src/components/chrome/app-bar.tsx`, `src/components/ui/` (`book.tsx`, `controls.tsx`, `sheet.tsx`, `ChoiceDropdown.tsx` overlay dropdown for 4+ options, `ContentTransition.tsx` skeleton-to-content crossfade, `ReadingDimmer.tsx`).
 - **Library:** `features/library/` (`LibraryScreen`, `HistoryScreen`, `ImportScreen`, `importer.ts`, `EntryView.tsx` Book/File view, `BookSelection.tsx`, `SelectionTools.tsx`, `removeFiles.ts`).
-- **Import/EPUB:** `formats/epub/` (`importEpub.ts`, `chapterHtml.ts`, `publisherStyle.ts`, `navigationCache.ts` with a presentation cache version, `archiveSafety.ts`), `formats/types.ts`, TXT importer.
+- **Import/EPUB:** `formats/epub/` (`importEpub.ts`, `chapterHtml.ts`, `publisherStyle.ts`, `navigationCache.ts` with a presentation cache version, `archiveSafety.ts`), `formats/types.ts`, TXT/Markdown adapter in `formats/txt/` (`importTxt.ts` and `readText.ts`).
 - **Reader:** `features/reader/` (`ReaderScreen`, `ChunkedChapter`, `BookPassage`, `DisplayPopup`, `ReadingStyleEditor`, `ReadingThemePicker`, `ColorChannels`, `themeColor.ts`, `HeaderDivider`, `ContentsPanel`, `textSelection.ts`, `useReadingFont.ts`, `useReaderBrightness.ts`, `brightnessSession.ts`, `useSwipeTurn.ts`). Position math in `src/text/` (`chunk.ts`, `position.ts`).
-- **Settings:** `features/settings/` (`SettingsProvider`, `SettingsHubScreen`, `SettingsPage`, `Appearance`, `Library`, `Reader`, `Category`, `Help`, `About` settings). Keys, types, and defaults in `src/lib/settingsKeys.ts`.
+- **Settings:** `features/settings/` (`SettingsProvider`, `SettingsHubScreen`, `settingsSearch.ts`, `SettingsPage`, `Appearance`, `Library`, `Reader`, `Category`, `Help`, `About` settings). Keys, types, and defaults in `src/lib/settingsKeys.ts`.
 - **Updates:** `features/updates/` (`githubRelease.ts`, `ReleasePanel.tsx`, `ReleaseNotes.tsx` shared Markdown renderer, `AppUpdates.android.tsx` and `AppUpdates.tsx`).
 - **Data:** `src/db/` (`client.ts`, `repositories/` including `documents`, `progress`, `categories`; `migrations/` 001 init, 002 formats and chapters, 003 covers and import log, 004 library categories, 005 import filename kept on device, 006 history visibility).
 - **Scripts:** `scripts/` has regression tests (`reader-regressions`, `github-release`, `library-removal`, `history-management`), `sign-android-release.ps1`, `windows-android-link.gradle`, and `check-package-size.mjs` (100 MB limit).
@@ -70,7 +70,7 @@ Sirum includes persistent import history, storage measurements and local reading
   - **Themes:** checked swatches plus a color picker (hex paste via `expo-clipboard`, color square, RGB sliders, opacity). Fonts preview in their own typeface (Lato, Literata, Atkinson Hyperlegible, and others).
   - **Brightness:** manual 1 to 100%, with an extra dimming layer below 10%. **Auto** releases the override to the device. It samples device brightness on open and ramps to the saved level, and releases on blur, backgrounding, and exit.
   - **Also present:** highlights and notes with handles, search, contents panel (Contents, Annotations, Bookmarks), image zoom and save, swipe chapter turns, and a Back history stack.
-- **Settings:** categorized hub with logo and version. Detail pages hide the bottom bar. Dropdowns are used for 4+ choices. Help (FAQ and onboarding replay) and About (developer credit, GitHub profile, repo, issues, downloads, App updates). Screen transition timing is Quick, Balanced, or Relaxed, and respects reduced motion.
+- **Settings:** searchable hub with logo and version. When changing section and option titles, update `settingsSearch.ts` to keep search destinations and nested groups aligned. Detail pages hide the bottom bar. Dropdowns are used for 4+ choices. Help (four swipeable FAQ pages and onboarding replay) and About (developer credit, GitHub profile, repo, issues, downloads, App updates). Screen transition timing is Quick, Balanced, or Relaxed, and respects reduced motion.
 - **Updates:** the standalone Android app checks the latest GitHub release at launch and from About. It verifies the asset's size and SHA-256, then hands the APK to Android. The update prompt and About share one Markdown renderer. Release notes fall back to the bundled versioned changelog offline, and cached notes from an older version must not override it. In Expo Go, About still shows the check and notes, but APK install is production-Android only.
 - **Settings keys (see `settingsKeys.ts`):** `device.*` keys are device-local and never sync (`navMode`, `libraryLayout`, `viewMode`, `gridSize`, `showBadges`, `showDetails`, `showFormatBadge`, `showProgressBadge`, `libraryProgress`, `coverFit`, `theme`, `accent`, `appFont`, `scrollbars`, `motionTiming`, `readerBrightness`, `searchHistory`, `importMethod`, `onboardingSeen`). Others include `library.orderMode`, `library.sort`, `library.sortDirection`, `library.filters`, `reader.style`, `reader.percentageMode`, `reader.highlightStyle`, `reader.edgeTaps`, `reader.nextChapterButton`, and `reader.book.<id>`.
 

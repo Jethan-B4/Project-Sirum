@@ -1,6 +1,6 @@
 # Sirum Reader Guide
 
-*Read EPUB and TXT books offline. The next native build also opens unlocked PDFs.*
+*Read EPUB and TXT books offline. The next native build also opens Markdown files and unlocked PDFs.*
 
 *Android v1.7.0.* New here? Start with [your first book](#open-your-first-book). Upgrading? Check [storage](#check-storage), [home screen titles](#android-home-screen) and [optional sync](#sync-with-google).
 
@@ -8,6 +8,11 @@
 
 ## Changes in the next native build
 
+- **TXT and Markdown** · Use the same file picker or folder scan for `.txt` and `.md` files. Save text as UTF-8 or UTF-16 with a byte order mark. TXT keeps the original punctuation. Markdown displays headings, lists, emphasis and web links. Images show their descriptions. A file opens as one chapter with search, bookmarks, highlights and notes. Very large Markdown files (over 1,048,576 UTF-16 units) and files that cannot be formatted open as plain text. Keep the original extension when transferring books between devices. Identical file contents count as a duplicate even if the extension changes. A cover export turns TXT or Markdown into a text-based EPUB. PDF cover changes stay in the library.
+- **Book counts** · Open **Settings → Library → Book counts**. **Library total** counts all books once, even with filters or another category selected. Choose **Always**, **All tab only** or **Never**. **Category counts** can appear on every tab, only on the active tab or nowhere.
+- **Search in book** · Loading rows fill the available space below your matches. Try a more specific phrase to reuse the previous search while the panel stays open.
+- **Find a setting** · Tap the magnifying glass at the top right of **Settings**. Try “font size”, “category count” or “backup”. Tap a result to open its section. Back returns to your results. Some options depend on your device, selected layout or account.
+- **Help and updates** · In **Settings → Help**, swipe the questions or tap a page dot to change topics. Tap a question to expand its answer. **Settings → About** groups **Last release notes** with **Check for updates**.
 - **PDF reading** · Choose an unlocked PDF in Import. Each file keeps its original page layout. Swipe sideways to turn a page or tap the center to bring up the page slider. Use **Zoom in** for pinch zoom and panning, **Contents** for individual pages and bookmarks, or **More → Add bookmark** to mark a page. The reader remembers your page. The page image keeps its printed colors even in dark mode. PDF text search, highlighting, reflow and password entry are unavailable.
 - **Categories** · Swipe left or right across the Library grid, list or empty category to move one tab. Vertical scrolling, category strip scrolling and holding a book to organize it stay separate. End selection before swiping.
 - **Background work** · Start a backup, restore, sync, folder scan, import, storage check or update download while Sirum is visible. On Android, you can switch apps and follow the notification. Return to review a scan or open a verified update. Keep Sirum running until the operation finishes. Force-stopping the app or removing it from Recents may interrupt work. Daily and weekly backups still use Android scheduling.

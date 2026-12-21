@@ -2,7 +2,7 @@ import { File } from 'expo-file-system';
 import * as FS from 'expo-file-system/legacy';
 import { strFromU8 } from 'fflate';
 import type { DocumentRow } from '@/db/repositories/documents';
-import { normalizeText } from '@/text/normalize';
+import { readText } from './txt/readText';
 import type { ChapterNavigation } from './types';
 import { openArchive, packagePath, resolvePath } from './epub/importEpub';
 import { extractChapterHtml } from './epub/chapterHtml';
@@ -57,7 +57,7 @@ export function sourceBook(doc: Pick<DocumentRow, 'local_uri' | 'id' | 'format' 
   async function read(href: string | null, render = true, absolute = false) {
     await (verified ??= verify());
     if (disposed) throw new Error('Reader closed.');
-    if (doc.format === 'txt') return { text: normalizeText(await new File(uri).text()), navigation: null };
+    if (doc.format === 'txt' || doc.format === 'md') return readText(await new File(uri).bytes(), doc.format);
     if (!href) throw new Error('Missing chapter path.');
     if (doc.format === 'pdf') {
       const index = Number(href);

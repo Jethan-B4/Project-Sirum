@@ -14,7 +14,7 @@ export default function AboutSettings() {
   const [showLicenses, setShowLicenses] = useState(false);
   return (
     <SettingsPage title="About">
-      <Section title="Sirum" description={`Offline reader for EPUB, PDF and TXT. Version ${version}.`} />
+      <Section title="Sirum" description={`Offline reader for EPUB, PDF, TXT and Markdown. Version ${version}.`} />
       <UpdateSettings />
       {canNotify && <Section title="Notifications" description="Manage updates, import progress and backup alerts in Android.">
         <PrimaryButton ghost label="Open Android settings" onPress={() => void Linking.openSettings()} />

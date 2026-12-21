@@ -15,6 +15,7 @@ let seekUnavailable = false;
 export class File {
   constructor(...path) { this.uri = path.join('/'); }
   get exists() { return data.has(this.uri); }
+  async bytes() { return data.get(this.uri); }
   text() { return new TextDecoder().decode(data.get(this.uri)); }
   async digest() { return createHash('sha256').update(data.get(this.uri)).digest('hex'); }
   create() {}
@@ -156,4 +157,32 @@ test('PDF indexes use stable page offsets and only render requested pages with b
   reader.close();
   await new Promise(resolve => setImmediate(resolve));
   assert.ok(unlinked.includes(reader.dir));
+});
+
+test('linked Markdown and TXT share reader and search offsets without extracted copies', async () => {
+  const { importTxt } = await import('../src/formats/txt/importTxt.ts');
+  const raw = '# Notes\r\n\r\n- **Café** at dawn\n- [Go](https://example.org)\n- ![Map](file:///local.png)';
+  for (const format of ['md', 'txt']) {
+    const local_uri = 'content://provider/notes.' + format;
+    const bytes = strToU8(raw);
+    const contentHash = createHash('sha256').update(bytes).digest('hex');
+    data.set(local_uri, bytes);
+    const before = data.size;
+    const index = importTxt({ title: 'Notes', contentHash, sizeBytes: bytes.length }, format);
+    assert.equal(index.format, format);
+    assert.equal(index.chapters.length, 1);
+    assert.equal(index.chapters[0].text, '');
+    const reader = sourceBook({ id, local_uri, format, content_hash: contentHash });
+    const { text, navigation } = await reader.read(null);
+    if (format === 'md') {
+      assert.equal(text, 'Notes\nCafé at dawn\nGo\nMap');
+      assert.equal(navigation.paragraphs[0].heading, true);
+      assert.equal(navigation.links[0].href, 'https://example.org');
+      assert.equal(navigation.images.length, 0);
+      assert.equal(navigation.paragraphs[1].marker, '•');
+    } else assert.equal(text, raw.replaceAll('\r', ''));
+    assert.equal((await reader.read(null, false)).text, text);
+    reader.close();
+    assert.equal(data.size, before);
+  }
 });

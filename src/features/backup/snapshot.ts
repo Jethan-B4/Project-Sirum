@@ -55,6 +55,7 @@ const enums: Record<string, string[]> = {
   'device.dateFormat': ['system','day','month'], 'device.timeFormat': ['system','12','24'],
   'device.scrollbars': ['both','main','reader','none'], 'device.libraryLayout': ['cols2','cols3'],
   'device.language': languages.map(([code]) => code),
+  [SettingKeys.headerCount]: ['always','active','never'], [SettingKeys.categoryCount]: ['always','active','never'],
   'device.listLength': ['chapters','pages'],
   'device.viewMode': ['grid','list'], 'device.importMethod': ['scan','manual'],
   'device.libraryProgress': ['both','badge','bar','none'], 'device.coverFit': ['full','crop'],

@@ -1053,7 +1053,7 @@ function BookReader({ id }: { id: string }) {
   function passageProps(page: LoadedChapter) {
     const cover = pdf || page.index === 0 && (!!doc?.cover_uri || (page.nav?.images?.length === 1 && !page.text.trim()));
     return { safeTop: cover ? 0 : insets.top, safeBottom: cover ? 0 : insets.bottom, style, fixedPage: pdf, coverUri: pdf ? null : doc?.cover_uri, bookTitle: doc?.title ?? '', viewportHeight, margin: marginH,
-      mediaDir, fallbackTitle: pdf || doc?.format === 'epub' ? undefined : chs[page.index]?.title,
+      mediaDir, fallbackTitle: doc?.format === 'txt' ? chs[page.index]?.title : undefined,
       startPadding: cover ? 0 : screenReader ? Math.max(0, toolbarHeight - insets.top) + 4 : 4,
       endPadding: (screenReader ? progressHeight + 4 : insets.bottom + 6) - (cover ? 0 : insets.bottom) + (selection?.picking ? 116 : 0),
       highlights: page.index === chIdx ? chapterHighlights : highlightsByChapter.get(page.index),

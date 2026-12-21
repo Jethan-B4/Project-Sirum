@@ -3,6 +3,35 @@ import type { ReaderChapter, SearchResult } from './types';
 export const RESULT_CAP = 200;
 const BLOCK = 32 * 1024;
 
+// Keep the beginning of a scan warm as the user types. A rolling LRU would
+// evict the next chapter just before each read on books larger than the cache.
+export function createBookSearch(chapters: ReaderChapter[], read: (index: number) => Promise<string>) {
+  const cache = new Map<number, string>();
+  let remaining = 1024 * 1024;
+  let complete: { term: string; hits: Set<number> } | undefined;
+  return async (query: string, cancelled: () => boolean, publish: (rows: SearchResult[]) => void) => {
+    const term = query.trim();
+    const candidates = complete && term.includes(complete.term) ? complete.hits : undefined;
+    let results: SearchResult[] = [];
+    const skipped = await searchBook(chapters, term, async index => {
+      if (candidates && !candidates.has(index)) return '';
+      const hit = cache.get(index);
+      if (hit !== undefined) return hit;
+      const text = await read(index);
+      if (!cancelled() && text.length <= remaining && cache.size < 512) {
+        remaining -= text.length;
+        cache.set(index, text);
+      }
+      return text;
+    }, cancelled, rows => { results = rows; publish(rows); });
+    // Never exclude chapters using a partial, interrupted or capped result set.
+    if (term && !cancelled() && !skipped && results.length < RESULT_CAP) {
+      complete = { term, hits: new Set(results.map(row => chapters[row.chapterIndex].chapter_index)) };
+    }
+    return skipped;
+  };
+}
+
 export async function searchBook(
   chapters: ReaderChapter[],
   query: string,
@@ -14,7 +43,7 @@ export async function searchBook(
   let skipped = 0;
   if (!term) return skipped;
   const literal = term.replace(/[.*+?^$(){}|[\]\\]/g, '\\$&');
-  const pattern = new RegExp(literal, 'iu');
+  const pattern = new RegExp(literal, 'giu');
   const found: SearchResult[] = [];
   let published = 0;
   let lastPublish = 0;
@@ -40,12 +69,13 @@ export async function searchBook(
       const slice = text.slice(cursor, end + term.length - 1);
       let pos = cursor;
       while (pos < end) {
-        const match = pattern.exec(slice.slice(pos - cursor));
-        if (!match || pos + match.index >= end) {
+        pattern.lastIndex = pos - cursor;
+        const match = pattern.exec(slice);
+        if (!match || cursor + match.index >= end) {
           pos = end;
           break;
         }
-        const offset = pos + match.index;
+        const offset = cursor + match.index;
         const lineEnd = text.indexOf('\n', offset);
         // Preserve exact offsets for the jump, but allow a preview across short lines.
         const before = text.slice(Math.max(0, offset - 100), offset).replace(/\s+/g, ' ');
