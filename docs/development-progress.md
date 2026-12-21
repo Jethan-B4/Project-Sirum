@@ -2,6 +2,25 @@
 
 *Last updated December 21, 2026* · [Development plan](./offline-reader-dev-plan.md) · [Reader Guide](../guide/reader-guide.md)
 
+## Universal Android packaging after v1.8.0
+
+The release policy is [one universal APK per version](./building-and-packaging.md#universal-apk-and-installed-size). The v1.8.0 universal release is unchanged. Its four CPU-specific test files were moved out of the release directory. Future updaters select only the exact universal filename. Signing rejects a partial CPU set and EAS production checks require a single APK.
+
+### Size measurements
+
+| Android API 37 x86-64 | Universal v1.8.0 | Optimized development build |
+| --- | ---: | ---: |
+| APK download | 54.41 MB | 46.53 MB |
+| APK plus extracted x86-64 libraries | 82.90 MB | 74.15 MB |
+| App installation reported by Android | 93.9 MB | 81.3 MB |
+
+The local test used release optimizations with a test signature, the same emulator profile and an empty library at measurement time. App installation excludes cache and user data. The **50 MB installation goal remains unmet**. The 46,528,037-byte test APK includes 35.92 MB of compressed native code across four CPUs. Android also extracts the selected libraries, about 27.6 MB on x86-64, and stores compiled code and other files. ARM64 APK plus libraries is approximately 72.50 MB before compilation. Physical device measurements are pending.
+
+- Enabled JavaScript bundle compression. The packaged bundle dropped from 6.21 MB to 2.48 MB. Check cold-start performance on older devices.
+- Removed unused Expo UI and device detection dependencies. Sirum uses its own toolbars and no longer needs a CPU query. Replaced the one auto-brightness glyph that brought in a second icon font with a small SVG.
+- Removed redundant GIF and WebP decoders from React Native Image. The reader still uses Expo Image. An imported test EPUB displayed both formats and opened the WebP zoom viewer.
+- The optimized APK passed ZIP integrity and 16 KB ZIP alignment checks, retained the WorkManager constructor and launched with an empty crash log. Expo introspection verified the generated settings. TypeScript, lint, 118 automated tests and all migrations passed.
+
 ## v1.8.0 Android release
 
 **Android code 11** · [Release notes](./changelog-v1.8.0.md) · [Signed APKs and checksums](./android-releases.md#v180-signed-android-build) · [Upgrade guide](../guide/reader-guide.md#updating-on-android)
@@ -26,7 +45,7 @@
 ### PDF, background work and installation size
 
 - Android now promotes user-initiated progress notifications to a data sync foreground service. The first active operation owns the service notification. Another active operation can take over when it finishes. Manual export and restore report progress, while scheduled Android backup stays on WorkManager. A verified download waits for the user to return before opening the installer. iOS requests temporary background execution time.
-- The [device-specific build option](./building-and-packaging.md#device-specific-apks) uses one ABI and loads aligned native libraries directly from the APK. The updater checks for a signed download matching the primary CPU and retains the universal fallback. It checks the tagged asset URL, size and digest. The universal build keeps compressed libraries. Release resource shrinking and minification are explicit.
+- The original v1.8.0 updater could select a CPU-specific file and fell back to the universal file. The [current release policy](./building-and-packaging.md#universal-apk-and-installed-size) supersedes this experiment. Tag, URL, size and SHA-256 checks still apply.
 - Compact icon buttons and selection actions share a translucent circular outline, hold animation and spring return. Reduced motion preserves immediate feedback. Library swipes use the reader’s angle, direction, distance, speed and cancellation checks. The selected category stays visible in the horizontal strip.
 - The PDF adapter uses Android PdfRenderer and iOS Core Graphics. Import records page count and title, stores a small first-page thumbnail and reserves one position per page. The shared reader uses its normal library, bookmarks, progress, contents, slider, page gestures and image zoom. It renders the current page and neighbors on demand with a 2,048-pixel maximum edge and a five-file temporary cache. Unlocked PDFs up to 20,000 pages are supported. Text extraction, full-text search, highlights and reflow are unavailable for fixed pages.
 - The native release preserves the original package ID and signing key. The signed v1.7.0 APK and changelog are unchanged.
@@ -45,7 +64,7 @@ Metro logged a Reanimated warning about reading a shared value during render. It
 
 ## v1.7.0 Android release
 
-**Android code 10** · [Release notes](./changelog-v1.7.0.md) · [APK verification](./android-releases.md#v170-signed-android-build) · [Upgrade guide](../guide/reader-guide.md#updating-on-android)
+**Android code 10** · [Release notes](https://github.com/Jethan-B4/Project-Sirum/blob/5349356e9177e27b6f367b4c8fe8b069a5c07dba/docs/changelog-v1.7.0.md) · [APK verification](./android-releases.md#v170-signed-android-build) · [Upgrade guide](../guide/reader-guide.md#updating-on-android)
 
 - Appearance offers eight palettes. Teal, Rose and Amber tint light and dark surfaces while preserving Sepia and Pure black. Backup validation and the palette picker share one list.
 

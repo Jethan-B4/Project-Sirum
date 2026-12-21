@@ -27,7 +27,7 @@ The 1.0.1 reader uses the publisher’s body font by default, with a serif fallb
 | 11 | **Settings and display** | A categorized settings hub (Appearance, Library, Categories, Reader, Import and storage, Sync, About). App color theme, accent color, and app font are device-local. The reading style (font family, weight, size, line height, margins, background and text color) has a synced default plus optional **per-book overrides**. The library can hide format/progress badges and title/author. |
 | 12 | **Reader screen** | Layout, contents/annotations/bookmarks panel, display popup (flow, brightness, theme, text size, align, margin), and in-book search follow `sirum-reader-prototype.html` (5.6.1) |
 | 13 | **Covers** | Covers are normalized at import and always shown in full, never cropped or stretched (5.2.1) |
-| 14 | **Packaged app size** | Each production Android App Bundle, distributed APK and iOS IPA must be at most **100 MB (100,000,000 bytes)**. Measure the finished package, including native libraries and bundled assets. Books imported after installation are user data. |
+| 14 | **Packaged app size** | Ship exactly **one universal Android APK** per version. Target **50 MB or less installed** for the app. Report user data and cache separately. The 100,000,000-byte limit on APK and IPA downloads is a separate distribution check. |
 
 ---
 

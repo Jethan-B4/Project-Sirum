@@ -2,7 +2,6 @@ import { notify, requestNotices } from '@/lib/notifications';
 import { trimTemporaryFiles } from '../settings/storageMaintenance';
 import { ReleaseNotes } from './ReleaseNotes';
 import { formatBytes } from '@/lib/formatBytes';
-import { supportedCpuArchitectures } from 'expo-device';
 import { expo } from '../../../app.json';
 import { applicationId, nativeApplicationVersion } from 'expo-application';
 import { discardCachedInstaller, verifiedApkFile, openApkInstaller } from './androidInstaller';
@@ -42,7 +41,7 @@ async function check() {
     }
     if (!response.ok) throw new Error('GitHub is unavailable');
     const release = await response.json();
-    const apk = availableApk(release, nativeApplicationVersion!, supportedCpuArchitectures);
+    const apk = availableApk(release, nativeApplicationVersion!);
     if (!release.draft && !release.prerelease && release.tag_name) {
       const notes = await rememberNotes(release.tag_name, release.body);
       if (apk) apk.notes = notes.body;

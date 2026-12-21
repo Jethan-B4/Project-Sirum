@@ -4,23 +4,31 @@ Sirum distributes Android releases as signed APKs. Each release record includes 
 
 [Build and sign](./building-and-packaging.md) · [Release identity](#preserve-the-release-identity) · [Publish](#publish-through-github)
 
-Use the [device-specific packaging checklist](./building-and-packaging.md#device-specific-apks) when preparing smaller downloads. Keep the universal download for installed versions that only recognize the original filename.
+Distribute **one universal APK per version**. [Packaging and installation size](./building-and-packaging.md#universal-apk-and-installed-size)
 
 ## v1.8.0 signed Android build
 
 **Version code 11** · Original package `com.jethan44.sirum` · [Release notes](./changelog-v1.8.0.md) · [Reader upgrade steps](../guide/reader-guide.md#updating-on-android)
 
-Install one APK from `releases/android/`. The universal APK works across all four supported CPU architectures. Each smaller APK is for one specific CPU. Keep the universal file in the release so the v1.7.0 updater can find it. Starting with v1.8.0, the updater prefers the device’s primary CPU and falls back to the universal asset if the matching file is absent.
+Use **`releases/android/sirum-1.8.0.apk`** for all supported Android devices. The additional CPU packages built during the original verification are archived locally. Exclude them from distribution. The original signed APK still contains the earlier offline note about additional downloads. The public notes now point to the universal file only.
 
 | Android CPU | Signed file | Bytes | SHA-256 |
 | --- | --- | ---: | --- |
 | Universal | `sirum-1.8.0.apk` | 54,409,218 | `c8fc1e7734ef3c596ca4ff3e3b828d517418aacba588431c90d643566e2bd602` |
+
+<details>
+<summary>Archived test files and original verification</summary>
+
+| Android CPU | Archived file | Bytes | SHA-256 |
+| --- | --- | ---: | --- |
 | ARM 64-bit | `sirum-1.8.0-arm64-v8a.apk` | 44,244,076 | `941b8daec47efb6c46a9002b7c63d3dee28e75c015c2c229ee5dd553378417a0` |
 | ARM 32-bit | `sirum-1.8.0-armeabi-v7a.apk` | 36,015,272 | `55bffb1a9a513348ec20dc4fa59ad5074a069145e450e93dd9bf03c788dce702` |
 | x86 64-bit | `sirum-1.8.0-x86_64.apk` | 45,915,154 | `1bbbc11692d2e0b0bbbb1bfcdbe4ba4ffbca58c6528b99404c35232a268079a3` |
 | x86 32-bit | `sirum-1.8.0-x86.apk` | 45,923,256 | `4b52cb2b97524a8a1390dc00fc2770778cec17316e399189487adf364fc51b1d` |
 
 **Package checks** · Built locally with Expo SDK 58, R8 and resource shrinking. All five APKs passed the production certificate, v2 and v3 signatures, 16 KB ZIP alignment, CRC, version, release notes and package size checks. The 64-bit ELF load segments support 16 KB alignment. Each CPU has 30 native libraries. The universal file compresses them and the CPU-specific files store them aligned for direct loading. The builds contain the same JavaScript bundle, public sync configuration, foreground service and notification permissions. The R8 retention report includes the no-argument WorkManager database constructor.
+
+</details>
 
 **Upgrading** · Keep Sirum installed. Export a folder backup first, verify its date and keep the original books separately. Sync is optional. Choose **Update** and check a recent book. The existing device backup file is reused. [Storage cleanup](../guide/reader-guide.md#check-storage) remains optional for older imports.
 
@@ -38,7 +46,7 @@ Sirum reported these rounded decimal sizes under **Import and storage**. The x86
 
 - Restore matched both books in the v1.7.0 backup. A new export reused the device file, preserved the single bookmark and reading position, and changed only the export timestamp. Android showed **Backup saved and verified** on the Home screen.
 - On the universal build, Settings search opened Book counts and returned to results. The selected category and Library total badges followed their independent settings when swiping between All and an empty category. Help supported swipes, question expansion and direct paging. About showed adjacent update actions and opened the bundled v1.8.0 notes.
-- A local simulation used all five real filenames, sizes and digests with the v1.7.0 update selector and the new selector. The old code chose the universal file. The new code selected each matching CPU, used the universal fallback and skipped the installed version.
+- A local simulation used all five real filenames, sizes and digests with the v1.7.0 update selector and the original v1.8.0 selector. The v1.7.0 code chose the universal file. The v1.8.0 code selected each matching CPU, used the universal fallback and skipped the installed version.
 - The x86-64 build linked a PDF, a UTF-16 TXT, a Markdown file and a 650-section EPUB. It recognized both existing books with no failures. The PDF advanced one page per swipe, opened the zoom view and returned to page 2 of 4 after reopening. Formatted Markdown showed the expected headings and list and returned 21 search matches. The TXT displayed “Café” correctly. EPUB search showed a first result and loading rows down to the keyboard, then found sections 1 and 650. Narrowing the query to an absent word returned zero matches.
 - A second import continued under Android’s foreground service after pressing Home. The final notification reported 56 added, six duplicates and zero failures. The service stopped. The single backup file then contained 62 books and two bookmarks, including PDF page 2 at 50%. The x86-64 installation, data and cache totaled 66.3 MB for these small linked fixtures.
 - Holding Back showed a circular outline. This check also exposed low-contrast status icons after closing the reader. The final build restores status bar contrast using the app theme when the reader exits.
@@ -49,7 +57,7 @@ Sirum reported these rounded decimal sizes under **Import and storage**. The x86
 
 ## v1.7.0 signed Android build
 
-**Version code 10** · Original package `com.jethan44.sirum` · [Release notes](./changelog-v1.7.0.md) · [Reader upgrade steps](../guide/reader-guide.md#updating-on-android)
+**Version code 10** · Original package `com.jethan44.sirum` · [Release notes](https://github.com/Jethan-B4/Project-Sirum/blob/5349356e9177e27b6f367b4c8fe8b069a5c07dba/docs/changelog-v1.7.0.md) · [Reader upgrade steps](../guide/reader-guide.md#updating-on-android)
 
 | Signed APK | Verified value |
 | --- | --- |
@@ -219,13 +227,13 @@ Follow the [build and packaging guide](./building-and-packaging.md) for the Wind
 ## Publish through GitHub
 
 1. Push the reviewed release commit and its version tag (for example `v1.8.0`).
-2. Create a GitHub Release for that tag. Attach the signed APKs, use the versioned Markdown changelog as the description, and mark the stable release **Latest**. The update prompt and **About → App updates** display the same formatted notes. To publish v1.8.0 with an authenticated GitHub CLI, run
+2. Create a GitHub Release for that tag. Attach only the universal signed APK, use the versioned Markdown changelog as the description, and mark the stable release **Latest**. The update prompt and **About → App updates** display the same formatted notes. To publish v1.8.0 with an authenticated GitHub CLI, run
 
    ```sh
-   gh release create v1.8.0 releases/android/sirum-1.8.0.apk releases/android/sirum-1.8.0-arm64-v8a.apk releases/android/sirum-1.8.0-armeabi-v7a.apk releases/android/sirum-1.8.0-x86_64.apk releases/android/sirum-1.8.0-x86.apk --repo Jethan-B4/Project-Sirum --verify-tag --latest --notes-file docs/changelog-v1.8.0.md
+   gh release create v1.8.0 releases/android/sirum-1.8.0.apk --repo Jethan-B4/Project-Sirum --verify-tag --latest --notes-file docs/changelog-v1.8.0.md
    ```
 
-   The updater matches the APK by filename and tagged download URL, and verifies its digest. Keep `sirum-1.8.0.apk` for older clients and preserve the architecture suffixes on the other files. Check the reported size and SHA-256 of every asset against this record. [GitHub Releases API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)
+   The updater matches the APK by filename and tagged download URL, and verifies its digest. Verify the sole APK’s name, size and SHA-256 against this record. [GitHub Releases API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)
 3. From v1.7.0, install the offered update. Check that Android updated the existing installation and reopen a book to verify its saved position and bookmark.
 
 Checks run when the standalone Android app starts and when the user taps the settings button. Users can dismiss the prompt, continue reading offline, or retry an interrupted download. The updater only opens files matching the expected GitHub asset URL, size and SHA-256. Android verifies the package signature before replacing the installed app. To roll back a faulty release for devices that already installed it, publish a corrected build with higher version numbers.

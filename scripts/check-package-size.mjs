@@ -1,5 +1,6 @@
-import { readdirSync, statSync, existsSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
 import { join, extname } from 'node:path';
+import { inspectUniversalApk } from './android-package.mjs';
 
 const limit = 100_000_000;
 const extensions = new Set(['.aab', '.apk', '.ipa']);
@@ -20,6 +21,9 @@ if (files[0] === '--eas') {
   if (process.env.EAS_BUILD_PLATFORM === 'android') {
     collect('android/app/build/outputs/bundle/release');
     collect('android/app/build/outputs/apk/release');
+    if (files.length !== 1 || extname(files[0]) !== '.apk') {
+      throw new Error('Android production must build one universal APK.');
+    }
   } else {
     collect('ios/build');
     collect('build');
@@ -35,4 +39,13 @@ for (const file of files) {
   }
   console.log(file + ' weighs ' + stat.size.toLocaleString('en-US') + ' bytes.');
   if (stat.size > limit) throw new Error('Release package exceeds the 100 MB limit.');
+  if (extname(file) === '.apk') {
+    const sizes = inspectUniversalApk(readFileSync(file));
+    for (const [abi, bytes] of Object.entries(sizes)) {
+      console.log(`${abi} APK plus extracted libraries: ${(bytes / 1e6).toFixed(2)} MB before Android compilation.`);
+    }
+    if (Math.max(...Object.values(sizes)) > 50_000_000) {
+      console.warn('Above the 50 MB installation goal. Measure App installation on Android.');
+    }
+  }
 }

@@ -17,10 +17,8 @@ if ($LASTEXITCODE -or ($badging -contains 'application-debuggable') -or
   throw 'Build a release APK matching the package, version and versionCode in app.json.'
 }
 $abis = @((($badging | Select-String '^native-code:').Line -split "'") | Where-Object { $_ -match '^(arm64-v8a|armeabi-v7a|x86_64|x86)$' })
-if ($abis.Count -eq 1) {
-  $asset = "sirum-$($config.version)-$($abis[0]).apk"
-} elseif ($abis.Count -ne 4) {
-  throw 'Expected a single Android architecture or a complete universal build.'
+if (($abis | Sort-Object -Unique) -join ',' -ne 'arm64-v8a,armeabi-v7a,x86,x86_64') {
+  throw 'Only a universal APK with all four supported Android architectures can be released.'
 }
 # Check the packaged files as well as the manifest. A stale prebuild or cached
 # release bundle can otherwise leave a correctly named APK with older content.
@@ -34,19 +32,6 @@ try {
       ($embedded.extra.releaseNotes.Trim() -replace "\r\n", [char]10) -cne ($notes.Trim() -replace "\r\n", [char]10) -or
       !$archive.GetEntry('assets/index.android.bundle').Length) {
     throw 'The embedded version, release notes or JavaScript bundle failed verification.'
-  }
-  $libs = @($archive.Entries | Where-Object { $_.FullName -match '^lib/[^/]+/[^/]+\.so$' })
-  foreach ($abi in $abis) {
-    foreach ($required in @('libreactnative.so', 'libexpo-modules-core.so', 'libexpo-sqlite.so')) {
-      if (!$archive.GetEntry("lib/$abi/$required").Length) { throw "Missing $required for $abi." }
-    }
-  }
-  $compressed = @($libs | Where-Object { $_.CompressedLength -ne $_.Length })
-  if ($abis.Count -eq 1 -and $compressed.Count) {
-    throw 'A device-specific APK must store native libraries uncompressed.'
-  }
-  if ($abis.Count -gt 1 -and $compressed.Count -ne $libs.Count) {
-    throw 'The universal APK must use compressed native libraries.'
   }
 } finally { $archive.Dispose() }
 
@@ -71,7 +56,7 @@ try {
   & (Join-Path $buildTools 'zipalign.exe') -c -P 16 4 $pending
   if ($LASTEXITCODE) { throw 'APK alignment check failed.' }
   & node (Join-Path $PSScriptRoot 'check-package-size.mjs') $pending
-  if ($LASTEXITCODE) { throw 'APK exceeds the size limit.' }
+  if ($LASTEXITCODE) { throw 'Universal APK validation failed.' }
   [IO.File]::Move($pending, $output)
   Get-FileHash -LiteralPath $output -Algorithm SHA256 | Format-List Hash, Path
 } finally {

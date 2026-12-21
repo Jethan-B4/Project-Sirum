@@ -12,7 +12,7 @@
 | **Repository** | [Project Sirum](https://github.com/Jethan-B4/Project-Sirum) · develop on `testing`, publish reviewed releases on `master` when requested. |
 | **Runtime** | Expo 58.1.0, React Native, Expo Router, NativeWind v4, SQLite, TypeScript and Node 24. EPUB parsing uses fflate, fast-xml-parser and htmlparser2. |
 | **Environment** | Windows and PowerShell. Find test books and references in `local/`. Use a short path for native builds. |
-| **User features** | [Reader Guide](../guide/reader-guide.md) · [Current changes](./development-progress.md#v180-android-release) · [Optional Google sync](./cloud-sync.md) |
+| **User features** | [Reader Guide](../guide/reader-guide.md) · [Current changes](./development-progress.md#universal-android-packaging-after-v180) · [Optional Google sync](./cloud-sync.md) |
 | **Distribution** | The updater reads the latest stable GitHub release. [Publication instructions](./android-releases.md#publish-through-github) |
 
 ## 2. Owner's working rules (follow these)
@@ -23,7 +23,8 @@
 4. Run `npx expo lint`, `npx tsc --noEmit`, and `node --test scripts/*.test.mjs` before calling a task done. Check on an Android emulator when a UI behavior can be checked.
 5. Follow `AGENTS.md`: Expo APIs change per SDK, so read the versioned docs (`docs.expo.dev/versions/v58.0.0/`) before using an Expo or RN API. Use `npx expo install` for packages. Never hand-edit generated `android/` or `ios/`. Use `bunx` only if `bun.lock` exists.
 6. The owner sends numbered change lists. Address every item, state how each was verified, and say plainly what could not be verified (no device, iOS, final visuals). Ask a short question only when a fact is truly missing (for example, the credited development location). The owner answered "just use the GitHub repository".
-7. UI details the owner cares about: compact and consistent controls, theme-aware colors, press and hold feedback, responsive layouts (small screens and 140% text), reduced-motion support, and smooth transitions.
+7. **Ship a single universal Android APK per release.** The owner wants about 50 MB or less for the installation itself. Keep all four supported CPUs. Measure the APK, installed app, data and cache separately. Do not produce or publish CPU-specific builds unless the owner changes this decision.
+8. UI details the owner cares about: compact and consistent controls, theme-aware colors, press and hold feedback, responsive layouts (small screens and 140% text), reduced-motion support, and smooth transitions.
 
 **Upgrading to v1.8.0** · Recommend a folder export in Settings → Backups. Keep the original installation. **Reduce book storage** is optional for older extracted imports. [Upgrade instructions](../guide/reader-guide.md#updating-on-android). The local **/spine** and **/source** directory suffixes are source-reading markers. Do not assume each document has extracted text files. Preserve local chapter offsets when changing backup or sync code. The native Android module now also owns persisted file access, shortcut artwork and system notifications. Test these features with a native build.
 
@@ -103,9 +104,9 @@ The owner requested a local signed **v1.8.0** build. Publish only on request, us
 
 ### v1.8.0 signed release
 
-**Local artifacts** · `releases/android/sirum-1.8.0.apk` and four single-ABI APKs · code 11 · built from `testing` at `b499d84` plus release changes. The [release record](./android-releases.md#v180-signed-android-build) includes checksums, in-place upgrade checks and measured installation sizes. Build logs are in `C:/sr140/build-1.8.0-final-<target>.log`. Only distribute the signed files from `releases/android/` after review and authorization.
+**Local release** · `releases/android/sirum-1.8.0.apk` · code 11 · built from `testing` at `b499d84` plus release changes. The [release record](./android-releases.md#v180-signed-android-build) includes checksums, in-place upgrade checks and measured installation sizes. Build logs are in `C:/sr140/build-1.8.0-final-<target>.log`. Only distribute the signed files from `releases/android/` after review and authorization.
 
-Use a native build for PDFs, Android background work and device-specific packaging. A PDF uses one chapter row per page with a zero-based page number in `source_href` and a one-unit range. Keep fixed pages out of text pagination and extraction. Use the [development notes](./development-progress.md#v180-android-release) and [packaging guide](./building-and-packaging.md#device-specific-apks). Keep the original universal filename for v1.7.0 updaters. Newer updaters can prefer an asset for the primary CPU.
+Use a native build for PDFs, Android background work and installation measurements. A PDF uses one chapter row per page with a zero-based page number in `source_href` and a one-unit range. Keep fixed pages out of text pagination and extraction. Use the [development notes](./development-progress.md#v180-android-release) and [packaging guide](./building-and-packaging.md#universal-apk-and-installed-size). The v1.8.0 updater falls back to the universal APK when no CPU-specific files are uploaded. Subsequent versions request only the universal file.
 
 ### v1.7.0 signed release
 

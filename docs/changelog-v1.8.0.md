@@ -19,4 +19,4 @@ Keep Sirum installed and choose **Update**. We recommend **Settings → Backups 
 ## Background work and storage
 
 - Start a backup, restore, sync, import or update download in Sirum, then switch apps. Allow notifications to follow progress. Keep Sirum running until the task finishes. Return to Sirum to install a verified update.
-- Choose the **universal APK** if you are unsure which download fits your device. Smaller packages are available for individual CPU architectures. Install only one APK. Future updates can select a matching package automatically.
+- Use **sirum-1.8.0.apk** for every supported Android device. Keep the app installed and choose **Update**.

@@ -10,7 +10,7 @@ Sirum is an offline reader for EPUB, TXT, Markdown and unlocked PDF files on And
 
 ## Download and updates
 
-Keep your installed copy of Sirum and accept the update when prompted. You can also check in **Settings → About → App updates**. We recommend exporting a reading data backup before updating. Keep your original book files separately. If you download an APK manually, choose the universal file unless you know your device’s CPU architecture. [GitHub Releases](https://github.com/Jethan-B4/Project-Sirum/releases) · [Reader guide](./guide/reader-guide.md#updating-on-android)
+Keep your installed copy of Sirum and accept the update when prompted. You can also check in **Settings → About → App updates**. We recommend exporting a reading data backup before updating. Keep your original book files separately. Each release uses one universal Android APK. For a manual update, download `sirum-<version>.apk`. [GitHub Releases](https://github.com/Jethan-B4/Project-Sirum/releases) · [Reader guide](./guide/reader-guide.md#updating-on-android)
 
 ## Contact
 

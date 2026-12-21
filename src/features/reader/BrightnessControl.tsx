@@ -1,5 +1,5 @@
 import Slider from '@react-native-community/slider';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import Svg, { Path } from 'react-native-svg';
 import { useState } from 'react';
 import { Platform, Text, View } from 'react-native';
 import { Icon, IconPressable } from '@/components/ui/icon';
@@ -22,7 +22,11 @@ export function BrightnessControl({ preference, devicePercent, onChange }: {
     {(Platform.OS === 'android' || Platform.OS === 'ios') && <IconPressable accessibilityRole="togglebutton" accessibilityState={{ checked: auto }}
       accessibilityLabel="Use device brightness" accessibilityHint="Follows the brightness set by your device"
       className="w-11 h-11 items-center justify-center" onPress={() => onChange(auto ? readerBrightnessPercent(devicePercent ?? 100) : 'auto')}>
-      <MaterialCommunityIcons name="brightness-auto" size={25} color={auto ? accent.hex : colors.mu} />
+      <Svg width={25} height={25} viewBox="0 0 24 24" fill="none" stroke={auto ? accent.hex : colors.mu}
+        strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+        <Path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5" />
+        <Path d="M8.3 17 12 7l3.7 10m-6.2-3.2h5" />
+      </Svg>
     </IconPressable>}
   </View>;
 }

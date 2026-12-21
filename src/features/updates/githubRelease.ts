@@ -25,14 +25,12 @@ export function compareVersions(version: string, installed: string) {
   return version.split('.').map((part, i) => Number(part) - current[i]).find(n => n !== 0) ?? 0;
 }
 
-export function availableApk(release: GitHubRelease, installed: string, architectures?: readonly string[] | null): ReleaseApk | null {
+export function availableApk(release: GitHubRelease, installed: string): ReleaseApk | null {
   if (release.draft || release.prerelease) return null;
   const version = release.tag_name?.replace(/^v/, '') ?? '';
   if (compareVersions(version, installed) <= 0) return null;
 
-  const abi = architectures?.find(value => ['arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86'].includes(value));
-  const specific = `sirum-${version}-${abi}.apk`;
-  const name = abi && release.assets?.some(asset => asset.name === specific) ? specific : `sirum-${version}.apk`;
+  const name = `sirum-${version}.apk`;
   const url = `https://github.com/${repository}/releases/download/${release.tag_name}/${name}`;
   const apk = release.assets?.find(asset => asset.name === name && asset.browser_download_url === url);
   if (apk?.state !== 'uploaded' || !Number.isSafeInteger(apk.size) || apk.size <= 0 ||
