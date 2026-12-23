@@ -5,7 +5,7 @@ Sirum is an offline reader for EPUB, TXT, Markdown and unlocked PDF files on And
 ## Reading with Sirum
 
 - Read with the publisher’s typography and spacing, or choose your own fonts, colors and layout.
-- Search and annotate reflowable books. Zoom into PDF pages and bookmark your place.
+- Search and annotate reflowable books. Zoom into PDF pages and bookmark your place. On Android 15 or newer, you can also search and highlight PDFs with embedded text.
 - Find instructions in **Settings → Help** or the [reader guide](./guide/reader-guide.md).
 
 ## Download and updates

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { pageIndex, paginate } from '../src/text/pagination.ts';
 import { plainLinks, resolveBookLink } from '../src/text/links.ts';
 import { createBookSearch } from '../src/features/reader/searchBook.ts';
+import { loadAnnotationPreviews, snippetKey } from '../src/features/reader/annotationPreviews.ts';
 import { readText } from '../src/formats/txt/readText.ts';
 import { SettingDefaults, SettingKeys, transitionChoices } from '../src/lib/settingsKeys.ts';
 
@@ -97,4 +98,35 @@ test('screen and page settings default independently to fade and retain the off 
   assert.equal(SettingDefaults[SettingKeys.motionStyle], 'fade');
   assert.equal(SettingDefaults[SettingKeys.readerTransition], 'fade');
   assert.deepEqual(transitionChoices.map(([key]) => key), ['fade', 'lazy', 'slide', 'pop', 'none']);
+});
+
+test('annotation previews publish early, reuse partial work and distinguish overlapping PDF offsets', async () => {
+  const chapters = [0, 1].map(i => ({ chapter_index: i, start_offset: i }));
+  const marks = [0, 0, 1].map((chapter_index, i) => ({
+    id: String(i), chapter_index, start_offset: i === 1 ? 5 : 1, end_offset: i === 1 ? 8 : 4,
+  }));
+  const reads = [];
+  const read = async i => { reads.push(i); return [' red sky', 'sun'][i]; };
+  let cache = {};
+  const load = cancelled => loadAnnotationPreviews(chapters, marks, cache, read, cancelled, next => { cache = next; });
+  await load(() => !!cache[snippetKey(marks[0])]);
+  assert.deepEqual(reads, [0]);
+  assert.deepEqual(Object.values(cache), ['red', 'sky']);
+  await load(() => false);
+  await load(() => false);
+  assert.deepEqual(reads, [0, 1]);
+  assert.equal(cache[snippetKey(marks[2])], 'sun');
+});
+
+test('a failed preview does not hide other chapters or prevent retry on reopen', async () => {
+  const chapters = [0, 1].map(i => ({ chapter_index: i, start_offset: i }));
+  const marks = chapters.map(({ chapter_index: i }) => ({
+    id: String(i), chapter_index: i, start_offset: i, end_offset: i + 1,
+  }));
+  let cache = {};
+  const load = read => loadAnnotationPreviews(chapters, marks, cache, read, () => false, next => { cache = next; });
+  await load(async i => { if (!i) throw Error('unavailable'); return 'B'; });
+  assert.deepEqual(Object.values(cache), ['B']);
+  await load(async i => { assert.equal(i, 0); return 'A'; });
+  assert.equal(cache[snippetKey(marks[0])], 'A');
 });

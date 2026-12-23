@@ -116,7 +116,7 @@ Implementation tracking lives in `development-progress.md`. Compared with this p
 | **EPUB** | **Primary.** Gets the most design and testing effort. | Unzip, parse OPF/TOC, extract each spine item to normalized text, one chapter per readable spine item (see 5.2) | Supports common publisher typography and local illustrations. DRM, fixed-layout books and full CSS layout are outside scope |
 | **TXT** | Secondary, and the simplest. Used as the first "walking skeleton" to validate the pipeline. | Decode (with encoding detection), normalize, treat the file as a single chapter | Messy encodings; no chapters, so chapter percentage falls back to book percentage |
 | **Markdown** | Available in v1.8.0 | Format one chapter on demand using marked and the EPUB presentation pipeline | Large files fall back to source text. Images use alt text. |
-| **PDF** | Available in v1.8.0 | Render original pages on demand through the operating system (see 5.4) | No text search, reflow, highlighting or password entry |
+| **PDF** | Available in v1.8.0 | Render original pages on demand through the operating system (see 5.4) | Text view and links require Android 15 or newer. No OCR or password entry. |
 
 ### 2.3 What syncs (decided: Option A, metadata only)
 
@@ -674,11 +674,11 @@ A text file is treated as a **single chapter**. Chapter percentage falls back to
 
 Markdown uses the existing marked dependency and the EPUB chapter renderer. Web links retain their ranges. Local links keep their labels, external images use alt text and raw HTML is escaped. Files over 1,048,576 normalized UTF-16 units fall back to source text to bound parser overhead. The reader and search share the same offsets. There is no extracted text copy.
 
-### 5.4 PDF in v1.8.0
+### 5.4 PDF in v1.8.1
 
 Use the platform renderer on a seekable original. Store a small thumbnail and a one-unit chapter range per page. Render only the current page, its neighbors and requested previews. Keep page images in bounded session cache. The image layer bypasses text pagination so an exact page turn does not introduce a blank viewport.
 
-Use the shared page slider, contents list, image zoom, bookmarks, history, backup and sync. A bookmark points to a zero-based page and an offset of zero within that page. Scanned pages can be viewed. Fixed-layout text search, selection, highlighting, OCR and password entry are outside the current implementation.
+Use the shared page slider, contents list, image zoom, bookmarks, history, backup and sync. A bookmark points to a zero-based page and an offset of zero within that page. Scanned pages can be viewed. In v1.8.1 Android 15 and newer can also expose the text layer and links. Keep the printed image for Original and reuse the shared passage renderer for Text. Search and annotation previews can read the text layer without rendering images. Keep page-local selection offsets separate from the page number. OCR and password entry remain out of scope.
 
 ### 5.5 Shared normalization
 

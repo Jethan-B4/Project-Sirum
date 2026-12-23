@@ -19,6 +19,7 @@ import type { BookmarkRow } from '@/db/repositories/bookmarks';
 import type { HighlightRow } from '@/db/repositories/highlights';
 import type { ReaderChapter } from './types';
 import { decodeHighlightStyle } from './textSelection';
+import { loadAnnotationPreviews, snippetKey } from './annotationPreviews';
 
 function AnnotationOptionsButton({ expanded, onOpen }: { expanded: boolean; onOpen(x: number, y: number, bottom: number): void }) {
   const trigger = useRef<React.ComponentRef<typeof View>>(null);
@@ -27,10 +28,6 @@ function AnnotationOptionsButton({ expanded, onOpen }: { expanded: boolean; onOp
     className="h-11 w-11 items-center justify-center">
     <Icon name="ellipsis-vertical" size={18} tone="muted" />
   </IconPressable>;
-}
-
-function snippetKey(h: HighlightRow) {
-  return h.id + '/' + h.start_offset + '/' + h.end_offset;
 }
 
 type Tab = 'toc' | 'ann' | 'bm';
@@ -137,34 +134,10 @@ export function ContentsPanel({
   useEffect(() => {
     if (!visible || tab !== 'ann') return;
     let cancelled = false;
-    (async () => {
-      const next: Record<string, string> = {};
-      const grouped = new Map<number, HighlightRow[]>();
-      for (const highlight of highlights) {
-        const key = snippetKey(highlight);
-        if (key in snippetCache.current) {
-          next[key] = snippetCache.current[key];
-          continue;
-        }
-        const group = grouped.get(highlight.chapter_index) ?? [];
-        group.push(highlight);
-        grouped.set(highlight.chapter_index, group);
-      }
-      for (const [index, group] of grouped) {
-        if (cancelled) return;
-        const row = chapters[index];
-        if (!row) continue;
-        const text = await readChapter(row.chapter_index).catch(() => null);
-        if (cancelled) return;
-        if (text == null) continue;
-        for (const highlight of group) {
-          const start = Math.max(0, highlight.start_offset - row.start_offset);
-          const end = Math.max(start, highlight.end_offset - row.start_offset);
-          next[snippetKey(highlight)] = text.slice(start, end).trim();
-        }
-      }
-      if (!cancelled) { snippetCache.current = next; setSnippets(next); }
-    })();
+    void loadAnnotationPreviews(chapters, highlights, snippetCache.current, readChapter, () => cancelled, next => {
+      snippetCache.current = next;
+      setSnippets(next);
+    });
     return () => { cancelled = true; };
   }, [chapters, highlights, readChapter, tab, visible]);
 

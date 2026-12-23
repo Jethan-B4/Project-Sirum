@@ -2,25 +2,35 @@
 
 *Last updated December 23, 2026* · [Development plan](./offline-reader-dev-plan.md) · [Reader Guide](../guide/reader-guide.md)
 
+## v1.8.1 Android release
+
+**Android code 12** · [Release notes](./changelog-v1.8.1.md) · [Signed universal APK, checksum and verification](./android-releases.md#v181-signed-android-build) · [Upgrade guide](../guide/reader-guide.md#updating-on-android)
+
+- Packaged the reader patch and universal size improvements. The APK decreased from 54.41 to 46.89 MB. On an Android API 37 x86-64 emulator, installation size fell from 93.9 to 81.6 MB with the same four linked books. The 50 MB installation goal remains open.
+- The signed upgrade preserved PDF page 2, its bookmark and the existing backup folder. Comparing the two exports showed identical book, position, bookmark, highlight, category and membership records. The timestamp changed and the second export included the library order selected during testing.
+- The release opened its embedded notes in About. PDF search returned four results with both filters enabled. Six sampled frames from a jump from Original page 2 to the page 3 result showed the destination as the first Text view. No intervening Text page 2 appeared in those frames.
+- Paged TXT with Lora preserved line order across forward and reverse turns. A repeat export kept the saved text position, PDF bookmark, PDF highlight and both book settings. A faint one-pixel edge remains visible at high magnification with Lora. See the [signed reader checks](./android-releases.md#upgrade-test-from-v180).
+- TypeScript, Expo lint, 128 automated tests and all six migrations passed. The new tests cover interrupted preview loading, cached results and retry after read failures. The [packaging checklist](./building-and-packaging.md) covers the remaining device tests.
+
 ## Reader patch after v1.8.0
 
-Development only. The [reader guide](../guide/reader-guide.md#reader-changes-in-development) covers the new controls. The signed v1.8.0 APK and release notes are unchanged.
+The [reader guide](../guide/reader-guide.md#changes-in-v181) covers the new controls in [v1.8.1](./changelog-v1.8.1.md). The signed v1.8.0 APK and release notes are unchanged.
 
 - Paged turns, slider previews and text jumps share boundaries calculated from native line, image and footer measurements. Virtualized chunks keep estimates until mounted. Short pages use a trailing spacer to align the last page.
 - PDF Original keeps the image view mounted between turns. The reader retains the current page for a pending turn and waits 220 ms before showing progress. Text view uses the shared passage component. The native module reads PDF text and link rectangles on Android API 35+ and uses PDFKit on iOS. Search and annotation snippets skip bitmap rendering. Pages without text fall back to Original. There is no OCR. Extracted text and the ordering of complex layouts depend on the platform.
 - PDF bookmarks and resume retain the original one-unit page index. Highlights store the page index and a UTF-16 range relative to that page’s base. Always use the annotation’s page index when navigating. Text offsets from different pages can overlap. No schema change or book reimport is needed.
 - Markdown headings accept fragment links, including duplicate names with numeric suffixes. Common web and contact addresses use the existing link preview. TXT and Markdown retain their existing selection, note and style controls.
-- Search supports case and Unicode whole-word filters. It shares in-flight reads, remembers up to four completed result sets and visits matching chapters directly when narrowing a complete search. The text budget remains 512 chapters and 1,048,576 UTF-16 units. The 200-line cap still applies.
+- Search supports case and Unicode whole-word filters. It shares in-flight reads, remembers up to four completed result sets and visits matching chapters directly when narrowing a complete search. The text budget remains 512 chapters and 1,048,576 UTF-16 units. The 200-line cap still applies. Annotation previews read each highlighted chapter once and show the first result immediately. Subsequent updates are batched. Reopening reuses completed previews and retries failed reads.
 - The More button handles the Contents swipe without blocking press feedback. Common rectangular controls use bounded Android ripples. The highlight actions menu has a fixed Back row and scrollable actions. Appearance and Reader each offer five animation choices. Screen style stays on the device. Page style and per-book settings participate in reading-data backups.
-- Added Alegreya Sans, Neuton and Lora from Google Fonts with OFL notices. The three font files total 540,628 bytes before compression. The universal installation target still needs a fresh release-mode measurement.
+- Added Alegreya Sans, Neuton and Lora from Google Fonts with OFL notices. The three font files total 540,628 bytes before compression. See the release measurements above.
 
 ### Reader patch verification
 
 - TypeScript, Expo lint, 126 Node tests, all six migrations and the whitespace check passed. The Android universal debug build ran on an isolated API 37 emulator. The test library contained one linked EPUB, PDF, TXT and Markdown file each.
 - A Markdown link preview opened the matching final heading and **Go to passage** revealed its text. A separate regression test checks that a full-screen cover cannot push its bottom margin onto a blank page.
 - A 500-line TXT fixture exposed a missing line when hiding the status bar changed the available height. Paged mode now keeps the top inset stable while the controls toggle. After the fix, consecutive screenshots showed lines 001–037, 038–077, 078–117, 118–157 and 158–197. Turning back from page three showed 038–077 again. Holding More showed a circle clear of the adjacent Aa button.
-- In PDF Original, an embedded link opened the confirmation dialog. Swiping turned the page, search found four matching lines, and choosing a result opened Text on page three. A long press opened selection, More and Back worked, and the saved highlight appeared. The search jump briefly showed the previous page in Text. A subsequent change commits the view switch with the destination. A visual recheck of that transition is pending.
-- Remaining checks include iOS compilation and PDFKit behavior, fallback on Android below API 35, physical-device animation timing and release-mode installed size.
+- In PDF Original, an embedded link opened the confirmation dialog. Swiping turned the page, search found four matching lines, and choosing a result opened Text on page three. A long press opened selection, More and Back worked, and the saved highlight appeared. The search jump briefly showed the previous page in Text. A subsequent change commits the view switch with the destination. See the signed upgrade test above for the follow-up.
+- Remaining checks include iOS compilation and PDFKit behavior, fallback on Android below API 35, physical-device animation timing and ARM installation size.
 
 ## Universal Android packaging after v1.8.0
 

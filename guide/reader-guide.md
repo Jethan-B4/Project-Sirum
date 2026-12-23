@@ -2,15 +2,16 @@
 
 *Read EPUB, TXT, Markdown and unlocked PDF files offline.*
 
-*Android v1.8.0.* New here? Start with [your first book](#open-your-first-book). Upgrading? Check [storage](#check-storage), [home screen titles](#android-home-screen) and [optional sync](#sync-with-google).
+*Android v1.8.1.* New here? Start with [your first book](#open-your-first-book). Upgrading? Check [storage](#check-storage), [home screen titles](#android-home-screen) and [optional sync](#sync-with-google).
 
 [First book](#open-your-first-book) · [Reading](#reading-flow) · [Notes](#highlights-and-notes) · [Library](#importing-and-organizing-books) · [Backups](#import-history-storage-and-backups) · [Sync](#sync-with-google) · [Themes](#appearance) · [Display](#reading-display) · [Updates](#updating-on-android)
 
-## Reader changes in development
+## Changes in v1.8.1
 
-These controls require the next native build. The signed v1.8.0 package still opens PDFs as images.
+- **Paged reading** · Pages fit complete lines. Tap the center to show or hide the controls without moving the next line to another page. Ready pages skip the loading indicator.
+- **Appearance** · Try Alegreya Sans, Lora or Neuton under **Aa → Typography**. Choose the screen animation in **Settings → Appearance** and the page animation under **Settings → Reader**. See [Appearance](#appearance).
 
-- **PDF** · Tap the center and open **Aa → PDF view**. **Original** preserves the printed layout and zoom. Tap an embedded link to preview its target. **Text** uses your reading font, colors, spacing and margins. Hold a word to highlight, underline, copy or add a note. Open **More → Contents → Annotations** to revisit it. A search result or annotation switches to Text automatically. Switch back to Original for diagrams and complex layouts. Bookmarks and resume use the original page number.
+- **PDF** · Tap the center and open **Aa → PDF view**. **Original** preserves the printed layout and zoom. Tap an embedded link to preview its target. **Text** uses your reading font, colors, spacing and margins. Hold a word to highlight, underline, copy or add a note. Open **More → Contents → Annotations** to revisit it. A search result or annotation switches to Text automatically. Passage previews appear as their pages load. Switch back to Original for diagrams and complex layouts. Bookmarks and resume use the original page number.
 - PDF text and embedded links require the native reader on Android 15 or newer. Text order and spacing depend on the PDF. Scans without embedded text keep their printed view. Sirum does not run OCR. Highlights are visible in Text view and leave the original file untouched.
 - **TXT and Markdown** · Tap web addresses, including those starting with <code>www.</code>, or email and phone links with <code>mailto:</code> and <code>tel:</code>. A Markdown link like <code>[Summary]&#40;#summary&#41;</code> opens a preview of the matching heading. Use **Aa** to change the layout and hold text to annotate it.
 - **Search in book** · Use **Match case** to distinguish “May” from “may” or **Whole words** to skip “maybe”. Switch them off for partial matches. Previous searches can be reused while the panel stays open.
@@ -37,7 +38,7 @@ These controls require the next native build. The signed v1.8.0 package still op
 
 **Importing a whole folder on Android?** Choose **Import → Scan device → Allow access and scan**. Grant access to the folder, review the books and tap **Add to library**. Use **Scan now** to check the folder again.
 
-> **Tip** · Tap the page to show or hide the reading controls. Open **Aa** for fonts, colors and reading flow in text books. In a PDF, use **Zoom in** to see a page in more detail.
+> **Tip** · Tap the page to show or hide the reading controls. Open **Aa** for fonts, colors and reading flow in text books. In a PDF, use **Zoom in** for details or **Aa → PDF view → Text** on supported pages.
 
 ## Reading flow
 
@@ -288,12 +289,12 @@ Allow notifications when prompted to see available updates, download progress, i
 
 ## Updating on Android
 
-**Keep the current app installed.** Choose **Update** over v1.7.0 or an earlier original installation, including one labeled **Sirum Library Transfer**. Uninstalling or using Android’s **Clear storage** can erase your books and reading data. Keep the separate v1.3.0 reader if you need data saved only there.
+**Keep the current app installed.** Choose **Update** over v1.8.0 or an earlier original installation, including one labeled **Sirum Library Transfer**. Uninstalling or using Android’s **Clear storage** can erase your books and reading data. Keep the separate v1.3.0 reader if you need data saved only there.
 
 1. **Before updating**, we recommend a folder backup. In v1.6.0 and later, use **Settings → Backups → Export backup**. In v1.5.0, go to **Settings → Import and storage → Reading data backup → Export backup**. Choose a folder outside the app and check **Last backup**. Keep your original books and any custom artwork separately. [Google sync](#sync-with-google) is optional. Neither method includes book files or covers.
-2. **Install over your current version.** Use **Settings → About → App updates** once the release is published. For a manual update to v1.8.0, choose **sirum-1.8.0.apk**. The same universal file works on all supported Android CPUs. If you previously installed an architecture-specific APK, use the universal file for the next update. If Android asks you to uninstall, cancel and check the package source. Open Sirum and check a recent book and bookmark. A normal update requires no reimport, restore or sign-in.
+2. **Install over your current version.** Use **Settings → About → App updates** once the release is published. For a manual update to v1.8.1, choose **sirum-1.8.1.apk**. The same universal file works on all supported Android CPUs. If you previously installed an architecture-specific APK, use the universal file for the next update. If Android asks you to uninstall, cancel and check the package source. Open Sirum and check a recent book and bookmark. A normal update requires no reimport, restore or sign-in.
 3. **Reclaim space when convenient.** Startup clears stale temporary files and obsolete update downloads. New imports read chapters on demand. Existing extracted chapters stay until you run **Settings → Import and storage → Storage usage → Reduce book storage**. See [Check storage](#check-storage) for the optional step to link your originals.
-4. **After updating**, find exports under **Settings → Backups**. If you sync, update both devices before sharing data for new imports. You can revisit **Settings → About → Last release notes** offline.
+4. **After updating**, find exports under **Settings → Backups**. If you sync, update both devices before sharing the new PDF view, fonts or page transitions. Older versions may reject unfamiliar preferences. You can revisit **Settings → About → Last release notes** offline.
 
 ## Welcome tour
 

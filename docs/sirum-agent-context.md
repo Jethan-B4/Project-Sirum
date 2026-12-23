@@ -8,11 +8,11 @@
 
 | Area | Current reference |
 | --- | --- |
-| **Release** | [v1.8.0](./android-releases.md#v180-signed-android-build) · code 11 · original package `com.jethan44.sirum`. The v1.3.0 reader remains separate. |
+| **Release** | [v1.8.1](./android-releases.md#v181-signed-android-build) · code 12 · original package `com.jethan44.sirum`. The v1.3.0 reader remains separate. |
 | **Repository** | [Project Sirum](https://github.com/Jethan-B4/Project-Sirum) · develop on `testing`, publish reviewed releases on `master` when requested. |
 | **Runtime** | Expo 58.1.0, React Native, Expo Router, NativeWind v4, SQLite, TypeScript and Node 24. EPUB parsing uses fflate, fast-xml-parser and htmlparser2. |
 | **Environment** | Windows and PowerShell. Find test books and references in `local/`. Use a short path for native builds. |
-| **User features** | [Reader Guide](../guide/reader-guide.md) · [Current changes](./development-progress.md#reader-patch-after-v180) · [Optional Google sync](./cloud-sync.md) |
+| **User features** | [Reader Guide](../guide/reader-guide.md) · [Current changes](./development-progress.md#v181-android-release) · [Optional Google sync](./cloud-sync.md) |
 | **Distribution** | The updater reads the latest stable GitHub release. [Publication instructions](./android-releases.md#publish-through-github) |
 
 ## 2. Owner's working rules (follow these)
@@ -26,7 +26,7 @@
 7. **Ship a single universal Android APK per release.** The owner wants about 50 MB or less for the installation itself. Keep all four supported CPUs. Measure the APK, installed app, data and cache separately. Do not produce or publish CPU-specific builds unless the owner changes this decision.
 8. UI details the owner cares about: compact and consistent controls, theme-aware colors, press and hold feedback, responsive layouts (small screens and 140% text), reduced-motion support, and smooth transitions.
 
-**Upgrading to v1.8.0** · Recommend a folder export in Settings → Backups. Keep the original installation. **Reduce book storage** is optional for older extracted imports. [Upgrade instructions](../guide/reader-guide.md#updating-on-android). The local **/spine** and **/source** directory suffixes are source-reading markers. Do not assume each document has extracted text files. Preserve local chapter offsets when changing backup or sync code. The native Android module now also owns persisted file access, shortcut artwork and system notifications. Test these features with a native build.
+**Upgrading to v1.8.1** · Recommend a folder export in Settings → Backups. Keep the original installation. **Reduce book storage** is optional for older extracted imports. [Upgrade instructions](../guide/reader-guide.md#updating-on-android). The local **/spine** and **/source** directory suffixes are source-reading markers. Do not assume each document has extracted text files. Preserve local chapter offsets when changing backup or sync code. The native Android module now also owns persisted file access, shortcut artwork and system notifications. Test these features with a native build.
 
 Sirum includes persistent import history, storage measurements and local reading-data backups. A dedicated backup directory is selected on the first export or in Settings. Its path and detected backup files are available under Settings → Backups. The versioned format matches reimported books by content hash. See the [reader guide](../guide/reader-guide.md#import-history-storage-and-backups).
 
@@ -41,7 +41,7 @@ Sirum includes persistent import history, storage measurements and local reading
 | `guide/reader-guide.md` | User-facing reader instructions |
 | `docs/building-and-packaging.md` | Android build, sign, verify, and upgrade-test steps |
 | `docs/android-releases.md` | Release identity, signing continuity, GitHub publishing |
-| `docs/changelog-v1.8.0.md` | Current Android release notes and instructions for existing installations |
+| `docs/changelog-v1.8.1.md` | Current Android release notes and instructions for existing installations |
 
 ## 4. Code map (key files)
 
@@ -98,9 +98,13 @@ Sirum includes persistent import history, storage measurements and local reading
 
 Follow the [build and packaging guide](./building-and-packaging.md) for EAS or local Windows packaging, signing and verification. Release APKs use `sirum-<version>.apk` regardless of the Android application ID.
 
-The owner requested a local signed **v1.8.0** build. Publish only on request, using the [versioned release notes](./changelog-v1.8.0.md). Keep public instructions in the [Reader Guide](../guide/reader-guide.md).
+The owner requested a local signed **v1.8.1** build. Publish only on request, using the [versioned release notes](./changelog-v1.8.1.md). Keep public instructions in the [Reader Guide](../guide/reader-guide.md).
 
 ## 9. Testing notes
+
+### v1.8.1 signed release
+
+**Local release** · `releases/android/sirum-1.8.1.apk` · code 12 · built from `testing` at `83a7033` plus the release changes. See the [release record](./android-releases.md#v181-signed-android-build) for the checksum, signed upgrade and storage tests. The single universal APK is 46.89 MB. Android reported 81.6 MB for the installation on API 37 x86-64. Keep the 50 MB installed goal open. Build log at `C:/sr140/build-1.8.1.log`.
 
 ### v1.8.0 signed release
 
@@ -128,7 +132,7 @@ The final incremental build log is `C:/sr140/build-1.7.0-final.log`. Include `sr
 
 | Location | Status |
 | --- | --- |
-| `C:/sr140` | Reused for **v1.5.0** with the same dependencies. The release workspace has since been reused for v1.6.0, v1.7.0 and v1.8.0. The 1.4.0 logs and rejected startup build are historical. Never distribute the rejected APK. |
+| `C:/sr140` | Reused for **v1.5.0** with the same dependencies. The release workspace has since been reused for v1.6.0, v1.7.0, v1.8.0 and v1.8.1. The 1.4.0 logs and rejected startup build are historical. Never distribute the rejected APK. |
 | `C:/sr140/build-1.5.0.log` | Successful offline Gradle build. The Room constructor survived R8. The signed APK in the repository is the distribution copy. |
 | `%TEMP%/sirum150-*`, `SirumQA150.txt`, `Illustrated150.epub` | Disposable emulator logs, screenshots and two synthetic test books. Leave file cleanup to the owner. |
 | Earlier workspaces | No changes to `C:/srbqa1`, `C:/sr120`, `C:/sr130` or `C:/sr130-native-before-131`. Their historical notes follow. |
