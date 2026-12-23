@@ -25,12 +25,27 @@ function markdown(text: string) {
   renderer.html = token => /^<br\s*\/?\s*>$/i.test(token.text) ? '<br>' : escape(token.text);
   renderer.image = token => escape(token.text);
   renderer.link = function (token) {
-    return /^https?:\/\//i.test(token.href)
+    return /^(?:https?:\/\/|mailto:|tel:|#)/i.test(token.href)
       ? Renderer.prototype.link.call(this, token) : this.parser.parseInline(token.tokens);
   };
   renderer.tablecell = function (cell) { return this.parser.parseInline(cell.tokens) + '  '; };
   renderer.checkbox = token => token.checked ? '☑ ' : '☐ ';
-  return extractChapterHtml(marked.parse(text, { async: false, renderer, gfm: true }));
+  const result = extractChapterHtml(marked.parse(text, { async: false, renderer, gfm: true }));
+  // Derive fragment names from visible headings without altering stored offsets.
+  const used = new Map<string, number>();
+  for (const row of result.navigation.paragraphs ?? []) {
+    if (!row.heading) continue;
+    const end = result.text.indexOf('\n', row.offset);
+    const label = result.text.slice(row.offset, end < 0 ? undefined : end);
+    const base = label.trim().toLowerCase().replace(/[^\p{L}\p{N}\p{M}\s_-]/gu, '').replace(/\s+/g, '-');
+    let slug = base;
+    let suffix = used.get(base) ?? 1;
+    while (used.has(slug)) slug = base + '-' + suffix++;
+    used.set(base, suffix);
+    if (slug !== base) used.set(slug, 1);
+    result.navigation.anchors.push([slug, row.offset]);
+  }
+  return result;
 }
 
 export function readText(bytes: Uint8Array, format: 'txt' | 'md') {

@@ -1,3 +1,4 @@
+import { RippleButton } from '@/components/ui/RippleButton';
 import { useTranslate } from '@/features/settings/useTranslate';
 import { ThemedScrollView as ScrollView } from '@/components/ui/ThemedScrollView';
 import { useScrollIndicator } from '@/features/settings/SettingsProvider';
@@ -143,7 +144,7 @@ export function ReaderSelectionPopup({
   const above = (points.start?.top ?? anchor.y) - 24 - popupHeight;
   const below = (points.end?.bottom ?? anchor.y) + 24;
   const top = Math.max(minTop, Math.min(above >= minTop ? above : below, bottom - popupHeight));
-  const popupWidth = Math.min(more ? 248 : 350, width - insets.left - insets.right - 16);
+  const popupWidth = Math.min(more ? 208 : 350, width - insets.left - insets.right - 16);
   const center = (points.start && points.end) ? (points.start.x + points.end.x) / 2 : anchor.x;
   const left = Math.max(insets.left + 8, Math.min(center - popupWidth / 2, width - insets.right - 8 - popupWidth));
 
@@ -162,13 +163,13 @@ export function ReaderSelectionPopup({
               style={{ minHeight: compactNote ? 40 : 56, maxHeight: 120, textAlignVertical: 'top' }} className="my-2 font-ui text-base text-tx" />
           </ScrollView>
             <View className="flex-row justify-end">
-              <Pressable accessibilityRole="button" disabled={busy} onPress={cancel} className={`min-h-11 justify-center px-3 ${pressFeedback}`}>
+              <RippleButton accessibilityRole="button" disabled={busy} onPress={cancel} className={`min-h-11 justify-center px-3 ${pressFeedback}`}>
                 <Text className="font-ui text-mu">{t('Cancel')}</Text>
-              </Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel="Save note" disabled={busy} onPress={() => onSave(draftNote)}
+              </RippleButton>
+              <RippleButton accessibilityRole="button" accessibilityLabel="Save note" disabled={busy} onPress={() => onSave(draftNote)}
                 className={`min-h-11 justify-center px-3 ${pressFeedback}`}>
                 {busy ? <ActivityIndicator color={accent.hex} /> : <Text className="font-ui font-semibold text-accent">{t('Save')}</Text>}
-              </Pressable>
+              </RippleButton>
             </View>
         </View>
       </KeyboardAvoidingView>
@@ -206,8 +207,9 @@ export function ReaderSelectionPopup({
 
   const hideToolbar = dragging || scrolling || (lines.length > 0 && !lines.some(line => line.offset < end && line.offset + line.length > start));
   return (
-    <>{noteEditor}<ReaderOverlay inline visible={!editingNote} onClose={onClose}>
+    <>{noteEditor}<ReaderOverlay inline visible={!editingNote} onClose={more ? () => setMore(false) : onClose}>
         <View pointerEvents="box-none" className="flex-1" onLayout={e => setAvailableHeight(e.nativeEvent.layout.height)}>
+          {more && <Pressable accessibilityLabel="Dismiss more actions" onPress={() => setMore(false)} style={StyleSheet.absoluteFill} />}
           <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
             style={{ position: 'absolute', width: 100, height: 1, opacity: 0, overflow: 'hidden' }}>
             <Text style={{ fontFamily, fontSize: 20 }} allowFontScaling={false} onTextLayout={e => {
@@ -229,9 +231,14 @@ export function ReaderSelectionPopup({
           <View accessibilityViewIsModal={!hideToolbar} accessibilityElementsHidden={hideToolbar} importantForAccessibility={hideToolbar ? "no-hide-descendants" : "auto"} pointerEvents={busy || hideToolbar ? 'none' : 'auto'}
             onLayout={e => setPopupHeight(e.nativeEvent.layout.height)}
             className="absolute overflow-hidden rounded-xl border border-line bg-surface-2 shadow-lg"
-            style={{ top, left, opacity: hideToolbar ? 0 : 1, width: popupWidth, maxHeight: Math.max(1, Math.min(bottom - minTop, more ? Math.max(176, (bottom - minTop) * 0.55) : Infinity)) }}>
-            <ScrollView showsVerticalScrollIndicator={showScrollbar} keyboardShouldPersistTaps="handled" bounces={false}>
-              {more ? <View className="px-2 py-1">
+            style={{ top, left, opacity: hideToolbar ? 0 : 1, width: popupWidth, maxHeight: Math.max(1, Math.min(bottom - minTop, more ? 272 : Infinity)) }}>
+            {more && <View className="flex-row items-center border-b border-line">
+              <IconPressable accessibilityRole="button" accessibilityLabel={t('Back')} onPress={() => setMore(false)}
+                className="h-11 w-11 items-center justify-center"><Icon name="chevron-back" size={18} /></IconPressable>
+              <Text className="font-ui text-tx font-semibold text-sm flex-1">{t('More')}</Text>
+            </View>}
+            <ScrollView key={String(more)} showsVerticalScrollIndicator={showScrollbar} keyboardShouldPersistTaps="handled" bounces={false}>
+              {more ? <View>
                 <Action label={t(showExcerpt ? 'Hide highlight' : 'Show highlight')} onPress={() => { setShowExcerpt(value => !value); setMore(false); }} />
                 <Action label={t('Select all')} onPress={() => { setMore(false); onSelectAll(); }} />
                 {apps.map(app => <Action key={'className' in app ? app.kind + app.packageName + app.className : app.kind}
@@ -240,19 +247,18 @@ export function ReaderSelectionPopup({
                 {canSpeak && <Action label={t(speech.speaking ? 'Stop reading' : 'Read aloud')} onPress={speech.toggle} />}
                 <Action label={t('More apps')} onPress={() => onAction('share')} />
                 {onRemove && <Action label={t('Remove highlight')} onPress={onRemove} />}
-                <Action label={t('Back')} onPress={() => setMore(false)} />
               </View> : <>
               <View className="flex-row items-center border-b border-line">
-              <Pressable accessibilityRole="button" accessibilityLabel="Adjust selected passage"
+              <RippleButton accessibilityRole="button" accessibilityLabel="Adjust selected passage"
                 disabled={preparing} onPress={adjustRange} className={`min-h-11 flex-1 flex-row items-center gap-2 px-3 ${pressFeedback}`}>
                 {preparing && <ActivityIndicator size="small" color={accent.hex} />}
                 <Text accessibilityLiveRegion="polite" className="font-ui text-[12px] font-semibold" style={{ color: accent.hex }}>{t(preparing ? 'Preparing…' : 'Adjust range')}</Text>
-              </Pressable>
+              </RippleButton>
                 {!!note && <Disclosure label="Note" expanded={showNote} onPress={() => setShowNote(value => !value)} />}
-                <Pressable accessibilityRole="button" accessibilityLabel="More selection actions" aria-expanded={more}
-                  className={`min-h-11 px-3 justify-center ${pressFeedback}`} onPress={() => setMore(value => !value)}>
+                <IconPressable accessibilityRole="button" accessibilityLabel="More selection actions" aria-expanded={more}
+                  className="h-11 w-11 items-center justify-center" onPress={() => setMore(value => !value)}>
                   <Icon name="ellipsis-vertical" size={20} tone="muted" />
-                </Pressable>
+                </IconPressable>
               </View>
               {showExcerpt && <Text numberOfLines={3} className="px-3 py-1 font-ui text-mu text-[13px]"
                 style={{ textDecorationLine: underline ? 'underline' : 'none' }}>{text.slice(0, 320)}</Text>}
@@ -287,15 +293,15 @@ export function ReaderSelectionPopup({
                 </IconPressable>
               </View>
               <View className="flex-row items-center border-t border-line px-3">
-                <Pressable accessibilityRole="button" accessibilityLabel={t(note ? 'Edit note' : 'Tap to add a note')}
+                <RippleButton accessibilityRole="button" accessibilityLabel={t(note ? 'Edit note' : 'Tap to add a note')}
                   onPress={() => setEditingNote(true)} className={`min-h-11 flex-1 justify-center ${pressFeedback}`}>
                   <Text numberOfLines={1} className="font-ui text-mu text-[14px]">{t(note ? 'Edit note' : 'Tap to add a note')}</Text>
-                </Pressable>
-                <Pressable accessibilityRole="button" accessibilityLabel="Save highlight" disabled={busy}
+                </RippleButton>
+                <RippleButton accessibilityRole="button" accessibilityLabel="Save highlight" disabled={busy}
                   className={`ml-2 min-h-11 justify-center px-2 ${pressFeedback}`} onPress={() => onSave(note)}>
                   {busy && <ActivityIndicator size="small" color={accent.hex} />}
                   <Text className="font-ui font-semibold text-[14px]" style={{ color: accent.hex }}>{t(busy ? 'Saving…' : 'Save')}</Text>
-                </Pressable>
+                </RippleButton>
               </View>
               {showNote && !!note && <Text className="px-3 pb-2 font-ui text-tx">{note}</Text>}
               </>}
@@ -362,10 +368,10 @@ function SelectionHandle({ edge, point, color, opposite, onDrag, onDragging }: {
 }
 
 function Action({ label, detail, onPress, selected }: { label: string; detail?: string; onPress(): void; selected?: boolean }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={detail ? label + ', ' + detail : label}
+  return <RippleButton accessibilityRole="button" accessibilityLabel={detail ? label + ', ' + detail : label}
     aria-selected={selected} onPress={onPress}
     className={`min-h-11 grow items-center justify-center px-2 py-2 ${pressFeedback}`}>
     <Text className={`font-ui text-center text-[13px] ${selected ? 'text-accent font-semibold' : 'text-tx'}`}>{label}</Text>
     {!!detail && <Text className="font-ui text-center text-xs text-mu">{detail}</Text>}
-  </Pressable>;
+  </RippleButton>;
 }

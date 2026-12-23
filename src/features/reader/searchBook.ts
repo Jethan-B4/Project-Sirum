@@ -8,29 +8,50 @@ const BLOCK = 32 * 1024;
 export function createBookSearch(chapters: ReaderChapter[], read: (index: number) => Promise<string>) {
   const cache = new Map<number, string>();
   let remaining = 1024 * 1024;
-  let complete: { term: string; hits: Set<number> } | undefined;
-  return async (query: string, cancelled: () => boolean, publish: (rows: SearchResult[]) => void) => {
-    const term = query.trim();
-    const candidates = complete && term.includes(complete.term) ? complete.hits : undefined;
-    let results: SearchResult[] = [];
-    const skipped = await searchBook(chapters, term, async index => {
-      if (candidates && !candidates.has(index)) return '';
-      const hit = cache.get(index);
-      if (hit !== undefined) return hit;
-      const text = await read(index);
-      if (!cancelled() && text.length <= remaining && cache.size < 512) {
+  // Only finished scans can rule chapters out. Bounded result snapshots also
+  // make backspacing cheap without retaining more chapter bodies.
+  const recent = new Map<string, SearchResult[]>();
+  const pending = new Map<number, Promise<string>>();
+  async function load(index: number) {
+    const hit = cache.get(index);
+    if (hit !== undefined) return hit;
+    const existing = pending.get(index);
+    if (existing) return existing;
+    const request = read(index);
+    pending.set(index, request);
+    try {
+      const text = await request;
+      if (text.length <= remaining && cache.size < 512) {
         remaining -= text.length;
         cache.set(index, text);
       }
       return text;
-    }, cancelled, rows => { results = rows; publish(rows); });
-    // Never exclude chapters using a partial, interrupted or capped result set.
-    if (term && !cancelled() && !skipped && results.length < RESULT_CAP) {
-      complete = { term, hits: new Set(results.map(row => chapters[row.chapterIndex].chapter_index)) };
+    } finally { pending.delete(index); }
+  }
+  return async (query: string, cancelled: () => boolean, publish: (rows: SearchResult[]) => void, options: SearchOptions = {}) => {
+    const term = query.trim();
+    if (!term || cancelled()) return 0;
+    const key = (options.matchCase ? 'C' : 'i') + (options.wholeWords ? 'W' : '-') + term;
+    const exact = recent.get(key);
+    if (exact) { publish(exact); return 0; }
+    let candidates: number[] | undefined;
+    for (const [previous, rows] of recent) {
+      // Whole-word results cannot exclude longer words with the same prefix.
+      if (previous[1] === 'W' || previous[0] !== key[0] || !term.includes(previous.slice(2)) || rows.length === RESULT_CAP) continue;
+      const hits = [...new Set(rows.map(row => row.chapterIndex))];
+      if (!candidates || hits.length < candidates.length) candidates = hits;
+    }
+    let results: SearchResult[] = [];
+    const skipped = await searchBook(chapters, term, load, cancelled, rows => { results = rows; publish(rows); }, options, candidates);
+    if (!cancelled() && !skipped && term.length <= 256) {
+      if (recent.size >= 4) recent.delete(recent.keys().next().value!);
+      recent.set(key, results);
     }
     return skipped;
   };
 }
+
+export type SearchOptions = { matchCase?: boolean; wholeWords?: boolean };
 
 export async function searchBook(
   chapters: ReaderChapter[],
@@ -38,12 +59,16 @@ export async function searchBook(
   readChapter: (index: number) => Promise<string>,
   cancelled: () => boolean,
   publish: (results: SearchResult[]) => void,
+  options: SearchOptions = {},
+  candidates?: number[],
 ) {
   const term = query.trim();
   let skipped = 0;
   if (!term) return skipped;
   const literal = term.replace(/[.*+?^$(){}|[\]\\]/g, '\\$&');
-  const pattern = new RegExp(literal, 'giu');
+  const pattern = new RegExp(literal, options.matchCase ? 'gu' : 'giu');
+  const wordBefore = /[\p{L}\p{M}\p{N}_]$/u;
+  const wordAfter = /^[\p{L}\p{M}\p{N}_]/u;
   const found: SearchResult[] = [];
   let published = 0;
   let lastPublish = 0;
@@ -54,14 +79,19 @@ export async function searchBook(
     published = found.length;
     lastPublish = Date.now();
   }
-  for (const [index, chapter] of chapters.entries()) {
+  for (const index of candidates ?? chapters.keys()) {
+    const chapter = chapters[index];
     if (cancelled()) return skipped;
     let text: string;
     try {
       text = await readChapter(chapter.chapter_index);
     } catch {
       skipped++;
-      continue;
+      text = '';
+    }
+    if (!text && Date.now() - lastYield >= 12) {
+      await new Promise<void>(resolve => setTimeout(resolve, 0));
+      lastYield = Date.now();
     }
     let cursor = 0;
     while (cursor < text.length && !cancelled()) {
@@ -76,6 +106,12 @@ export async function searchBook(
           break;
         }
         const offset = cursor + match.index;
+        const stop = offset + match[0].length;
+        if (options.wholeWords && (wordBefore.test(text.slice(Math.max(0, offset - 2), offset)) ||
+            wordAfter.test(text.slice(stop, stop + 2)))) {
+          pos = offset + (text.codePointAt(offset)! > 0xffff ? 2 : 1);
+          continue;
+        }
         const lineEnd = text.indexOf('\n', offset);
         // Preserve exact offsets for the jump, but allow a preview across short lines.
         const before = text.slice(Math.max(0, offset - 100), offset).replace(/\s+/g, ' ');

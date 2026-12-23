@@ -12,7 +12,7 @@ const pages = [
     ['Which books can I import?', 'Choose a DRM-free EPUB, unlocked PDF, TXT or Markdown (.md) file in Import. Review your selection and tap Add to library. On Android you can also scan a folder.'],
     ['Why did an import fail?', 'Open Import history below the scan or file picker controls to see the filename, time, outcome and reason. For a cloud file, download a local copy first.'],
     ['How do I read Markdown or plain text?', 'Use UTF-8 or UTF-16 with a byte order mark. Save as .md for formatted headings, lists and emphasis, or .txt to keep the original punctuation. Linked images show their description.'],
-    ['Why can’t I search a PDF?', 'PDF pages are displayed as images. Swipe to turn a page, tap Zoom in to inspect it, or add a bookmark. Search and text selection are available in EPUB, Markdown and TXT.'],
+    ['Can I search or highlight a PDF?', 'On Android 15 or later, search a PDF with embedded text or choose Aa → Text to select and highlight passages. Aa → Original returns to the printed page. Scans and older Android devices keep the original view and zoom.'],
   ] },
   { title: 'Library and reading', questions: [
     ['How do I organize several books?', 'Hold a book, then tap more entries. Hold a toolbar icon for its description. Add to keeps other categories. Move to replaces them.'],

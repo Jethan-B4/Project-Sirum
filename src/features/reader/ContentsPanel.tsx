@@ -1,3 +1,4 @@
+import { RippleButton } from '@/components/ui/RippleButton';
 import { useTranslate } from '@/features/settings/useTranslate';
 import { ThemedScrollView as ScrollView, renderThemedScroll } from '@/components/ui/ThemedScrollView';
 import { contentsWidth } from './useContentsEdge';
@@ -11,7 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { contrastText } from '@/lib/color';
-import { Icon, type IconName } from '@/components/ui/icon';
+import { Icon, IconPressable, type IconName } from '@/components/ui/icon';
 import { pressFeedback } from '@/components/ui/press-feedback';
 import { useDismissSwipe } from '@/components/ui/useDismissSwipe';
 import type { BookmarkRow } from '@/db/repositories/bookmarks';
@@ -21,11 +22,11 @@ import { decodeHighlightStyle } from './textSelection';
 
 function AnnotationOptionsButton({ expanded, onOpen }: { expanded: boolean; onOpen(x: number, y: number, bottom: number): void }) {
   const trigger = useRef<React.ComponentRef<typeof View>>(null);
-  return <Pressable ref={trigger} collapsable={false} accessibilityRole="button" accessibilityLabel="Highlight options" aria-expanded={expanded}
+  return <IconPressable ref={trigger} collapsable={false} accessibilityRole="button" accessibilityLabel="Highlight options" aria-expanded={expanded}
     onPress={() => trigger.current?.measureInWindow((x, y, width, height) => onOpen(x + width, y, y + height))}
-    className="h-11 w-11 items-center justify-center active:opacity-70">
+    className="h-11 w-11 items-center justify-center">
     <Icon name="ellipsis-vertical" size={18} tone="muted" />
-  </Pressable>;
+  </IconPressable>;
 }
 
 function snippetKey(h: HighlightRow) {
@@ -70,7 +71,7 @@ export function ContentsPanel({
   /** Jump to a chapter index, optionally at a 0–1 fraction of that chapter. */
   onJumpChapter(index: number, fraction?: number): void;
   /** Jump to a global UTF-16 offset. */
-  onJumpOffset(offset: number): void;
+  onJumpOffset(offset: number, index: number): void;
   onDeleteBookmark(id: string): void;
   onDeleteHighlight(id: string): void;
   onUpdateHighlightNote(id: string, note: string): Promise<boolean>;
@@ -228,10 +229,10 @@ export function ContentsPanel({
           <View {...swipe} className="flex-1">
           {/* Tab bar */}
           <View className="flex-row border-b border-line pt-3">
-            {TABS.filter(([key]) => !fixedPages || key !== 'ann').map(([key, icon, label]) => {
+            {TABS.map(([key, icon, label]) => {
               const on = tab === key;
               return (
-                <Pressable
+                <RippleButton
                   key={key}
                   accessibilityRole="button"
                   accessibilityLabel={t(label)}
@@ -246,7 +247,7 @@ export function ContentsPanel({
                   className={`flex-1 items-center pb-2 border-b-[3px] ${pressFeedback}`}
                   style={{ borderBottomColor: on ? accent.hex : 'transparent' }}>
                   <Icon name={icon} size={20} tone={on ? 'default' : 'muted'} />
-                </Pressable>
+                </RippleButton>
               );
             })}
           </View>
@@ -266,20 +267,20 @@ export function ContentsPanel({
                   className="flex-1 font-ui text-tx text-[14px] py-2 px-2"
                 />
                 {!!query && (
-                  <Pressable
+                  <RippleButton
                     accessibilityRole="button"
                     accessibilityLabel="Clear search"
                     onPress={() => setQuery('')}
                     className={`p-1 ${pressFeedback}`}>
                     <Icon name="close-circle" size={16} tone="muted" />
-                  </Pressable>
+                  </RippleButton>
                 )}
               </View>
               <View className="flex-row gap-1.5">
                 {SORT_LABELS[tab].map(([key, label]) => {
                   const on = sort === key;
                   return (
-                    <Pressable
+                    <RippleButton
                       key={key}
                       accessibilityRole="button"
                       accessibilityState={{ selected: on }}
@@ -294,7 +295,7 @@ export function ContentsPanel({
                         style={{ color: on ? contrastText(accent.hexStrong) : colors.mu }}>
                         {t(label)}
                       </Text>
-                    </Pressable>
+                    </RippleButton>
                   );
                 })}
               </View>
@@ -315,7 +316,7 @@ export function ContentsPanel({
               renderItem={({ item: { ch, index: i } }) => {
                 const on = i === currentIndex;
                 return (
-                  <Pressable
+                  <RippleButton
                     key={ch.chapter_index}
                     onPress={() => {
                       close();
@@ -329,7 +330,7 @@ export function ContentsPanel({
                       style={on ? { color: contrastText(accent.hexStrong) } : undefined}>
                       {ch.title ?? `Chapter ${i + 1}`}
                     </Text>
-                  </Pressable>
+                  </RippleButton>
                 );
               }} />
           ) : tab === 'ann' ? (
@@ -346,29 +347,29 @@ export function ContentsPanel({
                   const { color } = decodeHighlightStyle(h.color);
                   const showHighlight = expanded[h.id + '/highlight'] ?? get(SettingKeys.expandHighlight);
                   const showNote = expanded[h.id + '/note'] ?? get(SettingKeys.expandNote);
-                  const jump = () => { close(); onJumpOffset(h.start_offset); };
+                  const jump = () => { close(); onJumpOffset(h.start_offset, h.chapter_index); };
                   return (
                     <View className="px-4 pb-3 border-b border-line">
                       <View className="flex-row items-center min-h-11 gap-2">
                         <View className="h-4 w-4 rounded-full border border-line" style={{ backgroundColor: color ?? colors.mu }} />
-                        <Pressable accessibilityRole="button" accessibilityLabel={'Open passage in ' + chapterTitle(h.chapter_index)}
+                        <RippleButton accessibilityRole="button" accessibilityLabel={'Open passage in ' + chapterTitle(h.chapter_index)}
                           onPress={jump} className="flex-1 min-h-11 justify-center">
                         <Text numberOfLines={2} className="font-ui text-tx text-[13px] font-semibold">
                           {chapterTitle(h.chapter_index)}
-                        </Text></Pressable>
-                        {!!h.note && <Pressable accessibilityRole="button" accessibilityLabel={showNote ? 'Hide note' : 'Show note'}
+                        </Text></RippleButton>
+                        {!!h.note && <RippleButton accessibilityRole="button" accessibilityLabel={showNote ? 'Hide note' : 'Show note'}
                           accessibilityState={{ expanded: showNote }} className="min-h-11 flex-row items-center gap-1 active:opacity-70"
                           onPress={() => setExpanded(old => ({ ...old, [h.id + '/note']: !showNote }))}>
                           <Text className="font-ui text-[13px] font-semibold text-mu">{t('Note')}</Text>
                           <Icon name={showNote ? 'chevron-down' : 'chevron-forward'} size={15} tone="muted" />
-                        </Pressable>}
+                        </RippleButton>}
                         <AnnotationOptionsButton expanded={menu?.row.id === h.id} onOpen={(x, y, bottom) => {
                           panelRoot.current?.measureInWindow((left, top) => setMenu({ row: h, x: x - left, y: y - top, bottom: bottom - top }));
                         }} />
                       </View>
-                      {showHighlight && <Pressable accessibilityRole="button" onPress={jump} className={pressFeedback}>
+                      {showHighlight && <RippleButton accessibilityRole="button" onPress={jump} className={pressFeedback}>
                         <Text className="text-tx font-serif text-[16px] leading-[21px]">{snippet || 'Selected passage'}</Text>
-                      </Pressable>}
+                      </RippleButton>}
                       {!!h.note && showNote && <Text className="mt-2 border-l-2 pl-2 font-ui text-tx text-[14px]"
                         style={{ borderLeftColor: color ?? colors.ln }}>{h.note}</Text>}
                       {editingId === h.id && (
@@ -376,16 +377,16 @@ export function ContentsPanel({
                           <TextInput value={noteDraft} onChangeText={setNoteDraft} multiline
                             placeholder={t('Add a note')} className="font-ui text-tx text-[14px] rounded-lg border border-line bg-surface px-3 py-2" />
                           <View className="flex-row justify-end gap-3 mt-2">
-                            <Pressable accessibilityRole="button" onPress={() => setEditingId(null)} className={`px-2 py-1 ${pressFeedback}`}>
+                            <RippleButton accessibilityRole="button" onPress={() => setEditingId(null)} className={`px-2 py-1 ${pressFeedback}`}>
                               <Text className="font-ui text-mu text-[13px]">{t('Cancel')}</Text>
-                            </Pressable>
-                            <Pressable accessibilityRole="button" onPress={async () => {
+                            </RippleButton>
+                            <RippleButton accessibilityRole="button" onPress={async () => {
                               if (await onUpdateHighlightNote(h.id, noteDraft)) {
                                 setEditingId(current => current === h.id ? null : current);
                               }
                             }} className={`px-2 py-1 ${pressFeedback}`}>
                               <Text className="font-ui text-[13px]" style={{ color: accent.hex }}>{t('Save note')}</Text>
-                            </Pressable>
+                            </RippleButton>
                           </View>
                         </View>
                       )}
@@ -405,7 +406,7 @@ export function ContentsPanel({
                   const frac = bookmarkFraction(b);
                   return (
                     <View key={b.id} className="flex-row items-center">
-                      <Pressable
+                      <RippleButton
                         className={`flex-1 px-6 py-3.5 ${pressFeedback}`}
                         onPress={() => {
                           close();
@@ -417,14 +418,14 @@ export function ContentsPanel({
                         <Text className="font-ui text-mu text-[13px]">
                           {!fixedPages && frac != null ? `${Math.round(frac * 100)}% of chapter` : 'Bookmark'}
                         </Text>
-                      </Pressable>
-                      <Pressable
+                      </RippleButton>
+                      <RippleButton
                         accessibilityRole="button"
                         accessibilityLabel="Delete bookmark"
                         onPress={() => onDeleteBookmark(b.id)}
                         className={`p-2 mr-2 ${pressFeedback}`}>
                         <Icon name="trash-outline" size={16} tone="muted" />
-                      </Pressable>
+                      </RippleButton>
                     </View>
                   );
                 })
@@ -447,16 +448,16 @@ export function ContentsPanel({
             right: Math.max(8, width - menu.x), width: Math.min(200, displayedWidth - 16),
             ...(height - insets.bottom - menu.bottom < 156 * Math.max(1, fontScale) && menu.y > height / 2
               ? { bottom: height - menu.y } : { top: menu.bottom }) }}>
-            <Pressable accessibilityRole="button" className={`min-h-11 justify-center px-3 ${pressFeedback}`} onPress={() => {
+            <RippleButton accessibilityRole="button" className={`min-h-11 justify-center px-3 ${pressFeedback}`} onPress={() => {
               setExpanded(old => ({ ...old, [menu.row.id + '/highlight']: !menuHighlightVisible }));
               setMenu(undefined);
-            }}><Text className="font-ui text-tx">{t(menuHighlightVisible ? 'Hide highlight' : 'Show highlight')}</Text></Pressable>
-            <Pressable accessibilityRole="button" className={`min-h-11 justify-center px-3 ${pressFeedback}`} onPress={() => {
+            }}><Text className="font-ui text-tx">{t(menuHighlightVisible ? 'Hide highlight' : 'Show highlight')}</Text></RippleButton>
+            <RippleButton accessibilityRole="button" className={`min-h-11 justify-center px-3 ${pressFeedback}`} onPress={() => {
               setNoteDraft(menu.row.note ?? ''); setEditingId(menu.row.id); setMenu(undefined);
-            }}><Text className="font-ui text-tx">{t(menu.row.note ? 'Edit note' : 'Add note')}</Text></Pressable>
-            <Pressable accessibilityRole="button" className={`min-h-11 justify-center px-3 ${pressFeedback}`} onPress={() => {
+            }}><Text className="font-ui text-tx">{t(menu.row.note ? 'Edit note' : 'Add note')}</Text></RippleButton>
+            <RippleButton accessibilityRole="button" className={`min-h-11 justify-center px-3 ${pressFeedback}`} onPress={() => {
               onDeleteHighlight(menu.row.id); setMenu(undefined);
-            }}><Text className="font-ui text-tx">{t('Delete highlight')}</Text></Pressable>
+            }}><Text className="font-ui text-tx">{t('Delete highlight')}</Text></RippleButton>
           </View>
         </View>}
       </View>

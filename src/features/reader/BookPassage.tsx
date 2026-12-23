@@ -24,7 +24,10 @@ type PassageProps = Pick<React.ComponentProps<typeof ChunkedChapter>, 'initialOf
   };
 
 export function BookPassage({ page, fixedPage, style, viewportHeight, coverUri, bookTitle, fallbackTitle, highlights, onSelectHighlight, ...reader }: PassageProps) {
-  const { text, index, nav } = page;
+  const { index } = page;
+  const text = fixedPage ? '' : page.text;
+  const nav = useMemo(() => !fixedPage && page.nav?.pdfTextAvailable
+    ? { ...page.nav, images: undefined } : page.nav, [fixedPage, page.nav]);
   const paragraphs = useMemo(() => nav?.paragraphs?.length ? nav.paragraphs :
     (style.indentParagraphs || style.paragraphSpacing !== 0) ? plainParagraphs(text) : undefined, [nav, style.indentParagraphs, style.paragraphSpacing, text]);
   const chunks = useMemo(() => chunkChapter(index, text, 0, nav?.images, paragraphs), [index, text, nav, paragraphs]);
@@ -34,11 +37,11 @@ export function BookPassage({ page, fixedPage, style, viewportHeight, coverUri, 
     const extra = plain.filter(link => !linksInRange(nav.links, link.start, link.end).length);
     return extra.length ? [...nav.links, ...extra].sort((a, b) => a.start - b.start) : nav.links;
   }, [nav, text]);
-  const embeddedCover = index === 0 && nav?.images?.length === 1 && !text.trim();
+  const embeddedCover = !fixedPage && index === 0 && nav?.images?.length === 1 && !text.trim();
   const fontSize = BASE_FONT_SIZE * style.size / 100;
   const fontFamily = useReadingFont(style.fam, nav?.bookFont, reader.mediaDir);
   return <ChunkedChapter key={fontFamily} {...reader} pageColor={style.bg} chunks={chunks} linkText={text} length={text.length} links={links} linkColor={linkColor(style.bg)}
-    fixedPage={fixedPage ? nav?.images?.[0] : undefined}
+    fixedPage={fixedPage ? nav?.images?.[0] : undefined} pdfLinks={nav?.pdfLinks}
     customCoverUri={coverUri?.includes('/user-cover-') ? coverUri : undefined}
     coverHeight={embeddedCover ? viewportHeight : undefined} paragraphs={paragraphs} publisherStyles={nav?.styles}
     leadingCover={index === 0 && !embeddedCover && coverUri ? { uri: coverUri, label: bookTitle + ' cover', height: viewportHeight } : undefined}

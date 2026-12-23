@@ -7,7 +7,11 @@ export interface BookLink {
 export const PRESENTATION_VERSION = 8 as const;
 export const DEFAULT_PARAGRAPH_GAP_EM = 0.5;
 
+export type PdfLink = { href: string; left: number; right: number; top: number; bottom: number };
+
 export interface ChapterNavigation {
+  pdfLinks?: PdfLink[];
+  pdfTextAvailable?: boolean;
   packageDir?: string;
   links: BookLink[];
   anchors: [string, number][];

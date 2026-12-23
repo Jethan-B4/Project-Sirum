@@ -21,7 +21,7 @@ export default function AboutSettings() {
       </Section>}
       <ProjectLinks />
       <Section title="Privacy" description="Sirum stores your books and reading data locally. Exporting a backup copies reading data to your chosen folder. Google sign-in is optional. Sync now sends reading data and book titles to your Supabase account. Sirum excludes books and covers from sync. Your device backup settings may separately include app files." />
-      <Section title="Licenses" description="Lato, Literata and Atkinson Hyperlegible are bundled for offline reading.">
+      <Section title="Licenses" description="Alegreya Sans, Atkinson Hyperlegible, Lato, Literata, Lora and Neuton are bundled for offline reading.">
         <PrimaryButton ghost label="Reader font licenses" onPress={() => setShowLicenses(true)} />
       </Section>
       <BottomSheet visible={showLicenses} title="Reader font licenses" onClose={() => setShowLicenses(false)}>

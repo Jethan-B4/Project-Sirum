@@ -25,11 +25,14 @@ function RootNavigation() {
   useLauncherBooks();
   const { ready } = useSettings();
   const [fontsReady, fontError] = useFonts({
+    Lora: require('../../assets/fonts/lora/Regular.ttf'),
+    Neuton: require('../../assets/fonts/neuton/Regular.ttf'),
+    AlegreyaSans: require('../../assets/fonts/alegreyasans/Regular.ttf'),
     Lato: require('../../assets/fonts/lato/Regular.ttf'),
     Literata: require('../../assets/fonts/literata/Regular.ttf'),
     AtkinsonHyperlegible: require('../../assets/fonts/atkinsonhyperlegible/Regular.ttf'),
   });
-  const { reduced, duration, bookDuration } = useMotion();
+  const { reduced, duration, bookDuration, style } = useMotion();
   useEffect(() => { if (ready) checkOnLaunch(); }, [ready]);
   useEffect(() => { if (ready) return watchBackupSchedule(); }, [ready]);
   if (!ready || (!fontsReady && !fontError)) return null;
@@ -38,9 +41,11 @@ function RootNavigation() {
     <Stack screenOptions={{ headerShown: false, animation: reduced ? 'none' : 'fade', transitionSpec: stackTiming(duration),
       cardStyle: { backgroundColor: colors.bg } }}>
       <Stack.Screen name="(main)" />
-      <Stack.Screen name="reader/[id]" options={{ animation: reduced ? 'none' : 'slide_from_bottom',
+      <Stack.Screen name="reader/[id]" options={{ animation: reduced ? 'none' : style === 'slide' ? 'slide_from_bottom' : 'fade',
         gestureEnabled: false, transitionSpec: stackTiming(bookDuration),
-        cardStyleInterpolator: reduced ? CardStyleInterpolators.forNoAnimation : CardStyleInterpolators.forVerticalIOS }} />
+        cardStyleInterpolator: reduced ? CardStyleInterpolators.forNoAnimation :
+          style === 'slide' ? CardStyleInterpolators.forVerticalIOS :
+          style === 'pop' ? CardStyleInterpolators.forScaleFromCenterAndroid : CardStyleInterpolators.forFadeFromCenter }} />
     </Stack>
     <UpdatePrompt />
   </View>;

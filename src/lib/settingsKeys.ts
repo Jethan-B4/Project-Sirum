@@ -7,6 +7,11 @@
 // overwrite a real choice the user made on another device. A key that is missing from the
 // table means "the user has not chosen yet" (which is also what triggers the one-time prompts).
 
+export const transitionChoices = [
+  ['fade', 'Fade'], ['lazy', 'Lazy loading'], ['slide', 'Sliding'], ['pop', 'Popping'], ['none', 'None'],
+] as const;
+export type TransitionStyle = typeof transitionChoices[number][0];
+
 export const SettingKeys = {
   // Reader (synced)
   pageLabel: 'reader.pageLabel',
@@ -61,6 +66,7 @@ export const SettingKeys = {
   deviceShowDetails: 'device.showDetails',
   deviceCoverFit: 'device.coverFit',
   deviceSearchHistory: 'device.searchHistory',
+  motionStyle: 'device.motionStyle',
   motionTiming: 'device.motionTiming',
   deviceReaderBrightness: 'device.readerBrightness',
   deviceOnboardingSeen: 'device.onboardingSeen',
@@ -161,7 +167,8 @@ export type TextAlign = 'left' | 'justify';
  * `mar` is horizontal margin as a percentage of the reading width (0–10).
  */
 export interface ReadingStyle extends DividerAppearance {
-  fam: 'lato' | 'literata' | 'atkinson' | 'book' | 'serif' | 'sans' | 'mono' | 'condensed' | 'casual' | 'light';
+  pdfText: boolean;
+  fam: 'lora' | 'neuton' | 'alegreyaSans' | 'lato' | 'literata' | 'atkinson' | 'book' | 'serif' | 'sans' | 'mono' | 'condensed' | 'casual' | 'light';
   wt: 400 | 500 | 700;
   size: number; // percent of base size
   lh: number; // line-height multiplier
@@ -187,7 +194,7 @@ export interface SettingValues {
   [SettingKeys.readerEdgeTaps]: boolean;
   [SettingKeys.expandHighlight]: boolean;
   [SettingKeys.expandNote]: boolean;
-  [SettingKeys.readerTransition]: 'fade' | 'slide' | 'none';
+  [SettingKeys.readerTransition]: TransitionStyle;
   [SettingKeys.readerTransitionSpeed]: 'fast' | 'normal' | 'slow';
   [SettingKeys.readerPercentageMode]: PercentageMode;
   [SettingKeys.readerProgressChapterCount]: boolean;
@@ -230,6 +237,7 @@ export interface SettingValues {
   [SettingKeys.deviceShowDetails]: boolean;
   [SettingKeys.deviceCoverFit]: CoverFit;
   [SettingKeys.deviceSearchHistory]: string[];
+  [SettingKeys.motionStyle]: TransitionStyle;
   [SettingKeys.motionTiming]: 'fast' | 'balanced' | 'relaxed';
   [SettingKeys.deviceReaderBrightness]: BrightnessPreference;
   [SettingKeys.deviceOnboardingSeen]: boolean;
@@ -253,6 +261,7 @@ export function readerBrightnessPercent(value: number) {
 }
 
 export const DEFAULT_READING_STYLE: ReadingStyle = {
+  pdfText: false,
   fam: 'book',
   wt: 400,
   size: 100,
@@ -325,6 +334,7 @@ export const SettingDefaults: SettingValues = {
   [SettingKeys.deviceShowDetails]: true,
   [SettingKeys.deviceCoverFit]: 'crop',
   [SettingKeys.deviceSearchHistory]: [],
+  [SettingKeys.motionStyle]: 'fade',
   [SettingKeys.motionTiming]: 'balanced',
   [SettingKeys.deviceReaderBrightness]: 100,
   [SettingKeys.deviceOnboardingSeen]: false,

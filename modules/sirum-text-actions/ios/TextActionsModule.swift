@@ -1,4 +1,5 @@
 import ExpoModulesCore
+import PDFKit
 import UIKit
 
 public final class TextActionsModule: Module {
@@ -36,6 +37,27 @@ public final class TextActionsModule: Module {
         }
       }
     }.runOnQueue(.main)
+
+    AsyncFunction("pdfPageContent") { (uri: URL, index: Int, links: Bool) -> [String: Any] in
+      guard let document = PDFDocument(url: uri), let page = document.page(at: index) else {
+        throw CocoaError(.fileReadCorruptFile)
+      }
+      var areas = [[String: Any]]()
+      if links, let reference = page.pageRef {
+        let unit = CGRect(x: 0, y: 0, width: 1, height: 1)
+        let transform = reference.getDrawingTransform(.cropBox, rect: unit, rotate: 0, preserveAspectRatio: false)
+        for annotation in page.annotations.prefix(128) {
+          let href: String
+          if let url = annotation.url { href = url.absoluteString }
+          else if let target = annotation.destination?.page { href = String(document.index(for: target)) }
+          else { continue }
+          let rect = annotation.bounds.applying(transform)
+          areas.append(["href": href, "left": rect.minX, "right": rect.maxX,
+                        "top": 1 - rect.maxY, "bottom": 1 - rect.minY])
+        }
+      }
+      return ["text": String((page.string ?? "").prefix(524288)), "links": areas]
+    }
 
     AsyncFunction("pdfPageCount") { (uri: URL) -> Int in
       guard let document = CGPDFDocument(uri as CFURL), document.isUnlocked else { return 0 }

@@ -3,10 +3,10 @@ import { useDates } from './useDates';
 import { ThemeOptions } from './ThemeOptions';
 import React from 'react';
 
-import { Section, SegmentedControl } from '@/components/ui/controls';
+import { Section, SectionLabel, SegmentedControl } from '@/components/ui/controls';
 import { useSettings } from './SettingsProvider';
 import { appFontFamily } from '@/theme/palette';
-import { SettingKeys } from '@/lib/settingsKeys';
+import { SettingKeys, transitionChoices } from '@/lib/settingsKeys';
 import { SettingsPage } from './SettingsPage';
 
 export default function AppearanceSettings() {
@@ -32,9 +32,15 @@ export default function AppearanceSettings() {
         <SegmentedControl options={[[ 'system','System'], ['12','12 hour'], ['24','24 hour']]}
           value={get(SettingKeys.timeFormat)} onChange={v => set(SettingKeys.timeFormat, v)} />
       </Section>
-      <Section title="Screen transitions" description="Timing for screens, tabs, lists and opening or closing books. The device’s reduced-motion preference takes priority.">
+      <Section title="Screen transitions" description="Choose how screens, lists and books open. Lazy loading shows placeholders while content loads. Reduced motion takes priority.">
+        <SectionLabel>Transition style</SectionLabel>
+        <SegmentedControl options={transitionChoices} value={get(SettingKeys.motionStyle)}
+          onChange={v => set(SettingKeys.motionStyle, v)} />
+        {get(SettingKeys.motionStyle) !== 'none' && <>
+        <SectionLabel>Transition speed</SectionLabel>
         <SegmentedControl options={[[ 'fast', 'Quick'], ['balanced', 'Balanced'], ['relaxed', 'Relaxed']]} value={get(SettingKeys.motionTiming)}
           onChange={v => set(SettingKeys.motionTiming, v)} />
+        </>}
       </Section>
       <Section title="Show scrollbars">
         <SegmentedControl options={[[ 'both', 'Both'], ['main', 'Main menu'], ['reader', 'Reader'], ['none', 'Neither']]}

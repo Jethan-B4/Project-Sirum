@@ -1,11 +1,13 @@
+import { RippleButton } from '@/components/ui/RippleButton';
 import { useTranslate } from '@/features/settings/useTranslate';
 import { ThemedScrollView as ScrollView, renderThemedScroll } from '@/components/ui/ThemedScrollView';
 import { useScrollIndicator } from '@/features/settings/SettingsProvider';
 import { ReaderOverlay } from './ReaderOverlay';
 import React, { useEffect, useMemo, useState } from 'react';
-import { FlatList, Pressable, Text, TextInput, View, useWindowDimensions, type TextStyle } from 'react-native';
+import { FlatList, Text, TextInput, View, useWindowDimensions, type TextStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Chip } from '@/components/ui/controls';
 import { Icon, IconButton } from '@/components/ui/icon';
 import { SirumIllustration } from '@/components/ui/sirum-art';
 import { pressFeedback } from '@/components/ui/press-feedback';
@@ -62,48 +64,53 @@ export function SearchOverlay({
   const { width, fontScale } = useWindowDimensions();
   const columns = Math.max(1, Math.floor((width - 40) / ((passageStyle.fontSize ?? 17) * fontScale * 0.58)));
   const prefix = Math.min(96, Math.floor(columns * 0.7));
+  const [matchCase, setMatchCase] = useState(false);
+  const [wholeWords, setWholeWords] = useState(false);
   const [query, changeQuery] = useState('');
   function setQuery(text: string) {
     if (text === query) return;
-    setScan({ query: '', results: [], status: '' });
+    if (text.trim() !== query.trim()) setScan({ query: '', results: [], status: '' });
     changeQuery(text);
   }
 
   const [scan, setScan] = useState({ query: '', results: [] as SearchResult[], status: '' });
-  const results = scan.query === query ? scan.results : [];
-  const status = scan.query === query ? scan.status : 'Searching...';
+  const term = query.trim();
+  const scanKey = JSON.stringify([term, matchCase, wholeWords]);
+  const results = scan.query === scanKey ? scan.results : [];
+  const status = scan.query === scanKey ? scan.status : 'Searching...';
   const search = useMemo(() => visible ? createBookSearch(chapters, readChapter) : null, [visible, chapters, readChapter]);
   useEffect(() => {
-    if (!search || !query.trim()) return;
+    if (!search || !term) return;
     let cancelled = false;
     const timer = setTimeout(() => {
       search(
-        query,
+        term,
         () => cancelled,
         (next) => {
-          if (!cancelled) setScan({ query, results: next, status: 'Searching...' });
+          if (!cancelled) setScan({ query: scanKey, results: next, status: 'Searching...' });
         },
+        { matchCase, wholeWords },
       )
         .then((skipped) => {
           if (cancelled) return;
           setScan((prev) => {
-            const results = prev.query === query ? prev.results : [];
+            const results = prev.query === scanKey ? prev.results : [];
             const status = [
               results.length === RESULT_CAP && `Showing the first ${RESULT_CAP} matching lines. Try a longer phrase to narrow your search.`,
               skipped && 'Some chapters could not be searched.',
             ].filter(Boolean).join(' ');
-            return { query, results, status };
+            return { query: scanKey, results, status };
           });
         })
         .catch(() => {
-          if (!cancelled) setScan(prev => ({ query, results: prev.query === query ? prev.results : [], status: 'Search could not finish.' }));
+          if (!cancelled) setScan(prev => ({ query: scanKey, results: prev.query === scanKey ? prev.results : [], status: 'Search could not finish.' }));
         });
-    }, 120);
+    }, term.length === 1 ? 140 : 85);
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [query, search]);
+  }, [term, search, scanKey, matchCase, wholeWords]);
 
   const submit = () => {
     const q = query.trim();
@@ -130,6 +137,10 @@ export function SearchOverlay({
           )}
         </View>
 
+        <View className="px-4 flex-row flex-wrap">
+          <Chip label="Match case" selected={matchCase} onPress={() => setMatchCase(value => !value)} />
+          <Chip label="Whole words" selected={wholeWords} onPress={() => setWholeWords(value => !value)} />
+        </View>
         {!!query.trim() && <Text accessibilityLiveRegion="polite" className="px-5 pb-2 font-ui text-mu text-sm">
           {results.length === RESULT_CAP ? 'First ' + RESULT_CAP : results.length} {t(results.length === 1 ? 'result' : 'results')}
           {status === 'Searching...' ? ' · ' + t('Searching…') : ''}
@@ -137,19 +148,19 @@ export function SearchOverlay({
         {!query.trim() ? (
           <ScrollView showsVerticalScrollIndicator={showScrollbar} keyboardShouldPersistTaps="handled">
             {history.map((h, i) => (
-              <Pressable
+              <RippleButton
                 key={`${h}-${i}`}
                 onPress={() => setQuery(h)}
                 className={`flex-row items-center gap-5 px-5 py-4 ${pressFeedback}`}
               >
                 <Icon name="time-outline" size={18} tone="muted" />
                 <Text className="font-ui text-tx text-[16px] flex-1">{h}</Text>
-              </Pressable>
+              </RippleButton>
             ))}
             {history.length > 0 && (
-              <Pressable onPress={onClearHistory}  className={`px-5 py-4 ${pressFeedback}`}>
+              <RippleButton onPress={onClearHistory}  className={`px-5 py-4 ${pressFeedback}`}>
                 <Text className="font-ui text-mu text-[13px]">{t('Clear history')}</Text>
-              </Pressable>
+              </RippleButton>
             )}
           </ScrollView>
         ) : results.length === 0 && status !== 'Searching...' ? (
@@ -158,7 +169,7 @@ export function SearchOverlay({
             <Text className="font-ui text-mu">{t(status || 'No matches in this book.')}</Text>
           </View>
         ) : (
-          <FlatList key={query} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}
+          <FlatList key={scanKey} initialNumToRender={8} maxToRenderPerBatch={8} windowSize={5} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}
             ListFooterComponentStyle={status === 'Searching...' ? { flexGrow: 1, minHeight: 60 } : undefined}
             renderScrollComponent={renderThemedScroll} showsVerticalScrollIndicator={showScrollbar}
             ListFooterComponent={
@@ -169,7 +180,7 @@ export function SearchOverlay({
             keyboardShouldPersistTaps="handled"
             keyExtractor={(row) => row.chapterIndex + '-' + row.chapterOffset}
             renderItem={({ item: r }) => (
-              <Pressable
+              <RippleButton
                 onPress={() => {
                   onAddHistory(query.trim());
                   onResult(r);
@@ -185,7 +196,7 @@ export function SearchOverlay({
                   {r.after}
                 </Text>
                 <Text numberOfLines={1} className="font-ui text-[12px] mt-1" style={{ color: passageStyle.color, opacity: 0.8 }}>{r.chapterTitle}</Text>
-              </Pressable>
+              </RippleButton>
             )}
           />
         )}

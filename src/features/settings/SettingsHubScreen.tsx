@@ -1,3 +1,4 @@
+import { RippleButton } from '@/components/ui/RippleButton';
 import { useTranslate } from '@/features/settings/useTranslate';
 import { ThemedScrollView as ScrollView } from '@/components/ui/ThemedScrollView';
 import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
@@ -5,7 +6,7 @@ import { version } from '../../../package.json';
 import { SectionDivider } from '@/components/ui/controls';
 import { SirumLogo } from '@/components/ui/sirum-art';
 import React, { useCallback, useState } from 'react';
-import { BackHandler, Keyboard, Platform, Pressable, Text, TextInput, View } from 'react-native';
+import { BackHandler, Keyboard, Platform, Text, TextInput, View } from 'react-native';
 
 import { AppBar, Screen } from '@/components/chrome/app-bar';
 import { pressFeedback } from '@/components/ui/press-feedback';
@@ -69,7 +70,7 @@ export default function SettingsHubScreen() {
             const category = CATEGORIES.find(item => item.title === page)!;
             const path = [page, section, group].filter((label, i, labels): label is string =>
               !!label && label !== title && labels.indexOf(label) === i);
-            return <Pressable key={page + '/' + title} accessibilityRole="button"
+            return <RippleButton key={page + '/' + title} accessibilityRole="button"
               className={`flex-row items-center gap-4 px-2 py-3.5 border-b border-line ${pressFeedback}`}
               onPress={() => {
                 Keyboard.dismiss();
@@ -83,7 +84,7 @@ export default function SettingsHubScreen() {
                 {!!path.length && <Text className="font-ui text-mu text-[13px]">{path.map(t).join(' › ')}</Text>}
               </View>
               <Icon name="chevron-forward" size={18} tone="muted" />
-            </Pressable>;
+            </RippleButton>;
           })}
         </> : <>
           {CATEGORIES.filter(c => Platform.OS !== 'web' || c.route !== '/settings-backups').map((c) => (
@@ -91,7 +92,7 @@ export default function SettingsHubScreen() {
               {c.route === '/settings-appearance' && <SectionDivider>Reading and appearance</SectionDivider>}
               {c.route === '/settings-import' && <SectionDivider>Storage and account</SectionDivider>}
               {c.route === '/settings-help' && <SectionDivider>Help and information</SectionDivider>}
-              <Pressable
+              <RippleButton
                 accessibilityRole="button"
                 onPress={() => router.push({ pathname: c.route, params: fromReader ? { from: 'reader' } : {} } as Href)}
                 className={`flex-row items-center gap-5 px-2 py-4 ${pressFeedback}`}>
@@ -101,7 +102,7 @@ export default function SettingsHubScreen() {
                   <Text className="font-ui text-mu text-[13px]">{t(c.description)}</Text>
                 </View>
                 <Icon name="chevron-forward" size={18} tone="muted" />
-              </Pressable>
+              </RippleButton>
             </React.Fragment>
           ))}
           <View className="items-center gap-2 py-6">

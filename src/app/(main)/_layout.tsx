@@ -10,10 +10,15 @@ const renderTabBar = (props: BottomTabBarProps) => <BottomNav {...props} />;
 
 export default function MainLayout() {
   const { colors } = useAppTheme();
-  const { duration, reduced } = useMotion();
+  const { duration, reduced, style } = useMotion();
   return (
     <WelcomeTour><Tabs backBehavior="history" tabBar={renderTabBar}
-      screenOptions={{ headerShown: false, lazy: true, animation: reduced ? 'none' : 'fade', transitionSpec: timing(duration),
+      screenOptions={{ headerShown: false, lazy: true, animation: reduced ? 'none' : style === 'slide' ? 'shift' : 'fade',
+        sceneStyleInterpolator: !reduced && style === 'pop' ? ({ current }) => ({ sceneStyle: {
+          opacity: current.progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [0, 1, 0] }),
+          transform: [{ scale: current.progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [0.94, 1, 0.94] }) }],
+        } }) : undefined,
+        transitionSpec: timing(duration),
         sceneStyle: { backgroundColor: colors.bg } }}>
       <Tabs.Screen name="index" />
       <Tabs.Screen name="history" />

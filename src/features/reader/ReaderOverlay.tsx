@@ -4,7 +4,7 @@ import { ReadingDimmer } from '@/components/ui/ReadingDimmer';
 import React, { createContext, useEffect, useLayoutEffect, useState } from 'react';
 import { Animated, BackHandler, Easing, StyleSheet, View } from 'react-native';
 
-export const ReaderMotion = createContext({ duration: 0, slide: false });
+export const ReaderMotion = createContext({ duration: 0, slide: false, pop: false });
 
 // Keep the last visible image or linked passage on screen while its backdrop fades.
 const OverlayContents = React.memo(function OverlayContents({ children }: { visible: boolean; children: React.ReactNode }) {

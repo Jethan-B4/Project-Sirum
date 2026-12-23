@@ -5,10 +5,11 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
+import android.os.Build
 import java.io.File
 import kotlin.math.roundToInt
 
-/** One seekable descriptor and one bounded bitmap per request. No text extraction. */
+/** Open only the requested page. Searching never allocates a bitmap. */
 internal object PdfPages {
   private fun <T> open(context: Context, uri: String, read: (PdfRenderer) -> T): T {
     val descriptor = requireNotNull(context.contentResolver.openFileDescriptor(Uri.parse(uri), "r"))
@@ -20,6 +21,35 @@ internal object PdfPages {
   }
 
   fun count(context: Context, uri: String) = open(context, uri) { it.pageCount }
+
+  fun content(context: Context, uri: String, index: Int, links: Boolean): Map<String, Any> {
+    if (Build.VERSION.SDK_INT < 35) return emptyMap()
+    return open(context, uri) { renderer ->
+      renderer.openPage(index).use { page ->
+        val text = buildString {
+          for (part in page.textContents) {
+            if (length >= 524288) break
+            if (isNotEmpty()) append('\n')
+            append(part.text.take(524288 - length))
+          }
+        }
+        val areas = mutableListOf<Map<String, Any>>()
+        fun add(bounds: List<android.graphics.RectF>, href: String) {
+          for (rect in bounds) {
+            if (areas.size >= 128) return
+            areas.add(mapOf("href" to href,
+              "left" to rect.left / page.width, "right" to rect.right / page.width,
+              "top" to rect.top / page.height, "bottom" to rect.bottom / page.height))
+          }
+        }
+        if (links) runCatching {
+          for (link in page.linkContents) add(link.bounds, link.uri.toString())
+          for (link in page.gotoLinks) add(link.bounds, link.destination.pageNumber.toString())
+        }
+        mapOf("text" to text, "links" to areas)
+      }
+    }
+  }
 
   fun render(context: Context, uri: String, index: Int, target: String, thumbnail: Boolean) =
     open(context, uri) { renderer ->

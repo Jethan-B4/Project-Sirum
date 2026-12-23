@@ -13,7 +13,7 @@ type Drag = {
 export function useSwipeTurn(width: number, enabled: boolean,
   prepare: (step: Direction) => TurnDestination | null,
   immediate: (step: Direction) => void, onStart?: () => void, pageTurn = false) {
-  const { duration, slide } = useContext(ReaderMotion);
+  const { duration, slide, pop } = useContext(ReaderMotion);
   const [progress] = useState(() => new Animated.Value(0));
   const [preview, setPreview] = useState<{ step: Direction; view: ReactNode } | null>(null);
   const drag = useRef<Drag | null>(null);
@@ -72,6 +72,7 @@ export function useSwipeTurn(width: number, enabled: boolean,
     : { opacity: Animated.subtract(1, progress) };
   const previewStyle = slide
     ? { transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [travel, 0] }) }] }
-    : { opacity: progress };
+    : { opacity: progress, transform: pop
+      ? [{ scale: progress.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }] : undefined };
   return { pan, preview, activeStyle, previewStyle, cancel: clear, suppressTap: () => Date.now() - lastSwipe.current < 150 };
 }

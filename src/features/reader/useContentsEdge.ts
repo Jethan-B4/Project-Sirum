@@ -12,7 +12,7 @@ export function contentsWidth(windowWidth: number, saved?: number) {
   return Math.min(max, Math.max(min, Number.isFinite(saved) ? saved! : Math.min(windowWidth * 0.78, 340)));
 }
 
-export function useContentsEdge(enabled: boolean, width: number, top: number, height: number, reduced: boolean, open: () => void, tap: () => void, savedWidth?: number) {
+export function useContentsEdge(enabled: boolean, width: number, top: number, height: number, reduced: boolean, toolbarVisible: boolean, open: () => void, tap: () => void, savedWidth?: number) {
   const [dragging, setDragging] = useState(false);
   if (!enabled && dragging) setDragging(false);
   const [position] = useState(() => new Animated.Value(0));
@@ -37,7 +37,7 @@ export function useContentsEdge(enabled: boolean, width: number, top: number, he
     onUpdate: e => position.setValue(Math.max(0, Math.min(1, -e.translationX / panelWidth))),
     onDeactivate: e => settle(!e.canceled && (-e.translationX > panelWidth / 3 || (e.translationX < -18 && e.velocityX < -500))),
   });
-  const touch = useTapGesture({ enabled, runOnJS: true, maxDistance: 8, onActivate: tap });
+  const touch = useTapGesture({ enabled: enabled && !toolbarVisible, runOnJS: true, maxDistance: 8, onActivate: tap });
   const gesture = useCompetingGestures(pan, touch);
   return { gesture, progress: dragging ? position : undefined, panelWidth, enabled };
 }

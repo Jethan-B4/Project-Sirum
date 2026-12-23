@@ -21,17 +21,18 @@ export function ContentTransition({ loading, placeholder, children }: {
   loading: boolean; placeholder: ReactNode; children: ReactNode;
 }) {
   const focused = useIsFocused();
-  const { duration, reduced } = useMotion();
+  const { duration, reduced, style } = useMotion();
+  const lazy = !reduced && style === 'lazy';
   const [entered, setEntered] = useState(false);
   useFocusEffect(useCallback(() => {
-    if (reduced) return;
+    if (!lazy) return;
     const timer = setTimeout(() => setEntered(true), duration / 2);
     return () => { clearTimeout(timer); setEntered(false); };
-  }, [duration, reduced]));
+  }, [duration, lazy]));
 
-  const pending = loading || (focused && !reduced && !entered);
+  const pending = loading || (focused && lazy && !entered);
   const [reveal] = useState(() => new Animated.Value(0));
-  const [covered, setCovered] = useState(true);
+  const [covered, setCovered] = useState(pending);
   if (pending && !covered) setCovered(true);
   useLayoutEffect(() => {
     if (pending || reduced || !focused) {
@@ -47,7 +48,9 @@ export function ContentTransition({ loading, placeholder, children }: {
 
   return <View style={{ flex: 1, overflow: 'hidden' }}>
     {!loading && <Animated.View pointerEvents={pending ? 'none' : 'auto'} accessibilityElementsHidden={pending}
-      importantForAccessibility={pending ? 'no-hide-descendants' : 'auto'} style={{ flex: 1, opacity: reveal }}>
+      importantForAccessibility={pending ? 'no-hide-descendants' : 'auto'} style={{ flex: 1, opacity: reduced ? 1 : reveal,
+        transform: style === 'pop' ? [{ scale: reveal.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) }] :
+          style === 'slide' ? [{ translateX: reveal.interpolate({ inputRange: [0, 1], outputRange: [20, 0] }) }] : undefined }}>
       {children}
     </Animated.View>}
     {(pending || (covered && focused && !reduced)) && <Animated.View pointerEvents="none"

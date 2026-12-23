@@ -1,7 +1,8 @@
+import { RippleButton } from '@/components/ui/RippleButton';
 import { useTranslate } from '@/features/settings/useTranslate';
 import { ThemedScrollView as ScrollView } from '@/components/ui/ThemedScrollView';
 import React, { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { BrightnessControl } from './BrightnessControl';
 import { ReaderOptionsPopup } from './ReaderOptionsPopup';
 import { Icon, IconButton, IconPressable } from '@/components/ui/icon';
@@ -38,7 +39,8 @@ function StepRow({ label, value, atMin, atMax, onStep }: {
   </View>;
 }
 
-export function DisplayPopup({ visible, toolbarHeight, onClose, style, paged, bookFont, hasOverride, headingDetected, onResetBook, brightness, devicePercent, onBrightness, onPatch }: {
+export function DisplayPopup({ pdf, visible, toolbarHeight, onClose, style, paged, bookFont, hasOverride, headingDetected, onResetBook, brightness, devicePercent, onBrightness, onPatch }: {
+  pdf?: 'available' | 'empty' | 'unsupported';
   visible: boolean; toolbarHeight: number; onClose(): void; style: ReadingStyle; paged: boolean; bookFont: string; hasOverride: boolean; headingDetected: boolean;
   onResetBook(): void; brightness: BrightnessPreference; devicePercent: number | null; onBrightness(value: BrightnessPreference): void; onPatch(patch: Partial<ReadingStyle>): void;
 }) {
@@ -60,18 +62,30 @@ export function DisplayPopup({ visible, toolbarHeight, onClose, style, paged, bo
       <ScrollView showsVerticalScrollIndicator={showScrollbar} key={page} keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, flexShrink: 1 }}
         contentContainerStyle={{ paddingHorizontal: 10, paddingVertical: 4 }}>
         {page === 'main' && <>
+          {pdf ? <>
+            <SectionLabel>PDF view</SectionLabel>
+            {pdf !== 'unsupported' && <SegmentedControl options={[[false, 'Original'], [true, 'Text']]}
+              value={style.pdfText} onChange={pdfText => onPatch({ pdfText })} />}
+            <Text className="font-ui text-mu text-xs py-1">
+              {pdf === 'unsupported' ? 'Text view requires a device with PDF text extraction.' :
+                pdf === 'empty' ? 'This page has no readable text. Showing the original.' :
+                'Text view supports highlights, notes and typography. Original keeps the page layout.'}
+            </Text>
+          </> : <>
           <Text className="text-center font-ui text-mu text-xs mb-1">{t('Reading flow')}</Text>
           <View className="flex-row pb-1 border-b border-line">
             {FLOWS.map(([flow, name, icon]) => {
               const selected = style.flow === flow;
-              return <Pressable key={flow} accessibilityRole="radio" aria-checked={selected} accessibilityLabel={t(name)}
+              return <RippleButton key={flow} accessibilityRole="radio" aria-checked={selected} accessibilityLabel={t(name)}
                 onPress={() => onPatch({ flow })} className={`flex-1 items-center justify-center py-1.5 ${pressFeedback}`}>
                 <Icon name={icon} size={22} tone={selected ? 'accent' : 'muted'} />
                 <Text className="mt-1 text-center font-ui text-xs max-w-full" style={{ color: selected ? accent.hex : colors.mu }}>{t(name)}</Text>
-              </Pressable>;
+              </RippleButton>;
             })}
           </View>
+          </>}
           <BrightnessControl preference={brightness} devicePercent={devicePercent} onChange={onBrightness} />
+          {(!pdf || style.pdfText && pdf !== 'unsupported') && <>
           <ReadingThemePicker value={style} onChange={onPatch} />
           <StepRow label="Text size" value={style.size + '%'} atMin={style.size <= 60} atMax={style.size >= 200}
             onStep={d => onPatch({ size: Math.min(200, Math.max(60, style.size + TEXT_SIZE_STEP * d)) })} />
@@ -90,11 +104,12 @@ export function DisplayPopup({ visible, toolbarHeight, onClose, style, paged, bo
             onStep={d => onPatch({ mar: Math.max(0, Math.min(10, style.mar + d)) })} />
           <View className="flex-row border-t border-line mt-1">
             {([['type','Typography','text-outline'], ['layout','Layout','options-outline']] as const).map(([next, label, icon]) =>
-              <Pressable key={next} accessibilityRole="button" onPress={() => setPage(next)}
+              <RippleButton key={next} accessibilityRole="button" onPress={() => setPage(next)}
                 className={`flex-1 min-h-12 flex-row gap-1.5 items-center justify-center ${pressFeedback}`}>
                 <Icon name={icon} size={16} tone="muted" /><Text className="shrink text-center font-ui text-tx text-[13px]">{t(label)}</Text>
-              </Pressable>)}
+              </RippleButton>)}
           </View>
+          </>}
         </>}
         {page === 'type' && <>
           <SectionLabel>Typeface</SectionLabel>
@@ -112,16 +127,18 @@ export function DisplayPopup({ visible, toolbarHeight, onClose, style, paged, bo
               value={style.headingAlign} onChange={headingAlign => onPatch({ headingAlign })} />
             <DividerControl style={style} onChange={onPatch} />
           </OptionGroup>}
+          {!pdf && <>
           <SectionDivider>Progress bar (all books)</SectionDivider>
           <SegmentedControl options={[['book','Whole book'],['chapter','Current chapter']]} value={get(progressKey)}
             onChange={v => set(progressKey,v)} />
+          </>}
         </>}
       </ScrollView>
       <View className="border-t border-line px-2">
-        <Pressable accessibilityRole="button" disabled={!hasOverride} accessibilityState={{ disabled: !hasOverride }} onPress={onResetBook}
+        <RippleButton accessibilityRole="button" disabled={!hasOverride} accessibilityState={{ disabled: !hasOverride }} onPress={onResetBook}
           className={`min-h-12 flex-row items-center gap-2 px-2 self-start ${hasOverride ? '' : 'opacity-50'} ${pressFeedback}`}>
           <Icon name="refresh-outline" size={16} tone="muted" /><Text className="shrink font-ui text-mu text-[13px]">{t('Reset Book Styling')}</Text>
-        </Pressable>
+        </RippleButton>
       </View>
     </ReaderOptionsPopup>
   );

@@ -46,6 +46,7 @@ export function sourceBook(doc: Pick<DocumentRow, 'local_uri' | 'id' | 'format' 
   let verified: Promise<void> | undefined;
   let disposed = false;
   let currentPage = 0;
+  const pageSizes = new Map<string, number>();
   let media = Promise.resolve();
   const recent: string[][] = [];
   const cached = new Map<string, number>();
@@ -62,14 +63,20 @@ export function sourceBook(doc: Pick<DocumentRow, 'local_uri' | 'id' | 'format' 
     if (doc.format === 'pdf') {
       const index = Number(href);
       if (!Number.isSafeInteger(index) || index < 0) throw new Error('Invalid PDF page.');
-      if (!render) return { text: '', navigation: null };
+      const { pdfPageContent, renderPdfPage } = await import('./pdf');
+      // Search and annotation snippets read only the text layer. A malformed
+      // annotation or unsupported extractor must never block a fixed page.
+      if (!render) return { text: (await pdfPageContent(uri, index, false)).text, navigation: null };
+      const content = pdfPageContent(uri, index, true).catch(() => ({ text: '', links: [], supported: false }));
       const file = 'page-' + index + '.jpg';
       const task = media.then(async () => {
         if (disposed) throw new Error('Reader closed.');
-        const { renderPdfPage } = await import('./pdf');
         await FS.makeDirectoryAsync(dir, { intermediates: true });
         const target = new File(dir, file);
-        if (!cached.has(file) || !target.exists) await renderPdfPage(uri, index, target.uri);
+        if (!cached.has(file) || !target.exists) {
+          const { width, height } = await renderPdfPage(uri, index, target.uri);
+          pageSizes.set(file, width / height);
+        }
         cached.delete(file);
         cached.set(file, target.size);
         // Keep only a small window for the current page, neighbors and slider previews.
@@ -77,12 +84,15 @@ export function sourceBook(doc: Pick<DocumentRow, 'local_uri' | 'id' | 'format' 
           const oldest = [...cached.keys()].find(name => Math.abs(Number(name.slice(5, -4)) - currentPage) > 1)!;
           await FS.deleteAsync(dir + '/' + oldest, { idempotent: true });
           cached.delete(oldest);
+          pageSizes.delete(oldest);
         }
       });
       media = task.catch(() => {});
       await task;
-      const navigation: ChapterNavigation = { anchors: [], links: [], images: [{ file, offset: 0, alt: 'Page ' + (index + 1) }] };
-      return { text: '', navigation };
+      const { text, links, supported } = await content;
+      const navigation: ChapterNavigation = { anchors: [], links: [], pdfLinks: links, pdfTextAvailable: supported,
+        images: [{ file, offset: 0, alt: 'Page ' + (index + 1), aspect: pageSizes.get(file) }] };
+      return { text, navigation };
     }
     const zip = await (opening ??= publication(uri));
     const path = absolute ? href : resolvePath(zip.packageDir, href);

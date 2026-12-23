@@ -135,7 +135,7 @@ test('restores sparse chapter offsets onto a legacy book and back without moving
   } finally { source.db.close(); target.db.close(); }
 });
 
-test('PDF page bookmarks and Markdown highlights survive backup and cloud merges while counts stay local', async () => {
+test('PDF page bookmarks, text ranges and Markdown highlights survive backup and cloud merges while counts stay local', async () => {
   const source = await library('original');
   const target = await library('copy');
   try {
@@ -150,7 +150,8 @@ test('PDF page bookmarks and Markdown highlights survive backup and cloud merges
     }
     source.db.exec("INSERT INTO reading_progress(document_id,char_offset,chapter_index,percent,last_read_at,created_at,updated_at) VALUES ('original',1,1,0.5,'2026','2026','2026');" +
       "INSERT INTO bookmarks(id,document_id,char_offset,chapter_index,snippet,created_at,updated_at) VALUES ('mark','original',1,1,'Page 2','2026','2026');" +
-      "INSERT INTO highlights(id,document_id,start_offset,end_offset,note,created_at,updated_at) VALUES ('hl','original-md',7,12,'Notes','2026','2026');");
+      "INSERT INTO highlights(id,document_id,start_offset,end_offset,note,created_at,updated_at) VALUES ('hl','original-md',7,12,'Notes','2026','2026');" +
+      "INSERT INTO highlights(id,document_id,chapter_index,start_offset,end_offset,note,created_at,updated_at) VALUES ('pdf-range','original',1,25,30,'PDF note','2026','2026');");
     source.runAsync("INSERT INTO settings(key,value,updated_at) VALUES ('device.headerCount',?,'2026'),('device.categoryCount',?,'2026')",
       JSON.stringify('never'), JSON.stringify('active'));
     const file = parseSnapshot(JSON.stringify(await snapshot(source)));
@@ -164,8 +165,11 @@ test('PDF page bookmarks and Markdown highlights survive backup and cloud merges
       assert.equal(copy.bookmarks[0].document_id, 'copy');
       assert.equal(copy.reading_progress[0].chapter_index, 1);
       assert.equal(copy.reading_progress[0].percent, 0.5);
-      assert.equal(copy.highlights[0].document_id, 'copy-md');
-      assert.equal(copy.highlights[0].start_offset, 7);
+      const md = copy.highlights.find(row => row.document_id === 'copy-md');
+      assert.equal(md.start_offset, 7);
+      const pdf = copy.highlights.find(row => row.document_id === 'copy');
+      assert.deepEqual([pdf.chapter_index, pdf.start_offset - pdf.chapter_base, pdf.end_offset - pdf.chapter_base, pdf.note],
+        [1, 24, 29, 'PDF note']);
       assert.equal(copy.preferences.length, data === file ? 2 : 0);
     }
     file.preferences[0].value = JSON.stringify('wrong');

@@ -17,6 +17,7 @@ import { dividerOrigins, dividerStyles, type ReadingStyle } from '@/lib/settings
 export const FAMILIES: readonly (readonly [ReadingStyle['fam'], string])[] = [
   ['book', 'Book font'],
   ['lato', 'Lato'], ['literata', 'Literata'], ['atkinson', 'Atkinson Hyperlegible'],
+  ['lora', 'Lora'], ['neuton', 'Neuton'], ['alegreyaSans', 'Alegreya Sans'],
   ['serif', 'Serif'],
   ['sans', 'Sans'],
   ['mono', 'Mono'],
@@ -87,6 +88,9 @@ export function LineHeightControl({ style, onChange }: {
 /** RN fontFamily for a reading-style family choice. */
 export function readingFontFamily(fam: ReadingStyle['fam']): string {
   switch (fam) {
+    case 'lora': return 'Lora';
+    case 'neuton': return 'Neuton';
+    case 'alegreyaSans': return 'AlegreyaSans';
     case 'lato': return 'Lato';
     case 'literata': return 'Literata';
     case 'atkinson': return 'AtkinsonHyperlegible';

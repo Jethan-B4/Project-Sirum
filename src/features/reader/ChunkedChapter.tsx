@@ -17,7 +17,8 @@ import {
 import { useSwipeTurn, type Direction, type TurnDestination } from './useSwipeTurn';
 import { ReaderMotion } from './ReaderOverlay';
 import { linksInRange } from '@/text/links';
-import { pageLayout, passageScrollEnd, visibleReadingOffset } from '@/text/position';
+import { paginate, pageIndex, type LineBox } from '@/text/pagination';
+import { passageScrollEnd, visibleReadingOffset } from '@/text/position';
 import type { BookLink, ChapterNavigation } from '@/formats/types';
 import type { DividerAppearance, HeadingAlignment, HeadingDivider } from '@/lib/settingsKeys';
 import { type Chunk, findChunkForOffset, paragraphRows } from '@/text/chunk';
@@ -28,6 +29,12 @@ import { contrastText } from '@/lib/color';
 import { Icon } from '@/components/ui/icon';
 
 const OVERSCAN = 3;
+
+/** Sample elapsed time only when the thumb actually moves to another position. */
+function scrubTiming(previous?: number) {
+  const now = Date.now();
+  return { now, elapsed: previous == null ? Infinity : now - previous };
+}
 type Line = { offset: number; y: number; x?: number; width?: number; length?: number; height?: number; prefix?: number };
 type TextFrame = { top?: number; left?: number; textLeft?: number; lines?: Line[] };
 type Frame = TextFrame & { rows?: Map<number, TextFrame> };
@@ -243,7 +250,8 @@ type ChapterProps = {
   endPadding?: number;
   /** Full viewport for the opening illustration of an image-only cover chapter. */
   coverHeight?: number;
-  fixedPage?: { file: string; alt?: string };
+  fixedPage?: { file: string; alt?: string; aspect?: number };
+  pdfLinks?: ChapterNavigation['pdfLinks'];
   customCoverUri?: string;
   leadingCover?: { uri: string; label: string; height: number };
   children: React.ReactNode;
@@ -347,24 +355,66 @@ export function ChunkedChapter(props: ChapterProps) {
   const [visibleSlots, setVisibleSlots] = useState({ first: target, last: target + 1 });
   const lastReported = useRef<{ anchor: number; display: number } | undefined>(undefined);
   const [pageTail, setPageTail] = useState(0);
+  const [mask, setMask] = useState(0);
   const naturalHeight = useRef(0);
-  function alignLastPage() {
-    const viewport = dimensions.current.viewport;
-    if (!paged || !viewport || !naturalHeight.current) return;
-    setPageTail(pageLayout(naturalHeight.current, viewport, startPadding + endPadding + (textStyle.lineHeight ?? 24)).padding);
-  }
+  const pageStarts = useRef<number[]>([]);
+  const footerBox = useRef<LineBox | null>(null);
+  const pageFrame = useRef<number | undefined>(undefined);
   const measuredPages = useRef('');
+  useLayoutEffect(() => () => {
+    if (pageFrame.current !== undefined) cancelAnimationFrame(pageFrame.current);
+  }, []);
+  function alignLastPage() {
+    if (!paged || props.fixedPage || pageFrame.current !== undefined) return;
+    // A single native layout pass can report hundreds of rows and line boxes.
+    pageFrame.current = requestAnimationFrame(() => {
+      pageFrame.current = undefined;
+      const { viewport } = dimensions.current;
+      if (!viewport || !naturalHeight.current) return;
+      const boxes: LineBox[] = [];
+      for (const [index, frame] of frames.current) {
+        if (frame.top == null) continue;
+        if (chunks[index]?.image) {
+          const slot = slots.current.get(index);
+          if (slot) boxes.push(slot);
+          continue;
+        }
+        for (const row of frame.rows?.values() ?? [frame]) {
+          const origin = frame.top + (frame.rows ? row.top ?? 0 : 0);
+          for (const line of row.lines ?? []) {
+            if (line.height) boxes.push({ top: origin + line.y, height: line.height });
+          }
+        }
+      }
+      if (footerBox.current) boxes.push(footerBox.current);
+      const layout = paginate(naturalHeight.current, viewport, startPadding, endPadding, boxes,
+        leadingCover?.height ?? coverHeight);
+      const y = scrollY.current;
+      const wasLast = pageStarts.current.length > 1 && Math.abs(y - pageStarts.current.at(-1)!) < 1;
+      pageStarts.current = layout.starts;
+      setPageTail(layout.padding);
+      if (!seeking.current && !props.scrubTarget && y > 0) {
+        const before = pageIndex(layout.starts, y);
+        const after = layout.starts[before + 1];
+        const snap = wasLast ? layout.starts.at(-1)! :
+          after && after - y < y - layout.starts[before] ? after : layout.starts[before];
+        if (Math.abs(snap - y) > 0.5) scroll.current?.scrollTo({ y: snap, animated: false });
+      }
+      reportPage(y);
+      restore();
+    });
+  }
   function pages(y: number) {
-    const { content, viewport } = dimensions.current;
-    if (!paged || !content || !viewport) return;
-    const { stride, total } = pageLayout(content, viewport, startPadding + endPadding + (textStyle.lineHeight ?? 24));
-    const end = Math.max(0, content - viewport);
-    const current = y >= end - 1 ? total : Math.min(total, 1 + Math.floor((y + 1) / stride));
-    return { current, total, stride, end };
+    const starts = pageStarts.current;
+    if (!paged || !starts.length) return;
+    return { current: pageIndex(starts, y) + 1, total: starts.length, starts, end: starts.at(-1)! };
   }
   function reportPage(y: number) {
     const page = pages(y);
-    if (!page || measuredPages.current === page.current + '/' + page.total) return;
+    if (!page) return;
+    const next = page.starts[page.current];
+    setMask(next === undefined ? 0 : Math.max(0, dimensions.current.viewport - (next - y + startPadding)));
+    if (measuredPages.current === page.current + '/' + page.total) return;
     measuredPages.current = page.current + '/' + page.total;
     props.onPageMetrics?.(page.current, page.total);
   }
@@ -374,7 +424,7 @@ export function ChunkedChapter(props: ChapterProps) {
     if (!page) return undefined;
     const next = page.current + step;
     if (next < 1 || next > page.total) return null;
-    return Math.min(page.end, (next - 1) * page.stride);
+    return page.starts[next - 1];
   }
   function scrollToPage(y: number) {
     seeking.current = false;
@@ -421,7 +471,7 @@ export function ChunkedChapter(props: ChapterProps) {
     if (destination.page !== undefined) {
       const layout = pages(0);
       if (!layout) return true;
-      y = Math.min(layout.end, (destination.page - 1) * layout.stride);
+      y = layout.starts[destination.page - 1] ?? layout.end;
     } else if (offset > 0 && offset < length && chunks.length) {
       const index = findChunkForOffset(chunks, offset);
       const frame = frames.current.get(index);
@@ -433,9 +483,8 @@ export function ChunkedChapter(props: ChapterProps) {
     }
     const previous = lastSeek.current;
     if (previous && Math.abs(previous.y - y) < 0.5) return true;
-    const now = Date.now();
+    const { now, elapsed } = scrubTiming(previous?.time);
     const distance = y - (previous?.y ?? scrollY.current);
-    const elapsed = previous ? now - previous.time : Infinity;
     seeking.current = false;
     moving.current = false;
     lastSeek.current = { y, time: now, page: destination.page };
@@ -451,6 +500,7 @@ export function ChunkedChapter(props: ChapterProps) {
   }
   useLayoutEffect(() => { previewScrub(); });
   function restore() {
+    if (paged && !props.fixedPage && !pageStarts.current.length) return;
     if (previewScrub()) return;
     const viewportHeight = dimensions.current.viewport;
     const lastSlot = slots.current.get(chunks.length - 1);
@@ -478,9 +528,10 @@ export function ChunkedChapter(props: ChapterProps) {
       }
       const page = pages(y);
       if (page && props.initialPage) {
-        y = Math.min(page.end, (props.initialPage - 1) * page.stride);
+        y = page.starts[props.initialPage - 1] ?? page.end;
         moving.current = true;
-      } else if (page && initialOffset !== length) y = (page.current - 1) * page.stride;
+      } else if (page) y = initialOffset === length && length ? page.end : page.starts[page.current - 1];
+      if (page && y > content - viewport + 0.5) return;
       y = Math.max(0, Math.min(Math.max(previousHeight, y), content - viewport));
       if (last) {
         const end = passageScrollEnd(last, viewport);
@@ -496,6 +547,7 @@ export function ChunkedChapter(props: ChapterProps) {
 
   function updateFrame(index: number, change: Frame) {
     frames.current.set(index, { ...frames.current.get(index), ...change });
+    alignLastPage();
     restore();
     selectionLayoutRef?.current.onChange?.();
   }
@@ -505,6 +557,7 @@ export function ChunkedChapter(props: ChapterProps) {
     frame.rows ??= new Map();
     frame.rows.set(offset, { ...frame.rows.get(offset), ...change });
     frames.current.set(index, frame);
+    alignLastPage();
     restore();
     selectionLayoutRef?.current.onChange?.();
   }
@@ -526,8 +579,8 @@ export function ChunkedChapter(props: ChapterProps) {
         const top = safeTop + frame.top + (frame.rows ? row.top ?? 0 : 0) - scrollY.current;
         for (const line of row.lines ?? []) {
           const y = top + line.y;
-          if (!line.length || !line.height || !line.width || y + line.height < safeTop ||
-            y > safeTop + dimensions.current.viewport) continue;
+          if (!line.length || !line.height || !line.width || y + line.height <= safeTop + (paged ? startPadding : 0) ||
+            y >= safeTop + dimensions.current.viewport - mask - 0.25) continue;
           result.push({ offset: line.offset, length: line.length, prefix: line.prefix ?? 0,
             x: margin + (row.left ?? 0) + (row.textLeft ?? 0) + (line.x ?? 0),
             y, width: line.width, height: line.height });
@@ -535,7 +588,7 @@ export function ChunkedChapter(props: ChapterProps) {
       }
     }
     return result.sort((a, b) => a.offset - b.offset);
-  }, [start, end, safeTop, margin]);
+  }, [start, end, safeTop, margin, paged, startPadding, mask]);
   useLayoutEffect(() => {
     if (!selectionLayoutRef) return;
     const selectionLayout = selectionLayoutRef.current;
@@ -604,7 +657,8 @@ export function ChunkedChapter(props: ChapterProps) {
     }
     if (onPresented && revealAtY.current !== undefined && revealFrame.current === undefined) restore();
     if (seeking.current || !chunks.length || !slots.current.size) return;
-    const visible = slotAt(y + 1);
+    const anchorY = y + (paged ? startPadding : 0) + 1;
+    const visible = slotAt(anchorY);
     const bottom = slotAt(y + event.layoutMeasurement.height);
     if (visible !== visibleSlots.first || bottom !== visibleSlots.last) setVisibleSlots({ first: visible, last: bottom });
     if (virtual && ((visible <= start + 1 && start > 0) || (bottom >= end - 2 && end < chunks.length))) {
@@ -620,7 +674,7 @@ export function ChunkedChapter(props: ChapterProps) {
     }
     if (!moving.current || crossing.current || y < previousHeight) return;
     const frame = frames.current.get(visible);
-    const line = frame && passageLine(frame, y + 1, false);
+    const line = frame && passageLine(frame, anchorY, false);
     const last = slots.current.get(chunks.length - 1);
     const viewport = event.layoutMeasurement.height;
     const scrollEnd = last && passageScrollEnd(last, viewport);
@@ -640,10 +694,9 @@ export function ChunkedChapter(props: ChapterProps) {
   // A fixed PDF page is already paginated. Text overlap, scroll padding and
   // the cover backdrop would introduce an extra screen and a second bitmap.
   const content = props.fixedPage && mediaDir ? (
-    <Image cachePolicy="memory" accessible accessibilityLabel={props.fixedPage.alt}
-      source={{ uri: mediaDir + '/' + props.fixedPage.file }} contentFit="contain"
-      style={{ flex: 1 }} onLoadEnd={onPresented} />
+    <PdfPage page={props.fixedPage} dir={mediaDir} links={props.pdfLinks} onLink={handleLink} onPresented={onPresented} />
   ) : (
+    <View style={{ flex: 1 }}>
     <ThemedScrollView gestureScroll={interactivePassage} pageColor={props.pageColor} showsVerticalScrollIndicator={showScrollbar}
       ref={scroll}
       {...(interactivePassage && { requireToFail: [hold, swipe.pan] })}
@@ -768,7 +821,11 @@ export function ChunkedChapter(props: ChapterProps) {
           </View>
         );
       })}
-      {footer}
+      {paged ? <View collapsable={false} onLayout={event => {
+        const { y: top, height } = event.nativeEvent.layout;
+        footerBox.current = { top, height };
+        alignLastPage();
+      }}>{footer}</View> : footer}
       {paged && <View collapsable={false} style={{ height: pageTail }} onLayout={e => {
         naturalHeight.current = e.nativeEvent.layout.y + endPadding;
         alignLastPage();
@@ -777,6 +834,11 @@ export function ChunkedChapter(props: ChapterProps) {
         {props.continuation.next}
       </View>}
     </ThemedScrollView>
+    {paged && startPadding > 0 && <View style={{ position: 'absolute', left: 0, right: 0, top: safeTop,
+      backgroundColor: props.pageColor, height: startPadding }} />}
+    {paged && mask > 0 && <View style={{ position: 'absolute', left: 0, right: 0, bottom: safeBottom,
+      backgroundColor: props.pageColor, height: mask }} />}
+    </View>
   );
   const scrubStyle = { transform: [{ translateX: scrubShift }] };
   if (!interactivePassage) return props.preview && paged
@@ -792,4 +854,26 @@ export function ChunkedChapter(props: ChapterProps) {
       </View>
     </GestureDetector>
   );
+}
+
+/** Keep the native image mounted between turns and match links to the fitted page. */
+function PdfPage({ page, dir, links, onLink, onPresented }: {
+  page: NonNullable<ChapterProps['fixedPage']>; dir: string; links: ChapterProps['pdfLinks'];
+  onLink: ChapterProps['onLink']; onPresented?: () => void;
+}) {
+  const [frame, setFrame] = useState({ width: 0, height: 0 });
+  const aspect = page.aspect ?? 1;
+  const width = Math.min(frame.width, frame.height * aspect);
+  const height = width / aspect;
+  return <View style={{ flex: 1 }} onLayout={e => setFrame(e.nativeEvent.layout)}>
+    <Image cachePolicy="memory" accessible accessibilityLabel={page.alt}
+      source={{ uri: dir + '/' + page.file }} contentFit="contain" style={{ flex: 1 }} onLoadEnd={onPresented} />
+    {links?.map((link, i) => {
+      const label = /^\d+$/.test(link.href) ? 'Page ' + (Number(link.href) + 1) : link.href;
+      return <Pressable key={i} accessibilityRole="link" accessibilityLabel={label}
+        onPress={() => onLink(link.href, label)} style={{ position: 'absolute',
+          left: (frame.width - width) / 2 + link.left * width, top: (frame.height - height) / 2 + link.top * height,
+          width: (link.right - link.left) * width, height: (link.bottom - link.top) * height }} />;
+    })}
+  </View>;
 }

@@ -1,6 +1,26 @@
 # Sirum development progress
 
-*Last updated December 21, 2026* · [Development plan](./offline-reader-dev-plan.md) · [Reader Guide](../guide/reader-guide.md)
+*Last updated December 23, 2026* · [Development plan](./offline-reader-dev-plan.md) · [Reader Guide](../guide/reader-guide.md)
+
+## Reader patch after v1.8.0
+
+Development only. The [reader guide](../guide/reader-guide.md#reader-changes-in-development) covers the new controls. The signed v1.8.0 APK and release notes are unchanged.
+
+- Paged turns, slider previews and text jumps share boundaries calculated from native line, image and footer measurements. Virtualized chunks keep estimates until mounted. Short pages use a trailing spacer to align the last page.
+- PDF Original keeps the image view mounted between turns. The reader retains the current page for a pending turn and waits 220 ms before showing progress. Text view uses the shared passage component. The native module reads PDF text and link rectangles on Android API 35+ and uses PDFKit on iOS. Search and annotation snippets skip bitmap rendering. Pages without text fall back to Original. There is no OCR. Extracted text and the ordering of complex layouts depend on the platform.
+- PDF bookmarks and resume retain the original one-unit page index. Highlights store the page index and a UTF-16 range relative to that page’s base. Always use the annotation’s page index when navigating. Text offsets from different pages can overlap. No schema change or book reimport is needed.
+- Markdown headings accept fragment links, including duplicate names with numeric suffixes. Common web and contact addresses use the existing link preview. TXT and Markdown retain their existing selection, note and style controls.
+- Search supports case and Unicode whole-word filters. It shares in-flight reads, remembers up to four completed result sets and visits matching chapters directly when narrowing a complete search. The text budget remains 512 chapters and 1,048,576 UTF-16 units. The 200-line cap still applies.
+- The More button handles the Contents swipe without blocking press feedback. Common rectangular controls use bounded Android ripples. The highlight actions menu has a fixed Back row and scrollable actions. Appearance and Reader each offer five animation choices. Screen style stays on the device. Page style and per-book settings participate in reading-data backups.
+- Added Alegreya Sans, Neuton and Lora from Google Fonts with OFL notices. The three font files total 540,628 bytes before compression. The universal installation target still needs a fresh release-mode measurement.
+
+### Reader patch verification
+
+- TypeScript, Expo lint, 126 Node tests, all six migrations and the whitespace check passed. The Android universal debug build ran on an isolated API 37 emulator. The test library contained one linked EPUB, PDF, TXT and Markdown file each.
+- A Markdown link preview opened the matching final heading and **Go to passage** revealed its text. A separate regression test checks that a full-screen cover cannot push its bottom margin onto a blank page.
+- A 500-line TXT fixture exposed a missing line when hiding the status bar changed the available height. Paged mode now keeps the top inset stable while the controls toggle. After the fix, consecutive screenshots showed lines 001–037, 038–077, 078–117, 118–157 and 158–197. Turning back from page three showed 038–077 again. Holding More showed a circle clear of the adjacent Aa button.
+- In PDF Original, an embedded link opened the confirmation dialog. Swiping turned the page, search found four matching lines, and choosing a result opened Text on page three. A long press opened selection, More and Back worked, and the saved highlight appeared. The search jump briefly showed the previous page in Text. A subsequent change commits the view switch with the destination. A visual recheck of that transition is pending.
+- Remaining checks include iOS compilation and PDFKit behavior, fallback on Android below API 35, physical-device animation timing and release-mode installed size.
 
 ## Universal Android packaging after v1.8.0
 

@@ -2,10 +2,10 @@ import type { BookLink } from '../formats/types';
 
 export function plainLinks(text: string): BookLink[] {
   const links: BookLink[] = [];
-  for (const match of text.matchAll(/https?:\/\/[^\s<>"']+/gi)) {
+  for (const match of text.matchAll(/(?:https?:\/\/|(?:mailto:|tel:)|\bwww\.)[^\s<>"']+/gi)) {
     let href = match[0].replace(/[.,;:!?]+$/, '');
     if (href.endsWith(')') && href.split(')').length > href.split('(').length) href = href.slice(0, -1);
-    links.push({ start: match.index, end: match.index + href.length, href });
+    links.push({ start: match.index, end: match.index + href.length, href: /^www\./i.test(href) ? 'https://' + href : href });
   }
   return links;
 }
@@ -52,6 +52,9 @@ export function resolveBookLink(href: string, source: string, sources: (string |
   }
   if (/^[a-z][\w+.-]*:/i.test(href)) return { kind: 'missing', address: href } as const;
   try {
+    if (!source && sources.length === 1 && href.startsWith('#')) {
+      return { kind: 'internal', index: 0, fragment: decodeURIComponent(href.slice(1)), address: href } as const;
+    }
     const root = 'https://epub.invalid/';
     const base = new URL(dir.split('/').filter(Boolean).map(encodeURIComponent).join('/') + '/', root);
     const target = new URL(href, new URL(source, base));

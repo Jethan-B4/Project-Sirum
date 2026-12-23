@@ -1,8 +1,9 @@
+import { RippleButton } from '@/components/ui/RippleButton';
 import { useTranslate } from '@/features/settings/useTranslate';
 import Slider from '@react-native-community/slider';
 import React from 'react';
 import { ChoiceDropdown, type ChoiceProps } from './ChoiceDropdown';
-import { Pressable, Switch, Text, View, useWindowDimensions } from 'react-native';
+import { Switch, Text, View, useWindowDimensions } from 'react-native';
 
 import { contrastText } from '@/lib/color';
 import { useAppTheme } from '@/theme/ThemeProvider';
@@ -14,13 +15,13 @@ export function ToggleRow({ label, value, onChange, disabled = false }: {
 }) {
   const t = useTranslate();
   const { accent } = useAppTheme();
-  return <Pressable accessibilityRole="switch" accessibilityLabel={t(label)} accessibilityState={{ checked: value, disabled }}
+  return <RippleButton accessibilityRole="switch" accessibilityLabel={t(label)} accessibilityState={{ checked: value, disabled }}
     disabled={disabled} onPress={() => onChange(!value)} className="flex-row items-center justify-between gap-3 min-h-12 active:opacity-70">
     <Text className="flex-1 font-ui text-tx">{t(label)}</Text>
     <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Switch accessible={false} disabled={disabled} value={value} trackColor={{ true: accent.hex }} />
     </View>
-  </Pressable>;
+  </RippleButton>;
 }
 
 /** Selectable chip (prototype `.chip`). */
@@ -38,7 +39,7 @@ export function Chip({
   const t = useTranslate();
   const { accent, colors } = useAppTheme();
   return (
-    <Pressable
+    <RippleButton
       accessibilityRole="button"
       accessibilityState={{ selected, disabled }}
       disabled={disabled}
@@ -52,7 +53,7 @@ export function Chip({
         style={selected ? { color: contrastText(accent.acb) } : undefined}>
         {t(label)}
       </Text>
-    </Pressable>
+    </RippleButton>
   );
 }
 
@@ -70,13 +71,13 @@ export function SegmentedControl<T extends string | number | boolean>(props: Cho
     style={{ borderWidth: 1, borderColor: colors.ln, opacity: disabled ? 0.45 : 1 }}>
     {options.map(([key, label], index) => {
       const active = key === value;
-      return <Pressable key={String(key)} accessibilityRole="radio" accessibilityLabel={label}
+      return <RippleButton key={String(key)} accessibilityRole="radio" accessibilityLabel={label}
         accessibilityState={{ checked: active, disabled }} disabled={disabled} onPress={() => onChange(key)}
         className={`flex-1 min-h-12 flex-row justify-center items-center px-1 py-1 gap-1 ${pressFeedback}`}
         style={{ borderStartWidth: index ? 1 : 0, borderColor: colors.ln, backgroundColor: active ? accent.acb : 'transparent' }}>
         {active && <Icon name="checkmark" size={15} tone={activeText} />}
         <Text className="font-ui text-tx text-center text-sm shrink" style={active && { color: activeText, fontWeight: '600' }}>{label}</Text>
-      </Pressable>;
+      </RippleButton>;
     })}
   </View>;
 }
@@ -119,14 +120,14 @@ export function OptionGroup({ title, detail, children }: {
   const target = React.useContext(SettingsTarget);
   const [expanded, setExpanded] = React.useState(target?.group === title);
   return <View className="border-t border-line mt-2">
-    <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpanded(v => !v)}
+    <RippleButton accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpanded(v => !v)}
       className="min-h-12 flex-row gap-2 py-3 items-center active:opacity-70">
       <View className="flex-1">
         <Text className="font-ui text-tx font-semibold">{t(title)}</Text>
         {!!detail && <Text className="font-ui text-mu text-[13px] mt-1">{detail}</Text>}
       </View>
       <Icon name={expanded ? 'chevron-up' : 'chevron-down'} size={18} tone="muted" />
-    </Pressable>
+    </RippleButton>
     {expanded && children}
   </View>;
 }
@@ -205,7 +206,7 @@ export function PrimaryButton({
   const t = useTranslate();
   const { accent } = useAppTheme();
   return (
-    <Pressable
+    <RippleButton
       accessibilityRole="button"
       disabled={disabled}
       onPress={onPress}
@@ -216,6 +217,6 @@ export function PrimaryButton({
         style={ghost ? undefined : { color: contrastText(accent.hex) }}>
         {literal ? label : t(label)}
       </Text>
-    </Pressable>
+    </RippleButton>
   );
 }

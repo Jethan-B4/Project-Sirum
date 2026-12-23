@@ -6,6 +6,15 @@
 
 [First book](#open-your-first-book) · [Reading](#reading-flow) · [Notes](#highlights-and-notes) · [Library](#importing-and-organizing-books) · [Backups](#import-history-storage-and-backups) · [Sync](#sync-with-google) · [Themes](#appearance) · [Display](#reading-display) · [Updates](#updating-on-android)
 
+## Reader changes in development
+
+These controls require the next native build. The signed v1.8.0 package still opens PDFs as images.
+
+- **PDF** · Tap the center and open **Aa → PDF view**. **Original** preserves the printed layout and zoom. Tap an embedded link to preview its target. **Text** uses your reading font, colors, spacing and margins. Hold a word to highlight, underline, copy or add a note. Open **More → Contents → Annotations** to revisit it. A search result or annotation switches to Text automatically. Switch back to Original for diagrams and complex layouts. Bookmarks and resume use the original page number.
+- PDF text and embedded links require the native reader on Android 15 or newer. Text order and spacing depend on the PDF. Scans without embedded text keep their printed view. Sirum does not run OCR. Highlights are visible in Text view and leave the original file untouched.
+- **TXT and Markdown** · Tap web addresses, including those starting with <code>www.</code>, or email and phone links with <code>mailto:</code> and <code>tel:</code>. A Markdown link like <code>[Summary]&#40;#summary&#41;</code> opens a preview of the matching heading. Use **Aa** to change the layout and hold text to annotate it.
+- **Search in book** · Use **Match case** to distinguish “May” from “may” or **Whole words** to skip “maybe”. Switch them off for partial matches. Previous searches can be reused while the panel stays open.
+
 ## Changes in v1.8.0
 
 - **TXT and Markdown** · Use the same file picker or folder scan for `.txt` and `.md` files. Save text as UTF-8 or UTF-16 with a byte order mark. TXT keeps the original punctuation. Markdown displays headings, lists, emphasis and web links. Images show their descriptions. A file opens as one chapter with search, bookmarks, highlights and notes. Very large Markdown files (over 1,048,576 UTF-16 units) and files that cannot be formatted open as plain text. Keep the original extension when transferring books between devices. Identical file contents count as a duplicate even if the extension changes. A cover export turns TXT or Markdown into a text-based EPUB. PDF cover changes stay in the library.
@@ -13,7 +22,7 @@
 - **Search in book** · Loading rows fill the available space below your matches. Try a more specific phrase to reuse the previous search while the panel stays open.
 - **Find a setting** · Tap the magnifying glass at the top right of **Settings**. Try “font size”, “category count” or “backup”. Tap a result to open its section. Back returns to your results. Some options depend on your device, selected layout or account.
 - **Help and updates** · In **Settings → Help**, swipe the questions or tap a page dot to change topics. Tap a question to expand its answer. **Settings → About** groups **Last release notes** with **Check for updates**.
-- **PDF reading** · Choose an unlocked PDF in Import. Each file keeps its original page layout. Swipe sideways to turn a page or tap the center to bring up the page slider. Use **Zoom in** for pinch zoom and panning, **Contents** for individual pages and bookmarks, or **More → Add bookmark** to mark a page. The reader remembers your page. The page image keeps its printed colors even in dark mode. PDF text search, highlighting, reflow and password entry are unavailable.
+- **PDF reading** · Choose an unlocked PDF in Import. Each file keeps its original page layout. Swipe sideways to turn a page or tap the center to bring up the page slider. Use **Zoom in** for pinch zoom and panning, **Contents** for individual pages and bookmarks, or **More → Add bookmark** to mark a page. The reader remembers your page. The page image keeps its printed colors even in dark mode. Version 1.8.0 has no text view or password entry.
 - **Categories** · Swipe left or right across the Library grid, list or empty category to move one tab. Vertical scrolling, category strip scrolling and holding a book to organize it stay separate. End selection before swiping.
 - **Background work** · Start a backup, restore, sync, folder scan, import, storage check or update download while Sirum is visible. On Android, you can switch apps and follow the notification. Return to review a scan or open a verified update. Keep Sirum running until the operation finishes. Force-stopping the app or removing it from Recents may interrupt work. Daily and weekly backups still use Android scheduling.
 - **Installation size** · Download the single universal Android APK for your version. Android uses the libraries for your device when it installs Sirum. Keep the existing installation and original book files.
@@ -37,7 +46,7 @@ Choose a flow in **Aa**. You can switch while reading.
 | Flow | How to move |
 | --- | --- |
 | **Scrolled** | Scroll within a chapter. Swipe sideways or tap **Next chapter** to continue. |
-| **Paged** | Swipe one screen at a time, or enable **Turn with edge taps**. Turning past the last page opens the next chapter. |
+| **Paged** | Swipe one screen at a time, or enable **Turn with edge taps**. Page breaks follow measured text lines in the development build. Turning past the last page opens the next chapter. |
 | **Continuous** | Scroll up or down across chapters. The optional down arrow names the next chapter. |
 | **Auto** | Read in Scrolled on narrow screens and Paged in windows at least 700 logical pixels wide. Screen readers keep vertical scrolling. |
 
@@ -96,7 +105,7 @@ In **Contents → Annotations**, highlighted text starts open and notes start fo
 
 **Search** sends the selected text to Google through the app or browser. To search only the current book, use **Search in book** on the reader toolbar.
 
-Scroll through **More** for compatible installed actions, such as dictionary lookup or sharing. **Read aloud** requires an available voice. On iOS, **Dictionary** appears when a definition is available. **More apps** opens the system share sheet.
+Open **More** for a compact, scrollable list of compatible installed actions, such as dictionary lookup or sharing. **Read aloud** requires an available voice. On iOS, **Dictionary** appears when a definition is available. **More apps** opens the system share sheet.
 
 ## Importing and organizing books
 
@@ -228,7 +237,7 @@ Use **Remove cloud data** to delete the online copy. Your devices retain their o
 Open **Settings → Appearance** and choose **System**, **Light**, **Dark** or the **Sepia theme** switch. Swipe across the previews to choose Green, Blue, Dynamic, Cappuccin, Purple, Teal, Rose or Amber. **Dynamic** uses Android 12 or later system colors in a native build and falls back to teal elsewhere. **Pure black dark mode** switches between black and a softer dark background. Pure black also covers the navigation bars, cards, menus, dialogs and reader controls when Dark is active. It preserves your chosen page colors. To make the page black too, select **Black** in the reading themes.
 
 - **App language** starts in English. Choose Filipino, Español, Français, 简体中文, Português, Deutsch, 日本語 or Bahasa Indonesia to change navigation, settings and common reading controls. Some help, error messages and other text remain in English. Book contents and personal notes stay as written.
-- **Screen transitions** controls navigation, lists, panels and the slide up and down when opening and closing a book. Choose **Quick**, **Balanced** or **Relaxed**. Page turns have their own reader setting. System reduced motion takes priority.
+- **Screen transitions** controls screens, tabs and opening books. Choose **Fade** (default), **Lazy loading** for loading placeholders, **Sliding**, **Popping** or **None**. Choose **Quick**, **Balanced** or **Relaxed** for the timing. Under **Settings → Reader → Chapter navigation**, choose a separate transition and speed for page and chapter turns. Ready pages skip the loading animation. System reduced motion takes priority.
 - **Navigation layout → Auto** uses a side drawer in windows at least 700 logical pixels wide and a bottom bar on smaller screens.
 - **Date format** and **Time format** show samples for Library, History, import and backup timestamps. **System** follows your device.
 
@@ -249,7 +258,7 @@ Tap **Aa** to adjust the open book. Set defaults in **Settings → Reader → Re
 
 Choose a solid, double, wavy, diamond, circle-ended or dashed rule. Adjust the gaps above and below it. A length of **1 vw** equals 1% of the window width. Choose 1–100 vw and start at an edge or the center. A line extending from the center toward one edge stops at half the width.
 
-**Lato**, [Literata](https://www.type-together.com/literata-font) and [Atkinson Hyperlegible](https://www.brailleinstitute.org/freefont/) work offline. Try Literata for long reading sessions or Atkinson Hyperlegible for more distinct letter shapes. See **Settings → About → Reader font licenses**.
+**Alegreya Sans**, **Lora**, **Neuton**, **Lato**, [Literata](https://www.type-together.com/literata-font) and [Atkinson Hyperlegible](https://www.brailleinstitute.org/freefont/) work offline. Try Literata for long reading sessions or Atkinson Hyperlegible for more distinct letter shapes. See **Settings → About → Reader font licenses**.
 
 </details>
 

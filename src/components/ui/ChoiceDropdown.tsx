@@ -1,3 +1,4 @@
+import { RippleButton } from '@/components/ui/RippleButton';
 import { ThemedScrollView as ScrollView } from '@/components/ui/ThemedScrollView';
 import { ReadingDimmer } from '@/components/ui/ReadingDimmer';
 import { type ComponentRef, useRef, useState } from 'react';
@@ -63,11 +64,11 @@ export function ChoiceDropdown<T extends string | number | boolean>({
   const up = below < options.length * (rowHeight + 6) + 2 && above > below;
   const menuWidth = Math.min(anchor?.width ?? 0, (frame?.width ?? 0) - insets.left - insets.right - 12);
   return <>
-    <Pressable ref={trigger} accessibilityRole="combobox" accessibilityLabel={current}
+    <RippleButton ref={trigger} accessibilityRole="combobox" accessibilityLabel={current}
       accessibilityState={{ expanded: open, disabled }} disabled={disabled} onPress={() => setOpen(true)} style={{ borderColor: open ? 'transparent' : colors.ln, backgroundColor: 'transparent' }}
       className="my-1 min-h-11 rounded-xl border border-line px-3 flex-row items-center justify-between">
       <Text style={[textStyle(value), { flex: 1 }]}>{current}</Text><Icon name={open ? 'chevron-up' : 'chevron-down'} size={17} />
-    </Pressable>
+    </RippleButton>
     {open && <Modal onShow={() => { shown.current = true; measureOverlay(); }} transparent visible animationType="none" statusBarTranslucent navigationBarTranslucent
       supportedOrientations={['portrait', 'landscape']} onRequestClose={close}>
       <View ref={overlayRoot} collapsable={false} style={{ flex: 1 }} onLayout={measureOverlay} onAccessibilityEscape={close}>
@@ -81,13 +82,13 @@ export function ChoiceDropdown<T extends string | number | boolean>({
           borderWidth: 1, borderRadius: 12, overflow: 'hidden', elevation: 8,
         }}>
           <ScrollView keyboardShouldPersistTaps="handled" bounces={false}>
-            {options.map(([key, label]) => <Pressable key={String(key)} accessibilityRole="radio"
+            {options.map(([key, label]) => <RippleButton key={String(key)} accessibilityRole="radio"
               accessibilityState={{ checked: key === value }} onPress={() => { close(); onChange(key); }}
               style={{ minHeight: rowHeight, paddingHorizontal: 12, paddingVertical: 6, flexDirection: 'row',
                 alignItems: 'center', gap: 8, borderRadius: 8, margin: 3, backgroundColor: key === value ? accent.hex : colors.sf }}>
               <Text style={[textStyle(key), { flex: 1 }, key === value && { color: contrastText(accent.hex), fontWeight: 'bold' }]}>{label}</Text>
               {key === value && <Icon name="checkmark" size={18} tone={contrastText(accent.hex)} />}
-            </Pressable>)}
+            </RippleButton>)}
           </ScrollView>
           <ReadingDimmer />
         </View>}

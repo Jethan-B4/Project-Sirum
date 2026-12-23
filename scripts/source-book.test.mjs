@@ -49,6 +49,16 @@ export const getDb = async () => ({
 });
 const pdfRenders = [];
 export const requireOptionalNativeModule = () => ({
+  pdfPageContent: async (_, index, links) => {
+    if (index === 2) throw Error('Damaged text layer');
+    if (index === 3) return {};
+    const area = { top: 0.5, bottom: 0.6, left: 0.1, right: 0.8 };
+    return { text: '  Page\r\n' + index, links: links ? [
+      { ...area, href: 'https://example.com' }, { ...area, href: '1' },
+      { ...area, href: 'file:///local' }, { ...area, href: 'javascript:test' },
+      { ...area, href: '0', right: 1.1 },
+    ] : [] };
+  },
   pdfPageCount: async uri => uri.includes('invalid') ? 0 : 12,
   renderPdfPage: async (_, index, file) => {
     pdfRenders.push(index);
@@ -145,13 +155,23 @@ test('PDF indexes use stable page offsets and only render requested pages with b
   assert.equal(book.chapters[3].title, 'Page 4');
   assert.equal(book.chapters[3].startOffset, 3);
   const reader = sourceBook({ id: 'pdf', format: 'pdf', local_uri: uri });
-  await reader.read('1', false);
+  assert.equal((await reader.read('1', false)).text, 'Page\n1');
   assert.deepEqual(pdfRenders, []);
   const first = await reader.read('0');
   assert.equal(first.navigation.images[0].alt, 'Page 1');
+  assert.equal(first.navigation.images[0].aspect, 0.8);
+  assert.equal(first.text, 'Page\n0');
+  assert.deepEqual(first.navigation.pdfLinks.map(area => area.href), ['https://example.com', '1']);
+  await assert.rejects(reader.read('2', false), /Damaged/);
   await reader.read('0');
   assert.deepEqual(pdfRenders, [0]);
-  for (let i = 1; i < 12; i++) await reader.read(String(i));
+  for (let i = 1; i < 12; i++) {
+    const page = await reader.read(String(i));
+    if (i === 2 || i === 3) {
+      assert.equal(page.navigation.pdfTextAvailable, false);
+      assert.equal(page.navigation.images[0].alt, 'Page ' + (i + 1));
+    }
+  }
   assert.equal(unlinked.filter(uri => uri.startsWith(reader.dir + '/')).length, 7);
   assert.ok(!unlinked.includes(reader.dir + '/page-0.jpg'));
   reader.close();

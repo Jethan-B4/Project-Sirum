@@ -16,6 +16,9 @@ class TextActionsModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("SirumTextActions")
 
+    AsyncFunction("pdfPageContent") { uri: String, index: Int, links: Boolean ->
+      PdfPages.content(requireNotNull(appContext.reactContext), uri, index, links)
+    }
     AsyncFunction("pdfPageCount") { uri: String ->
       PdfPages.count(requireNotNull(appContext.reactContext), uri)
     }

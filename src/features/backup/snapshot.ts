@@ -1,6 +1,6 @@
 import { languages } from '../../lib/translations.ts';
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { accentChoices, DEFAULT_READING_STYLE, dividerOrigins, dividerStyles, SettingDefaults, SettingKeys, type SettingKey } from '../../lib/settingsKeys.ts';
+import { transitionChoices, accentChoices, DEFAULT_READING_STYLE, dividerOrigins, dividerStyles, SettingDefaults, SettingKeys, type SettingKey } from '../../lib/settingsKeys.ts';
 
 export type Row = Record<string, string | number | null>;
 const columns = {
@@ -59,14 +59,15 @@ const enums: Record<string, string[]> = {
   'device.listLength': ['chapters','pages'],
   'device.viewMode': ['grid','list'], 'device.importMethod': ['scan','manual'],
   'device.libraryProgress': ['both','badge','bar','none'], 'device.coverFit': ['full','crop'],
+  'device.motionStyle': transitionChoices.map(([key]) => key),
   'device.motionTiming': ['fast','balanced','relaxed'], 'device.historyOrder': ['manual','oldest','newest'],
   'library.sort': ['title','author','added','lastRead','progress'], 'library.sortDirection': ['asc','desc'],
-  'library.orderMode': ['recent','fixed','manual'], 'reader.transition': ['fade','slide','none'],
+  'library.orderMode': ['recent','fixed','manual'], 'reader.transition': transitionChoices.map(([key]) => key),
   'reader.transitionSpeed': ['fast','normal','slow'], 'reader.percentageMode': ['book','chapter'],
 };
 
 const styleChoices: Record<string, readonly (string | number)[]> = {
-  fam: ['book', 'lato', 'literata', 'atkinson', 'serif', 'sans', 'mono', 'condensed', 'casual', 'light'],
+  fam: ['book', 'lora', 'neuton', 'alegreyaSans', 'lato', 'literata', 'atkinson', 'serif', 'sans', 'mono', 'condensed', 'casual', 'light'],
   wt: [400, 500, 700], align: ['left', 'justify'], flow: ['auto', 'scrolled', 'paged', 'continuous'],
   headingAlign: ['publisher', 'left', 'center', 'right'], headingDivider: ['publisher', 'inset', 'full', 'none'],
   dividerOrigin: dividerOrigins.map(([key]) => key), dividerStyle: dividerStyles.map(([key]) => key),
