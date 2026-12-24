@@ -47,6 +47,7 @@ export default function ImportSettings() {
 
   return (
     <SettingsPage title="Import and storage">
+      <StorageUsage />
       {scanSupported && (
         <Section title="Import method" description="How you add files to your library.">
           <SegmentedControl<ImportMethod>
@@ -77,7 +78,6 @@ export default function ImportSettings() {
           <Text className="font-ui text-mu text-[13px]">Manual import is the only option on iOS.</Text>
         )}
       </Section>
-      <StorageUsage />
     </SettingsPage>
   );
 }

@@ -36,7 +36,7 @@ Sirum’s storage screen reported **12.3 MB less for the installation**. The 50 
 
 ## v1.8.0 signed Android build
 
-**Version code 11** · Original package `com.jethan44.sirum` · [Release notes](./changelog-v1.8.0.md) · [Reader upgrade steps](../guide/reader-guide.md#updating-on-android)
+**Version code 11** · Original package `com.jethan44.sirum` · [Release notes](https://github.com/Jethan-B4/Project-Sirum/blob/97ebab23a0cb9afba95775f592071f76a254c126/docs/changelog-v1.8.0.md) · [Reader upgrade steps](../guide/reader-guide.md#updating-on-android)
 
 Use **`releases/android/sirum-1.8.0.apk`** for all supported Android devices. The additional CPU packages built during the original verification are archived locally. Exclude them from distribution. The original signed APK still contains the earlier offline note about additional downloads. The public notes now point to the universal file only.
 

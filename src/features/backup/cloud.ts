@@ -21,6 +21,31 @@ export async function removeCloudCopy(user: string, revision: string) {
 function signature(data: Snapshot) {
   return digestStringAsync(CryptoDigestAlgorithm.SHA256, JSON.stringify({ ...cloudCopy(data), created: '' }));
 }
+type Checkpoint = { hash: string; preference: PreferenceSource; revision: string; missing: number; otherHash?: string };
+
+// A digest can stand in for the omitted arrays only when the last merge
+// established that they were identical on this device and the server.
+function withoutReadingActivity(data: Snapshot): Snapshot {
+  return { ...cloudCopy(data), books: [], reading_progress: [] };
+}
+
+async function download(user: string, local: Snapshot, previous?: Checkpoint) {
+  if (previous?.otherHash && previous.otherHash === await signature(withoutReadingActivity(local))) {
+    const { data, error } = await supabase.from(table)
+      .select('revision,updated_at,books:payload->books,reading_progress:payload->reading_progress')
+      .eq('user_id', user).eq('revision', previous.revision).maybeSingle();
+    if (!error && data && data.revision === previous.revision &&
+        Array.isArray(data.books) && Array.isArray(data.reading_progress)) {
+      const { revision, updated_at, books, reading_progress } = data;
+      return { revision, updated_at, payload: { ...cloudCopy(local), books, reading_progress } };
+    }
+    // The server may have changed since the checkpoint or lack JSON projection.
+  }
+  const { data, error } = await supabase.from(table).select('revision,updated_at,payload').eq('user_id', user).maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
 async function checkAccount(user: string) {
   if ((await supabase.auth.getSession()).data.session?.user.id !== user) throw new Error('Account changed');
 }
@@ -52,9 +77,9 @@ export async function syncReadingData(user: string, preference: PreferenceSource
     const key = 'local:sync:v1:' + user;
     const checkpoint = await db.getFirstAsync<{value: string}>('SELECT value FROM sync_state WHERE key=?', key);
     let local!: Snapshot;
-    await db.withExclusiveTransactionAsync(async tx => { local = await snapshot(tx); });
+    await db.withExclusiveTransactionAsync(async tx => { local = await snapshot(tx, true); });
     const hash = await signature(local);
-    let previous: { hash: string; preference: PreferenceSource; revision: string; missing: number } | undefined;
+    let previous: Checkpoint | undefined;
     // A lost or unreadable optimization marker only requires a full sync.
     try { if (checkpoint) previous = JSON.parse(checkpoint.value); } catch {}
     if (previous?.hash === hash && previous.preference === preference) {
@@ -68,8 +93,7 @@ export async function syncReadingData(user: string, preference: PreferenceSource
       }
     }
     stage(30, 'Downloading cloud data');
-    const { data, error } = await supabase.from(table).select('revision,updated_at,payload').eq('user_id', user).maybeSingle();
-    if (error) throw error;
+    const data = await download(user, local, previous?.hash === hash ? undefined : previous);
     const remote = data ? validateSnapshot(data.payload) : null;
     stage(50, 'Matching books and annotations');
     const payload = combineReadingData(local, remote, preference);
@@ -92,12 +116,14 @@ export async function syncReadingData(user: string, preference: PreferenceSource
     stage(85, 'Saving to this device');
     let missing = 0;
     await db.withExclusiveTransactionAsync(async tx => {
-      const current = await snapshot(tx);
+      const current = await snapshot(tx, true);
       if (!sameContents(cloudCopy(local), cloudCopy(current))) throw new Error('Local data changed');
       const apply = !sameContents(payload, cloudCopy(current));
       if (apply) missing = (await mergeSnapshot(tx, payload, uuid, current)).missing;
-      // Commit a fingerprint alongside the merge, never a second payload.
-      const marker = { hash: apply ? await signature(await snapshot(tx)) : hash, revision: status.revision, preference, missing };
+      const saved = apply ? await snapshot(tx, true) : current;
+      const other = withoutReadingActivity(saved);
+      const marker: Checkpoint = { hash: apply ? await signature(saved) : hash, revision: status.revision, preference, missing };
+      if (sameContents(other, withoutReadingActivity(payload))) marker.otherHash = await signature(other);
       await tx.runAsync('INSERT OR REPLACE INTO sync_state(key,value) VALUES (?,?)', key, JSON.stringify(marker));
     });
     stage(100, 'Sync complete');

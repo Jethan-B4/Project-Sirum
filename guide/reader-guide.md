@@ -6,6 +6,13 @@
 
 [First book](#open-your-first-book) · [Reading](#reading-flow) · [Notes](#highlights-and-notes) · [Library](#importing-and-organizing-books) · [Backups](#import-history-storage-and-backups) · [Sync](#sync-with-google) · [Themes](#appearance) · [Display](#reading-display) · [Updates](#updating-on-android)
 
+## In development after v1.8.1
+
+- **Import and storage** opens with a **Simple** chart. Choose **Comprehensive** for a breakdown by book, linked originals, recoverable copies and pending updates. Sirum remembers your choice on this device. Both views keep the cleanup tools available. The chart needs system storage measurements.
+- **Sync now** can download just book and progress records when the other records match the previous sync. If another device has updated the cloud copy, Sirum retrieves the complete snapshot. Uploads still include all synced reading data.
+- **Chapter turns** prepare adjacent text in your reading style. In Scrolled and Paged modes a ready chapter keeps its layout as it becomes the active chapter. A quick turn before preparation finishes may still need a moment.
+- The optional **Sirum Library** Android widget adds covers, progress when available, file type and author. Tap a book to resume it. The widget uses a letter for a missing cover. Turn off **Show book shortcuts and widget titles** to hide the book details and remove dynamic shortcuts.
+
 ## Changes in v1.8.1
 
 - **Paged reading** · Pages fit complete lines. Tap the center to show or hide the controls without moving the next line to another page. Ready pages skip the loading indicator.

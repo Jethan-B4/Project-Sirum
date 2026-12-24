@@ -1,6 +1,19 @@
 # Sirum development progress
 
-*Last updated December 23, 2026* · [Development plan](./offline-reader-dev-plan.md) · [Reader Guide](../guide/reader-guide.md)
+*Last updated December 24, 2026* · [Development plan](./offline-reader-dev-plan.md) · [Reader Guide](../guide/reader-guide.md)
+
+## Sync, storage, chapter turns and widget after v1.8.1
+
+**In development** · [Reader instructions](../guide/reader-guide.md#in-development-after-v181) · [Sync implementation](./cloud-sync.md#smaller-downloads-and-batched-merges-after-v181)
+
+- **Sync and restore** use batched SQLite operations and stop legacy EPUB reconstruction at the last referenced chapter. A revision-bound partial download can reuse unchanged annotations and settings. Uploads retain the full snapshot and revision check. No database migration or service changes.
+- **Import and storage** starts with a labeled chart and a device preference for Simple or Comprehensive. Comprehensive includes linked counts and a size breakdown. Searching for Storage by book opens the detailed view without changing the saved choice.
+- **Text chapters** preload publisher fonts and keep adjacent Scrolled and Paged passages mounted offscreen. The visible passage can take over the same measured view. Screen readers, Continuous and fixed PDF pages retain their own paths. Searches, slider jumps and Back still resolve their exact offsets.
+- **Android widget** shows up to three books with cover art or initials, progress, format and author. Only shortcut-specific changes require rebuilding the app icon menu. The existing opt-in controls both surfaces.
+
+**Verification** · TypeScript, Expo lint, six SQLite migrations and all 134 Node tests passed. An in-memory merge of 2,000 highlights used 25 batched lookups and 25 writes. Reapplying the same highlights made no changes. Tests cover rollback on an ID conflict, legacy skipped chapters, matching cloud revisions and a concurrent cloud edit. Live authenticated transfer time remains unmeasured.
+
+On a read-only Android API 37 emulator the development build linked six books. Simple and Comprehensive agreed on the total, the choice persisted, and the detailed report counted six linked files. The 3 × 3 widget showed a cover and two letter tiles. A tap resumed the correct EPUB. Disabling the option cleared the widget rows and saved launcher list. A five-chapter EPUB with an embedded font opened in the refreshed development bundle and passed forward turns, Back and Paged boundary checks in both directions. An earlier development session showed a linked-file error on the first open. It did not recur with the same linked original after restarting Metro and the app. Check a physical device, rapid turns and large illustrated chapters before release.
 
 ## v1.8.1 Android release
 
@@ -53,7 +66,7 @@ The local test used release optimizations with a test signature, the same emulat
 
 ## v1.8.0 Android release
 
-**Android code 11** · [Release notes](./changelog-v1.8.0.md) · [Signed APKs and checksums](./android-releases.md#v180-signed-android-build) · [Upgrade guide](../guide/reader-guide.md#updating-on-android)
+**Android code 11** · [Release notes](https://github.com/Jethan-B4/Project-Sirum/blob/97ebab23a0cb9afba95775f592071f76a254c126/docs/changelog-v1.8.0.md) · [Signed APKs and checksums](./android-releases.md#v180-signed-android-build) · [Upgrade guide](../guide/reader-guide.md#updating-on-android)
 
 ### Release preparation and verification
 

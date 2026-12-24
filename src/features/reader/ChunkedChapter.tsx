@@ -545,6 +545,19 @@ export function ChunkedChapter(props: ChapterProps) {
     if (onPresented && revealFrame.current === undefined) revealFrame.current = requestAnimationFrame(onPresented);
   }
 
+  // An adjacent passage can already be measured and scrolled to its last
+  // page when it becomes active. Publish those metrics without a second seek.
+  const wasPreview = useRef(props.preview);
+  useLayoutEffect(() => {
+    if (wasPreview.current && !props.preview) {
+      measuredPages.current = '';
+      // Some hosts defer scroll commands on fully transparent views.
+      if (initialOffset > 0 && initialOffset === length && scrollY.current === 0) seeking.current = true;
+      reportPage(scrollY.current);
+      restore();
+    }
+    wasPreview.current = props.preview;
+  });
   function updateFrame(index: number, change: Frame) {
     frames.current.set(index, { ...frames.current.get(index), ...change });
     alignLastPage();
@@ -847,7 +860,7 @@ export function ChunkedChapter(props: ChapterProps) {
     <GestureDetector gesture={readerGestures} touchAction="pan-y">
       <View accessible={false} style={{ flex: 1, overflow: 'hidden' }}>
         <Animated.View style={[{ flex: 1 }, swipe.activeStyle ?? scrubStyle]}>{content}</Animated.View>
-        {swipe.preview && <Animated.View key={swipe.preview.step} pointerEvents="none" accessibilityElementsHidden
+        {swipe.preview?.view != null && <Animated.View key={swipe.preview.step} pointerEvents="none" accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill, swipe.previewStyle]}>
           {swipe.preview.view}
         </Animated.View>}

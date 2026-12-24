@@ -5,7 +5,7 @@ import { usePanGesture } from 'react-native-gesture-handler';
 import { ReaderMotion } from './ReaderOverlay';
 
 export type Direction = -1 | 1;
-export type TurnDestination = { view: ReactNode; commit(): Promise<boolean> };
+export type TurnDestination = { view: ReactNode; present?(value: Animated.Value | null): void; commit(): Promise<boolean> };
 type Drag = {
   step: Direction; destination: TurnDestination;
 };
@@ -22,6 +22,7 @@ export function useSwipeTurn(width: number, enabled: boolean,
   useEffect(() => () => { drag.current = null; progress.stopAnimation(); }, [progress]);
 
   function clear() {
+    drag.current?.destination.present?.(null);
     drag.current = null;
     fraction.current = 0;
     progress.stopAnimation();
@@ -48,6 +49,7 @@ export function useSwipeTurn(width: number, enabled: boolean,
       const destination = prepare(step);
       if (!destination) return;
       drag.current = { step, destination };
+      destination.present?.(progress);
       setPreview({ step, view: destination.view });
     }
     fraction.current = Math.min(1, Math.abs(x) / width);
@@ -70,9 +72,13 @@ export function useSwipeTurn(width: number, enabled: boolean,
   const activeStyle = !preview ? undefined : slide
     ? { transform: [{ translateX: Animated.multiply(progress, -travel) }] }
     : { opacity: Animated.subtract(1, progress) };
-  const previewStyle = slide
+  return { pan, preview, activeStyle, previewStyle: swipePreviewStyle(progress, travel, slide, pop),
+    cancel: clear, suppressTap: () => Date.now() - lastSwipe.current < 150 };
+}
+
+export function swipePreviewStyle(progress: Animated.Value, travel: number, slide: boolean, pop: boolean) {
+  return slide
     ? { transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [travel, 0] }) }] }
     : { opacity: progress, transform: pop
       ? [{ scale: progress.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }] : undefined };
-  return { pan, preview, activeStyle, previewStyle, cancel: clear, suppressTap: () => Date.now() - lastSwipe.current < 150 };
 }

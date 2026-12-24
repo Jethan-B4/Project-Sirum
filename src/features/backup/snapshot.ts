@@ -27,7 +27,7 @@ function portableKey(key: string) {
     key !== SettingKeys.launcherBooks && key !== SettingKeys.libraryPlacementBasis && key !== SettingKeys.activeCategory;
 }
 
-export async function snapshot(tx: SQLiteDatabase): Promise<Snapshot> {
+export async function snapshot(tx: SQLiteDatabase, cloudOnly = false): Promise<Snapshot> {
   const select = (table: Table, from: string) => tx.getAllAsync<Row>('SELECT ' + columns[table].map(c => 'a.' + c).join(',') + ' FROM ' + from);
   // Carry the EPUB spine reference and the original base with each annotation.
   // A reimport can have a sparse index while an upgraded device keeps exact offsets.
@@ -44,7 +44,7 @@ export async function snapshot(tx: SQLiteDatabase): Promise<Snapshot> {
     highlights: await marked('highlights'),
     categories: await select('categories', 'library_categories a ORDER BY position'),
     memberships: await select('memberships', 'category_books a JOIN documents d ON d.id=a.document_id WHERE d.deleted_at IS NULL'),
-    preferences: (await select('preferences', 'settings a')).filter(r => portableKey(String(r.key))),
+    preferences: (await select('preferences', cloudOnly ? "settings a WHERE a.key NOT LIKE 'device.%'" : 'settings a')).filter(r => portableKey(String(r.key))),
   });
 }
 
@@ -56,6 +56,7 @@ const enums: Record<string, string[]> = {
   'device.scrollbars': ['both','main','reader','none'], 'device.libraryLayout': ['cols2','cols3'],
   'device.language': languages.map(([code]) => code),
   [SettingKeys.headerCount]: ['always','active','never'], [SettingKeys.categoryCount]: ['always','active','never'],
+  [SettingKeys.storageView]: ['simple','comprehensive'],
   'device.listLength': ['chapters','pages'],
   'device.viewMode': ['grid','list'], 'device.importMethod': ['scan','manual'],
   'device.libraryProgress': ['both','badge','bar','none'], 'device.coverFit': ['full','crop'],
@@ -150,35 +151,73 @@ export function validateSnapshot(data: Snapshot): Snapshot {
   return data;
 }
 
+// Stay below the 999-parameter limit of older SQLite builds, even for ten-column rows.
+const batchSize = 80;
+const placeholders = (count: number, width: number) =>
+  Array(count).fill('(' + Array(width).fill('?').join(',') + ')').join(',');
+
 /** Import inside one exclusive transaction. Keep local-only files and unrelated records. */
 export async function mergeSnapshot(tx: SQLiteDatabase, data: Snapshot, newId: () => string, current?: Snapshot) {
-  const library = await tx.getAllAsync<{id: string; content_hash: string}>('SELECT id,content_hash FROM documents WHERE deleted_at IS NULL');
-  const byHash = new Map(library.map(book => [book.content_hash.toLowerCase(), book.id]));
+  const library = current?.books ?? await tx.getAllAsync<{id: string; content_hash: string}>('SELECT id,content_hash FROM documents WHERE deleted_at IS NULL');
+  const byHash = new Map(library.map(book => [String(book.content_hash).toLowerCase(), String(book.id)]));
   const ids = new Map<string, string>();
   const existingBooks = new Map(current?.books.map(row => [row.id, row]));
+  const updates: Row[string][][] = [];
   for (const book of data.books) {
     const local = byHash.get(String(book.content_hash).toLowerCase());
     if (!local) continue;
     ids.set(String(book.id), local);
     const existing = existingBooks.get(local);
     if (existing && existing.last_opened_at === book.last_opened_at && existing.history_hidden_at === book.history_hidden_at) continue;
-    await tx.runAsync('UPDATE documents SET last_opened_at=COALESCE(?,last_opened_at),history_hidden_at=? WHERE id=?', book.last_opened_at, book.history_hidden_at, local);
+    updates.push([local, book.last_opened_at, book.history_hidden_at]);
+  }
+  for (let i = 0; i < updates.length; i += batchSize) {
+    const batch = updates.slice(i, i + batchSize);
+    await tx.runAsync('WITH edits(id,opened,hidden) AS (VALUES ' + placeholders(batch.length, 3) + ') ' +
+      'UPDATE documents SET last_opened_at=COALESCE((SELECT opened FROM edits WHERE edits.id=documents.id),last_opened_at),' +
+      'history_hidden_at=(SELECT hidden FROM edits WHERE edits.id=documents.id) WHERE id IN (SELECT id FROM edits)', batch.flat());
+  }
+
+  type Chapter = { index: number; start: number; href: string | null };
+  // Most devices have identical indexes. Resolve those rows by primary key
+  // in batches. Only differing indexes need a book's full list of hrefs.
+  const byHref = new Map<string, Map<string | null, Chapter[]>>();
+  const legacyEnd = new Map<string, number>();
+  for (const table of annotations) for (const row of data[table]) {
+    const id = ids.get(String(row.document_id));
+    if (id && row.chapter_base == null) legacyEnd.set(id, Math.max(legacyEnd.get(id) ?? 0, Number(row.chapter_index)));
   }
   const legacy = new Map<string, { index: number; start: number; oldBase: number }[]>();
-  async function relocate(id: string, row: Row) {
+  const modern = new Set<string>();
+  async function relocate(id: string, row: Row, exact?: Chapter) {
     let base = row.chapter_base;
     let target: { index: number; start: number } | undefined;
     if (base != null) {
-      target = await tx.getFirstAsync<{ index: number; start: number }>(
-        'SELECT chapter_index AS "index",start_offset AS start FROM document_chapters WHERE document_id=? AND source_href IS ? ' +
-        'ORDER BY ABS(chapter_index-?) LIMIT 1', id, row.chapter_href ?? null, row.chapter_index) ?? undefined;
+      const href = row.chapter_href == null ? null : String(row.chapter_href);
+      if (exact?.href === href) target = exact;
+      else {
+        let index = byHref.get(id);
+        if (!index) {
+          index = new Map();
+          const rows = await tx.getAllAsync<Chapter>(
+            'SELECT chapter_index AS "index",start_offset AS start,source_href AS href FROM document_chapters WHERE document_id=? ORDER BY chapter_index', id);
+          for (const chapter of rows) {
+            const list = index.get(chapter.href) ?? [];
+            list.push(chapter);
+            index.set(chapter.href, list);
+          }
+          byHref.set(id, index);
+        }
+        const distance = (chapter: Chapter) => Math.abs(chapter.index - Number(row.chapter_index));
+        target = index.get(href)?.reduce((a, b) => distance(b) < distance(a) ? b : a);
+      }
     } else {
-      const doc = await tx.getFirstAsync<{ id: string; format: 'epub'; local_uri: string; content_hash: string }>(
-        "SELECT id,format,local_uri,content_hash FROM documents WHERE id=? AND format='epub' AND text_dir LIKE '%/spine'", id);
-      if (!doc) return row;
-      // Only old backups lack a chapter base. Reconstruct their skipped empty
-      // sections and global positions once for this restore, never on import.
+      if (modern.has(id)) return row;
       if (!legacy.has(id)) {
+        const doc = await tx.getFirstAsync<{ id: string; format: 'epub'; local_uri: string; content_hash: string }>(
+          "SELECT id,format,local_uri,content_hash FROM documents WHERE id=? AND format='epub' AND text_dir LIKE '%/spine'", id);
+        if (!doc) { modern.add(id); return row; }
+        // Only old backups lack chapter bases. Stop at the last referenced section.
         const { sourceBook } = await import('../../formats/sourceBook');
         const source = sourceBook(doc);
         try {
@@ -191,6 +230,7 @@ export async function mergeSnapshot(tx: SQLiteDatabase, data: Snapshot, newId: (
             if (!part.text.trim() && !part.navigation?.images?.length) continue;
             map.push({ index: ch.chapter_index, start: ch.start_offset, oldBase });
             oldBase += part.text.length;
+            if (map.length > legacyEnd.get(id)!) break;
           }
           legacy.set(id, map);
         } finally { source.close(); }
@@ -218,30 +258,63 @@ export async function mergeSnapshot(tx: SQLiteDatabase, data: Snapshot, newId: (
     const sameBook = key === 'document_id' ? '' :
       ' WHERE document_id=excluded.document_id OR (SELECT content_hash FROM documents WHERE id=' +
       table + '.document_id)=(SELECT content_hash FROM documents WHERE id=excluded.document_id)';
-    const sql = 'INSERT INTO ' + table + ' (' + fields.join(',') + ') VALUES (' + fields.map(() => '?').join(',') +
-      ') ON CONFLICT(' + key + ') DO UPDATE SET ' + assignments.join(',') + ',deleted_at=NULL,dirty=1,sync_error=NULL' + sameBook;
     const existing = new Map(current?.[table].map(row => [row[key], row]));
+    const pending: { id: string; row: Row; old?: Row }[] = [];
+    const equal = (old: Row | undefined, row: Row) => !!old &&
+      fields.every(field => field === 'document_id' || old[field] === row[field]);
+    async function flush() {
+      if (!pending.length) return;
+      const queries = pending.filter(item => item.row.chapter_base != null);
+      const matches = queries.length ? await tx.getAllAsync<Chapter & { n: number }>(
+        'WITH wanted(n,doc,idx) AS (VALUES ' + placeholders(queries.length, 3) + ') ' +
+        'SELECT n,chapter_index AS "index",start_offset AS start,source_href AS href FROM wanted ' +
+        'JOIN document_chapters ON document_id=doc AND chapter_index=idx',
+        queries.flatMap(({id, row}, n) => [n, id, row.chapter_index])) : [];
+      const exact = new Map(matches.map(match => [queries[match.n], match]));
+      const values: Row[string][][] = [];
+      for (const item of pending) {
+        const local = await relocate(item.id, item.row, exact.get(item));
+        if (equal(item.old, local)) continue;
+        values.push(fields.map(k => k === 'document_id' ? item.id : local[k]));
+      }
+      pending.length = 0;
+      if (!values.length) return;
+      const sql = 'INSERT INTO ' + table + ' (' + fields.join(',') + ') VALUES ' + placeholders(values.length, fields.length) +
+        ' ON CONFLICT(' + key + ') DO UPDATE SET ' + assignments.join(',') + ',deleted_at=NULL,dirty=1,sync_error=NULL' + sameBook;
+      const written = await tx.runAsync(sql, values.flat());
+      if (written.changes !== values.length) throw new Error('An annotation ID belongs to a different book. Restore was cancelled.');
+    }
     for (const row of data[table]) {
       const id = ids.get(String(row.document_id));
       if (!id) continue;
       const old = existing.get(key === 'id' ? row.id : id);
-      if (old?.document_id === id && old.chapter_href === row.chapter_href && old.chapter_base === row.chapter_base &&
-          fields.every(field => field === 'document_id' || old[field] === row[field])) continue;
-      const local = await relocate(id, row);
-      const written = await tx.runAsync(sql, fields.map(k => k === 'document_id' ? id : local[k]));
-      if (!written.changes) throw new Error('An annotation ID belongs to a different book. Restore was cancelled.');
+      const same = old?.document_id === id ? old : undefined;
+      if (same && same.chapter_href === row.chapter_href && same.chapter_base === row.chapter_base && equal(same, row)) continue;
+      pending.push({ id, row, old: same });
+      if (pending.length === batchSize) await flush();
     }
+    await flush();
   }
   const groups = new Map<string,string>();
+  const categoryIds = new Map(current?.categories.map(row => [row.name, row.id]));
   for (const row of data.categories) {
+    const known = categoryIds.get(row.name);
+    if (known) { groups.set(String(row.id), String(known)); continue; }
     const existing = await tx.getFirstAsync<{id: string}>('SELECT id FROM library_categories WHERE name=? COLLATE NOCASE', row.name);
     const id = existing?.id ?? newId();
     if (!existing) await tx.runAsync('INSERT INTO library_categories(id,name,position) SELECT ?,?,COALESCE(MAX(position),-1)+1 FROM library_categories', id, row.name);
     groups.set(String(row.id), id);
   }
+  const memberships = new Set(current?.memberships.map(row => JSON.stringify([row.category_id, row.document_id])));
+  const added: string[][] = [];
   for (const row of data.memberships) {
     const id = ids.get(String(row.document_id));
-    if (id) await tx.runAsync('INSERT OR IGNORE INTO category_books(category_id,document_id) VALUES (?,?)', groups.get(String(row.category_id))!, id);
+    const group = groups.get(String(row.category_id))!;
+    if (id && !memberships.has(JSON.stringify([group, id]))) added.push([group, id]);
+  }
+  for (let i = 0; i < added.length; i += batchSize) {
+    const batch = added.slice(i, i + batchSize);
+    await tx.runAsync('INSERT OR IGNORE INTO category_books(category_id,document_id) VALUES ' + placeholders(batch.length, 2), batch.flat());
   }
   const prefs = new Map(current?.preferences.map(row => [row.key, row.value]));
   for (const row of data.preferences) {

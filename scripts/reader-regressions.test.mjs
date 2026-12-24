@@ -66,7 +66,7 @@ test('the final reading position depends only on content and the viewport', () =
   assert.equal(passageScrollEnd({ top: 80, height: 140 }, 600), 0);
 });
 import { searchBook } from '../src/features/reader/searchBook.ts';
-import { createChapterCache } from '../src/features/reader/chapterCache.ts';
+import { canPromoteNeighbor, createChapterCache } from '../src/features/reader/chapterCache.ts';
 import { consumePassage, rememberPassage } from '../src/features/reader/readerHistory.ts';
 
 test('Back history preserves book and footnote offsets and skips duplicate or stationary jumps', () => {
@@ -804,4 +804,15 @@ test('a dropped book keeps its slot through reading, sorting and importing until
     assert.deepEqual(result.filter(id => id !== 'a'), order.filter(id => id !== 'a'));
     assert.deepEqual(applyLibraryPlacements(order, []), order);
   }
+});
+
+test('only adjacent boundary turns reuse a prepared passage', () => {
+  assert.equal(canPromoteNeighbor(1, 2, 0, 850, 'swipe', false), true);
+  assert.equal(canPromoteNeighbor(1, 2, 0, 850, 'jump', false), true);
+  assert.equal(canPromoteNeighbor(1, 0, 850, 850, 'swipe', false), true);
+  assert.equal(canPromoteNeighbor(1, 0, 0, 850, 'jump', false), false);
+  assert.equal(canPromoteNeighbor(1, 2, 0, 850, 'jump', true), false);
+  assert.equal(canPromoteNeighbor(1, 2, 0, 850, 'slider', false), false);
+  assert.equal(canPromoteNeighbor(1, 2, 0, 850, { backTo: {} }, false), false);
+  assert.equal(canPromoteNeighbor(1, 3, 0, 850, 'jump', false), false);
 });

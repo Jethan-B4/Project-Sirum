@@ -17,7 +17,7 @@ const pages = [
   { title: 'Library and reading', questions: [
     ['How do I organize several books?', 'Hold a book, then tap more entries. Hold a toolbar icon for its description. Add to keeps other categories. Move to replaces them.'],
     ['How do I hide book counts?', 'Open Settings → Library → Book counts. The Library total counts every book once across categories. Show it on All, always or never. Category counts have a separate setting.'],
-    ['How do I open books from the home screen?', 'Enable Show book shortcuts and widget titles in Settings → Library and add the Sirum Library widget or hold the app icon. Supported launchers show up to three titles with cover art. Turn it off to hide them.'],
+    ['How do I open books from the home screen?', 'Enable Show book shortcuts and widget titles in Settings → Library and add the Sirum Library widget or hold the app icon. The widget shows up to three covers with titles, progress, format and author. Turn it off to hide them.'],
     ['How do I change the reading layout?', 'Tap the passage, then Aa. Choose Typography or Layout for per-book settings. Settings → Reader controls the defaults.'],
   ] },
   { title: 'Backups and sync', questions: [

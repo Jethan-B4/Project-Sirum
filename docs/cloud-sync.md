@@ -26,6 +26,14 @@ The [original schema inventory](./sirum-supabase-schema.md) describes **document
 
 Snapshots suit occasional whole-library merges. When even one note changes, the app can still need a full download and replacement. For frequent edits or large accounts, measure transfer size and latency first. Incremental sync would require stable cross-device IDs, per-record change tracking, deletion records, conflict rules and migration of existing snapshots. Splitting the current request into six independent table writes would risk partial updates.
 
+### Smaller downloads and batched merges after v1.8.1
+
+This development patch keeps the v1 format and the existing database schema. Devices with an older checkpoint use the regular merge until a successful sync establishes that the bookmarks, highlights, categories, memberships and portable preferences match the cloud copy exactly.
+
+When those arrays match, the device stores a second digest with the account checkpoint. On a later local edit, a matching digest allows a [JSON field selection](https://docs.postgrest.org/en/stable/references/api/tables_views.html#json-columns) of books and reading progress scoped to the same owner and revision. A stale revision or unavailable projection falls back to a full read. The client validates the reconstructed snapshot and applies the usual merge and conditional write. Different device IDs or array order can prevent this optimization. Uploads still replace the whole payload.
+
+Sync excludes device preferences at the SQLite query. Folder backups continue to include portable device preferences. Local merges batch book updates, chapter lookups, annotations and memberships in groups of up to 80. The normal lookup uses the chapter primary key and verifies the source path. A mismatch loads a path index for that book. Legacy EPUB data without chapter bases may still require reading the original up to the last referenced chapter. A conflict rolls back the entire local transaction.
+
 ### Background transfers in v1.8.0
 
 **Sync now** remains a user action. Start it while Sirum is visible. The Android data sync foreground service uses the existing stage notification until success or failure, including an unchanged revision. The system may hide notifications if permission is denied. iOS requests limited background time. Neither path schedules cloud sync or repeats a partially completed upload. If the OS terminates the process, open Sirum and sync again. The existing account, revision and local-change checks still apply.

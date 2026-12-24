@@ -84,3 +84,19 @@ test('interrupted or invalid APKs are discarded and a verified download can be r
   await download();
   assert.equal(cached.hash, 'ok');
 });
+
+test('the chart uses non-overlapping storage categories, even if cache stats lag', async () => {
+  const { storageBreakdown } = await import('../src/features/settings/storageMaintenance.ts');
+  assert.deepEqual(storageBreakdown({ app: 80, data: 23, cache: 8 }), { total: 103, app: 80, user: 15, cache: 8 });
+  assert.deepEqual(storageBreakdown({ app: 0, data: 0, cache: 9 }), { total: 0, app: 0, user: 0, cache: 0 });
+});
+
+test('widget metadata is bounded and only includes public book fields', async () => {
+  const { launcherBook } = await import('../src/features/library/launcherBook.ts');
+  const book = { id: 'abc', title: '  Title ', format: 'epub', author: 'Author', percent: 0.4,
+    local_uri: 'private', cover_uri: 'file:///cover.png', notes: 'private' };
+  assert.deepEqual(launcherBook(book), { id: 'abc', title: 'Title', cover: 'file:///cover.png', details: '40% \u00b7 EPUB \u00b7 Author' });
+  const empty = launcherBook({ ...book, author: null, title: '', percent: null, cover_uri: null });
+  assert.deepEqual(empty, { id: 'abc', title: 'Untitled', cover: '', details: 'EPUB' });
+  assert.equal(launcherBook({ ...book, title: 'A'.repeat(240) }).title.length, 160);
+});

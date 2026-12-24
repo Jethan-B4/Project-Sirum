@@ -51,6 +51,7 @@ export const SettingKeys = {
   listLength: 'device.listLength',
   linkBooks: 'device.linkBooks',
   deviceGridSize: 'device.gridSize',
+  storageView: 'device.storageView',
   deviceImportMethod: 'device.importMethod',
   launcherBooks: 'device.launcherBooks',
   pureBlack: 'device.pureBlack',
@@ -222,6 +223,7 @@ export interface SettingValues {
   [SettingKeys.listLength]: 'chapters' | 'pages';
   [SettingKeys.linkBooks]: boolean;
   [SettingKeys.deviceGridSize]: GridSize;
+  [SettingKeys.storageView]: 'simple' | 'comprehensive';
   [SettingKeys.deviceImportMethod]: ImportMethod;
   [SettingKeys.launcherBooks]: boolean;
   [SettingKeys.pureBlack]: boolean;
@@ -319,6 +321,7 @@ export const SettingDefaults: SettingValues = {
   [SettingKeys.listLength]: 'chapters',
   [SettingKeys.linkBooks]: true,
   [SettingKeys.deviceGridSize]: 2,
+  [SettingKeys.storageView]: 'simple',
   [SettingKeys.deviceImportMethod]: 'scan',
   [SettingKeys.launcherBooks]: false,
   [SettingKeys.pureBlack]: true,

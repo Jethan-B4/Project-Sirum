@@ -17,7 +17,6 @@ import android.graphics.drawable.Icon
 import java.io.File
 import android.net.Uri
 import android.os.Build
-import android.view.View
 import android.widget.RemoteViews
 import org.json.JSONArray
 
@@ -40,20 +39,22 @@ class LibraryWidget : AppWidgetProvider() {
       val views = RemoteViews(context.packageName, R.layout.sirum_library)
       val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
       views.setOnClickPendingIntent(R.id.library, PendingIntent.getActivity(context, 0, open(context), flags))
-      val rows = intArrayOf(R.id.book_one, R.id.book_two, R.id.book_three)
-      rows.forEachIndexed { i, row ->
-        val book = books.optJSONObject(i)
-        views.setViewVisibility(row, if (book == null) View.GONE else View.VISIBLE)
-        if (book != null) {
-          views.setTextViewText(row, book.getString("title"))
-          views.setOnClickPendingIntent(row, PendingIntent.getActivity(context, i + 1, open(context, book.getString("id")), flags))
-        }
+      views.removeAllViews(R.id.widget_books)
+      for (i in 0 until minOf(3, books.length())) {
+        val book = books.getJSONObject(i)
+        val title = book.getString("title")
+        val row = RemoteViews(context.packageName, R.layout.sirum_widget_book)
+        row.setImageViewBitmap(R.id.widget_cover, artwork(context, book.optString("cover"), title, false))
+        row.setTextViewText(R.id.widget_title, title)
+        row.setTextViewText(R.id.widget_details, book.optString("details"))
+        row.setOnClickPendingIntent(R.id.widget_book, PendingIntent.getActivity(context, i + 1, open(context, book.getString("id")), flags))
+        views.addView(R.id.widget_books, row)
       }
       manager.updateAppWidget(ids, views)
     }
 
-    private fun shortcutCover(context: Context, uri: String, title: String): Icon {
-      val bitmap = Bitmap.createBitmap(144, 144, Bitmap.Config.ARGB_8888)
+    private fun artwork(context: Context, uri: String, title: String, shortcut: Boolean): Bitmap {
+      val bitmap = Bitmap.createBitmap(if (shortcut) 144 else 96, if (shortcut) 144 else 136, Bitmap.Config.ARGB_8888)
       val canvas = Canvas(bitmap)
       val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
       val cover = runCatching {
@@ -65,7 +66,7 @@ class LibraryWidget : AppWidgetProvider() {
         options.inJustDecodeBounds = false
         BitmapFactory.decodeFile(file.path, options)
       }.getOrNull()
-      val bounds = Rect(24, 4, 120, 140)
+      val bounds = if (shortcut) Rect(24, 4, 120, 140) else Rect(0, 0, 96, 136)
       if (cover != null) {
         canvas.drawBitmap(cover, null, bounds, paint)
         cover.recycle()
@@ -75,9 +76,9 @@ class LibraryWidget : AppWidgetProvider() {
         paint.color = 0xffffffff.toInt()
         paint.textAlign = Paint.Align.CENTER
         paint.textSize = 56f
-        canvas.drawText(title.take(1).uppercase(), 72f, 92f, paint)
+        canvas.drawText(title.take(1).uppercase(), bounds.exactCenterX(), bounds.exactCenterY() + 20f, paint)
       }
-      return Icon.createWithBitmap(bitmap)
+      return bitmap
     }
 
     fun publish(context: Context, json: String) {
@@ -92,21 +93,25 @@ class LibraryWidget : AppWidgetProvider() {
       }
       if (Build.VERSION.SDK_INT < 25) return
       val shortcuts = context.getSystemService(ShortcutManager::class.java) ?: return
+      // Reading progress and author changes only affect the widget. Preserve
+      // the shortcut manager's rate limit for title, order and artwork edits.
+      for (i in 0 until books.length()) books.getJSONObject(i).remove("details")
+      val shortcutJson = books.toString()
       if (books.length() == 0) {
         prefs.edit().remove("published").apply()
         shortcuts.removeAllDynamicShortcuts()
         return
       }
-      if (!changed && shortcuts.dynamicShortcuts.isNotEmpty() && prefs.getString("published", "") == json) return
+      if (prefs.getString("published", "") == shortcutJson && shortcuts.dynamicShortcuts.isNotEmpty()) return
       val items = (0 until minOf(books.length(), shortcuts.maxShortcutCountPerActivity)).map { i ->
         val book = books.getJSONObject(i)
         val id = book.getString("id")
         ShortcutInfo.Builder(context, "book-" + id)
           .setShortLabel(book.getString("title")).setRank(i)
-          .setIcon(shortcutCover(context, book.optString("cover"), book.getString("title")))
+          .setIcon(Icon.createWithBitmap(artwork(context, book.optString("cover"), book.getString("title"), true)))
           .setIntent(open(context, id)).build()
       }
-      if (shortcuts.setDynamicShortcuts(items)) prefs.edit().putString("published", json).apply()
+      if (shortcuts.setDynamicShortcuts(items)) prefs.edit().putString("published", shortcutJson).apply()
     }
   }
 }

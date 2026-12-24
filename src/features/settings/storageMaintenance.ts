@@ -49,3 +49,9 @@ export function summarizeBooks<T extends { id: string; deleted_at: string | null
   books.sort((a, b) => (b.bytes ?? -1) - (a.bytes ?? -1));
   return { books, retained, olderImports };
 }
+
+/** Android and iOS both include cache in the data total. */
+export function storageBreakdown(usage: Usage) {
+  const cache = Math.min(usage.cache, usage.data);
+  return { total: usage.app + usage.data, app: usage.app, user: usage.data - cache, cache };
+}

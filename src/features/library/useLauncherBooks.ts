@@ -5,6 +5,7 @@ import { AppState, Platform } from 'react-native';
 import { documents } from '@/db/repositories/documents';
 import { SettingKeys } from '@/lib/settingsKeys';
 import { useSettings } from '../settings/SettingsProvider';
+import { launcherBook } from './launcherBook';
 import { applyLibraryPlacements } from './manualOrder';
 
 const launcher = Platform.OS === 'android'
@@ -28,7 +29,7 @@ export function useLauncherBooks() {
       if (ticket !== generation) return;
       const byId = new Map(rows.map(row => [row.id, row]));
       const books = applyLibraryPlacements([...byId.keys()], placements).slice(0, 3)
-        .map(id => ({ id, cover: byId.get(id)?.cover_uri ?? '', title: Array.from(byId.get(id)?.title.trim().slice(0, 320) || 'Untitled').slice(0, 160).join('') }));
+        .map(id => launcherBook(byId.get(id)!));
       await launcher?.publishLibrary?.(JSON.stringify(books));
     }
     const update = () => { void refresh().catch(() => { /* Retry on the next foreground change. */ }); };

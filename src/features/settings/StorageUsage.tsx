@@ -6,12 +6,17 @@ import { compactImages } from '@/formats/epub/bookImages';
 import { compactChapters } from '@/formats/chapterStorage';
 import { useFocusEffect } from 'expo-router';
 import { getFreeDiskStorageAsync, getInfoAsync } from 'expo-file-system/legacy';
-import { useCallback, useMemo, useState } from 'react';
-import { Text, View } from 'react-native';
+import { useCallback, useContext, useMemo, useState } from 'react';
+import { Text, View, useWindowDimensions } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
+import { SettingKeys } from '@/lib/settingsKeys';
+import { useAppTheme } from '@/theme/ThemeProvider';
+import { useSettings } from './SettingsProvider';
+import { useTranslate } from './useTranslate';
 import { getDb } from '@/db/client';
-import { OptionGroup, Section, PrimaryButton } from '@/components/ui/controls';
+import { OptionGroup, Section, PrimaryButton, SegmentedControl, SettingsTarget } from '@/components/ui/controls';
 import { formatBytes } from '@/lib/formatBytes';
-import { storage, summarizeBooks, trimTemporaryFiles } from './storageMaintenance';
+import { storage, storageBreakdown, summarizeBooks, trimTemporaryFiles, type Usage } from './storageMaintenance';
 
 type Book = { id: string; title: string; size_bytes: number | null; deleted_at: string | null; text_dir: string | null };
 const stored = 'deleted_at IS NULL OR device_files_erased=0';
@@ -38,6 +43,11 @@ async function measure() {
 }
 
 export function StorageUsage() {
+  const { get, set } = useSettings();
+  const target = useContext(SettingsTarget);
+  const [fromSearch, setFromSearch] = useState(target?.group === 'Storage by book');
+  const mode = fromSearch ? 'comprehensive' : get(SettingKeys.storageView);
+  const simple = mode === 'simple';
   const [report, setReport] = useState<Awaited<ReturnType<typeof measure>>>();
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState<'compress' | 'clear' | 'link'>();
@@ -52,6 +62,7 @@ export function StorageUsage() {
   const usage = report?.usage;
   const { books, retained, olderImports } = useMemo(() => summarizeBooks(report?.rows ?? [], usage), [report, usage]);
   const known = books.filter(book => book.bytes !== null);
+  const linked = books.filter(book => book.local_uri?.startsWith('content:')).length;
 
   async function maintain(action: 'compress' | 'clear' | 'link') {
     if (busy) return;
@@ -126,23 +137,27 @@ export function StorageUsage() {
   }
 
   return <Section title="Storage usage" description={report ? undefined : error ? 'Storage information is unavailable.' : 'Measuring storage…'}>
+    <SegmentedControl<'simple' | 'comprehensive'> options={[['simple', 'Simple'], ['comprehensive', 'Comprehensive']]}
+      value={mode} onChange={async value => { await set(SettingKeys.storageView, value); setFromSearch(false); }} />
     {report && <>
-      <Metric label="Installed app and data" value={usage ? formatBytes(usage.app + usage.data) : 'Unavailable here'} />
-      {usage && <>
-        {usage.app + usage.data >= 100_000_000 && <Text className="font-ui text-mu text-[13px]">
-          Above the 100 MB target. Review private copies and cache below. Android and pending updates also use space.
-        </Text>}
-        <Metric label="App installation" value={formatBytes(usage.app)} />
-        <Metric label="User data excluding cache" value={formatBytes(Math.max(0, usage.data - usage.cache))} />
-        <Metric label="Cache" value={formatBytes(usage.cache)} />
-        {!!usage.installer && <Text className="font-ui text-mu text-xs">Cache includes a {formatBytes(usage.installer)} update download.</Text>}
+      {simple && usage ? <StorageChart usage={usage} /> : <>
+        <Metric label="Installed app and data" value={usage ? formatBytes(usage.app + usage.data) : 'Unavailable here'} />
+        {usage && <>
+          {usage.app + usage.data >= 100_000_000 && <Text className="font-ui text-mu text-[13px]">
+            Review private book copies and cache below. Pending updates also use space.
+          </Text>}
+          <Metric label="App installation" value={formatBytes(usage.app)} />
+          <Metric label="User data excluding cache" value={formatBytes(storageBreakdown(usage).user)} />
+          <Metric label="Cache" value={formatBytes(storageBreakdown(usage).cache)} />
+          {!!usage.installer && <Text className="font-ui text-mu text-xs">Cache includes a {formatBytes(usage.installer)} update download.</Text>}
+        </>}
       </>}
       <Metric label="Free device space" value={formatBytes(report.free)} />
       {!!storage?.trimTemporaryFiles && <>
-        <Text className="font-ui text-mu text-[13px]">Clear cached images, old temporary copies and obsolete installers. Pending updates and your library stay intact.</Text>
+        {!simple && <Text className="font-ui text-mu text-[13px]">Clear cached images, old temporary copies and obsolete installers. Pending updates and your library stay intact.</Text>}
         <PrimaryButton ghost label={busy === 'clear' ? 'Clearing…' : 'Clear temporary files'} disabled={!!busy} onPress={() => void maintain('clear')} />
       </>}
-      {usage?.originals !== undefined && <>
+      {!simple && usage?.originals !== undefined && <>
         <Text className="font-ui text-tx">Book storage within user data</Text>
         <Metric label="Original copies" value={formatBytes(usage.originals)} />
         <Metric label="Extracted illustrations" value={formatBytes(usage.illustrations)} />
@@ -151,7 +166,7 @@ export function StorageUsage() {
       </>}
       {olderImports > 0 && <>
         <Text className="font-ui text-tx">{olderImports === 1 ? '1 older import' : olderImports + ' older imports'}</Text>
-        <Text className="font-ui text-mu text-[13px]">Updates keep older chapter files. Check them against the originals, including recoverable books. Sirum removes verified copies and compresses remaining chapters. Originals and reading data stay safe.</Text>
+        {!simple && <Text className="font-ui text-mu text-[13px]">Updates keep older chapter files. Check them against the originals, including recoverable books. Sirum removes verified copies and compresses remaining chapters. Originals and reading data stay safe.</Text>}
         <PrimaryButton ghost label={busy === 'compress' ? 'Checking…' : 'Reduce book storage'} disabled={!!busy} onPress={() => void maintain('compress')} />
       </>}
       {supportsLinks && !!usage?.originals && <OptionGroup title="Link existing books" detail="Free space used by private copies">
@@ -163,9 +178,10 @@ export function StorageUsage() {
       <Metric label={(usage?.bookBytes ? 'Library on device · ' : 'Original files · ') + books.length}
         value={formatBytes(books.length && !known.length ? null : known.reduce((sum, book) => sum + book.bytes!, 0))} />
       {known.length !== books.length && <Text className="font-ui text-mu text-xs">Total excludes files with unknown sizes.</Text>}
-      {!!books.length && <OptionGroup title="Storage by book">
+      {!simple && supportsLinks && <Metric label="Linked originals" value={linked + ' / ' + books.length} />}
+      {!simple && !!books.length && <OptionGroup title="Storage by book">
       {books.slice(0, limit).map(book => <Metric key={book.id} label={book.title} value={formatBytes(book.bytes)}
-        detail={usage?.bookBytes && book.size_bytes !== null ? 'Original · ' + formatBytes(book.size_bytes) : undefined} />)}
+        detail={book.local_uri?.startsWith('content:') ? 'Linked file / ' + formatBytes(book.size_bytes) : usage?.bookBytes && book.size_bytes !== null ? 'Original · ' + formatBytes(book.size_bytes) : undefined} />)}
       {limit < books.length && <PrimaryButton ghost label="Show more books" onPress={() => setLimit(limit + 20)} />}
       </OptionGroup>}
     </>}
@@ -179,5 +195,40 @@ function Metric({label, value, detail}: {label: string; value: string; detail?: 
       {!!detail && <Text className="font-ui text-mu text-xs">{detail}</Text>}
     </View>
     <Text className="font-ui text-mu">{value}</Text>
+  </View>;
+}
+
+function StorageChart({ usage }: { usage: Usage }) {
+  const { accent, colors } = useAppTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const t = useTranslate();
+  const { total, app, user, cache } = storageBreakdown(usage);
+  const parts = [
+    { name: t('App'), value: app, color: accent.hex, start: 0 },
+    { name: t('User data'), value: user, color: '#6595e0', start: app },
+    { name: t('Cache'), value: cache, color: '#db9145', start: app + user },
+  ];
+  const circumference = 2 * Math.PI * 54;
+  return <View className="items-center justify-center gap-4 my-3"
+    style={{ flexDirection: width < 350 * fontScale ? 'column' : 'row' }}>
+    <View className="items-center justify-center" style={{ height: 132, width: 132 }}>
+      <Svg width={132} height={132} style={{ position: 'absolute' }} accessible={false}>
+        <Circle cx={66} cy={66} r={54} strokeWidth={13} stroke={colors.ln} fill="none" />
+        {parts.map(({ name, color, value, start }) => value > 0 &&
+          <Circle key={name} cx={66} cy={66} r={54} strokeWidth={13} stroke={color} fill="none"
+            strokeDasharray={[circumference * value / total, circumference]}
+            rotation={360 * start / total - 90} origin="66,66" />)}
+      </Svg>
+      <Text className="font-ui text-mu text-xs">{t('Total')}</Text>
+      <Text className="font-ui text-tx text-base font-semibold" style={{ maxWidth: 90 }}
+        numberOfLines={1} adjustsFontSizeToFit>{formatBytes(total)}</Text>
+    </View>
+    <View className="gap-3" style={{ flexGrow: 1, flexShrink: 1, maxWidth: 310, alignSelf: 'stretch', justifyContent: 'center' }}>
+      {parts.map(part => <View key={part.name} className="flex-row items-center gap-2" accessible>
+        <View className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: part.color }} />
+        <Text className="font-ui text-mu text-sm flex-1">{part.name}</Text>
+        <Text className="font-ui text-tx text-sm font-semibold">{formatBytes(part.value)}</Text>
+      </View>)}
+    </View>
   </View>;
 }

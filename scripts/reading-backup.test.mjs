@@ -1,5 +1,6 @@
 import { combineReadingData } from '../src/features/backup/syncMerge.ts';
 import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
 import { DatabaseSync } from 'node:sqlite';
 import { readdirSync } from 'node:fs';
 import test from 'node:test';
@@ -175,4 +176,77 @@ test('PDF page bookmarks, text ranges and Markdown highlights survive backup and
     file.preferences[0].value = JSON.stringify('wrong');
     assert.throws(() => parseSnapshot(JSON.stringify(file)));
   } finally { source.db.close(); target.db.close(); }
+});
+
+test('bulk merge bounds SQLite calls and remaps repeated highlights without changing unrelated rows', async () => {
+  const source = await library('phone');
+  const target = await library('tablet');
+  try {
+    const total = 2000;
+    source.db.exec("INSERT INTO document_chapters VALUES('phone',0,'A','a.html',10,9000)");
+    target.db.exec("INSERT INTO document_chapters VALUES('tablet',0,'A','a.html',20,9000)");
+    const insert = source.db.prepare("INSERT INTO highlights(id,document_id,start_offset,end_offset,chapter_index,note,created_at,updated_at) VALUES(?,'phone',?,?,0,'Note','2026','2026')");
+    for (let i = 0; i < total; i++) insert.run('h' + i, 10 + i * 3, 12 + i * 3);
+    source.db.exec("INSERT INTO settings(key,value,updated_at) VALUES ('device.storageView','\"comprehensive\"','2026')");
+    const data = await snapshot(source, true);
+    assert.equal(data.preferences.length, 0);
+    assert.equal((await snapshot(source)).preferences[0].key, 'device.storageView');
+    let calls = 0;
+    const counted = Object.fromEntries(['getAllAsync', 'runAsync', 'getFirstAsync'].map(method =>
+      [method, (...args) => { calls++; return target[method](...args); }]));
+    const current = await snapshot(target);
+    await mergeSnapshot(counted, data, () => 'unused', current);
+    assert.equal(calls, 50);
+    const saved = await snapshot(target);
+    assert.equal(saved.highlights.length, total);
+    assert.equal(saved.highlights.find(r => r.id === 'h1999').start_offset, 20 + 1999 * 3);
+    const changes = () => target.getFirstAsync('SELECT total_changes() AS n').n;
+    const before = changes();
+    await mergeSnapshot(counted, data, () => 'unused', saved);
+    assert.equal(changes(), before);
+  } finally { source.db.close(); target.db.close(); }
+});
+
+test('a conflicting ID anywhere in a batch aborts the transaction', async () => {
+  const source = await library('phone');
+  const target = await library('tablet');
+  try {
+    source.db.exec("INSERT INTO bookmarks(id,document_id,char_offset,created_at,updated_at) VALUES ('one','phone',1,'2026','2026'),('two','phone',2,'2026','2026')");
+    target.runAsync("INSERT INTO documents(id,title,content_hash,created_at,updated_at) VALUES ('other','Other',?,'2026','2026')", 'c'.repeat(64));
+    target.db.exec("INSERT INTO bookmarks(id,document_id,char_offset,created_at,updated_at) VALUES ('two','other',99,'2026','2026'); BEGIN");
+    await assert.rejects(mergeSnapshot(target, await snapshot(source), () => 'unused'), /different book/);
+    target.db.exec('ROLLBACK');
+    const saved = await snapshot(target);
+    assert.deepEqual(saved.bookmarks.map(row => row.char_offset), [99]);
+  } finally { source.db.close(); target.db.close(); }
+});
+
+const sectionsRead = [];
+export function sourceBook() {
+  return {
+    read: async path => {
+      sectionsRead.push(path);
+      return { text: path === 'empty' ? '' : 'abcdef' };
+    },
+    close: () => sectionsRead.push('closed'),
+  };
+}
+
+test('legacy EPUB restore skips empty sections and stops at the last annotation', async () => {
+  const target = await library('book');
+  const hook = registerHooks({ resolve(name, context, next) {
+    return name === '../../formats/sourceBook' ? { url: import.meta.url, shortCircuit: true } : next(name, context);
+  }});
+  try {
+    target.db.exec("UPDATE documents SET format='epub', text_dir='book/spine', local_uri='book.epub';" +
+      "INSERT INTO document_chapters VALUES ('book',0,'A','first',0,50),('book',1,'B','empty',50,50)," +
+      "('book',2,'C','second',100,50),('book',3,'D','unused',150,50);");
+    const data = await snapshot(target);
+    data.highlights.push({ id: 'legacy', document_id: 'book', chapter_index: 1, start_offset: 7,
+      end_offset: 10, note: null, color: null, created_at: '2026', updated_at: '2026' });
+    await mergeSnapshot(target, data, () => 'unused');
+    assert.deepEqual(sectionsRead, ['first', 'empty', 'second', 'closed']);
+    const [mark] = (await snapshot(target)).highlights;
+    assert.deepEqual([mark.chapter_index, mark.start_offset, mark.end_offset], [2, 101, 104]);
+  } finally { hook.deregister(); target.db.close(); }
 });

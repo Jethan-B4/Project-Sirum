@@ -29,3 +29,12 @@ export function createChapterCache<T>(read: (index: number) => Promise<T>, retai
 
   return { focus, load, peek: (index: number) => entries.get(index)?.value };
 }
+
+/** Prepared neighbors are parked at the start (next) or end (previous).
+ * Search, history and the slider always resolve their own exact destination. */
+export function canPromoteNeighbor(current: number, target: number, offset: number, length: number,
+  mode: string | object, explicitPassage: boolean) {
+  if (explicitPassage || (mode !== 'swipe' && mode !== 'jump')) return false;
+  if (target === current + 1) return offset === 0;
+  return target === current - 1 && offset === length && mode === 'swipe';
+}

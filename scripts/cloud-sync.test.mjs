@@ -15,6 +15,7 @@ export const notify = (...args) => notices.push(args);
 export const requestNotices = async () => {};
 let local = { format: 'sirum-reading-data', version: 1, books: [], categories: [], memberships: [],
   reading_progress: [], bookmarks: [], highlights: [], preferences: [] };
+let projections = 0;
 let marker, remote, conflict = false, reads = 0, writes = 0, merges = 0;
 export const snapshot = async () => ({ ...local, created: new Date().toISOString() });
 export const mergeSnapshot = async (_, data) => { merges++; local = data; return { missing: 0 }; };
@@ -29,17 +30,23 @@ export const supabase = {
   auth: { getSession: async () => ({ data: { session: { user: { id: 'owner' } } } }) },
   from(table) {
     assert.equal(table, 'reading_snapshots');
-    let fields, change;
+    let fields, change, revision;
     return {
-      eq(key, value) { assert.equal(value, key === 'revision' ? remote.revision : 'owner'); return this; },
+      eq(key, value) { if (key === 'revision') revision = value; else assert.equal(value, 'owner'); return this; },
       insert(row) { assert.equal(row.user_id, 'owner'); change = row.payload; return this; },
       update(row) { change = row.payload; return this; },
       select(columns) { fields = columns; return this; },
       async maybeSingle() {
         if (change) {
-          if (conflict) return { data: null };
+          if (conflict || (remote && remote.revision !== revision)) return { data: null };
           writes++;
           remote = { revision: randomUUID(), updated_at: new Date().toISOString(), payload: change };
+        }
+        if (fields.includes('payload->')) {
+          projections++;
+          if (remote.revision !== revision) return { data: null };
+          const { books, reading_progress } = remote.payload;
+          return { data: { revision, updated_at: remote.updated_at, books, reading_progress } };
         }
         if (fields.includes('payload')) { reads++; return { data: remote }; }
         return { data: { revision: remote.revision, updated_at: remote.updated_at } };
@@ -82,6 +89,19 @@ test('manual sync skips unchanged transfers, handles cloud edits and releases pr
   await sync();
   assert.equal(writes, 2);
   assert.equal(notices.at(-1)[1], 'Sync complete');
+  // Reading activity on the same device can reuse a matching, revision-bound set of annotations.
+  const fullReads = reads;
+  local = { ...local, books: [{id:'a',content_hash:'f'.repeat(64),title:'Book',last_opened_at:'2026-12-01',history_hidden_at:null}] };
+  await sync();
+  assert.deepEqual([reads, projections], [fullReads, 1]);
+  assert.equal(remote.payload.categories.length, 2);
+  local.books = [{ ...local.books[0], last_opened_at:'2026-12-02' }];
+  remote = { ...remote, revision:randomUUID(), payload:{...remote.payload, categories:[...remote.payload.categories,
+    { id:'third', name:'Other device', position:2 }]} };
+  await sync();
+  assert.deepEqual([reads, projections], [fullReads+1, 2]);
+  assert.equal(local.categories.length, 3);
+  assert.equal(remote.payload.books[0].last_opened_at,'2026-12-02');
   stop();
 });
 

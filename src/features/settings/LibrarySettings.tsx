@@ -75,7 +75,7 @@ export default function LibrarySettings() {
           onChange={(v) => set(SettingKeys.deviceCoverFit, v)}
         />
       </Section>
-      {Platform.OS === 'android' && <Section title="Android home screen" description="Show the first three books in Library order on the Sirum widget and app icon menu. Supported launchers show titles and cover art outside the app.">
+      {Platform.OS === 'android' && <Section title="Android home screen" description="Show the first three books in Library order on the Sirum widget and app icon menu. The widget shows covers, titles, progress, format and author outside the app.">
         <ToggleRow label="Show book shortcuts and widget titles" value={get(SettingKeys.launcherBooks)} onChange={v => set(SettingKeys.launcherBooks, v)} />
       </Section>}
     </SettingsPage>
