@@ -40,7 +40,7 @@ Runtime images live in **assets/images/**. Find [original artwork](../assets/des
 
 1. Use the reviewed release source. For a local Windows build, use a short, space-free checkout such as `C:\sirum`. Review `git status --short`.
 2. Set `JAVA_HOME` to the Android Studio JDK and `ANDROID_HOME` to the Android SDK. Install Android SDK Platform 37, Build Tools 37.0.0 and NDK 27.1.12297006 used by the project. Supply the deployment’s `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` before bundling.
-3. For the authorized version, update `expo.version` and increment `expo.android.versionCode` in `app.json`. Match the version in `package.json` and the root entries of `package-lock.json`. Write the versioned release notes in `docs/changelog-v<version>.md` before running Expo. The app configuration bundles this Markdown into the release for offline use.
+3. For the authorized version, update `expo.version` and increment `expo.android.versionCode` in `app.json`. Match the version in `package.json` and the root entries of `package-lock.json`. Write the versioned release notes in `docs/changelog-v<version>.md` and update `guide/reader-guide.md` before running Expo. Include both files in a short-path checkout. The app configuration embeds both documents for offline use. Rebuild after changes to either file, since Metro alone cannot refresh the installed configuration.
 4. Use the project’s existing release signing identity. [Release signing](./android-releases.md#preserve-the-release-identity)
 
 **Upgrade baseline** · In signed v1.8.0, import a PDF with embedded text, a TXT, a Markdown file and an illustrated EPUB. Open a PDF page, bookmark it and record the reading percentage. Under **Settings → Backups** export and verify a folder backup. Record the installation, cache and book sizes separately.
@@ -89,7 +89,7 @@ $env:NODE_ENV = 'production'
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\sign-android-release.ps1 -Apk android/app/build/outputs/apk/release/app-release.apk
 ~~~
 
-Prebuild generates the native Android project. On a machine with all dependencies cached, add `--offline` to the Gradle command. Review any tracked changes it proposes. The signing script checks the package ID, version name and code, bundled changelog, JavaScript bundle, required native libraries for each CPU, certificate, ZIP alignment and 100,000,000-byte limit. It rejects single-CPU and incomplete APKs. It writes the signed file under `releases/android/` and prints its SHA-256. Record the exact size and checksum in the Android release guide.
+Prebuild generates the native Android project. On a machine with all dependencies cached, add `--offline` to the Gradle command. Review any tracked changes it proposes. The signing script checks the package ID, version name and code, bundled changelog and Reader Guide, JavaScript bundle, required native libraries for each CPU, certificate, ZIP alignment and 100,000,000-byte limit. It rejects single-CPU and incomplete APKs. It writes the signed file under `releases/android/` and prints its SHA-256. Record the exact size and checksum in the Android release guide.
 
 ## Check installation and distribute
 

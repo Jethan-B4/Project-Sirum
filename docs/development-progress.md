@@ -1,6 +1,19 @@
 # Sirum development progress
 
-*Last updated December 24, 2026* · [Development plan](./offline-reader-dev-plan.md) · [Reader Guide](../guide/reader-guide.md)
+*Last updated December 25, 2026* · [Development plan](./offline-reader-dev-plan.md) · [Reader Guide](../guide/reader-guide.md)
+
+## Highlights and offline help after v1.8.1
+
+**In development** · [Reader instructions](../guide/reader-guide.md#in-development-after-v181)
+
+- A translucent note marker sits at the right edge of the first marked line. Notes starting on the same line share space. The markers use native text measurements and add no rows to the passage. Tap one to open its note.
+- The selection toolbar and Annotations share the **Note** control beside **…** and a sliding disclosure. The same motion applies to FAQ answers. The toolbar changes size in place for More and Back. Reduced motion and the **None** setting skip these animations.
+- The delete **×** uses the selected color against a contrasting background. Swipe a message horizontally to dismiss it. Tapping **Undo** still restores the highlight and its note.
+- **Settings → Help → Reader Guide** reads the bundled English Markdown with the same renderer as release notes. Guide topic links jump within the document. The guide also appears in Settings search. No new dependency, database migration or release version.
+
+**Verification** · TypeScript, Expo lint and all 137 Node tests passed. Tests cover notes sharing a line, guide anchors, the embedded Markdown and Settings search in English and Filipino. The local signing script passed a syntax check. No release was signed.
+
+On an Android API 37 emulator, the debug APK contained the current guide. Help opened it and the **Notes** link jumped to **Highlights and notes**. FAQ answers switched and collapsed. In a test EPUB, pixels below the annotated line matched before and after saving a note. Checked the marker, blue delete control, both note accordions, More and Back, Undo restoration and swipe dismissal. A blank frame seen on the return from More prompted a fade adjustment. Check motion and narrow landscape layouts on physical devices before release.
 
 ## Sync, storage, chapter turns and widget after v1.8.1
 

@@ -8,6 +8,9 @@
 
 ## In development after v1.8.1
 
+- **Settings → Help → Reader Guide** opens this guide offline. Tap a topic above to jump there. The links to the font designers’ websites need an internet connection.
+- **Notes** appear as translucent markers at the right of the line where the highlight starts. Tap a marker to read the note immediately. Tap the highlight itself for the compact toolbar, then **Note** beside **…** to expand or collapse the note.
+- **…** opens more actions in the same popup. Tap **Back** to return to your selection. The circled **×** follows your highlight color. After removing a highlight, tap **Undo** to restore it with its note, or swipe the message left or right to dismiss it.
 - **Import and storage** opens with a **Simple** chart. Choose **Comprehensive** for a breakdown by book, linked originals, recoverable copies and pending updates. Sirum remembers your choice on this device. Both views keep the cleanup tools available. The chart needs system storage measurements.
 - **Sync now** can download just book and progress records when the other records match the previous sync. If another device has updated the cloud copy, Sirum retrieves the complete snapshot. Uploads still include all synced reading data.
 - **Chapter turns** prepare adjacent text in your reading style. In Scrolled and Paged modes a ready chapter keeps its layout as it becomes the active chapter. A quick turn before preparation finishes may still need a moment.

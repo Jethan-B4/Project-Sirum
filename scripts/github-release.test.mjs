@@ -1,3 +1,5 @@
+import { lexer } from 'marked';
+import { headingId } from '../src/components/ui/headingId.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -119,4 +121,14 @@ test('APK inspection checks every CPU and counts only the selected CPU’s extra
   assert.throws(() => inspectUniversalApk(zipSync(files)), /libhermesvm.so for x86/);
   const armOnly = Object.fromEntries(Object.entries(files).filter(([path]) => path.startsWith('lib/arm64-v8a/')));
   assert.throws(() => inspectUniversalApk(zipSync(armOnly)), /Universal APK missing/);
+});
+
+test('the offline Reader Guide matches the repository and every local link has a unique heading', () => {
+  const { extra } = configure({ config: config.expo });
+  const body = readFileSync(new URL('../guide/reader-guide.md', import.meta.url), 'utf8').trim();
+  assert.equal(extra.readerGuide, body);
+  const headings = lexer(body).filter(t => t.type === 'heading').map(t => headingId(t.text));
+  assert.equal(new Set(headings).size, headings.length);
+  assert.ok(headings.includes('highlights-and-notes'));
+  for (const [, id] of body.matchAll(/\]\(#([^)]+)\)/g)) assert.ok(headings.includes(id), id);
 });

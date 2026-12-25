@@ -3,11 +3,26 @@ export type SelectionLine = {
   offset: number; length: number; prefix: number; x: number; y: number; width: number; height: number;
   advances?: number[];
 };
-export type SelectionAnchor = { x: number; y: number };
+export type SelectionAnchor = { x: number; y: number; openNote?: boolean };
 export type SelectionLayout = { readLines?: () => SelectionLine[]; onChange?: () => void };
 export type RangeEdge = 'start' | 'end';
 export const DRAFT_HIGHLIGHT_ID = 'selection-preview';
 type TextRange = { start: number; end: number };
+
+/** Stack markers inward from the margin on the line where each note starts. */
+export function noteMarkers<T extends { start_offset: number }>(notes: T[], lines: SelectionLine[]) {
+  const rows = new Map<SelectionLine, T[]>();
+  for (const note of notes) {
+    const line = lines.findLast(row => row.offset <= note.start_offset);
+    if (!line || !line.height) continue;
+    const group = rows.get(line) ?? [];
+    group.push(note);
+    rows.set(line, group);
+  }
+  return Array.from(rows, ([line, group]) => ({
+    notes: group, top: line.y, size: Math.min(22, line.height),
+  }));
+}
 
 /** Position one annotation stroke below the baseline and inside its own line box. */
 export function underlineBand(line: { y: number; height: number; ascender: number; capHeight: number }, pixelRatio: number) {

@@ -1381,7 +1381,7 @@ function BookReader({ id }: { id: string }) {
         {selection && holdingText && activeText && <SelectionMagnifier chapter={activeText} offset={selection.heldOffset ?? 0}
           start={selection.startOffset - (ch?.start_offset ?? 0)} end={selection.endOffset - (ch?.start_offset ?? 0)}
           anchor={selection.anchor} fontFamily={fontFamily} />}
-        {selection && !holdingText && <ReaderSelectionPopup chapter={activeText ?? ''} fontFamily={fontFamily}
+        {selection && !holdingText && <ReaderSelectionPopup key={selection.highlightId} chapter={activeText ?? ''} fontFamily={fontFamily}
           {...selection} scrolling={selectionScrolling}
           start={selection.startOffset - (ch?.start_offset ?? 0)} end={selection.endOffset - (ch?.start_offset ?? 0)}
           layoutRef={selectionLayoutRef} onDragEdge={dragRangeEdge} busy={savingAnnotation}

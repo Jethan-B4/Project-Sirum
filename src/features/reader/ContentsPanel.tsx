@@ -1,3 +1,5 @@
+import { SlideReveal } from '@/components/ui/SlideReveal';
+import { NoteDisclosure } from './Disclosure';
 import { RippleButton } from '@/components/ui/RippleButton';
 import { useTranslate } from '@/features/settings/useTranslate';
 import { ThemedScrollView as ScrollView, renderThemedScroll } from '@/components/ui/ThemedScrollView';
@@ -330,21 +332,17 @@ export function ContentsPanel({
                         <Text numberOfLines={2} className="font-ui text-tx text-[13px] font-semibold">
                           {chapterTitle(h.chapter_index)}
                         </Text></RippleButton>
-                        {!!h.note && <RippleButton accessibilityRole="button" accessibilityLabel={showNote ? 'Hide note' : 'Show note'}
-                          accessibilityState={{ expanded: showNote }} className="min-h-11 flex-row items-center gap-1 active:opacity-70"
-                          onPress={() => setExpanded(old => ({ ...old, [h.id + '/note']: !showNote }))}>
-                          <Text className="font-ui text-[13px] font-semibold text-mu">{t('Note')}</Text>
-                          <Icon name={showNote ? 'chevron-down' : 'chevron-forward'} size={15} tone="muted" />
-                        </RippleButton>}
+                        {!!h.note && <NoteDisclosure expanded={showNote}
+                          onPress={() => setExpanded(old => ({ ...old, [h.id + '/note']: !showNote }))} />}
                         <AnnotationOptionsButton expanded={menu?.row.id === h.id} onOpen={(x, y, bottom) => {
                           panelRoot.current?.measureInWindow((left, top) => setMenu({ row: h, x: x - left, y: y - top, bottom: bottom - top }));
                         }} />
                       </View>
-                      {showHighlight && <RippleButton accessibilityRole="button" onPress={jump} className={pressFeedback}>
+                      <SlideReveal expanded={showHighlight}><RippleButton accessibilityRole="button" onPress={jump} className={pressFeedback}>
                         <Text className="text-tx font-serif text-[16px] leading-[21px]">{snippet || 'Selected passage'}</Text>
-                      </RippleButton>}
-                      {!!h.note && showNote && <Text className="mt-2 border-l-2 pl-2 font-ui text-tx text-[14px]"
-                        style={{ borderLeftColor: color ?? colors.ln }}>{h.note}</Text>}
+                      </RippleButton></SlideReveal>
+                      {!!h.note && <SlideReveal expanded={showNote}><Text className="mt-2 border-l-2 pl-2 font-ui text-tx text-[14px]"
+                        style={{ borderLeftColor: color ?? colors.ln }}>{h.note}</Text></SlideReveal>}
                       {editingId === h.id && (
                         <View className="mt-2">
                           <TextInput value={noteDraft} onChangeText={setNoteDraft} multiline

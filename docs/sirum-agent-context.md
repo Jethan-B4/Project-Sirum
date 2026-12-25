@@ -12,7 +12,7 @@
 | **Repository** | [Project Sirum](https://github.com/Jethan-B4/Project-Sirum) · develop on `testing`, publish reviewed releases on `master` when requested. |
 | **Runtime** | Expo 58.1.0, React Native, Expo Router, NativeWind v4, SQLite, TypeScript and Node 24. EPUB parsing uses fflate, fast-xml-parser and htmlparser2. |
 | **Environment** | Windows and PowerShell. Find test books and references in `local/`. Use a short path for native builds. |
-| **User features** | [Reader Guide](../guide/reader-guide.md) · [Current changes](./development-progress.md#sync-storage-chapter-turns-and-widget-after-v181) · [Optional Google sync](./cloud-sync.md) |
+| **User features** | [Reader Guide](../guide/reader-guide.md) · [Current changes](./development-progress.md#highlights-and-offline-help-after-v181) · [Optional Google sync](./cloud-sync.md) |
 | **Distribution** | The updater reads the latest stable GitHub release. [Publication instructions](./android-releases.md#publish-through-github) |
 
 ## 2. Owner's working rules (follow these)
@@ -103,6 +103,8 @@ The owner requested a local signed **v1.8.1** build. Publish only on request, us
 ## 9. Testing notes
 
 ### Development patch after v1.8.1
+
+See [highlights and offline help](./development-progress.md#highlights-and-offline-help-after-v181). Keep the Markdown guide in the build workspace along with the current changelog. Both are embedded by `app.config.js` and checked before local signing. When testing notes, compare line positions before and after saving a note, and test both the marker and highlighted text. Check Undo and swipe dismissal separately.
 
 See the [patch and verification](./development-progress.md#sync-storage-chapter-turns-and-widget-after-v181). A debug build in `C:/sr140` includes the new Android widget resources. Its log is `widget-patch-debug.log`. Serve the working tree with Metro for current JS. Use an isolated emulator for widget placement, tap and opt-out checks. For a reverse chapter swipe, start inside the page to avoid the Android system Back gesture. Check `scripts/cloud-sync.test.mjs` and `scripts/reading-backup.test.mjs` before changing the snapshot fast path. No release version or signing changes.
 

@@ -23,7 +23,7 @@ import type { BookLink, ChapterNavigation } from '@/formats/types';
 import type { DividerAppearance, HeadingAlignment, HeadingDivider } from '@/lib/settingsKeys';
 import { type Chunk, findChunkForOffset, paragraphRows } from '@/text/chunk';
 import type { HighlightRow } from '@/db/repositories/highlights';
-import { decodeHighlightStyle, DRAFT_HIGHLIGHT_ID, offsetOnLine, passageTokens } from './textSelection';
+import { decodeHighlightStyle, DRAFT_HIGHLIGHT_ID, noteMarkers, offsetOnLine, passageTokens } from './textSelection';
 import type { SelectionAnchor, SelectionLayout, SelectionLine } from './textSelection';
 import { contrastText } from '@/lib/color';
 import { Icon } from '@/components/ui/icon';
@@ -168,9 +168,10 @@ function PassageText({ part, linkText, styles, links, highlights, textStyle, col
   const notes = highlights?.filter(h => h.note && h.start_offset >= part.startOffset &&
     h.start_offset < part.startOffset + part.text.length);
   const showNotes = !!notes?.length && !!onSelectHighlight;
+  const [noteLines, setNoteLines] = useState<SelectionLine[]>([]);
   const measureLeft = (event: LayoutChangeEvent) => onTextLeft(event.nativeEvent.layout.x);
   const passage = (
-    <Text
+    <Text key={showNotes ? 'noted' : 'plain'}
       accessibilityRole={heading ? 'header' : undefined}
       style={[typography, { includeFontPadding: false, flexGrow: 1, flexShrink: 1 }]}
       onLayout={ink || showNotes ? undefined : measureLeft}
@@ -186,6 +187,9 @@ function PassageText({ part, linkText, styles, links, highlights, textStyle, col
             width: line.width, height: line.height, prefix: Math.max(0, prefix.length - local),
             length: Math.max(0, line.text.length - Math.max(0, prefix.length - local)) };
         });
+        if (showNotes) setNoteLines(previous => previous.length === lines.length && lines.every((line, i) =>
+          line.offset === previous[i].offset && line.y === previous[i].y && line.height === previous[i].height)
+          ? previous : lines);
         onLines(lines);
       }}
     >
@@ -196,17 +200,20 @@ function PassageText({ part, linkText, styles, links, highlights, textStyle, col
   return <View style={{ flexGrow: 1, flexShrink: 1 }} onLayout={measureLeft}>
     {ink && <PassageUnderline textStyle={{ ...typography, includeFontPadding: false }} pageColor={pageColor}>{prefix}<LinkedText {...linked} inkOnly /></PassageUnderline>}
     {passage}
-    {showNotes && <View className="flex-row flex-wrap gap-1">
-      {notes.map(h => {
+    {showNotes && noteMarkers(notes, noteLines).map(row => (
+      <View key={row.top} pointerEvents={onPickRange ? 'none' : 'box-none'}
+        style={{ position: 'absolute', top: row.top, right: 0, maxWidth: '100%', flexDirection: 'row', gap: 2 }}>
+      {row.notes.map(h => {
         const pigment = decodeHighlightStyle(h.color).color ?? '#f4e88b';
-        return <Pressable key={h.id} disabled={!!onPickRange || h.id === DRAFT_HIGHLIGHT_ID}
-          accessibilityRole="button" accessibilityLabel={'Open note: ' + h.note} hitSlop={4}
-          onPress={event => onSelectHighlight(h.id, { x: event.nativeEvent.pageX, y: event.nativeEvent.pageY })}
-          className="h-7 w-7 items-center justify-center rounded-full" style={{ backgroundColor: pigment }}>
-          <Icon name="chatbox-ellipses-outline" size={15} tone={contrastText(pigment)} />
+        return <Pressable key={h.id} pointerEvents={h.id === DRAFT_HIGHLIGHT_ID ? 'none' : 'auto'}
+          accessible={h.id !== DRAFT_HIGHLIGHT_ID} accessibilityRole="button" accessibilityLabel={'Open note: ' + h.note}
+          onPress={event => onSelectHighlight(h.id, { x: event.nativeEvent.pageX, y: event.nativeEvent.pageY, openNote: true })}
+          className="items-center justify-center rounded-full active:opacity-90"
+          style={{ width: row.size, height: row.size, flexShrink: 1, backgroundColor: pigment, opacity: 0.56 }}>
+          <Icon name="chatbox-ellipses-outline" size={row.size * 0.72} tone={contrastText(pigment)} />
         </Pressable>;
       })}
-    </View>}
+    </View>))}
   </View>;
 }
 

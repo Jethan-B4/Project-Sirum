@@ -28,7 +28,7 @@ const CATEGORIES: {
   { route: '/settings-import', icon: 'server-outline', title: 'Import and storage', description: 'Linked files, folder access and cleanup' },
   { route: '/settings-backups', icon: 'archive-outline', title: 'Backups', description: 'Save, schedule or restore reading data' },
   { route: '/settings-sync', icon: 'sync', title: 'Sync', description: 'Account, sync status' },
-  { route: '/settings-help', icon: 'help-circle-outline', title: 'Help', description: 'Welcome tour and frequently asked questions' },
+  { route: '/settings-help', icon: 'help-circle-outline', title: 'Help', description: 'Reader Guide, welcome tour and frequently asked questions' },
   { route: '/settings-about', icon: 'information-circle', title: 'About', description: 'App version, updates and licenses' },
 ];
 

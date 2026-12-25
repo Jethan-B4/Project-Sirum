@@ -77,3 +77,10 @@ test('settings match localized labels, aliases and nested groups and omit unsupp
   assert.equal(find('backup', 'web').length, 0);
   assert.equal(find('     ').length, 0);
 });
+
+test('settings search locates the offline guide in Help', () => {
+  for (const query of ['reader guide', 'gabay ng mambabasa']) {
+    const [result] = findSettings(query, 'android', s => translate('fil', s));
+    assert.deepEqual([result.page, result.section, result.title], ['Help', 'Getting started', 'Reader Guide']);
+  }
+});

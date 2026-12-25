@@ -1,4 +1,6 @@
+import { SlideReveal } from '@/components/ui/SlideReveal';
 import { useWelcomeTour } from './WelcomeTour';
+import { useRouter } from 'expo-router';
 import { useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { PrimaryButton, Section } from '@/components/ui/controls';
@@ -68,7 +70,7 @@ function Questions() {
             <Text className="flex-1 font-ui text-tx font-semibold">{q}</Text>
             <Icon name={open === q ? 'chevron-up' : 'chevron-down'} size={17} tone="muted" />
           </View>
-          {open === q && <Text className="mt-2 font-ui text-mu">{a}</Text>}
+          <SlideReveal expanded={open === q}><Text className="mt-2 font-ui text-mu">{a}</Text></SlideReveal>
         </Pressable>)}
       </View>)}
     </ScrollView>}
@@ -77,8 +79,14 @@ function Questions() {
 
 export default function HelpSettings() {
   const { replay } = useWelcomeTour();
+  const router = useRouter();
   return <SettingsPage title="Help">
-    <Section title="Getting started"><PrimaryButton label="Replay welcome tour" onPress={replay} /></Section>
+    <Section title="Getting started">
+      <View className="flex-row flex-wrap items-center gap-2">
+        <PrimaryButton label="Reader Guide" onPress={() => router.push('/settings-guide')} />
+        <PrimaryButton ghost label="Replay welcome tour" onPress={replay} />
+      </View>
+    </Section>
     <Section title="Frequently asked questions"><Questions /></Section>
     <ProjectLinks />
   </SettingsPage>;

@@ -1,3 +1,4 @@
+import { useMotion } from '@/components/ui/useMotion';
 import { useTranslate } from '@/features/settings/useTranslate';
 import { ThemedScrollView as ScrollView } from '@/components/ui/ThemedScrollView';
 import { useGlobalSearchParams, usePathname, useRouter } from 'expo-router';
@@ -162,14 +163,16 @@ export function useChrome(): ChromeContextValue {
   return React.useContext(ChromeContext);
 }
 
+type ToastData = { id: number; message: string; action?: ToastAction };
+
 export function ChromeProvider({ children }: { children: React.ReactNode }) {
-  const { colors, accent } = useAppTheme();
+  const sequence = React.useRef(0);
   const [drawerOpen, setDrawerOpen] = React.useState(false);
-  const [toastData, setToastData] = React.useState<{ message: string; action?: ToastAction } | null>(null);
+  const [toastData, setToastData] = React.useState<ToastData | null>(null);
   const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const toast = React.useCallback((message: string, action?: ToastAction, durationMs = 2800) => {
-    setToastData({ message, action });
+    setToastData({ id: ++sequence.current, message, action });
     // Announce toasts (including the Undo action) so screen reader users hear
     // confirmations and failures that are otherwise purely visual.
     AccessibilityInfo.announceForAccessibility(action ? `${message}. ${action.label}` : message);
@@ -185,53 +188,66 @@ export function ChromeProvider({ children }: { children: React.ReactNode }) {
     <ChromeContext.Provider value={{ openDrawer: () => setDrawerOpen(true), toast }}>
       {children}
       <SideDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
-      {toastData ? (
-        <View pointerEvents="box-none" style={{ position: 'absolute', left: 16, right: 16, bottom: 84, zIndex: 999 }}>
-          <View style={{
-            backgroundColor: colors.sf,
-            borderRadius: 14,
-            paddingVertical: 12,
-            paddingHorizontal: 16,
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            borderWidth: 1,
-            borderColor: colors.ln,
-            shadowColor: '#000',
-            shadowOffset: { width: 0, height: 4 },
-            shadowOpacity: 0.35,
-            shadowRadius: 8,
-            elevation: 8,
-          }}>
-            <Text style={{ color: colors.tx, fontSize: 14, flex: 1, marginRight: 12 }} numberOfLines={2}>
-              {toastData.message}
-            </Text>
-            {toastData.action && (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={toastData.action.label}
-                onPress={() => {
-                  const act = toastData.action;
-                  setToastData(null);
-                  act?.onPress();
-                }}
-                hitSlop={8}
-                style={{
-                  paddingVertical: 6,
-                  paddingHorizontal: 12,
-                  borderRadius: 8,
-                  backgroundColor: colors.sf2,
-                }}>
-                <Text style={{ color: accent.hex, fontWeight: '700', fontSize: 13.5 }}>
-                  {toastData.action.label}
-                </Text>
-              </Pressable>
-            )}
-          </View>
-        </View>
-      ) : null}
+      {toastData && <Toast key={toastData.id} toastData={toastData}
+        onDismiss={() => setToastData(current => current === toastData ? null : current)} />}
     </ChromeContext.Provider>
   );
+}
+
+function Toast({ toastData, onDismiss }: { toastData: ToastData; onDismiss(): void }) {
+  const { colors, accent } = useAppTheme();
+  const { duration } = useMotion();
+  const offset = useSharedValue(0);
+  const drag = React.useCallback((dx: number) => {
+    offset.set(dx || !duration ? dx : withTiming(0, { duration: Math.round(duration / 2) }));
+  }, [duration, offset]);
+  const swipe = useDismissSwipe('horizontal', onDismiss, drag);
+  const slide = useAnimatedStyle(() => ({
+    transform: [{ translateX: offset.get() }], opacity: Math.max(0.25, 1 - Math.abs(offset.get()) / 220),
+  }));
+  return <View pointerEvents="box-none" style={{ position: 'absolute', left: 16, right: 16, bottom: 84, zIndex: 999 }}>
+    <Animated.View {...swipe} onAccessibilityEscape={onDismiss} style={[slide, {
+      backgroundColor: colors.sf,
+      borderRadius: 14,
+      paddingVertical: 12,
+      paddingHorizontal: 16,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      borderWidth: 1,
+      borderColor: colors.ln,
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.35,
+      shadowRadius: 8,
+      elevation: 8,
+    }]}>
+      <Text style={{ color: colors.tx, fontSize: 14, flex: 1, marginRight: 12 }} numberOfLines={2}>
+        {toastData.message}
+      </Text>
+      {toastData.action && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={toastData.action.label}
+          onPress={() => {
+            const act = toastData.action;
+            onDismiss();
+            act?.onPress();
+          }}
+          hitSlop={8}
+          style={{
+            paddingVertical: 6,
+            paddingHorizontal: 12,
+            borderRadius: 8,
+            backgroundColor: colors.sf2,
+          }}>
+          <Text style={{ color: accent.hex, fontWeight: '700', fontSize: 13.5 }}>
+            {toastData.action.label}
+          </Text>
+        </Pressable>
+      )}
+    </Animated.View>
+  </View>;
 }
 
 // --- Side drawer (prototype `.dr`) -------------------------------------------

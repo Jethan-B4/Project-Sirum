@@ -28,10 +28,12 @@ try {
   $reader = [IO.StreamReader]::new($archive.GetEntry('assets/app.config').Open())
   try { $embedded = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
   $notes = [IO.File]::ReadAllText((Join-Path $root "docs/changelog-v$($config.version).md"))
+  $guide = [IO.File]::ReadAllText((Join-Path $root "guide/reader-guide.md"))
   if ($embedded.version -ne $config.version -or $embedded.android.versionCode -ne $config.android.versionCode -or
+      ($embedded.extra.readerGuide.Trim() -replace "\r\n", [char]10) -cne ($guide.Trim() -replace "\r\n", [char]10) -or
       ($embedded.extra.releaseNotes.Trim() -replace "\r\n", [char]10) -cne ($notes.Trim() -replace "\r\n", [char]10) -or
       !$archive.GetEntry('assets/index.android.bundle').Length) {
-    throw 'The embedded version, release notes or JavaScript bundle failed verification.'
+    throw 'The embedded version, reader guide, release notes or JavaScript bundle failed verification.'
   }
 } finally { $archive.Dispose() }
 

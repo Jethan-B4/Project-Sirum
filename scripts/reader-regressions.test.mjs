@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { caretOnLine, characterSelection, heldPassage, measuredLine } from '../src/features/reader/textSelection.ts';
+import { caretOnLine, characterSelection, heldPassage, measuredLine, noteMarkers } from '../src/features/reader/textSelection.ts';
 
 test('handles select inside a word in either direction and preserve grapheme clusters', () => {
   const text = 'shelf e\u0301 👩🏽‍💻';
@@ -815,4 +815,20 @@ test('only adjacent boundary turns reuse a prepared passage', () => {
   assert.equal(canPromoteNeighbor(1, 2, 0, 850, 'slider', false), false);
   assert.equal(canPromoteNeighbor(1, 2, 0, 850, { backTo: {} }, false), false);
   assert.equal(canPromoteNeighbor(1, 3, 0, 850, 'jump', false), false);
+});
+
+test('note overlays share measured lines without adding to the height or changing offsets', () => {
+  const lines = [
+    { offset: 450, y: 0, height: 18, length: 12 },
+    { offset: 462, y: 18, height: 34, length: 20 },
+  ];
+  const original = structuredClone(lines);
+  const notes = [450, 460, 462].map(start_offset => ({ start_offset }));
+  assert.deepEqual(noteMarkers(notes, []), []);
+  assert.deepEqual(noteMarkers(notes, lines), [
+    { notes: notes.slice(0, 2), top: 0, size: 18 },
+    { notes: notes.slice(2), top: 18, size: 22 },
+  ]);
+  assert.deepEqual(lines, original);
+  assert.equal(noteMarkers(notes, [{ ...lines[0], length: 32 }]).length, 1);
 });
