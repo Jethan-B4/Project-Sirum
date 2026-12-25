@@ -2,22 +2,32 @@
 
 *Last updated December 25, 2026* · [Development plan](./offline-reader-dev-plan.md) · [Reader Guide](../guide/reader-guide.md)
 
+## v1.8.2 Android release
+
+**Android code 13** · [Release notes](./changelog-v1.8.2.md) · [APK, checksum and verification](./android-releases.md#v182-signed-android-build) · [Upgrade guide](../guide/reader-guide.md#updating-on-android)
+
+- The two patches below cover highlights, the offline guide, cloud sync, storage reports, chapter turns and the Android widget. The package ID, backup format and database schema stay the same.
+- Restore now compares preferences after translating book IDs. A regression test with 160 per-book settings and one layout preference took three SQL writes. Restoring again made no setting writes and preserved timestamps and pending changes.
+- Replaced HTML the in-app Markdown renderer skipped. The guide test checks actual topic links, ignores sample links inside code and rejects raw HTML.
+- TypeScript, Expo lint, all 138 Node tests and six SQLite migrations passed. In an isolated database, two restores of a v1.8.1 export matched four reimported books with new IDs. The EPUB note and bookmark followed the chapter to its new index and offsets without duplication.
+- The signed APK upgraded v1.8.1 in place. The two device exports matched except for the export time. Verified both storage modes, folder restore, the upgraded widget and opt-out, offline Help and About, the note toolbar, Undo, swipe dismissal and chapter turns in both Scrolled and Paged. The 46.91 MB download measured 81.6 MB installed on API 37 x86-64. Physical ARM testing and live sync timing remain open.
+
 ## Highlights and offline help after v1.8.1
 
-**In development** · [Reader instructions](../guide/reader-guide.md#in-development-after-v181)
+**Included in v1.8.2** · [Reader instructions](../guide/reader-guide.md#changes-in-v182)
 
 - A translucent note marker sits at the right edge of the first marked line. Notes starting on the same line share space. The markers use native text measurements and add no rows to the passage. Tap one to open its note.
 - The selection toolbar and Annotations share the **Note** control beside **…** and a sliding disclosure. The same motion applies to FAQ answers. The toolbar changes size in place for More and Back. Reduced motion and the **None** setting skip these animations.
 - The delete **×** uses the selected color against a contrasting background. Swipe a message horizontally to dismiss it. Tapping **Undo** still restores the highlight and its note.
-- **Settings → Help → Reader Guide** reads the bundled English Markdown with the same renderer as release notes. Guide topic links jump within the document. The guide also appears in Settings search. No new dependency, database migration or release version.
+- **Settings → Help → Reader Guide** reads the bundled English Markdown with the same renderer as release notes. Guide topic links jump within the document. The guide also appears in Settings search. No new dependency or database migration.
 
-**Verification** · TypeScript, Expo lint and all 137 Node tests passed. Tests cover notes sharing a line, guide anchors, the embedded Markdown and Settings search in English and Filipino. The local signing script passed a syntax check. No release was signed.
+**Verification** · TypeScript, Expo lint and all 137 Node tests passed. Tests cover notes sharing a line, guide anchors, the embedded Markdown and Settings search in English and Filipino. The local signing script passed a syntax check during patch testing.
 
-On an Android API 37 emulator, the debug APK contained the current guide. Help opened it and the **Notes** link jumped to **Highlights and notes**. FAQ answers switched and collapsed. In a test EPUB, pixels below the annotated line matched before and after saving a note. Checked the marker, blue delete control, both note accordions, More and Back, Undo restoration and swipe dismissal. A blank frame seen on the return from More prompted a fade adjustment. Check motion and narrow landscape layouts on physical devices before release.
+On an Android API 37 emulator, the debug APK contained the current guide. Help opened it and the **Notes** link jumped to **Highlights and notes**. FAQ answers switched and collapsed. In a test EPUB, pixels below the annotated line matched before and after saving a note. Checked the marker, blue delete control, both note accordions, More and Back, Undo restoration and swipe dismissal. A blank frame seen on the return from More prompted a fade adjustment. Motion and narrow landscape layouts still need physical device testing.
 
 ## Sync, storage, chapter turns and widget after v1.8.1
 
-**In development** · [Reader instructions](../guide/reader-guide.md#in-development-after-v181) · [Sync implementation](./cloud-sync.md#smaller-downloads-and-batched-merges-after-v181)
+**Included in v1.8.2** · [Reader instructions](../guide/reader-guide.md#changes-in-v182) · [Sync implementation](./cloud-sync.md#smaller-downloads-and-batched-merges-in-v182)
 
 - **Sync and restore** use batched SQLite operations and stop legacy EPUB reconstruction at the last referenced chapter. A revision-bound partial download can reuse unchanged annotations and settings. Uploads retain the full snapshot and revision check. No database migration or service changes.
 - **Import and storage** starts with a labeled chart and a device preference for Simple or Comprehensive. Comprehensive includes linked counts and a size breakdown. Searching for Storage by book opens the detailed view without changing the saved choice.
@@ -26,7 +36,7 @@ On an Android API 37 emulator, the debug APK contained the current guide. Help o
 
 **Verification** · TypeScript, Expo lint, six SQLite migrations and all 134 Node tests passed. An in-memory merge of 2,000 highlights used 25 batched lookups and 25 writes. Reapplying the same highlights made no changes. Tests cover rollback on an ID conflict, legacy skipped chapters, matching cloud revisions and a concurrent cloud edit. Live authenticated transfer time remains unmeasured.
 
-On a read-only Android API 37 emulator the development build linked six books. Simple and Comprehensive agreed on the total, the choice persisted, and the detailed report counted six linked files. The 3 × 3 widget showed a cover and two letter tiles. A tap resumed the correct EPUB. Disabling the option cleared the widget rows and saved launcher list. A five-chapter EPUB with an embedded font opened in the refreshed development bundle and passed forward turns, Back and Paged boundary checks in both directions. An earlier development session showed a linked-file error on the first open. It did not recur with the same linked original after restarting Metro and the app. Check a physical device, rapid turns and large illustrated chapters before release.
+On a read-only Android API 37 emulator the development build linked six books. Simple and Comprehensive agreed on the total, the choice persisted, and the detailed report counted six linked files. The 3 × 3 widget showed a cover and two letter tiles. A tap resumed the correct EPUB. Disabling the option cleared the widget rows and saved launcher list. A five-chapter EPUB with an embedded font opened in the refreshed development bundle and passed forward turns, Back and Paged boundary checks in both directions. An earlier development session showed a linked-file error on the first open. It did not recur with the same linked original after restarting Metro and the app. Physical device checks with rapid turns and large illustrated chapters remain open.
 
 ## v1.8.1 Android release
 

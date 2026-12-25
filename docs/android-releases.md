@@ -6,6 +6,38 @@ Sirum distributes Android releases as signed APKs. Each release record includes 
 
 Distribute **one universal APK per version**. [Packaging and installation size](./building-and-packaging.md#universal-apk-and-installed-size)
 
+## v1.8.2 signed Android build
+
+**Version code 13** · Original package `com.jethan44.sirum` · [Release notes](./changelog-v1.8.2.md) · [Upgrade instructions](../guide/reader-guide.md#updating-on-android)
+
+The single universal APK is **`releases/android/sirum-1.8.2.apk`**. It weighs **46,914,207 bytes**, up 28,729 bytes from v1.8.1. SHA-256 is `9f52f8b315b676d3852be2a2c1cddede25e66014d9f0f21115bf9339dd2e194c`.
+
+- Built locally on Windows from `testing` at `56ed880` plus the release changes. Expo SDK 58, Android SDK 37, minimum API 24 and target API 36. This build has not been published.
+- The v2 and v3 signatures match the original release identity. ZIP integrity, 16 KB ZIP alignment and 64-bit ELF alignment passed. The APK contains 27 compressed libraries per architecture across ARM64, ARMv7, x86 and x86-64. R8 retained the WorkManager database constructor.
+- Verified the compressed JavaScript bundle, public sync configuration, background service and notification permissions. The embedded Reader Guide and release notes match the repository. TypeScript, Expo lint, 138 tests and six migrations passed.
+- With the actual filename, size and digest in a simulated GitHub release, the updater offered v1.8.2 to v1.8.1 and ignored it on v1.8.2.
+
+### Upgrade test from v1.8.1
+
+Installed over the signed v1.8.1 APK on an isolated Android API 37 x86-64 emulator. The installed file matched the release SHA-256. The Android app ID, first-install time and notification grant stayed the same. Exporting again reused the selected folder and the same single backup file. The parsed JSON was identical except for the export time, including four linked books (EPUB, PDF, TXT and Markdown), the 20% EPUB position in chapter two, bookmark, blue highlight, note and preferences.
+
+| Same emulator and four linked books | APK download | App installation | Data excluding cache | Cache | Installed total |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| v1.8.1 | 46.89 MB | 81.6 MB | 1.1 MB | 4.6 MB | 87.3 MB |
+| v1.8.2 | 46.91 MB | 81.6 MB | 1.1 MB | 4.7 MB | 87.4 MB |
+
+Both storage views reported the same total. Comprehensive showed four of four linked originals, zero private original copies and 141.0 kB of chapter files, covers and fonts. The **50 MB installation goal remains open**. The APK plus extracted native libraries alone account for about 72.88 MB on ARM64 and 74.53 MB on x86-64 before Android compilation.
+
+**Signed reader checks** · After launch, the existing 3 × 3 widget showed the EPUB and PDF covers, a Markdown initial, file formats and the EPUB author and progress. Tapping the EPUB resumed chapter two with its note visible. The guide opened from Help, its Notes shortcut reached Highlights and notes, and About displayed the packaged v1.8.2 notes.
+
+The note marker opened the saved note. Closing and reopening it, opening More and returning by both Back controls worked. Screenshots of the compact toolbar before and after More matched exactly. Undo restored the original marked page pixel for pixel. Swiping the removal message dismissed it and left the same passage visible. Importing the folder backup restored the deleted note. The next export differed from the upgrade export only by its time and the newly selected Comprehensive preference.
+
+Switching to Simple and importing that export restored Comprehensive. Disabling the launcher preference cleared the widget's book rows.
+
+**Chapter turns** · In Scrolled and Paged, the first sampled image after entering chapter three matched the later settled image. Both reverse swipes returned to chapter two. In Paged the final page of chapter two matched its earlier screenshot byte for byte, and the previous page still showed the marked line. These samples cannot rule out a brief flash between captures.
+
+**Test limits** · No Sirum crashes, unresponsive-app reports or JavaScript errors appeared in the sampled logs. Sync tests used a simulated service. Live authenticated sync timing, physical ARM devices and the published download remain unverified.
+
 ## v1.8.1 signed Android build
 
 **Version code 12** · Original package `com.jethan44.sirum` · [Release notes](./changelog-v1.8.1.md) · [Upgrade instructions](../guide/reader-guide.md#updating-on-android)
@@ -254,14 +286,14 @@ Follow the [build and packaging guide](./building-and-packaging.md) for the Wind
 
 ## Publish through GitHub
 
-1. Push the reviewed release commit and its version tag (for example `v1.8.1`).
-2. Create a GitHub Release for that tag. Attach only the universal signed APK, use the versioned Markdown changelog as the description, and mark the stable release **Latest**. The update prompt and **About → App updates** display the same formatted notes. To publish v1.8.1 with an authenticated GitHub CLI, run
+1. Push the reviewed release commit and its version tag (for example `v1.8.2`).
+2. Create a GitHub Release for that tag. Attach only the universal signed APK, use the versioned Markdown changelog as the description, and mark the stable release **Latest**. The update prompt and **About → App updates** display the same formatted notes. To publish v1.8.2 with an authenticated GitHub CLI, run
 
    ```sh
-   gh release create v1.8.1 releases/android/sirum-1.8.1.apk --repo Jethan-B4/Project-Sirum --verify-tag --latest --notes-file docs/changelog-v1.8.1.md
+   gh release create v1.8.2 releases/android/sirum-1.8.2.apk --repo Jethan-B4/Project-Sirum --verify-tag --latest --notes-file docs/changelog-v1.8.2.md
    ```
 
    The updater matches the APK by filename and tagged download URL, and verifies its digest. Verify the sole APK’s name, size and SHA-256 against this record. [GitHub Releases API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)
-3. From v1.8.0, install the offered update. Check that Android updated the existing installation and reopen a book to verify its saved position and bookmark.
+3. From v1.8.1, install the offered update. Check that Android updated the existing installation and reopen a book to verify its saved position and bookmark.
 
 Checks run when the standalone Android app starts and when the user taps the settings button. Users can dismiss the prompt, continue reading offline, or retry an interrupted download. The updater only opens files matching the expected GitHub asset URL, size and SHA-256. Android verifies the package signature before replacing the installed app. To roll back a faulty release for devices that already installed it, publish a corrected build with higher version numbers.

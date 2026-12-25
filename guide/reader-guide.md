@@ -2,11 +2,11 @@
 
 *Read EPUB, TXT, Markdown and unlocked PDF files offline.*
 
-*Android v1.8.1.* New here? Start with [your first book](#open-your-first-book). Upgrading? Check [storage](#check-storage), [home screen titles](#android-home-screen) and [optional sync](#sync-with-google).
+*Android v1.8.2.* New here? Start with [your first book](#open-your-first-book). Upgrading? Check [storage](#check-storage), [home screen titles](#android-home-screen) and [optional sync](#sync-with-google).
 
 [First book](#open-your-first-book) · [Reading](#reading-flow) · [Notes](#highlights-and-notes) · [Library](#importing-and-organizing-books) · [Backups](#import-history-storage-and-backups) · [Sync](#sync-with-google) · [Themes](#appearance) · [Display](#reading-display) · [Updates](#updating-on-android)
 
-## In development after v1.8.1
+## Changes in v1.8.2
 
 - **Settings → Help → Reader Guide** opens this guide offline. Tap a topic above to jump there. The links to the font designers’ websites need an internet connection.
 - **Notes** appear as translucent markers at the right of the line where the highlight starts. Tap a marker to read the note immediately. Tap the highlight itself for the compact toolbar, then **Note** beside **…** to expand or collapse the note.
@@ -23,7 +23,7 @@
 
 - **PDF** · Tap the center and open **Aa → PDF view**. **Original** preserves the printed layout and zoom. Tap an embedded link to preview its target. **Text** uses your reading font, colors, spacing and margins. Hold a word to highlight, underline, copy or add a note. Open **More → Contents → Annotations** to revisit it. A search result or annotation switches to Text automatically. Passage previews appear as their pages load. Switch back to Original for diagrams and complex layouts. Bookmarks and resume use the original page number.
 - PDF text and embedded links require the native reader on Android 15 or newer. Text order and spacing depend on the PDF. Scans without embedded text keep their printed view. Sirum does not run OCR. Highlights are visible in Text view and leave the original file untouched.
-- **TXT and Markdown** · Tap web addresses, including those starting with <code>www.</code>, or email and phone links with <code>mailto:</code> and <code>tel:</code>. A Markdown link like <code>[Summary]&#40;#summary&#41;</code> opens a preview of the matching heading. Use **Aa** to change the layout and hold text to annotate it.
+- **TXT and Markdown** · Tap web addresses, including those starting with `www.`, or email and phone links with `mailto:` and `tel:`. A Markdown link like `[Summary](#summary)` opens a preview of the matching heading. Use **Aa** to change the layout and hold text to annotate it.
 - **Search in book** · Use **Match case** to distinguish “May” from “may” or **Whole words** to skip “maybe”. Switch them off for partial matches. Previous searches can be reused while the panel stays open.
 
 ## Changes in v1.8.0
@@ -57,7 +57,7 @@ Choose a flow in **Aa**. You can switch while reading.
 | Flow | How to move |
 | --- | --- |
 | **Scrolled** | Scroll within a chapter. Swipe sideways or tap **Next chapter** to continue. |
-| **Paged** | Swipe one screen at a time, or enable **Turn with edge taps**. Page breaks follow measured text lines in the development build. Turning past the last page opens the next chapter. |
+| **Paged** | Swipe one screen at a time, or enable **Turn with edge taps**. Page breaks follow measured text lines. Turning past the last page opens the next chapter. |
 | **Continuous** | Scroll up or down across chapters. The optional down arrow names the next chapter. |
 | **Auto** | Read in Scrolled on narrow screens and Paged in windows at least 700 logical pixels wide. Screen readers keep vertical scrolling. |
 
@@ -98,7 +98,8 @@ Open **Settings → Reader → Progress display** to choose chapter or whole-boo
 
 - Choose **Tap to add a note** and start typing. The editor centers above the keyboard. On small Android screens the excerpt may hide to keep the buttons reachable.
 - **Save** stores the note with its highlight. **Cancel** discards the edit and returns to the selection.
-- Tap a saved highlight, then **Edit note** to reopen it. To delete the highlight, tap the circled **×** at the start of the color row.
+- Tap the translucent marker at the right edge of a line to read its note. Tap the colored text to open the toolbar with the note folded. **Note** beside **…** shows or hides it.
+- Tap a saved highlight, then **Edit note** to reopen it. To delete the highlight, tap the circled **×** at the start of the color row. Tap **Undo** to restore both the highlight and its note. Swipe the message sideways to dismiss it.
 
 ### Review annotations
 
@@ -145,7 +146,7 @@ To return every book to the current sort, open **View, sort and filter → Refre
 
 1. Turn on **Settings → Library → Show book shortcuts and widget titles** if you want titles and cover art visible outside Sirum.
 2. Hold the Sirum app icon on a supported launcher to open one of the first three books in Library order. Each shortcut shows the cover or a letter when artwork is unavailable.
-3. To see them on the home screen, add **Sirum Library** from the Android widget picker. Tap the heading to open Library. Turn the setting off to hide titles.
+3. To see them on the home screen, add **Sirum Library** from the Android widget picker. Tap the heading to open Library or tap a book to resume it. The widget shows up to three covers, titles, formats, authors and reading percentages when available. Turn the setting off to remove the shortcuts and hide book details.
 
 ### Library categories
 
@@ -191,6 +192,7 @@ Open **Import** between batches. **Import history** lists the last eight files w
 
 Open **Settings → Import and storage → Storage usage**. On Android, the total includes the installation, user data and cache. Sirum shows user data **excluding cache** so you can add those three numbers. If an older version says *including cache*, the cache is already counted.
 
+- **Simple** shows a chart and totals. Choose **Comprehensive** to see the linked file count and book details. Sirum saves your choice on this device.
 - **Storage by book** ranks books by the size of their private copy, chapters, illustrations, fonts and covers. Compare each total with the original file size below the title.
 - **Book storage within user data** includes recoverable copies of removed books. Their size is shown separately when present. Removing a title without permanent deletion keeps it recoverable.
 - Other builds may show only original file sizes and free device space. Sizes use decimal units, so 1 MB is 1,000,000 bytes.
@@ -203,11 +205,11 @@ Open **Settings → Import and storage → Storage usage**. On Android, the tota
 
 Sirum aims for an **app installation around 50 MB or less**. The current universal build exceeds this goal. Measure **App installation** separately from user data and cache. Android's installed files, downloaded updates, large illustrations, private copies and growing reading data can take the total above this target. Linking an existing file saves space inside Sirum. The original still occupies device storage.
 
-On older versions, close Sirum and use **Clear cache** in Android’s app settings. <ins>Avoid Clear storage or Clear data.</ins> These can erase your books and annotations. Keep original files outside Sirum and back up your reading data before permanently removing anything.
+On older versions, close Sirum and use **Clear cache** in Android’s app settings. **Avoid Clear storage or Clear data.** These can erase your books and annotations. Keep original files outside Sirum and back up your reading data before permanently removing anything.
 
 ### Back up your reading data
 
-> **Before changing devices** · <ins>Keep your original book files separately.</ins> The backup contains positions, bookmarks, highlights, notes, categories and preferences. It excludes books and custom cover images. Anyone with access to the backup can read your notes.
+> **Before changing devices** · **Keep your original book files separately.** The backup contains positions, bookmarks, highlights, notes, categories and preferences. It excludes books and custom cover images. Anyone with access to the backup can read your notes.
 
 1. Open **Settings → Backups → Reading data backup**.
 2. Tap **Export backup**. On Android, the first export suggests your scan folder when available. Tap **Use this folder** to keep the backup with your books, or choose a different destination.
@@ -215,6 +217,8 @@ On older versions, close Sirum and use **Clear cache** in Android’s app settin
 4. On Android, choose **Daily**, **Weekly** or **Off** for manual exports. Android controls the exact timing. Opening Sirum also checks for overdue backups, even offline. On iOS, export manually.
 
 **Since v1.7.0**, the first export creates a file named **Sirum reading backup** followed by a device code and **.json**. Each manual or scheduled export updates that file. Deleting or moving it causes the next export to create it again. Older files remain available for restore. Keep a separate copy elsewhere if you need an archive. A device reset, a different Android profile or a new iOS installation can change the code.
+
+For backups made after choosing a storage view, use v1.8.2 or later to restore the new preference.
 
 Each backup supports up to **33.6 MB** of reading data (33,554,432 bytes). If access expires, select the folder again.
 
@@ -264,14 +268,11 @@ Tap **Aa** to adjust the open book. Set defaults in **Settings → Reader → Re
 | **Layout → Paragraphs** | Set spacing adjustment to zero for the book’s spacing. Negative values tighten gaps and positive values add space. Explicit line breaks and blank lines stay intact. |
 | **Layout → Chapter headings** | Choose **Book default**, **Customize** or **None**. |
 
-<details>
-<summary><strong>Fine-tune chapter dividers and fonts</strong></summary>
+### Fine-tune chapter dividers and fonts
 
 Choose a solid, double, wavy, diamond, circle-ended or dashed rule. Adjust the gaps above and below it. A length of **1 vw** equals 1% of the window width. Choose 1–100 vw and start at an edge or the center. A line extending from the center toward one edge stops at half the width.
 
 **Alegreya Sans**, **Lora**, **Neuton**, **Lato**, [Literata](https://www.type-together.com/literata-font) and [Atkinson Hyperlegible](https://www.brailleinstitute.org/freefont/) work offline. Try Literata for long reading sessions or Atkinson Hyperlegible for more distinct letter shapes. See **Settings → About → Reader font licenses**.
-
-</details>
 
 ### Brightness and colors
 
@@ -299,10 +300,10 @@ Allow notifications when prompted to see available updates, download progress, i
 
 ## Updating on Android
 
-**Keep the current app installed.** Choose **Update** over v1.8.0 or an earlier original installation, including one labeled **Sirum Library Transfer**. Uninstalling or using Android’s **Clear storage** can erase your books and reading data. Keep the separate v1.3.0 reader if you need data saved only there.
+**Keep the current app installed.** Choose **Update** over v1.8.1 or an earlier original installation, including one labeled **Sirum Library Transfer**. Uninstalling or using Android’s **Clear storage** can erase your books and reading data. Keep the separate v1.3.0 reader if you need data saved only there.
 
 1. **Before updating**, we recommend a folder backup. In v1.6.0 and later, use **Settings → Backups → Export backup**. In v1.5.0, go to **Settings → Import and storage → Reading data backup → Export backup**. Choose a folder outside the app and check **Last backup**. Keep your original books and any custom artwork separately. [Google sync](#sync-with-google) is optional. Neither method includes book files or covers.
-2. **Install over your current version.** Use **Settings → About → App updates** once the release is published. For a manual update to v1.8.1, choose **sirum-1.8.1.apk**. The same universal file works on all supported Android CPUs. If you previously installed an architecture-specific APK, use the universal file for the next update. If Android asks you to uninstall, cancel and check the package source. Open Sirum and check a recent book and bookmark. A normal update requires no reimport, restore or sign-in.
+2. **Install over your current version.** Use **Settings → About → App updates** once the release is published. For a manual update to v1.8.2, choose **sirum-1.8.2.apk**. The same universal file works on all supported Android CPUs. If you previously installed an architecture-specific APK, use the universal file for the next update. If Android asks you to uninstall, cancel and check the package source. Open Sirum and check a recent book and bookmark. A normal update requires no reimport, restore or sign-in.
 3. **Reclaim space when convenient.** Startup clears stale temporary files and obsolete update downloads. New imports read chapters on demand. Existing extracted chapters stay until you run **Settings → Import and storage → Storage usage → Reduce book storage**. See [Check storage](#check-storage) for the optional step to link your originals.
 4. **After updating**, find exports under **Settings → Backups**. If you sync, update both devices before sharing the new PDF view, fonts or page transitions. Older versions may reject unfamiliar preferences. You can revisit **Settings → About → Last release notes** offline.
 
@@ -310,7 +311,7 @@ Allow notifications when prompted to see available updates, download progress, i
 
 On first launch, tap **Visit** to explore Library, Import, History and Settings. Use **Back** to revisit a stop or **Skip** to return to Library. You can use the main navigation during the tour.
 
-- Replay it or find troubleshooting advice in **Settings → Help**.
+- Open **Settings → Help** to read this guide offline, replay the tour or find answers to common questions.
 - Tap a sheet’s handle to switch heights or drag it up and down. Drag down from compact height or tap outside to dismiss.
 - Short option lists appear as grouped buttons. Longer lists open with the current choice checked.
 

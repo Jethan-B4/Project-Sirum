@@ -316,7 +316,12 @@ export async function mergeSnapshot(tx: SQLiteDatabase, data: Snapshot, newId: (
     const batch = added.slice(i, i + batchSize);
     await tx.runAsync('INSERT OR IGNORE INTO category_books(category_id,document_id) VALUES ' + placeholders(batch.length, 2), batch.flat());
   }
-  const prefs = new Map(current?.preferences.map(row => [row.key, row.value]));
+  // Reimported books can have different IDs. Compare the translated values so
+  // a repeated restore leaves local timestamps and pending changes intact.
+  const prefs = new Map((current?.preferences ?? (data.preferences.length
+    ? await tx.getAllAsync<Row>('SELECT key,value FROM settings') : [])).map(row => [row.key, row.value]));
+  const changed: Row[string][][] = [];
+  const updated = new Date().toISOString();
   for (const row of data.preferences) {
     let key = String(row.key);
     let value = String(row.value);
@@ -325,17 +330,23 @@ export async function mergeSnapshot(tx: SQLiteDatabase, data: Snapshot, newId: (
       if (!id) continue;
       key = 'reader.book.' + id;
     }
-    if (prefs.get(key) === value) continue;
     if (key === SettingKeys.historyManualIds || key === SettingKeys.libraryManualIds) {
       value = JSON.stringify((JSON.parse(value) as string[]).flatMap(id => ids.get(id) ?? []));
     }
     if (key === SettingKeys.libraryPlacements) {
       const placements = JSON.parse(value) as { id: string; slot: number }[];
       value = JSON.stringify(placements.flatMap(p => ids.has(p.id) ? [{ ...p, id: ids.get(p.id) }] : []));
-      await tx.runAsync('DELETE FROM settings WHERE key=?', SettingKeys.libraryPlacementBasis);
     }
-    await tx.runAsync('INSERT INTO settings(key,value,updated_at,dirty) VALUES (?,?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at,dirty=excluded.dirty,sync_error=NULL',
-      key, value, new Date().toISOString(), key.startsWith('device.') ? 0 : 1);
+    if (prefs.get(key) === value) continue;
+    if (key === SettingKeys.libraryPlacements) await tx.runAsync('DELETE FROM settings WHERE key=?', SettingKeys.libraryPlacementBasis);
+    changed.push([key, value, updated, key.startsWith('device.') ? 0 : 1]);
+    prefs.set(key, value);
+  }
+  for (let i = 0; i < changed.length; i += batchSize) {
+    const batch = changed.slice(i, i + batchSize);
+    await tx.runAsync('INSERT INTO settings(key,value,updated_at,dirty) VALUES ' + placeholders(batch.length, 4) +
+      ' ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at,dirty=excluded.dirty,sync_error=NULL',
+      batch.flat());
   }
   return { matched: ids.size, missing: data.books.length - ids.size };
 }

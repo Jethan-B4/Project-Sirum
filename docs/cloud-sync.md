@@ -1,6 +1,6 @@
 # Google sign-in and reading data sync
 
-*For maintainers of Sirum v1.8.1.* For device instructions, see [Sync with Google](../guide/reader-guide.md#sync-with-google).
+*For maintainers of Sirum v1.8.2.* For device instructions, see [Sync with Google](../guide/reader-guide.md#sync-with-google).
 
 **Before enabling sync**, verify the database migration, Google provider and return URL on the intended project. Building an APK does not configure the hosted service. Offline reading and folder backups work without a login. [Updating in place](../guide/reader-guide.md#updating-on-android) needs no cloud sync. Recommend a verified folder export before the upgrade.
 
@@ -26,13 +26,13 @@ The [original schema inventory](./sirum-supabase-schema.md) describes **document
 
 Snapshots suit occasional whole-library merges. When even one note changes, the app can still need a full download and replacement. For frequent edits or large accounts, measure transfer size and latency first. Incremental sync would require stable cross-device IDs, per-record change tracking, deletion records, conflict rules and migration of existing snapshots. Splitting the current request into six independent table writes would risk partial updates.
 
-### Smaller downloads and batched merges after v1.8.1
+### Smaller downloads and batched merges in v1.8.2
 
-This development patch keeps the v1 format and the existing database schema. Devices with an older checkpoint use the regular merge until a successful sync establishes that the bookmarks, highlights, categories, memberships and portable preferences match the cloud copy exactly.
+Sirum v1.8.2 keeps the v1 format and the existing database schema. Devices with an older checkpoint use the regular merge until a successful sync establishes that the bookmarks, highlights, categories, memberships and portable preferences match the cloud copy exactly.
 
 When those arrays match, the device stores a second digest with the account checkpoint. On a later local edit, a matching digest allows a [JSON field selection](https://docs.postgrest.org/en/stable/references/api/tables_views.html#json-columns) of books and reading progress scoped to the same owner and revision. A stale revision or unavailable projection falls back to a full read. The client validates the reconstructed snapshot and applies the usual merge and conditional write. Different device IDs or array order can prevent this optimization. Uploads still replace the whole payload.
 
-Sync excludes device preferences at the SQLite query. Folder backups continue to include portable device preferences. Local merges batch book updates, chapter lookups, annotations and memberships in groups of up to 80. The normal lookup uses the chapter primary key and verifies the source path. A mismatch loads a path index for that book. Legacy EPUB data without chapter bases may still require reading the original up to the last referenced chapter. A conflict rolls back the entire local transaction.
+Sync excludes device preferences at the SQLite query. Folder backups continue to include portable device preferences. Local merges batch book updates, chapter lookups, annotations, memberships and changed preferences in groups of up to 80. Both restore and sync compare per-book keys after translating them to local IDs. Unchanged settings keep their local timestamps and dirty flags. The Simple or Comprehensive storage view is device-only and travels in folder backups. The normal lookup uses the chapter primary key and verifies the source path. A mismatch loads a path index for that book. Legacy EPUB data without chapter bases may still require reading the original up to the last referenced chapter. A conflict rolls back the entire local transaction.
 
 ### Background transfers in v1.8.0
 
@@ -60,5 +60,5 @@ The progress bar and optional Android notification show stages of the sync opera
 1. Confirm that anonymous access is denied. With test accounts A and B, verify B cannot read, update or delete A’s row and cannot insert a row for A. Check that a stale revision update affects zero rows.
 2. On two native installations sign in as A. Import identical book bytes under different filenames. Save a bookmark on one device and a note on the other. Sync both, then sync the first again. Verify both records and the most recent position. Repeat and check for duplicates.
 3. Test a missing book, conflicting reading preferences, cancellation, offline retry and local sign-out. Check that the local library remains readable, including after clearing the cloud copy.
-4. Repeat a successful sync unchanged. Confirm a metadata-only read and unchanged revision. Change only a cloud note and check that the receiving device shows progress and avoids a redundant upload. Retry a failed sync and check Android with notification permission allowed and denied.
+4. Repeat a successful sync unchanged. Confirm a metadata-only read and unchanged revision. Then read further on the same device with no other changes. For matching checkpoints, confirm a revision-scoped books and progress request. Change only a cloud note and check that the receiving device shows progress and avoids a redundant upload. Retry a failed sync and check Android with notification permission allowed and denied.
 5. Force-close and reopen the signed app. Confirm the saved session can restore or sign out, then verify offline reading with the network disabled.

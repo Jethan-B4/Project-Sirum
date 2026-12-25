@@ -1,4 +1,4 @@
-import { lexer } from 'marked';
+import { lexer, walkTokens } from 'marked';
 import { headingId } from '../src/components/ui/headingId.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -18,13 +18,14 @@ const release = { tag_name: 'v1.10.0', assets: [asset] };
 
 test('Android releases update the original Sirum installation', () => {
   assert.equal(applicationId, 'com.jethan44.sirum');
-  assert.ok(config.expo.android.versionCode > 11);
+  assert.ok(config.expo.android.versionCode > 12);
   const version = config.expo.version;
   const filename = 'sirum-' + version + '.apk';
   const download = 'https://github.com/Jethan-B4/Project-Sirum/releases/download/v' + version + '/' + filename;
   const candidate = { tag_name: 'v' + version, assets: [{ ...asset, name: filename, browser_download_url: download }] };
   assert.equal(availableApk(candidate, '1.7.0')?.version, version);
   assert.equal(availableApk(candidate, '1.8.0')?.version, version);
+  assert.equal(availableApk(candidate, '1.8.1')?.version, version);
   assert.equal(availableApk(candidate, version), null);
 });
 
@@ -130,5 +131,8 @@ test('the offline Reader Guide matches the repository and every local link has a
   const headings = lexer(body).filter(t => t.type === 'heading').map(t => headingId(t.text));
   assert.equal(new Set(headings).size, headings.length);
   assert.ok(headings.includes('highlights-and-notes'));
-  for (const [, id] of body.matchAll(/\]\(#([^)]+)\)/g)) assert.ok(headings.includes(id), id);
+  walkTokens(lexer(body), token => {
+    if (token.type === 'link' && token.href.startsWith('#')) assert.ok(headings.includes(token.href.slice(1)), token.href);
+    assert.notEqual(token.type, 'html', 'The native guide renderer skips HTML');
+  });
 });

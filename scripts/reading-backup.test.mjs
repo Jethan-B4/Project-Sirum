@@ -250,3 +250,37 @@ test('legacy EPUB restore skips empty sections and stops at the last annotation'
     assert.deepEqual([mark.chapter_index, mark.start_offset, mark.end_offset], [2, 101, 104]);
   } finally { hook.deregister(); target.db.close(); }
 });
+
+test('restore batches per-book preferences and skips unchanged remapped settings on repeat', async () => {
+  const source = await library('phone');
+  const target = await library('tablet');
+  try {
+    for (let i = 1; i <= 160; i++) {
+      for (const [tx, prefix] of [[source, 'phone'], [target, 'tablet']]) {
+        tx.runAsync('INSERT INTO documents(id,title,content_hash,created_at,updated_at) VALUES (?,?,?,?,?)',
+          prefix + i, 'Book', String(i).padStart(64, '0'), '2026', '2026');
+      }
+      source.runAsync('INSERT INTO settings(key,value,updated_at) VALUES (?,?,?)',
+        'reader.book.phone' + i, JSON.stringify({size: 100 + i % 5}), '2026');
+    }
+    source.runAsync('INSERT INTO settings(key,value,updated_at) VALUES (?,?,?)',
+      'device.libraryPlacements', JSON.stringify([{id: 'phone1', slot: 3}]), '2026');
+    const data = await snapshot(source);
+    let writes = 0;
+    const counted = { ...target, runAsync(sql, ...args) {
+      if (sql.startsWith('INSERT INTO settings')) writes++;
+      return target.runAsync(sql, ...args);
+    } };
+    await mergeSnapshot(counted, data, () => 'unused');
+    assert.equal(writes, 3);
+    assert.equal(target.getFirstAsync('SELECT count(*) AS n FROM settings WHERE dirty=1').n, 160);
+    assert.equal(target.getFirstAsync('SELECT value FROM settings WHERE dirty=0').value,
+      JSON.stringify([{id: 'tablet1', slot: 3}]));
+    target.db.exec("UPDATE settings SET updated_at='original',dirty=0");
+    await mergeSnapshot(counted, data, () => 'unused');
+    assert.equal(writes, 3);
+    assert.equal(target.getFirstAsync("SELECT count(*) AS n FROM settings WHERE dirty=0 AND updated_at='original'").n, 161);
+    await mergeSnapshot(counted, await snapshot(source, true), () => 'unused', await snapshot(target, true));
+    assert.equal(writes, 3);
+  } finally { source.db.close(); target.db.close(); }
+});
