@@ -1,3 +1,4 @@
+import { useConfirmation } from '@/components/ui/useConfirmation';
 import { useTranslate } from '@/features/settings/useTranslate';
 import { useDates } from '@/features/settings/useDates';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -26,7 +27,7 @@ function AccountSync() {
   const [running, setBusy] = useState(false);
   const step = useSyncExternalStore(observeSync, syncProgress);
   const busy = running || !!step;
-  const [confirm, setConfirm] = useState(false);
+  const confirm = useConfirmation();
   const lock = useRef(false);
   const user = session?.user.id;
   const generation = useRef(0);
@@ -59,7 +60,8 @@ function AccountSync() {
     <Section title="Account" description={session ? t('Signed in as') + ' ' + (session.user.email ?? 'a Google user') :
       'Reading offline needs no account. Signing in alone does not upload your library.'}>
       {user ? <PrimaryButton label="Sign out on this device" ghost disabled={busy}
-        onPress={() => void run(signOut, 'Could not sign out. Please try again.')} /> :
+        onPress={() => confirm('Sign out?', 'Your library stays on this device. Sign in again to sync.', 'Sign out',
+          () => void run(signOut, 'Could not sign out. Please try again.'))} /> :
         <PrimaryButton label="Sign in with Google" disabled={isLoading || busy || Platform.OS === 'web'}
           onPress={() => void run(signInWithGoogle, 'Google sign-in failed. Check your connection and use a native Sirum build.')} />}
       {Platform.OS === 'web' && <Text className="font-ui text-mu">Open the mobile app to sign in.</Text>}
@@ -79,22 +81,23 @@ function AccountSync() {
           <View className="h-full bg-accent" style={{ width: (step.percent + '%') as import('react-native').DimensionValue }} />
         </View>
       </View>}
-      <PrimaryButton label="Sync now" disabled={busy || confirm} onPress={() => void run(async () => {
-        const result = await syncReadingData(user, source, t);
-        if (!result.unchanged) await reload();
-        setStatus(result.status);
-        setMessage(result.missing ? 'Synced. Import the ' + result.missing + ' missing book files and sync again.' : result.unchanged ? 'Reading data is up to date.' : 'Reading data synced.');
-      }, 'Sync could not finish. Check your connection and retry to merge any changes.')} />
-      {status && (confirm ? <>
-        <Text className="font-ui text-tx">{t('Delete the entire cloud copy? Books and data on your devices stay in place.')}</Text>
-        <PrimaryButton label="Delete cloud copy" disabled={busy} onPress={() => void run(async () => {
-          await removeCloudCopy(user, status.revision);
-          setStatus(null);
-          setConfirm(false);
-          setMessage('Cloud copy deleted.');
-        }, 'Could not delete this copy. Reopen Sync to check for changes.')} />
-        <PrimaryButton label="Cancel" ghost disabled={busy} onPress={() => setConfirm(false)} />
-      </> : <PrimaryButton label="Remove cloud data…" ghost disabled={busy} onPress={() => setConfirm(true)} />)}
+      <PrimaryButton label="Sync now" disabled={busy} onPress={() => confirm(
+        'Sync reading data?', 'Merge positions, notes, bookmarks, categories and preferences with ' +
+          (session?.user.email ?? 'your Google account') + '. Newer edits win. ' +
+          (source === 'cloud' ? 'Cloud preferences take priority.' : 'This device’s preferences take priority.') +
+          ' Book files stay on this device.', 'Sync now', () => void run(async () => {
+            const result = await syncReadingData(user, source, t);
+            if (!result.unchanged) await reload();
+            setStatus(result.status);
+            setMessage(result.missing ? 'Synced. Import the ' + result.missing + ' missing book files and sync again.' : result.unchanged ? 'Reading data is up to date.' : 'Reading data synced.');
+          }, 'Sync could not finish. Check your connection and retry to merge any changes.'))} />
+      {status && <PrimaryButton label="Remove cloud data…" ghost disabled={busy} onPress={() => confirm(
+        'Delete cloud copy?', 'This deletes all synced reading data for ' + (session?.user.email ?? 'this account') +
+          '. Books and reading data on your devices stay in place.', 'Delete cloud copy', () => void run(async () => {
+            await removeCloudCopy(user, status.revision);
+            setStatus(null);
+            setMessage('Cloud copy deleted.');
+          }, 'Could not delete this copy. Reopen Sync to check for changes.'), true)} />}
     </Section>}
   </SettingsPage>;
 }

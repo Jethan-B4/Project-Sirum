@@ -36,7 +36,7 @@ export const importLog = {
     // Prune to the latest ~200 rows so the table stays small.
     await db.runAsync(
       `DELETE FROM import_log WHERE id NOT IN (
-         SELECT id FROM import_log ORDER BY created_at DESC LIMIT 200
+         SELECT id FROM import_log ORDER BY created_at DESC, rowid DESC LIMIT 200
        )`
     );
   },

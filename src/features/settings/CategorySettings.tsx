@@ -1,3 +1,4 @@
+import { useConfirmation } from '@/components/ui/useConfirmation';
 import { SortableEntries } from '@/components/ui/SortableEntries';
 import { useLibraryOrder } from '@/features/library/useLibraryOrder';
 import { SettingKeys } from '@/lib/settingsKeys';
@@ -32,7 +33,7 @@ function CategoryPage({ id, from }: { id?: string; from?: string }) {
   const selection = useBookSelection();
   const [entryView, setEntryView] = useState<EntryView>('book');
   const [editingBooks, setEditingBooks] = useState(false);
-  const [remove, setRemove] = useState<string>();
+  const confirm = useConfirmation();
   const [busy, setBusy] = useState(false);
   const writing = useRef(false);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -55,7 +56,7 @@ function CategoryPage({ id, from }: { id?: string; from?: string }) {
   }, [id, orderMode, sort, sortDirection]);
   useFocusEffect(useCallback(() => {
     void refresh();
-    return () => { revision.current++; setStatus('loading'); setEditingBooks(false); setRemove(undefined); };
+    return () => { revision.current++; setStatus('loading'); setEditingBooks(false); };
   }, [refresh]));
 
   async function change(write: () => Promise<void>) {
@@ -143,15 +144,11 @@ function CategoryPage({ id, from }: { id?: string; from?: string }) {
               onPress={() => void change(() => categories.swap(group.id, groups[i - 1].id))} />}
             {i > 0 && i + 1 < groups.length && <IconButton icon="arrow-down" label={'Move ' + group.name + ' down'}
               onPress={() => void change(() => categories.swap(group.id, groups[i + 1].id))} />}
-            {i > 0 && <IconButton icon="trash-outline" label={'Delete ' + group.name} onPress={() => setRemove(group.id)} />}
+            {i > 0 && <IconButton icon="trash-outline" label={'Delete ' + group.name} onPress={() => {
+              if (!busy) confirm('Delete category?', 'Remove “' + group.name + '” and its memberships. The books stay in All.',
+                'Delete category', () => void change(() => categories.remove(group.id)), true);
+            }} />}
           </View>
-          {remove === group.id && <View className="pb-3">
-            <Text className="font-ui text-tx">Delete “{group.name}”? Its books will stay in All.</Text>
-            <View className="flex-row"><PrimaryButton ghost label="Cancel" onPress={() => setRemove(undefined)} />
-              <PrimaryButton label="Delete category" disabled={busy} onPress={() => void change(async () => {
-                await categories.remove(group.id); setRemove(undefined);
-              })} /></View>
-          </View>}
         </View>;
         }} />}
     </ContentTransition>

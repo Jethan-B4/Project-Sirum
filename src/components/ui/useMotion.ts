@@ -1,7 +1,8 @@
+import { CardStyleInterpolators } from 'expo-router/js-stack';
 import { Easing } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSettings } from '@/features/settings/SettingsProvider';
-import { SettingKeys } from '@/lib/settingsKeys';
+import { animateLoading, type LoadingArea, SettingKeys } from '@/lib/settingsKeys';
 
 export function useMotion() {
   const { get } = useSettings();
@@ -13,9 +14,22 @@ export function useMotion() {
   return { duration, bookDuration, reduced, style };
 }
 
+export function useLoadingAnimation(area: LoadingArea) {
+  const { get } = useSettings();
+  return animateLoading(get(SettingKeys.loadingAnimation), area, useReducedMotion());
+}
+
 export function timing(duration: number) {
   return { animation: 'timing' as const, config: { duration, easing: Easing.bezier(0.22, 0.65, 0.3, 1) } };
 }
-export function stackTiming(duration: number) {
-  return { open: timing(duration), close: timing(duration) };
+export function stackMotion(style: ReturnType<typeof useMotion>['style'], duration: number) {
+  const slide = style === 'fromLeft' || style === 'slide';
+  return {
+    animation: !duration ? 'none' : slide ? 'slide_from_right' : 'fade',
+    gestureDirection: style === 'fromLeft' ? 'horizontal-inverted' : 'horizontal',
+    cardStyleInterpolator: !duration ? CardStyleInterpolators.forNoAnimation :
+      slide ? CardStyleInterpolators.forHorizontalIOS :
+      style === 'pop' ? CardStyleInterpolators.forScaleFromCenterAndroid : CardStyleInterpolators.forFadeFromCenter,
+    transitionSpec: { open: timing(duration), close: timing(duration) },
+  } as const;
 }

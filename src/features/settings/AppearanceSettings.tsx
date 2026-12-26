@@ -6,7 +6,7 @@ import React from 'react';
 import { Section, SectionLabel, SegmentedControl } from '@/components/ui/controls';
 import { useSettings } from './SettingsProvider';
 import { appFontFamily } from '@/theme/palette';
-import { SettingKeys, transitionChoices } from '@/lib/settingsKeys';
+import { SettingKeys, screenTransitions, loadingChoices } from '@/lib/settingsKeys';
 import { SettingsPage } from './SettingsPage';
 
 export default function AppearanceSettings() {
@@ -32,15 +32,19 @@ export default function AppearanceSettings() {
         <SegmentedControl options={[[ 'system','System'], ['12','12 hour'], ['24','24 hour']]}
           value={get(SettingKeys.timeFormat)} onChange={v => set(SettingKeys.timeFormat, v)} />
       </Section>
-      <Section title="Screen transitions" description="Choose how screens, lists and books open. Lazy loading shows placeholders while content loads. Reduced motion takes priority.">
+      <Section title="Screen transitions" description="Choose how settings and books open. Back reverses the slide. Tabs follow their order. Reduced motion takes priority.">
         <SectionLabel>Transition style</SectionLabel>
-        <SegmentedControl options={transitionChoices} value={get(SettingKeys.motionStyle)}
+        <SegmentedControl options={screenTransitions} value={get(SettingKeys.motionStyle)}
           onChange={v => set(SettingKeys.motionStyle, v)} />
         {get(SettingKeys.motionStyle) !== 'none' && <>
         <SectionLabel>Transition speed</SectionLabel>
         <SegmentedControl options={[[ 'fast', 'Quick'], ['balanced', 'Balanced'], ['relaxed', 'Relaxed']]} value={get(SettingKeys.motionTiming)}
           onChange={v => set(SettingKeys.motionTiming, v)} />
         </>}
+      </Section>
+      <Section title="Loading animation" description="Choose where placeholders shimmer while content loads. Other placeholders stay still.">
+        <SegmentedControl options={loadingChoices} value={get(SettingKeys.loadingAnimation)}
+          onChange={area => set(SettingKeys.loadingAnimation, area)} />
       </Section>
       <Section title="Show scrollbars">
         <SegmentedControl options={[[ 'both', 'Both'], ['main', 'Main menu'], ['reader', 'Reader'], ['none', 'Neither']]}

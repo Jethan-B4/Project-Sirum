@@ -24,7 +24,8 @@
 5. Follow `AGENTS.md`: Expo APIs change per SDK, so read the versioned docs (`docs.expo.dev/versions/v58.0.0/`) before using an Expo or RN API. Use `npx expo install` for packages. Never hand-edit generated `android/` or `ios/`. Use `bunx` only if `bun.lock` exists.
 6. The owner sends numbered change lists. Address every item, state how each was verified, and say plainly what could not be verified (no device, iOS, final visuals). Ask a short question only when a fact is truly missing (for example, the credited development location). The owner answered "just use the GitHub repository".
 7. **Ship a single universal Android APK per release.** The owner wants about 50 MB or less for the installation itself. Keep all four supported CPUs. Measure the APK, installed app, data and cache separately. Do not produce or publish CPU-specific builds unless the owner changes this decision.
-8. UI details the owner cares about: compact and consistent controls, theme-aware colors, press and hold feedback, responsive layouts (small screens and 140% text), reduced-motion support, and smooth transitions.
+8. Search the web for relevant design references and supporting ideas when refining features. Prefer official platform and accessibility guidance, link the relevant sources in the development notes and record intentional differences.
+9. UI details the owner cares about: compact and consistent controls, theme-aware colors, press and hold feedback, responsive layouts (small screens and 140% text), reduced-motion support, and smooth transitions.
 
 **Upgrading to v1.8.2** · Recommend a folder export in Settings → Backups. Keep the original installation. **Reduce book storage** is optional for older extracted imports. [Upgrade instructions](../guide/reader-guide.md#updating-on-android). The local **/spine** and **/source** directory suffixes are source-reading markers. Do not assume each document has extracted text files. Preserve local chapter offsets when changing backup or sync code. The native Android module now also owns persisted file access, shortcut artwork and system notifications. Test these features with a native build.
 
@@ -71,7 +72,7 @@ Sirum includes persistent import history, storage measurements and local reading
   - **Themes:** checked swatches plus a color picker (hex paste via `expo-clipboard`, color square, RGB sliders, opacity). Fonts preview in their own typeface (Lato, Literata, Atkinson Hyperlegible, and others).
   - **Brightness:** manual 1 to 100%, with an extra dimming layer below 10%. **Auto** releases the override to the device. It samples device brightness on open and ramps to the saved level, and releases on blur, backgrounding, and exit.
   - **Also present:** highlights and notes with handles, search, contents panel (Contents, Annotations, Bookmarks), image zoom and save, swipe chapter turns, and a Back history stack.
-- **Settings:** searchable hub with logo and version. When changing section and option titles, update `settingsSearch.ts` to keep search destinations and nested groups aligned. Detail pages hide the bottom bar. Dropdowns are used for 4+ choices. Help (four swipeable FAQ pages and onboarding replay) and About (developer credit, GitHub profile, repo, issues, downloads, App updates). Screen and reader transitions each offer Fade, Lazy loading, Sliding, Popping and None. Both respect reduced motion.
+- **Settings:** searchable hub with logo and version. When changing section and option titles, update `settingsSearch.ts` to keep search destinations and nested groups aligned. Detail pages hide the bottom bar. Dropdowns are used for 4+ choices. Help (four swipeable FAQ pages and onboarding replay) and About (developer credit, GitHub profile, repo, issues, downloads, App updates). Screen and reader transitions have separate choices. Loading animation is a separate Appearance setting. All respect reduced motion.
 - **Updates:** the standalone Android app checks the latest GitHub release at launch and from About. It verifies the asset's size and SHA-256, then hands the APK to Android. The update prompt and About share one Markdown renderer. Release notes fall back to the bundled versioned changelog offline, and cached notes from an older version must not override it. In Expo Go, About still shows the check and notes, but APK install is production-Android only.
 - **Settings keys (see `settingsKeys.ts`):** `device.*` keys are device-local and never sync (`navMode`, `libraryLayout`, `viewMode`, `gridSize`, `showBadges`, `showDetails`, `showFormatBadge`, `showProgressBadge`, `libraryProgress`, `coverFit`, `theme`, `accent`, `appFont`, `scrollbars`, `motionTiming`, `motionStyle`, `readerBrightness`, `searchHistory`, `importMethod`, `onboardingSeen`). Others include `library.orderMode`, `library.sort`, `library.sortDirection`, `library.filters`, `reader.style`, `reader.percentageMode`, `reader.highlightStyle`, `reader.edgeTaps`, `reader.nextChapterButton`, and `reader.book.<id>`.
 
@@ -101,6 +102,10 @@ Follow the [build and packaging guide](./building-and-packaging.md) for EAS or l
 The owner requested a local signed **v1.8.2** build. Publish only on request, using the [versioned release notes](./changelog-v1.8.2.md). Keep public instructions in the [Reader Guide](../guide/reader-guide.md).
 
 ## 9. Testing notes
+
+### Development patch after v1.8.2
+
+See [the development log](./development-progress.md#interaction-patch-after-v182). The guide, manual confirmations, paged lists, annotation previews and motion controls changed. Keep the screen and reader choices separate. Legacy lazy values resolve to Fade without rewriting the database. The loading animation preference is device-local and included in folder backups. The signed v1.8.2 build predates this work.
 
 ### v1.8.2 signed release
 

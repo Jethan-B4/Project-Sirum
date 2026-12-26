@@ -1,3 +1,4 @@
+import { ClearPlacements } from '@/features/library/LibraryActions';
 import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler';
 import { useReducedMotion } from 'react-native-reanimated';
 import { shouldTurn } from '../reader/swipe';
@@ -78,10 +79,13 @@ export default function LibraryScreen() {
   const [categoryTabs, setCategoryTabs] = useState<LibraryCategory[]>([]);
   const [search, setSearch] = useState('');
   const searchTerm = useDeferredValue(search.trim());
+  const queryKey = useMemo(() => JSON.stringify([tab, searchTerm, filterKey, orderMode, sort, sortDirection]),
+    [tab, searchTerm, filterKey, orderMode, sort, sortDirection]);
   const [findOpen, setFindOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [books, setBooks] = useState<LibraryDocument[]>([]);
   const [baseRows, setBaseRows] = useState<LibrarySortEntry[]>([]);
+  const [loadedQuery, setLoadedQuery] = useState('');
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [selection, setSelection] = useState<Set<string> | null>(null);
   const setTab = useCallback((key: string) => {
@@ -134,6 +138,7 @@ export default function LibraryScreen() {
       setTab('all');
       return;
     }
+    setLoadedQuery(queryKey);
     setBooks(list);
     setBaseRows(allRows ?? list);
     setLoadState('ready');
@@ -142,7 +147,7 @@ export default function LibraryScreen() {
     if (groups[0].total >= 2 && !hasOrder && !orderPromptDismissed && onboardingSeen) {
       setOrderPrompt(true);
     }
-  }, [setTab, tab, searchTerm, orderMode, sort, sortDirection, filters, hasOrder, orderPromptDismissed, onboardingSeen]);
+  }, [queryKey, setTab, tab, searchTerm, orderMode, sort, sortDirection, filters, hasOrder, orderPromptDismissed, onboardingSeen]);
 
   useFocusEffect(
     useCallback(() => {
@@ -155,7 +160,9 @@ export default function LibraryScreen() {
         });
       };
       reload.current();
-      return () => { version++; reload.current = null; setLoadState('loading'); };
+      // Keep the current list visible during a reader push or pop. A different
+      // query still shows its placeholder until its own results arrive.
+      return () => { version++; reload.current = null; };
     }, [load])
   );
 
@@ -359,7 +366,7 @@ export default function LibraryScreen() {
 
       <GestureDetector gesture={categorySwipe} touchAction="pan-y">
       <View collapsable={false} style={{ flex: 1 }}>
-      <ContentTransition key={tab} loading={loadState === 'loading'}
+      <ContentTransition key={tab} loading={loadState === 'loading' || (loadState === 'ready' && loadedQuery !== queryKey)}
         placeholder={<BookListPlaceholder columns={viewMode === 'grid' ? gridSize : undefined} />}>
       {loadState === 'failed' ? (
         <Text className="font-ui text-mu text-center mt-10">Could not load your library.</Text>
@@ -559,7 +566,7 @@ function FilterSheet({
   sortDirection: 'asc' | 'desc';
 }) {
   const styles = useLibraryStyles();
-  const { get, set, setMany } = useSettings();
+  const { get, set } = useSettings();
   const viewMode = get(SettingKeys.deviceViewMode);
   const gridSize = get(SettingKeys.deviceGridSize);
 
@@ -613,8 +620,7 @@ function FilterSheet({
       <SectionDivider>Library order</SectionDivider>
       <SegmentedControl options={[['recent', 'Recent'], ['fixed', 'Sort by field']]} value={orderMode}
         onChange={value => set(SettingKeys.libraryOrderMode, value)} />
-      {get(SettingKeys.libraryPlacements).length > 0 && <PrimaryButton ghost label="Refresh order and clear placements"
-        onPress={() => setMany({ [SettingKeys.libraryPlacements]: [], [SettingKeys.libraryPlacementBasis]: '' })} />}
+      <ClearPlacements />
       {orderMode === 'fixed' && <>
       <SectionLabel>Sort by</SectionLabel>
       <SegmentedControl

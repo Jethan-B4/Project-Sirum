@@ -1,6 +1,6 @@
 import { languages } from '../../lib/translations.ts';
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { transitionChoices, accentChoices, DEFAULT_READING_STYLE, dividerOrigins, dividerStyles, SettingDefaults, SettingKeys, type SettingKey } from '../../lib/settingsKeys.ts';
+import { screenTransitions, readerTransitions, loadingChoices, accentChoices, DEFAULT_READING_STYLE, dividerOrigins, dividerStyles, SettingDefaults, SettingKeys, type SettingKey } from '../../lib/settingsKeys.ts';
 
 export type Row = Record<string, string | number | null>;
 const columns = {
@@ -60,10 +60,11 @@ const enums: Record<string, string[]> = {
   'device.listLength': ['chapters','pages'],
   'device.viewMode': ['grid','list'], 'device.importMethod': ['scan','manual'],
   'device.libraryProgress': ['both','badge','bar','none'], 'device.coverFit': ['full','crop'],
-  'device.motionStyle': transitionChoices.map(([key]) => key),
+  'device.motionStyle': ['lazy', ...screenTransitions.map(([key]) => key)],
+  [SettingKeys.loadingAnimation]: loadingChoices.map(([key]) => key),
   'device.motionTiming': ['fast','balanced','relaxed'], 'device.historyOrder': ['manual','oldest','newest'],
   'library.sort': ['title','author','added','lastRead','progress'], 'library.sortDirection': ['asc','desc'],
-  'library.orderMode': ['recent','fixed','manual'], 'reader.transition': transitionChoices.map(([key]) => key),
+  'library.orderMode': ['recent','fixed','manual'], 'reader.transition': ['lazy', ...readerTransitions.map(([key]) => key)],
   'reader.transitionSpeed': ['fast','normal','slow'], 'reader.percentageMode': ['book','chapter'],
 };
 

@@ -1,3 +1,5 @@
+import { PagedList } from '@/components/ui/PagedList';
+import { useConfirmation } from '@/components/ui/useConfirmation';
 import { notify, requestNotices } from '@/lib/notifications';
 import * as DocumentPicker from 'expo-document-picker';
 import { supportsLinks } from '../library/bookAccess';
@@ -44,6 +46,7 @@ async function measure() {
 
 export function StorageUsage() {
   const { get, set } = useSettings();
+  const confirm = useConfirmation();
   const target = useContext(SettingsTarget);
   const [fromSearch, setFromSearch] = useState(target?.group === 'Storage by book');
   const mode = fromSearch ? 'comprehensive' : get(SettingKeys.storageView);
@@ -52,7 +55,6 @@ export function StorageUsage() {
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState<'compress' | 'clear' | 'link'>();
   const [summary, setSummary] = useState('');
-  const [limit, setLimit] = useState(5);
   useFocusEffect(useCallback(() => {
     let active = true;
     measure().then(result => { if (active) { setReport(result); setError(false); } })
@@ -155,7 +157,9 @@ export function StorageUsage() {
       <Metric label="Free device space" value={formatBytes(report.free)} />
       {!!storage?.trimTemporaryFiles && <>
         {!simple && <Text className="font-ui text-mu text-[13px]">Clear cached images, old temporary copies and obsolete installers. Pending updates and your library stay intact.</Text>}
-        <PrimaryButton ghost label={busy === 'clear' ? 'Clearing…' : 'Clear temporary files'} disabled={!!busy} onPress={() => void maintain('clear')} />
+        <PrimaryButton ghost label={busy === 'clear' ? 'Clearing…' : 'Clear temporary files'} disabled={!!busy} onPress={() => confirm(
+          'Clear temporary files?', 'Remove cached images, old temporary files and obsolete installers. Your books, notes and pending updates stay in place.',
+          'Clear files', () => void maintain('clear'))} />
       </>}
       {!simple && usage?.originals !== undefined && <>
         <Text className="font-ui text-tx">Book storage within user data</Text>
@@ -167,12 +171,16 @@ export function StorageUsage() {
       {olderImports > 0 && <>
         <Text className="font-ui text-tx">{olderImports === 1 ? '1 older import' : olderImports + ' older imports'}</Text>
         {!simple && <Text className="font-ui text-mu text-[13px]">Updates keep older chapter files. Check them against the originals, including recoverable books. Sirum removes verified copies and compresses remaining chapters. Originals and reading data stay safe.</Text>}
-        <PrimaryButton ghost label={busy === 'compress' ? 'Checking…' : 'Reduce book storage'} disabled={!!busy} onPress={() => void maintain('compress')} />
+        <PrimaryButton ghost label={busy === 'compress' ? 'Checking…' : 'Reduce book storage'} disabled={!!busy} onPress={() => confirm(
+          'Reduce book storage?', 'Check older imports, remove chapter files that can be recreated and compress remaining copies. Originals and reading data stay in place.',
+          'Reduce storage', () => void maintain('compress'))} />
       </>}
       {supportsLinks && !!usage?.originals && <OptionGroup title="Link existing books" detail="Free space used by private copies">
         <Text className="font-ui text-mu text-[13px]">Choose original files in their permanent folder. Sirum will delete its private copies only for exact matches and read the selected files in place. Keep those files where they are.</Text>
         <PrimaryButton ghost label={busy === 'link' ? 'Checking…' : 'Choose originals and link matches'}
-          disabled={!!busy} onPress={() => void maintain('link')} />
+          disabled={!!busy} onPress={() => confirm(
+            'Link original files?', 'Choose matching originals to replace private copies. Sirum will need access to those files whenever you read.',
+            'Choose originals', () => void maintain('link'))} />
       </OptionGroup>}
       {!!summary && <Text accessibilityLiveRegion="polite" className="font-ui text-tx">{summary}</Text>}
       <Metric label={(usage?.bookBytes ? 'Library on device · ' : 'Original files · ') + books.length}
@@ -180,9 +188,8 @@ export function StorageUsage() {
       {known.length !== books.length && <Text className="font-ui text-mu text-xs">Total excludes files with unknown sizes.</Text>}
       {!simple && supportsLinks && <Metric label="Linked originals" value={linked + ' / ' + books.length} />}
       {!simple && !!books.length && <OptionGroup title="Storage by book">
-      {books.slice(0, limit).map(book => <Metric key={book.id} label={book.title} value={formatBytes(book.bytes)}
-        detail={book.local_uri?.startsWith('content:') ? 'Linked file / ' + formatBytes(book.size_bytes) : usage?.bookBytes && book.size_bytes !== null ? 'Original · ' + formatBytes(book.size_bytes) : undefined} />)}
-      {limit < books.length && <PrimaryButton ghost label="Show more books" onPress={() => setLimit(limit + 20)} />}
+        <PagedList items={books} renderItem={book => <Metric key={book.id} label={book.title} value={formatBytes(book.bytes)}
+          detail={book.local_uri?.startsWith('content:') ? 'Linked file / ' + formatBytes(book.size_bytes) : usage?.bookBytes && book.size_bytes !== null ? 'Original · ' + formatBytes(book.size_bytes) : undefined} />} />
       </OptionGroup>}
     </>}
   </Section>;

@@ -1,8 +1,8 @@
 import { SkeletonWave } from '@/components/ui/SkeletonWave';
-import { useFocusEffect, useIsFocused } from 'expo-router';
-import { useCallback, useLayoutEffect, useState, type ReactNode } from 'react';
+import { useIsFocused } from 'expo-router';
+import { useLayoutEffect, useState, type ReactNode } from 'react';
 import { Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { useMotion } from './useMotion';
+import { useLoadingAnimation } from './useMotion';
 
 export function SettingsPlaceholder() {
   const { height } = useWindowDimensions();
@@ -17,45 +17,33 @@ export function SettingsPlaceholder() {
   </View>;
 }
 
-export function ContentTransition({ loading, placeholder, children }: {
-  loading: boolean; placeholder: ReactNode; children: ReactNode;
+/** Crossfade only after a real wait. Never cover ready content on focus. */
+export function ContentTransition({ loading, placeholder, children, area = 'main' }: {
+  loading: boolean; placeholder: ReactNode; children: ReactNode; area?: 'main' | 'reader';
 }) {
   const focused = useIsFocused();
-  const { duration, reduced, style } = useMotion();
-  const lazy = !reduced && style === 'lazy';
-  const [entered, setEntered] = useState(false);
-  useFocusEffect(useCallback(() => {
-    if (!lazy) return;
-    const timer = setTimeout(() => setEntered(true), duration / 2);
-    return () => { clearTimeout(timer); setEntered(false); };
-  }, [duration, lazy]));
-
-  const pending = loading || (focused && lazy && !entered);
-  const [reveal] = useState(() => new Animated.Value(0));
-  const [covered, setCovered] = useState(pending);
-  if (pending && !covered) setCovered(true);
+  const animate = useLoadingAnimation(area) && focused;
+  const [reveal] = useState(() => new Animated.Value(loading ? 0 : 1));
+  const [covered, setCovered] = useState(loading);
+  if (loading && !covered) setCovered(true);
+  if (!loading && !animate && covered) setCovered(false);
   useLayoutEffect(() => {
-    if (pending || reduced || !focused) {
-      reveal.setValue(pending ? 0 : 1);
+    if (loading || !animate || !covered) {
+      reveal.setValue(loading ? 0 : 1);
       return;
     }
     const animation = Animated.timing(reveal, {
-      toValue: 1, duration, easing: Easing.inOut(Easing.ease), useNativeDriver: true, isInteraction: false,
+      toValue: 1, duration: 180, easing: Easing.inOut(Easing.ease), useNativeDriver: true, isInteraction: false,
     });
     animation.start(({ finished }) => { if (finished) setCovered(false); });
     return () => animation.stop();
-  }, [pending, reduced, focused, duration, reveal]);
+  }, [loading, animate, covered, reveal]);
 
   return <View style={{ flex: 1, overflow: 'hidden' }}>
-    {!loading && <Animated.View pointerEvents={pending ? 'none' : 'auto'} accessibilityElementsHidden={pending}
-      importantForAccessibility={pending ? 'no-hide-descendants' : 'auto'} style={{ flex: 1, opacity: reduced ? 1 : reveal,
-        transform: style === 'pop' ? [{ scale: reveal.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) }] :
-          style === 'slide' ? [{ translateX: reveal.interpolate({ inputRange: [0, 1], outputRange: [20, 0] }) }] : undefined }}>
-      {children}
-    </Animated.View>}
-    {(pending || (covered && focused && !reduced)) && <Animated.View pointerEvents="none"
-      accessibilityElementsHidden={!pending} importantForAccessibility={pending ? 'auto' : 'no-hide-descendants'}
-      style={[StyleSheet.absoluteFill, { opacity: reveal.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }]}>
+    {!loading && <Animated.View style={{ flex: 1, opacity: animate ? reveal : 1 }}>{children}</Animated.View>}
+    {(loading || (covered && animate)) && <Animated.View pointerEvents="none"
+      accessibilityElementsHidden={!loading} importantForAccessibility={loading ? 'auto' : 'no-hide-descendants'}
+      style={[StyleSheet.absoluteFill, { opacity: loading ? 1 : Animated.subtract(1, reveal) }]}>
       {placeholder}
     </Animated.View>}
   </View>;

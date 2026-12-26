@@ -7,10 +7,20 @@
 // overwrite a real choice the user made on another device. A key that is missing from the
 // table means "the user has not chosen yet" (which is also what triggers the one-time prompts).
 
-export const transitionChoices = [
-  ['fade', 'Fade'], ['lazy', 'Lazy loading'], ['slide', 'Sliding'], ['pop', 'Popping'], ['none', 'None'],
+export const screenTransitions = [
+  ['fromLeft', 'Slide right'], ['slide', 'Slide left'], ['fade', 'Fade'], ['pop', 'Zoom'], ['none', 'None'],
 ] as const;
-export type TransitionStyle = typeof transitionChoices[number][0];
+export const readerTransitions = [
+  ['fade', 'Fade'], ['slide', 'Slide with turn'], ['pop', 'Zoom in'], ['none', 'None'],
+] as const;
+export const loadingChoices = [
+  ['both', 'Both'], ['main', 'Main menu'], ['reader', 'Reader'], ['none', 'Neither'],
+] as const;
+export type LoadingArea = 'main' | 'reader';
+
+export function animateLoading(choice: typeof loadingChoices[number][0], area: LoadingArea, reduced: boolean) {
+  return !reduced && (choice === 'both' || choice === area);
+}
 
 export const SettingKeys = {
   // Reader (synced)
@@ -68,6 +78,7 @@ export const SettingKeys = {
   deviceCoverFit: 'device.coverFit',
   deviceSearchHistory: 'device.searchHistory',
   motionStyle: 'device.motionStyle',
+  loadingAnimation: 'device.loadingAnimation',
   motionTiming: 'device.motionTiming',
   deviceReaderBrightness: 'device.readerBrightness',
   deviceOnboardingSeen: 'device.onboardingSeen',
@@ -195,7 +206,7 @@ export interface SettingValues {
   [SettingKeys.readerEdgeTaps]: boolean;
   [SettingKeys.expandHighlight]: boolean;
   [SettingKeys.expandNote]: boolean;
-  [SettingKeys.readerTransition]: TransitionStyle;
+  [SettingKeys.readerTransition]: typeof readerTransitions[number][0];
   [SettingKeys.readerTransitionSpeed]: 'fast' | 'normal' | 'slow';
   [SettingKeys.readerPercentageMode]: PercentageMode;
   [SettingKeys.readerProgressChapterCount]: boolean;
@@ -239,7 +250,8 @@ export interface SettingValues {
   [SettingKeys.deviceShowDetails]: boolean;
   [SettingKeys.deviceCoverFit]: CoverFit;
   [SettingKeys.deviceSearchHistory]: string[];
-  [SettingKeys.motionStyle]: TransitionStyle;
+  [SettingKeys.motionStyle]: typeof screenTransitions[number][0];
+  [SettingKeys.loadingAnimation]: typeof loadingChoices[number][0];
   [SettingKeys.motionTiming]: 'fast' | 'balanced' | 'relaxed';
   [SettingKeys.deviceReaderBrightness]: BrightnessPreference;
   [SettingKeys.deviceOnboardingSeen]: boolean;
@@ -337,7 +349,8 @@ export const SettingDefaults: SettingValues = {
   [SettingKeys.deviceShowDetails]: true,
   [SettingKeys.deviceCoverFit]: 'crop',
   [SettingKeys.deviceSearchHistory]: [],
-  [SettingKeys.motionStyle]: 'fade',
+  [SettingKeys.motionStyle]: 'fromLeft',
+  [SettingKeys.loadingAnimation]: 'both',
   [SettingKeys.motionTiming]: 'balanced',
   [SettingKeys.deviceReaderBrightness]: 100,
   [SettingKeys.deviceOnboardingSeen]: false,
@@ -359,12 +372,17 @@ export function serializeSetting<K extends keyof SettingValues>(
 
 /** Returns the parsed value, or `undefined` if the stored text is missing or invalid. */
 export function parseSetting<K extends keyof SettingValues>(
-  _key: K,
+  key: K,
   raw: string | null | undefined
 ): SettingValues[K] | undefined {
   if (raw == null) return undefined;
   try {
-    return JSON.parse(raw) as SettingValues[K];
+    const value = JSON.parse(raw);
+    // Older backups used "lazy" for a fade with animated placeholders.
+    if (value === 'lazy' && (key === SettingKeys.motionStyle || key === SettingKeys.readerTransition)) {
+      return 'fade' as SettingValues[K];
+    }
+    return value as SettingValues[K];
   } catch {
     return undefined;
   }

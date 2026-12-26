@@ -1,3 +1,4 @@
+import { useWindowDimensions } from 'react-native';
 import { WelcomeTour } from '@/features/settings/WelcomeTour';
 import { Tabs } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
@@ -11,10 +12,15 @@ const renderTabBar = (props: BottomTabBarProps) => <BottomNav {...props} />;
 export default function MainLayout() {
   const { colors } = useAppTheme();
   const { duration, reduced, style } = useMotion();
+  const { width } = useWindowDimensions();
+  const slide = style === 'slide' || style === 'fromLeft';
+  const travel = style === 'fromLeft' ? -width : width;
   return (
     <WelcomeTour><Tabs backBehavior="history" tabBar={renderTabBar}
-      screenOptions={{ headerShown: false, lazy: true, animation: reduced ? 'none' : style === 'slide' ? 'shift' : 'fade',
-        sceneStyleInterpolator: !reduced && style === 'pop' ? ({ current }) => ({ sceneStyle: {
+      screenOptions={{ headerShown: false, lazy: true, animation: reduced ? 'none' : slide ? 'shift' : 'fade',
+        sceneStyleInterpolator: !reduced && slide ? ({ current }) => ({ sceneStyle: {
+          transform: [{ translateX: current.progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [-travel, 0, travel] }) }],
+        } }) : !reduced && style === 'pop' ? ({ current }) => ({ sceneStyle: {
           opacity: current.progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [0, 1, 0] }),
           transform: [{ scale: current.progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [0.94, 1, 0.94] }) }],
         } }) : undefined,

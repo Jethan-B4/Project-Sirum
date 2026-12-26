@@ -4,7 +4,7 @@ import React from 'react';
 
 import { Section, SectionLabel, SegmentedControl, ToggleRow } from '@/components/ui/controls';
 import { ReadingStyleEditor, StylePreview } from '@/features/reader/ReadingStyleEditor';
-import { DEFAULT_READING_STYLE, brightnessPreference, normalizeStylePatch, SettingKeys, transitionChoices } from '@/lib/settingsKeys';
+import { DEFAULT_READING_STYLE, brightnessPreference, normalizeStylePatch, SettingKeys, readerTransitions } from '@/lib/settingsKeys';
 import { useSettings } from './SettingsProvider';
 import { SettingsPage } from './SettingsPage';
 
@@ -32,8 +32,8 @@ export default function ReaderSettings() {
           onChange={(value) => set(SettingKeys.readerEdgeTaps, value)} />
         <ToggleRow label="Next chapter button" value={get(SettingKeys.readerNextButton)}
           onChange={(value) => set(SettingKeys.readerNextButton, value)} />
-        <SectionLabel>Transition style</SectionLabel>
-        <SegmentedControl options={transitionChoices} value={get(SettingKeys.readerTransition)}
+        <SectionLabel>Page and chapter turns</SectionLabel>
+        <SegmentedControl options={readerTransitions} value={get(SettingKeys.readerTransition)}
           onChange={(value) => set(SettingKeys.readerTransition, value)} />
         {get(SettingKeys.readerTransition) !== 'none' && <>
         <SectionLabel>Transition speed</SectionLabel>

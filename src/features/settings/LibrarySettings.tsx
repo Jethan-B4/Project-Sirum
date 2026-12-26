@@ -1,13 +1,14 @@
+import { ClearPlacements } from '@/features/library/LibraryActions';
 import { Platform } from 'react-native';
 import React from 'react';
 
-import { PrimaryButton, Section, SectionLabel, SegmentedControl, ToggleRow } from '@/components/ui/controls';
+import { Section, SectionLabel, SegmentedControl, ToggleRow } from '@/components/ui/controls';
 import { useSettings } from './SettingsProvider';
 import { SettingKeys } from '@/lib/settingsKeys';
 import { SettingsPage } from './SettingsPage';
 
 export default function LibrarySettings() {
-  const { get, set, setMany } = useSettings();
+  const { get, set } = useSettings();
   return (
     <SettingsPage title="Library">
       <Section title="Library layout">
@@ -46,8 +47,7 @@ export default function LibrarySettings() {
           value={get(SettingKeys.libraryOrderMode)}
           onChange={(v) => set(SettingKeys.libraryOrderMode, v)}
         />
-        {get(SettingKeys.libraryPlacements).length > 0 && <PrimaryButton ghost label="Refresh order and clear placements"
-          onPress={() => setMany({ [SettingKeys.libraryPlacements]: [], [SettingKeys.libraryPlacementBasis]: '' })} />}
+        <ClearPlacements />
       </Section>
       <Section
         title="Reading progress"

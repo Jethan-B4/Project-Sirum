@@ -1,11 +1,9 @@
-import { headingId } from './headingId';
 import { lexer, type Tokens, type Token, type MarkedToken } from 'marked';
 import { useMemo, type ReactNode } from 'react';
 import { Linking, ScrollView, Text, View } from 'react-native';
 
 type Navigation = {
   base?: string;
-  onHeading?(id: string, y: number): void;
   onAnchor?(id: string): void;
 };
 
@@ -42,7 +40,6 @@ function blocks(tokens: Token[], nav: Navigation): ReactNode {
     switch (token.type) {
       case 'space': case 'def': case 'html': return null;
       case 'heading': return <View key={i}
-        onLayout={nav.onHeading ? e => nav.onHeading?.(headingId(token.text), e.nativeEvent.layout.y) : undefined}
         className={token.depth <= 2 ? 'mt-3 pb-2 border-b border-line' : 'mt-2'}>
         <Text selectable accessibilityRole="header" className="font-ui text-tx font-bold"
           style={{ fontSize: token.depth === 1 ? 26 : token.depth === 2 ? 21 : 17 }}>{inline(token.tokens, nav)}</Text>
@@ -62,6 +59,14 @@ function blocks(tokens: Token[], nav: Navigation): ReactNode {
       default: return <Text key={i} selectable className="font-ui text-tx leading-6">{inline(('tokens' in token && token.tokens) || [token], nav)}</Text>;
     }
   });
+}
+
+export function MarkdownBlocks({ tokens, onBlock, ...nav }: Navigation & {
+  tokens: Token[]; onBlock(index: number, y: number): void;
+}) {
+  return <View className="gap-3 py-2">{tokens.map((token, index) =>
+    <View key={index} onLayout={e => onBlock(index, e.nativeEvent.layout.y)}>{blocks([token], nav)}</View>
+  )}</View>;
 }
 
 export function Markdown({ body, ...nav }: Navigation & { body: string }) {

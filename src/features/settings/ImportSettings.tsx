@@ -1,3 +1,4 @@
+import { useForgetScanFolder } from '@/features/library/LibraryActions';
 import * as FileSystem from 'expo-file-system/legacy';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
@@ -16,6 +17,7 @@ import { StorageUsage } from './StorageUsage';
 
 export default function ImportSettings() {
   const { get, set } = useSettings();
+  const forgetScanFolder = useForgetScanFolder();
   const { toast } = useChrome();
   const [scanUri, setScanUri] = useState<string | null>(null);
   const scanSupported = Platform.OS === 'android';
@@ -72,7 +74,7 @@ export default function ImportSettings() {
           <PrimaryButton
             label={scanUri ? 'Revoke access' : 'Allow storage access'}
             ghost={!!scanUri}
-            onPress={scanUri ? revokeAccess : requestAccess}
+            onPress={scanUri ? () => forgetScanFolder(revokeAccess) : requestAccess}
           />
         ) : (
           <Text className="font-ui text-mu text-[13px]">Manual import is the only option on iOS.</Text>

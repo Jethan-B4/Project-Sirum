@@ -5,7 +5,7 @@ import { plainLinks, resolveBookLink } from '../src/text/links.ts';
 import { createBookSearch } from '../src/features/reader/searchBook.ts';
 import { loadAnnotationPreviews, snippetKey } from '../src/features/reader/annotationPreviews.ts';
 import { readText } from '../src/formats/txt/readText.ts';
-import { SettingDefaults, SettingKeys, transitionChoices } from '../src/lib/settingsKeys.ts';
+import { SettingDefaults, SettingKeys, animateLoading, parseSetting, screenTransitions, readerTransitions } from '../src/lib/settingsKeys.ts';
 
 test('paged text cuts only between measured rows, including mixed headings and images', () => {
   const boxes = [
@@ -94,10 +94,21 @@ test('overlapping searches share the read and the canceled scan cannot publish',
   assert.equal(rows[0].chapterOffset, 4);
 });
 
-test('screen and page settings default independently to fade and retain the off switch', () => {
-  assert.equal(SettingDefaults[SettingKeys.motionStyle], 'fade');
+test('screen direction, page style and loading scope are independent and accept old lazy preferences', () => {
+  assert.equal(SettingDefaults[SettingKeys.motionStyle], 'fromLeft');
   assert.equal(SettingDefaults[SettingKeys.readerTransition], 'fade');
-  assert.deepEqual(transitionChoices.map(([key]) => key), ['fade', 'lazy', 'slide', 'pop', 'none']);
+  assert.deepEqual(screenTransitions.map(([key]) => key), ['fromLeft', 'slide', 'fade', 'pop', 'none']);
+  assert.deepEqual(readerTransitions.map(([key]) => key), ['fade', 'slide', 'pop', 'none']);
+  for (const key of [SettingKeys.motionStyle, SettingKeys.readerTransition]) {
+    assert.equal(parseSetting(key, '"lazy"'), 'fade');
+    assert.equal(parseSetting(key, '"slide"'), 'slide');
+  }
+  for (const area of ['main', 'reader']) {
+    for (const choice of ['both', 'main', 'reader', 'none']) {
+      assert.equal(animateLoading(choice, area, false), choice === area || choice === 'both');
+      assert.equal(animateLoading(choice, area, true), false);
+    }
+  }
 });
 
 test('annotation previews publish early, reuse partial work and distinguish overlapping PDF offsets', async () => {

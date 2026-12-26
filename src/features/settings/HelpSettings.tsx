@@ -24,9 +24,9 @@ const pages = [
   ] },
   { title: 'Backups and sync', questions: [
     ['Where are my books and notes stored?', 'Books, progress and annotations are stored locally. Uninstalling Sirum or clearing app storage can erase them. Keep your original book files backed up.'],
-    ['Where does Sirum save backups?', 'Open Settings → Backups and tap Export backup. On Android, the first picker suggests your book scan folder if you have selected one. Tap Use this folder to keep books and backups together, or choose another destination. Reading data backup shows the saved path. Each device updates one file in the chosen folder. Keep a separate copy if you need an older version. Choose Daily or Weekly on Android for automatic backups, or Off for manual exports.'],
+    ['Where does Sirum save backups?', 'Open Settings → Backups, tap Export backup and confirm. On Android, the first picker suggests your book scan folder if you have selected one. Tap Use this folder to keep books and backups together, or choose another destination. Reading data backup shows the saved path. Each device updates one file in the chosen folder. Keep a separate copy if you need an older version. Choose Daily or Weekly on Android for automatic backups, or Off for manual exports.'],
     ['How do I restore my reading data?', 'Import the original books, choose the folder containing your backups, and tap Import backup. Select a detected file or browse for another copy. Review its details and tap Restore backup. Identical books match even when renamed. If books are missing, import them and restore again.'],
-    ['How do I sync between devices?', 'In a configured mobile build, open Settings → Sync, sign in with the same Google account on each device and tap Sync now. Import the original books on both devices. The latest reading positions and edits win. Book files, covers and search history stay local. Deletions do not propagate.'],
+    ['How do I sync between devices?', 'In a configured mobile build, open Settings → Sync, sign in with the same Google account on each device and tap Sync now. Confirm the account and preference choice. Import the original books on both devices. The latest reading positions and edits win. Book files, covers and search history stay local. Deletions do not propagate.'],
   ] },
   { title: 'Settings and updates', questions: [
     ['How can I find a setting?', 'Tap the magnifying glass in Settings. Try “font size”, “brightness” or “backup”. Tap a result to jump to that section. Go back to return to your results.'],
@@ -81,7 +81,7 @@ export default function HelpSettings() {
   const { replay } = useWelcomeTour();
   const router = useRouter();
   return <SettingsPage title="Help">
-    <Section title="Getting started">
+    <Section title="Getting started" description="Search the offline Reader Guide for a word or phrase, or replay the tour.">
       <View className="flex-row flex-wrap items-center gap-2">
         <PrimaryButton label="Reader Guide" onPress={() => router.push('/settings-guide')} />
         <PrimaryButton ghost label="Replay welcome tour" onPress={replay} />

@@ -59,6 +59,22 @@ test('reading backup matches reimported books and merges the same backup twice',
   } finally { source.db.close(); target.db.close(); }
 });
 
+test('loading and screen choices stay in folder backups and legacy lazy transitions still restore', async () => {
+  const tx = await library('original');
+  try {
+    tx.db.exec(`INSERT INTO settings(key,value,updated_at) VALUES
+      ('device.motionStyle','"fromLeft"','2026'),('device.loadingAnimation','"reader"','2026'),
+      ('reader.transition','"lazy"','2026')`);
+    const backup = await snapshot(tx);
+    assert.equal(backup.preferences.length, 3);
+    assert.deepEqual((await snapshot(tx, true)).preferences.map(p => p.key), ['reader.transition']);
+    const change = (key, value) => parseSnapshot(JSON.stringify({ ...backup, preferences: [{ key, value: JSON.stringify(value) }] }));
+    assert.doesNotThrow(() => change('device.motionStyle', 'lazy'));
+    assert.throws(() => change('reader.transition', 'fromLeft'));
+    assert.throws(() => change('device.loadingAnimation', 'lazy'));
+  } finally { tx.db.close(); }
+});
+
 test('invalid reading data and unusable preferences are rejected before restore', async () => {
   const source = await library('original');
   try {

@@ -1,3 +1,5 @@
+import { PagedList } from '@/components/ui/PagedList';
+import { useConfirmation } from '@/components/ui/useConfirmation';
 import { useTranslate } from '@/features/settings/useTranslate';
 import { useDates } from '@/features/settings/useDates';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -27,7 +29,7 @@ export function BackupSettings() {
   const [saved, setSaved] = useState<Awaited<ReturnType<typeof lastBackup>>>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [report, setReport] = useState('');
-  const [pending, setPending] = useState<Awaited<ReturnType<typeof readBackup>> | null>(null);
+  const confirm = useConfirmation();
   const [busy, setBusy] = useState(false);
   const locked = useRef(false);
   useFocusEffect(useCallback(() => {
@@ -61,54 +63,62 @@ export function BackupSettings() {
     try { await action(); } catch (e) { setReport(e instanceof Error ? e.message : 'Backup operation failed.'); }
     finally { locked.current = false; setBusy(false); }
   }
+  function review(backup: Awaited<ReturnType<typeof readBackup>>) {
+    confirm('Restore backup from ' + formatDate(backup.created) + '?',
+      count(backup.books.length, 'book') + ', ' + count(backup.bookmarks.length, 'bookmark') + ' and ' +
+      count(backup.highlights.length, 'highlight') + '. This merges annotations and categories and replaces matching positions and preferences. Import original books first.',
+      'Restore backup', () => void run(async () => {
+        const result = await restoreBackup(backup);
+        setChoosingFile(false);
+        await reload();
+        setReport('Preferences restored. Matched ' + count(result.matched, 'book') + '. ' +
+          (result.missing ? result.missing + ' missing. Import their original files and restore again.' : 'All backed-up books are present.'));
+      }));
+  }
   async function browse() {
     const picked = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: !android });
     if (!picked.canceled) {
       const file = picked.assets[0];
-      setPending(await readBackup(file.uri, file.size));
-      setChoosingFile(false);
+      review(await readBackup(file.uri, file.size));
     }
   }
   return <Section title="Reading data backup" description="Each device updates one file in this folder. Keep your original EPUB, PDF, MD and TXT files separately.">
     <Text selectable className="font-ui text-tx mb-1">{folder ? t('Backup folder') + ' · ' + directoryPath(folder.uri) : t('Choose where Sirum saves and looks for backups.')}</Text>
-    <PrimaryButton ghost label={folder ? 'Change backup folder' : 'Choose backup folder'} disabled={busy || !!pending}
+    <PrimaryButton ghost label={folder ? 'Change backup folder' : 'Choose backup folder'} disabled={busy}
       onPress={() => void run(async () => { await chooseBackupDirectory(); })} />
     {!!folderError && <Text className="font-ui text-mu">{folderError}</Text>}
     {android && <>
       <Text className="font-ui text-mu mb-1">{t('Automatic backup')}</Text>
-      <SegmentedControl<Frequency> value={frequency} disabled={busy || !!pending}
-        options={[[ 'off','Off'],['daily','Daily'],['weekly','Weekly']]} onChange={f => void run(async () => {
-          if (f !== 'off' && !await backupDirectory() && !await chooseBackupDirectory()) return;
-          await configureSchedule(f); setFrequency(f);
-          if (f !== 'off') await exportBackup(true);
-        })} />
+      <SegmentedControl<Frequency> value={frequency} disabled={busy}
+        options={[[ 'off','Off'],['daily','Daily'],['weekly','Weekly']]} onChange={f => {
+          if (f === frequency) return;
+          confirm(f === 'off' ? 'Stop automatic backups?' : 'Use ' + f + ' backups?',
+            f === 'off' ? 'Your saved backup stays in the folder. You can still export manually.'
+              : 'Sirum will update this device’s backup file when due, starting now if needed. Keep original books separately.',
+            f === 'off' ? 'Turn off' : 'Set schedule', () => void run(async () => {
+              if (f !== 'off' && !await backupDirectory() && !await chooseBackupDirectory()) return;
+              await configureSchedule(f); setFrequency(f);
+              if (f !== 'off') await exportBackup(true);
+            }));
+        }} />
     </>}
     {saved && <Text className="my-2 font-ui text-mu">{t('Last backup')} · {formatDate(saved.time)}{'\n'}{folderName(saved.current)}</Text>}
     {!!failure && <Text className="font-ui text-mu">Last automatic attempt · {failure}</Text>}
-    {pending ? <>
-      <Text className="my-2 font-ui text-tx">
-        Restore the backup from {formatDate(pending.created)}? It contains {count(pending.books.length, 'book')}, {count(pending.bookmarks.length, 'bookmark')} and {count(pending.highlights.length, 'highlight')}. Matching positions and preferences will be replaced. Import original books first to restore their reading data.</Text>
-      <View className="flex-row flex-wrap gap-x-3">
-        <PrimaryButton label="Restore backup" disabled={busy} onPress={() => void run(async () => {
-          const result = await restoreBackup(pending); setPending(null); await reload();
-          setReport('Preferences restored. Matched ' + count(result.matched, 'book') + '. ' +
-            (result.missing ? result.missing + ' missing. Import their original files and restore again.' : 'All backed-up books are present.'));
-        })} />
-        <PrimaryButton ghost label="Cancel" disabled={busy} onPress={() => setPending(null)} />
-      </View>
-    </> : choosingFile && folder ? <>
+    {choosingFile && folder ? <>
       {!folderError && <Text className="my-2 font-ui text-tx">{files.length ? 'Choose a backup to review' : 'No Sirum backups found in this folder.'}</Text>}
-      {files.map(uri => <PrimaryButton ghost literal key={uri} disabled={busy} label={folderName(uri) + (uri === saved?.current ? ' (latest)' : '')}
-        onPress={() => void run(async () => { setPending(await readDetectedBackup(folder, uri)); setChoosingFile(false); })} />)}
+      <PagedList items={files} renderItem={uri => <PrimaryButton ghost literal key={uri} disabled={busy} label={folderName(uri) + (uri === saved?.current ? ' (latest)' : '')}
+        onPress={() => void run(async () => { review(await readDetectedBackup(folder, uri)); })} />} />
       <View className="flex-row flex-wrap gap-x-3">
         <PrimaryButton ghost label="Browse other files" disabled={busy} onPress={() => void run(browse)} />
         <PrimaryButton ghost label="Cancel" disabled={busy} onPress={() => setChoosingFile(false)} />
       </View>
     </> : <View className="flex-row flex-wrap items-center gap-x-3">
-      <PrimaryButton label="Export backup" disabled={busy} onPress={() => void run(async () => {
-        if (!await backupDirectory() && !await chooseBackupDirectory()) return;
-        await exportBackup(); setReport('Backup saved and verified.');
-      })} />
+      <PrimaryButton label="Export backup" disabled={busy} onPress={() => confirm(
+        'Export reading data?', 'Save positions, bookmarks, notes, highlights, categories and preferences. This updates the same device backup file. Book files and covers are excluded.',
+        'Export backup', () => void run(async () => {
+          if (!await backupDirectory() && !await chooseBackupDirectory()) return;
+          await exportBackup(); setReport('Backup saved and verified.');
+        }))} />
       <PrimaryButton ghost label="Import backup" disabled={busy} onPress={() => void run(async () => {
         if (!folder) { await browse(); return; }
         try {

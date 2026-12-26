@@ -1,6 +1,8 @@
+import { useConfirmation } from '@/components/ui/useConfirmation';
 import { useTranslate } from '@/features/settings/useTranslate';
 import { fromSource, sourceBook } from '@/formats/sourceBook';
 import { prepareImages } from '@/formats/epub/bookImages';
+import { useLoadingAnimation } from '@/components/ui/useMotion';
 import { SkeletonWave } from '@/components/ui/SkeletonWave';
 import { ReadingDim, ReadingDimmer } from '@/components/ui/ReadingDimmer';
 import { resolvePageColors } from './themeColor';
@@ -740,6 +742,7 @@ function BookReader({ id }: { id: string }) {
     },
     [searchHistory, set]
   );
+  const confirm = useConfirmation();
   const clearHistory = useCallback(() => {
     void set(SettingKeys.deviceSearchHistory, []);
   }, [set]);
@@ -836,6 +839,8 @@ function BookReader({ id }: { id: string }) {
   const bookFont = useReadingFont('book', supplementVisible ? supplement?.section.navigation.bookFont : loaded?.nav?.bookFont, mediaDir);
   const fontFamily = style.fam === 'book' ? bookFont : readingFontFamily(style.fam);
   const fontSize = BASE_FONT_SIZE * (style.size / 100);
+  const passageStyle = { color: style.tx, fontFamily, fontSize, fontWeight: style.wt,
+    lineHeight: Math.round(fontSize * (style.bookLineHeight ? 1.25 : style.lh)), textAlign: style.align };
   const marginH = (winWidth * style.mar) / 100 + Math.max(insets.left, insets.right);
   // Keep the same safe area on both sides of a turn when Android hides the status bar.
   const [pageInset, setPageInset] = useState({ width: winWidth, top: insets.top });
@@ -924,6 +929,7 @@ function BookReader({ id }: { id: string }) {
     winWidth, insets.top, toolbarHeight, reducedMotion, showControls, openContents, tapContentsEdge, getJson<number>(widthKey));
   const hideStatusBar = !showControls && (overlay === 'none' || overlay === 'panel') &&
     !readerImage && !linkPopup && !supplementVisible && !pmPrompt;
+  const loadingAnimation = useLoadingAnimation('reader');
   const transition = get(SettingKeys.readerTransition);
   const duration = reducedMotion || transition === 'none' ? 0
     : { fast: 130, normal: 220, slow: 360 }[get(SettingKeys.readerTransitionSpeed)];
@@ -1142,7 +1148,7 @@ function BookReader({ id }: { id: string }) {
         {Array.from({ length: Math.ceil(viewportHeight / 22) }, (_, i) => (
           <View key={i} style={{ width: `${[65, 92, 84, 96, 72, 88, 57][i % 7]}%`, height: 10, borderRadius: 3, backgroundColor: style.tx, opacity: 0.12 }} />
         ))}
-        <SkeletonWave tint={style.tx} />
+        <SkeletonWave area="reader" tint={style.tx} />
       </View>}
     </View>;
   }
@@ -1249,14 +1255,14 @@ function BookReader({ id }: { id: string }) {
             <Text className="font-ui text-mu text-center">No readable text found.</Text>
           </View>
         ) : (
-          <ContentTransition loading={!ch || activeText === null} placeholder={chapterTitlePage(chIdx, true)}>
+          <ContentTransition area="reader" loading={!ch || activeText === null} placeholder={chapterTitlePage(chIdx, true)}>
             {ch && activeText !== null && <>
             <Animated.View pointerEvents={swipeTarget ? 'none' : 'auto'} accessibilityElementsHidden={!!swipeTarget}
               importantForAccessibility={swipeTarget ? 'no-hide-descendants' : 'auto'} style={{ flex: 1,
               opacity: pageMotion.interpolate({ inputRange: [0, 1], outputRange: [fixedPdf ? 0.8 : 0, 1] }),
               transform: [{ scale: pageMotion.interpolate({ inputRange: [0, 1], outputRange: [transition === 'pop' ? 0.94 : 1, 1] }) },
                 { translateX: pageMotion.interpolate({
-              inputRange: [0, 1], outputRange: [transition === 'slide' ? direction * winWidth * 0.20 : 0, 0],
+              inputRange: [0, 1], outputRange: [transition === 'slide' ? direction * winWidth * 0.35 : 0, 0],
             }) }] }}>
               {[loaded!, ...(stageNeighbors ? neighbors.filter(page => Math.abs(page.index - chIdx) === 1) : [])].map(page => {
                 const active = page.index === chIdx;
@@ -1352,7 +1358,7 @@ function BookReader({ id }: { id: string }) {
             </>}
           </ContentTransition>
         )}
-        {slowTurn && waitingForTurn && !continuous && (transition === 'lazy' && !reducedMotion
+        {slowTurn && waitingForTurn && !continuous && (loadingAnimation && !reducedMotion
           ? <View pointerEvents="none" style={StyleSheet.absoluteFill}>{chapterTitlePage(swipeTarget?.index ?? chIdx, true)}</View>
           : <View pointerEvents="none" className="absolute inset-0 items-center justify-center">
           <View className="rounded-full bg-surface p-3"><ActivityIndicator accessibilityLabel={pdf ? 'Loading page' : 'Loading chapter'} color={accent.hex} /></View>
@@ -1361,7 +1367,7 @@ function BookReader({ id }: { id: string }) {
           testID="reader-contents-edge" importantForAccessibility="no" style={{ position: 'absolute', zIndex: 11,
             right: 0, top: insets.top, width: 44, height: Math.max(44, toolbarHeight - insets.top) }} /></GestureDetector>}
         {/* Overflow panel: contents / annotations / bookmarks */}
-        <ContentsPanel fixedPages={pdf}
+        <ContentsPanel fixedPages={pdf} passageStyle={passageStyle} pageColor={style.bg}
           visible={overlay === 'panel' || !!contentsEdge.progress}
           onSaveWidth={value => setJson(widthKey, value).catch(() => toast('Could not save the panel width'))}
           drag={contentsEdge.progress} panelWidth={contentsEdge.panelWidth}
@@ -1404,7 +1410,7 @@ function BookReader({ id }: { id: string }) {
           pdf={pdf ? !nav?.pdfTextAvailable ? 'unsupported' : activeText ? 'available' : 'empty' : undefined}
           hasOverride={hasOverride}
           headingDetected={doc?.format === 'txt' || !!nav?.paragraphs?.some(paragraph => paragraph.heading)}
-          onResetBook={resetBook}
+          onResetBook={() => confirm('Reset book styling?', 'Remove custom display settings for this book and use your reader defaults.', 'Reset', resetBook, true)}
           bookFont={bookFont}
           brightness={brightnessSetting}
           devicePercent={devicePercent}
@@ -1452,14 +1458,13 @@ function BookReader({ id }: { id: string }) {
       <SearchOverlay
         visible={overlay === 'search'}
         pageColor={style.bg}
-        passageStyle={{ color: style.tx, fontFamily, fontSize, fontWeight: style.wt,
-          lineHeight: Math.round(fontSize * (style.bookLineHeight ? 1.25 : style.lh)), textAlign: style.align }}
+        passageStyle={passageStyle}
         onClose={() => setOverlay('none')}
         chapters={chs}
         readChapter={readForSearch}
         history={searchHistory}
         onAddHistory={addHistory}
-        onClearHistory={clearHistory}
+        onClearHistory={() => confirm('Clear search history?', 'Remove recent book searches from this device. Your reading history stays in place.', 'Clear history', clearHistory, true)}
         onResult={onSearchResult}
       />
 

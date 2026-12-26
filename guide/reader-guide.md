@@ -2,9 +2,17 @@
 
 *Read EPUB, TXT, Markdown and unlocked PDF files offline.*
 
-*Android v1.8.2.* New here? Start with [your first book](#open-your-first-book). Upgrading? Check [storage](#check-storage), [home screen titles](#android-home-screen) and [optional sync](#sync-with-google).
+*Android development version after v1.8.2.* New here? Start with [your first book](#open-your-first-book). Upgrading? Check [storage](#check-storage), [home screen titles](#android-home-screen) and [optional sync](#sync-with-google).
 
 [First book](#open-your-first-book) · [Reading](#reading-flow) · [Notes](#highlights-and-notes) · [Library](#importing-and-organizing-books) · [Backups](#import-history-storage-and-backups) · [Sync](#sync-with-google) · [Themes](#appearance) · [Display](#reading-display) · [Updates](#updating-on-android)
+
+## In the next update
+
+- In **Settings → Help → Reader Guide**, tap the magnifying glass. Type a word or phrase to search offline. Tap a highlighted result to jump to the passage. Reopen search to see the previous query, or tap **×** to clear it.
+- Check the explanation before confirming a sync, backup, restore, storage cleanup or reset. **Cancel** leaves the action undone. Scheduled backups run automatically once you confirm the schedule.
+- In **Contents → Annotations**, highlights and expanded notes use the open book’s font, size, weight, spacing, alignment and colors. The controls keep the app font.
+- **Import history**, **Storage by book** and the list of detected backups show five entries per page. Swipe left for the next page or right for the previous one. You can also tap the arrows around the page count. They appear when there is more than one page.
+- Choose screen motion, page turns and loading animations separately in [Appearance](#appearance) and **Settings → Reader**.
 
 ## Changes in v1.8.2
 
@@ -186,14 +194,14 @@ Select **one book** in Library, a category or History. Tap **Edit book cover** (
 
 ### Check a recent import
 
-Open **Import** between batches. **Import history** lists the last eight files with timestamps, outcomes and reasons for skips or failures. Tap **Show more imports** for up to 20 older entries at a time. You can choose files or scan while history loads.
+Open **Import** between batches. **Import history** lists up to 200 recent files, newest first, with timestamps, outcomes and reasons for skips or failures. Swipe or tap the page arrows for older entries. You can choose files or scan while history loads.
 
 ### Check storage
 
 Open **Settings → Import and storage → Storage usage**. On Android, the total includes the installation, user data and cache. Sirum shows user data **excluding cache** so you can add those three numbers. If an older version says *including cache*, the cache is already counted.
 
 - **Simple** shows a chart and totals. Choose **Comprehensive** to see the linked file count and book details. Sirum saves your choice on this device.
-- **Storage by book** ranks books by the size of their private copy, chapters, illustrations, fonts and covers. Compare each total with the original file size below the title.
+- **Storage by book** in Comprehensive view ranks books by the size of their private copy, chapters, illustrations, fonts and covers. Compare each total with the original file size below the title.
 - **Book storage within user data** includes recoverable copies of removed books. Their size is shown separately when present. Removing a title without permanent deletion keeps it recoverable.
 - Other builds may show only original file sizes and free device space. Sizes use decimal units, so 1 MB is 1,000,000 bytes.
 
@@ -212,13 +220,13 @@ On older versions, close Sirum and use **Clear cache** in Android’s app settin
 > **Before changing devices** · **Keep your original book files separately.** The backup contains positions, bookmarks, highlights, notes, categories and preferences. It excludes books and custom cover images. Anyone with access to the backup can read your notes.
 
 1. Open **Settings → Backups → Reading data backup**.
-2. Tap **Export backup**. On Android, the first export suggests your scan folder when available. Tap **Use this folder** to keep the backup with your books, or choose a different destination.
+2. Tap **Export backup** and confirm. On Android, the first export suggests your scan folder when available. Tap **Use this folder** to keep the backup with your books, or choose a different destination.
 3. Check **Backup folder** and **Last backup**. Use **Change backup folder** to switch destinations.
 4. On Android, choose **Daily**, **Weekly** or **Off** for manual exports. Android controls the exact timing. Opening Sirum also checks for overdue backups, even offline. On iOS, export manually.
 
 **Since v1.7.0**, the first export creates a file named **Sirum reading backup** followed by a device code and **.json**. Each manual or scheduled export updates that file. Deleting or moving it causes the next export to create it again. Older files remain available for restore. Keep a separate copy elsewhere if you need an archive. A device reset, a different Android profile or a new iOS installation can change the code.
 
-For backups made after choosing a storage view, use v1.8.2 or later to restore the new preference.
+To restore a backup with new display settings, use the same version of Sirum or a newer one. Older versions may reject unfamiliar choices.
 
 Each backup supports up to **33.6 MB** of reading data (33,554,432 bytes). If access expires, select the folder again.
 
@@ -227,7 +235,7 @@ Each backup supports up to **33.6 MB** of reading data (33,554,432 bytes). If ac
 1. **Import your original books first.** A renamed file still matches if its contents are identical.
 2. Under **Reading data backup**, tap **Choose backup folder** and select the folder containing your backup.
 3. Tap **Import backup** and choose a detected file. Use **Browse other files** for a renamed backup or another location.
-4. Check the date and counts, then tap **Restore backup**. Sirum merges annotations and categories and replaces matching positions and preferences.
+4. Check the date and counts in the prompt, then tap **Restore backup**. Sirum merges annotations and categories and replaces matching positions and preferences.
 
 **Missing a book?** Import the original file and restore the same backup again.
 
@@ -237,7 +245,7 @@ Each backup supports up to **33.6 MB** of reading data (33,554,432 bytes). If ac
 
 1. Import the same original book files on each device. Open **Settings → Sync → Sign in with Google** with the same account.
 2. Choose which reading preferences win if they differ, **Cloud** or **This device**.
-3. Tap **Sync now** on each device. Repeat on the first device to collect the other device’s edits.
+3. Tap **Sync now** on each device. Check the account and which preferences take priority, then confirm. Repeat on the first device to collect the other device’s edits.
 
 The progress bar shows the current step. The percentage tracks steps, so it can pause during a large transfer. Android can show the same progress and a final result in notifications. You can decline notifications and still follow the bar. If the data and your preference choice are unchanged, Sirum checks the cloud revision and skips the transfer when it matches.
 
@@ -252,7 +260,9 @@ Use **Remove cloud data** to delete the online copy. Your devices retain their o
 Open **Settings → Appearance** and choose **System**, **Light**, **Dark** or the **Sepia theme** switch. Swipe across the previews to choose Green, Blue, Dynamic, Cappuccin, Purple, Teal, Rose or Amber. **Dynamic** uses Android 12 or later system colors in a native build and falls back to teal elsewhere. **Pure black dark mode** switches between black and a softer dark background. Pure black also covers the navigation bars, cards, menus, dialogs and reader controls when Dark is active. It preserves your chosen page colors. To make the page black too, select **Black** in the reading themes.
 
 - **App language** starts in English. Choose Filipino, Español, Français, 简体中文, Português, Deutsch, 日本語 or Bahasa Indonesia to change navigation, settings and common reading controls. Some help, error messages and other text remain in English. Book contents and personal notes stay as written.
-- **Screen transitions** controls screens, tabs and opening books. Choose **Fade** (default), **Lazy loading** for loading placeholders, **Sliding**, **Popping** or **None**. Choose **Quick**, **Balanced** or **Relaxed** for the timing. Under **Settings → Reader → Chapter navigation**, choose a separate transition and speed for page and chapter turns. Ready pages skip the loading animation. System reduced motion takes priority.
+- **Screen transitions** controls opening screens and books. **Slide right** is the default. The new screen enters from the left and slides back to the left on Back. **Slide left** reverses both directions. Tabs move according to their order. You can also select **Fade**, **Zoom** or **None**. Choose **Quick**, **Balanced** or **Relaxed** for the speed.
+- **Settings → Reader → Chapter navigation → Page and chapter turns** offers **Fade**, **Slide with turn**, **Zoom in** and **None**. Slide follows the direction of the turn. Continuous reading keeps its normal vertical scrolling.
+- **Loading animation** in Appearance controls animated placeholders in **Main menu**, **Reader**, **Both** or **Neither**. Choose this separately from transitions. Ready content opens immediately. Older **Lazy loading** choices use Fade. System reduced motion takes priority.
 - **Navigation layout → Auto** uses a side drawer in windows at least 700 logical pixels wide and a bottom bar on smaller screens.
 - **Date format** and **Time format** show samples for Library, History, import and backup timestamps. **System** follows your device.
 

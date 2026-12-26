@@ -1,6 +1,23 @@
 # Sirum development progress
 
-*Last updated December 25, 2026* · [Development plan](./offline-reader-dev-plan.md) · [Reader Guide](../guide/reader-guide.md)
+*Last updated December 26, 2026* · [Development plan](./offline-reader-dev-plan.md) · [Reader Guide](../guide/reader-guide.md)
+
+## Interaction patch after v1.8.2
+
+**Development only on testing.** No version bump, schema migration or release build.
+
+- Native confirmation dialogs explain manual sync and its preference priority, sign-out, cloud deletion, backup export, schedule changes, restore, storage maintenance, forgetting the scan folder, category deletion, clearing manual placements, book style resets and clearing searches. Restore reviews the validated file before any merge. Scheduled backups continue without a prompt. Existing book removal reviews and highlight Undo remain available.
+- [Reader Guide](../guide/reader-guide.md) search uses visible Markdown text, including tables and list entries. It retains the last query while the guide stays open. Results link to measured blocks, with individual list items as destinations. Book search and annotation passages and notes share the active reading style.
+- Import history, Storage by book and detected backups share a five-row pager. The history uses the latest 200 events with a consistent tie-break on insert and read. The pager mounts only one page. Horizontal gestures supplement labeled arrows and a live page count, following [W3C carousel guidance](https://www.w3.org/WAI/tutorials/carousels/).
+- The [Android nested navigation example](https://developer.android.com/reference/kotlin/androidx/compose/animation/AnimatedContentTransitionScope) moves left on entry and right on Back. The requested default moves right on entry and left on Back. Both directions are available. Tabs use their relative order. Stored screen choices are preserved. Reader turns have a separate direction-aware slide, fade, zoom and off switch.
+- Appearance controls loading animation separately for main screens and the reader. Ready content no longer waits on a timer. Legacy lazy transitions resolve to Fade without changing stored settings. The new device preference travels in folder backups only. Restore new preferences with a compatible build. See [sync notes](./cloud-sync.md).
+- For future UI changes, search the web for relevant standards and examples, then check the proposed interaction against the installed SDK and Sirum’s mobile behavior.
+
+**Checks** · Expo lint, TypeScript, 142 Node tests and six SQLite migrations passed. On an isolated Android API 37 emulator in Expo Go, searching for “magnifier” opened its instruction. Android Back canceled the export and storage reduction prompts. Seven synthetic imports plus an existing book gave two pages. The forward arrow and reverse swipe worked in Import history. A forward swipe opened the last three entries in Storage by book. The Reader dropdown saved Slide with turn and Appearance showed Slide right with loading set to Reader.
+
+**Reader and navigation** · A synthetic TXT highlight and its expanded note showed the same serif text and dark paper as the book. The word “Example” measured 45 pixels high in all three places. The first navigation check caught a Library placeholder appearing as focus changed. The Library now keeps rows mounted while refreshing the same query and hides them for a different search, sort, filter or category. With Relaxed timing the reader entered from the left and exited to the left on Android Back. The covers stayed visible in the return samples and the settled Library screenshot matched the starting screenshot byte for byte.
+
+**Limits** · Expo Go used the shared JavaScript paths. A swipe starting at the system edge triggered Android Back, so the annotation check used More → Contents. Still check native edge exclusion, account prompts with live Google sync, scheduled writes, restore and multi-file backup selection, physical device timing, screen readers and iOS. No cloud changes or published APK.
 
 ## v1.8.2 Android release
 

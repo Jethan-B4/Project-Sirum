@@ -1,3 +1,4 @@
+import { useForgetScanFolder } from '@/features/library/LibraryActions';
 import { useTranslate } from '@/features/settings/useTranslate';
 import { notify, requestNotices } from '@/lib/notifications';
 import { LinkBooksOption } from '../settings/LinkBooksOption';
@@ -18,8 +19,6 @@ import {
   View,
 } from 'react-native';
 import { useFocusEffect, useIsFocused, useRouter } from 'expo-router';
-// import { ContentTransition, SettingsPlaceholder } from '@/components/ui/ContentTransition';
-// import { BookListPlaceholder } from './BookListPlaceholder';
 import { ImportEntryDetails, ViewChoice, type EntryView } from './EntryView';
 import { SelectionButton, SelectionToolbar, SelectionTools, type SelectionAction } from './SelectionTools';
 import { Icon } from '@/components/ui/icon';
@@ -121,6 +120,7 @@ const RESULT_LABEL: Record<RunItem['status'], string> = {
 };
 
 export default function ImportScreen() {
+  const forgetScanFolder = useForgetScanFolder();
   const focused = useIsFocused();
   const showScrollbar = useScrollIndicator('main');
   const t = useTranslate();
@@ -354,8 +354,7 @@ export default function ImportScreen() {
         <AppBar title="Import" leading={navMode === 'side' ? 'menu' : 'none'}
           customAction={reviewing && !busy ? <SelectionTools onChange={changeSelection} /> : undefined} />
       </SelectionToolbar>
-      {/* The picker and scan controls can render while ImportHistory reads its first page. */}
-      {/* <ContentTransition loading={false} placeholder={reviewing || run ? <BookListPlaceholder /> : <SettingsPlaceholder />}> */}
+      {/* The picker and scan controls can render while ImportHistory reads the recent log. */}
       <View className="flex-1 px-3 pt-2 pb-3">
         {scanSupported && !reviewing && (
           <View className="mb-3">
@@ -519,7 +518,7 @@ export default function ImportScreen() {
                   <PrimaryButton
                     label="Revoke access"
                     ghost
-                    onPress={revokeAccess}
+                    onPress={() => forgetScanFolder(revokeAccess)}
                     disabled={busy}
                   />
                 )}
@@ -533,7 +532,6 @@ export default function ImportScreen() {
           </ScrollView>
         )}
       </View>
-      {/* </ContentTransition> */}
     </Screen>
   );
 }

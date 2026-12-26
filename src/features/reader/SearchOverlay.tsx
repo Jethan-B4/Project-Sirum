@@ -26,7 +26,7 @@ function SearchPlaceholder() {
         <View className="h-3 w-4/5 rounded bg-line" /><View className="h-2 w-1/3 rounded bg-line" />
       </View>)}
     </View>
-    <SkeletonWave />
+    <SkeletonWave area="reader" />
   </View>;
 }
 

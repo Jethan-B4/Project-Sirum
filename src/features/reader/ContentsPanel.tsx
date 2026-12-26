@@ -9,7 +9,7 @@ import { SettingKeys } from '@/lib/settingsKeys';
 import { useSettings, useScrollIndicator } from '@/features/settings/SettingsProvider';
 import { ReaderOverlay } from './ReaderOverlay';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, FlatList, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { Animated, FlatList, Pressable, StyleSheet, Text, TextInput, type TextStyle, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAppTheme } from '@/theme/ThemeProvider';
@@ -46,7 +46,7 @@ const TABS: readonly (readonly [Tab, IconName, string])[] = [
  * Bookmarks tabs. Tapping an item jumps to that position in the book.
  */
 export function ContentsPanel({
-  visible, drag, panelWidth, onSaveWidth, fixedPages,
+  visible, drag, panelWidth, onSaveWidth, fixedPages, passageStyle, pageColor,
   onClose,
   chapters,
   currentIndex,
@@ -60,6 +60,8 @@ export function ContentsPanel({
   onUpdateHighlightNote,
 }: {
   fixedPages?: boolean;
+  passageStyle: TextStyle;
+  pageColor: string;
   visible: boolean; drag?: Animated.Value; panelWidth: number; onSaveWidth(width: number): Promise<void>;
   onClose: () => void;
   chapters: ReaderChapter[];
@@ -339,10 +341,10 @@ export function ContentsPanel({
                         }} />
                       </View>
                       <SlideReveal expanded={showHighlight}><RippleButton accessibilityRole="button" onPress={jump} className={pressFeedback}>
-                        <Text className="text-tx font-serif text-[16px] leading-[21px]">{snippet || 'Selected passage'}</Text>
+                        <Text className="rounded-lg p-2" style={[passageStyle, { backgroundColor: pageColor }]}>{snippet || 'Selected passage'}</Text>
                       </RippleButton></SlideReveal>
-                      {!!h.note && <SlideReveal expanded={showNote}><Text className="mt-2 border-l-2 pl-2 font-ui text-tx text-[14px]"
-                        style={{ borderLeftColor: color ?? colors.ln }}>{h.note}</Text></SlideReveal>}
+                      {!!h.note && <SlideReveal expanded={showNote}><Text className="mt-2 rounded-lg border-l-2 p-2"
+                        style={[passageStyle, { backgroundColor: pageColor, borderLeftColor: color ?? colors.ln }]}>{h.note}</Text></SlideReveal>}
                       {editingId === h.id && (
                         <View className="mt-2">
                           <TextInput value={noteDraft} onChangeText={setNoteDraft} multiline
