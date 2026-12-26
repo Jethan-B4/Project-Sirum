@@ -83,6 +83,7 @@ export function ChoiceDropdown<T extends string | number | boolean>({
         }}>
           <ScrollView keyboardShouldPersistTaps="handled" bounces={false}>
             {options.map(([key, label]) => <RippleButton key={String(key)} accessibilityRole="radio"
+              rippleColor={key === value ? contrastText(accent.hex) : undefined}
               accessibilityState={{ checked: key === value }} onPress={() => { close(); onChange(key); }}
               style={{ minHeight: rowHeight, paddingHorizontal: 12, paddingVertical: 6, flexDirection: 'row',
                 alignItems: 'center', gap: 8, borderRadius: 8, margin: 3, backgroundColor: key === value ? accent.hex : colors.sf }}>

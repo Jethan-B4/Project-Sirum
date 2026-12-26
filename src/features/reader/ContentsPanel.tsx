@@ -15,7 +15,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { contrastText } from '@/lib/color';
 import { Icon, IconPressable, type IconName } from '@/components/ui/icon';
-import { pressFeedback } from '@/components/ui/press-feedback';
 import { useDismissSwipe } from '@/components/ui/useDismissSwipe';
 import type { BookmarkRow } from '@/db/repositories/bookmarks';
 import type { HighlightRow } from '@/db/repositories/highlights';
@@ -221,7 +220,7 @@ export function ContentsPanel({
                       resetTools();
                     }
                   }}
-                  className={`flex-1 items-center pb-2 border-b-[3px] ${pressFeedback}`}
+                  className="flex-1 items-center pb-2 border-b-[3px]"
                   style={{ borderBottomColor: on ? accent.hex : 'transparent' }}>
                   <Icon name={icon} size={20} tone={on ? 'default' : 'muted'} />
                 </RippleButton>
@@ -248,7 +247,7 @@ export function ContentsPanel({
                     accessibilityRole="button"
                     accessibilityLabel="Clear search"
                     onPress={() => setQuery('')}
-                    className={`p-1 ${pressFeedback}`}>
+                    className="p-1">
                     <Icon name="close-circle" size={16} tone="muted" />
                   </RippleButton>
                 )}
@@ -262,7 +261,7 @@ export function ContentsPanel({
                       accessibilityRole="button"
                       accessibilityState={{ selected: on }}
                       onPress={() => setSort(key)}
-                      className={`rounded-full border px-3 py-1 ${pressFeedback}`}
+                      className="rounded-full border px-3 py-1"
                       style={{
                         borderColor: on ? accent.hex : colors.ln,
                         backgroundColor: on ? accent.hexStrong : 'transparent',
@@ -299,7 +298,7 @@ export function ContentsPanel({
                       close();
                       onJumpChapter(i);
                     }}
-                    className={`px-6 justify-center ${pressFeedback}`}
+                    className="px-6 justify-center"
                     style={{ height: rowHeight, backgroundColor: on ? accent.hexStrong : undefined }}>
                     <Text
                       numberOfLines={2}
@@ -340,7 +339,7 @@ export function ContentsPanel({
                           panelRoot.current?.measureInWindow((left, top) => setMenu({ row: h, x: x - left, y: y - top, bottom: bottom - top }));
                         }} />
                       </View>
-                      <SlideReveal expanded={showHighlight}><RippleButton accessibilityRole="button" onPress={jump} className={pressFeedback}>
+                      <SlideReveal expanded={showHighlight}><RippleButton accessibilityRole="button" onPress={jump}>
                         <Text className="rounded-lg p-2" style={[passageStyle, { backgroundColor: pageColor }]}>{snippet || 'Selected passage'}</Text>
                       </RippleButton></SlideReveal>
                       {!!h.note && <SlideReveal expanded={showNote}><Text className="mt-2 rounded-lg border-l-2 p-2"
@@ -350,14 +349,14 @@ export function ContentsPanel({
                           <TextInput value={noteDraft} onChangeText={setNoteDraft} multiline
                             placeholder={t('Add a note')} className="font-ui text-tx text-[14px] rounded-lg border border-line bg-surface px-3 py-2" />
                           <View className="flex-row justify-end gap-3 mt-2">
-                            <RippleButton accessibilityRole="button" onPress={() => setEditingId(null)} className={`px-2 py-1 ${pressFeedback}`}>
+                            <RippleButton accessibilityRole="button" onPress={() => setEditingId(null)} className="px-2 py-1">
                               <Text className="font-ui text-mu text-[13px]">{t('Cancel')}</Text>
                             </RippleButton>
                             <RippleButton accessibilityRole="button" onPress={async () => {
                               if (await onUpdateHighlightNote(h.id, noteDraft)) {
                                 setEditingId(current => current === h.id ? null : current);
                               }
-                            }} className={`px-2 py-1 ${pressFeedback}`}>
+                            }} className="px-2 py-1">
                               <Text className="font-ui text-[13px]" style={{ color: accent.hex }}>{t('Save note')}</Text>
                             </RippleButton>
                           </View>
@@ -380,7 +379,7 @@ export function ContentsPanel({
                   return (
                     <View key={b.id} className="flex-row items-center">
                       <RippleButton
-                        className={`flex-1 px-6 py-3.5 ${pressFeedback}`}
+                        className="flex-1 px-6 py-3.5"
                         onPress={() => {
                           close();
                           onJumpChapter(b.chapter_index, frac);
@@ -394,9 +393,9 @@ export function ContentsPanel({
                       </RippleButton>
                       <RippleButton
                         accessibilityRole="button"
-                        accessibilityLabel="Delete bookmark"
+                        circle accessibilityLabel="Delete bookmark"
                         onPress={() => onDeleteBookmark(b.id)}
-                        className={`p-2 mr-2 ${pressFeedback}`}>
+                        className="w-11 h-11 items-center justify-center mr-2">
                         <Icon name="trash-outline" size={16} tone="muted" />
                       </RippleButton>
                     </View>
@@ -421,14 +420,14 @@ export function ContentsPanel({
             right: Math.max(8, width - menu.x), width: Math.min(200, displayedWidth - 16),
             ...(height - insets.bottom - menu.bottom < 156 * Math.max(1, fontScale) && menu.y > height / 2
               ? { bottom: height - menu.y } : { top: menu.bottom }) }}>
-            <RippleButton accessibilityRole="button" className={`min-h-11 justify-center px-3 ${pressFeedback}`} onPress={() => {
+            <RippleButton accessibilityRole="button" className="min-h-11 justify-center px-3" onPress={() => {
               setExpanded(old => ({ ...old, [menu.row.id + '/highlight']: !menuHighlightVisible }));
               setMenu(undefined);
             }}><Text className="font-ui text-tx">{t(menuHighlightVisible ? 'Hide highlight' : 'Show highlight')}</Text></RippleButton>
-            <RippleButton accessibilityRole="button" className={`min-h-11 justify-center px-3 ${pressFeedback}`} onPress={() => {
+            <RippleButton accessibilityRole="button" className="min-h-11 justify-center px-3" onPress={() => {
               setNoteDraft(menu.row.note ?? ''); setEditingId(menu.row.id); setMenu(undefined);
             }}><Text className="font-ui text-tx">{t(menu.row.note ? 'Edit note' : 'Add note')}</Text></RippleButton>
-            <RippleButton accessibilityRole="button" className={`min-h-11 justify-center px-3 ${pressFeedback}`} onPress={() => {
+            <RippleButton accessibilityRole="button" className="min-h-11 justify-center px-3" onPress={() => {
               onDeleteHighlight(menu.row.id); setMenu(undefined);
             }}><Text className="font-ui text-tx">{t('Delete highlight')}</Text></RippleButton>
           </View>

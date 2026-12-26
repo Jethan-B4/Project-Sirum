@@ -27,7 +27,7 @@ import { useKeepAwake } from 'expo-keep-awake';
 
 import { AppBar, Screen, useChrome } from '@/components/chrome/app-bar';
 import { Icon, IconButton, IconPressable } from '@/components/ui/icon';
-import { pressFeedback } from '@/components/ui/press-feedback';
+import { RippleButton } from '@/components/ui/RippleButton';
 import { bookmarks as bookmarksRepo } from '@/db/repositories/bookmarks';
 import { chapters as chaptersRepo } from '@/db/repositories/chapters';
 import { documents } from '@/db/repositories/documents';
@@ -1125,17 +1125,17 @@ function BookReader({ id }: { id: string }) {
     const foreground = style.tx;
     return !pdf && get(SettingKeys.readerNextButton) && index + 1 < chs.length && (
       <View style={{ marginHorizontal: Math.max(16, marginH), paddingVertical: 2, alignItems: 'flex-end' }}>
-        <Pressable accessibilityRole="button" onPress={(event) => {
+        <RippleButton accessibilityRole="button" onPress={(event) => {
           event.stopPropagation();
           jumpToChapter(index + 1);
         }} accessibilityLabel={'Next chapter, ' + (chs[index + 1].title ?? (index + 2))}
-          android_ripple={{ color: foreground + '28', borderless: false }}
-          className={pressFeedback} style={{
+          rippleColor={foreground}
+          style={{
             minHeight: 44, paddingHorizontal: 12, borderRadius: 22, overflow: 'hidden', justifyContent: 'center', alignItems: 'center',
           }}>
           <Text style={{ color: foreground, fontFamily, fontSize: fontSize * 0.9, fontWeight: style.wt }}>{continuous ? '↓  ' + (chs[index + 1].title || 'Next chapter') : 'Next chapter'}</Text>
           <View style={{ alignSelf: 'stretch', height: 1, marginTop: 3, backgroundColor: foreground }} />
-        </Pressable>
+        </RippleButton>
       </View>
     );
   }
@@ -1220,8 +1220,8 @@ function BookReader({ id }: { id: string }) {
                 ['settings-outline', 'Settings'],
               ] as const
             ).filter(([icon]) => !fixedPdf || icon !== 'create-outline').map(([icon, label]) => (
-              <Pressable
-                key={label} android_ripple={{ color: accent.hex + '38' }}
+              <RippleButton
+                key={label}
                 disabled={icon === 'create-outline' && !activeText?.length}
                 onPress={() => {
                   setOverlay(icon === 'list' ? 'panel' : 'none');
@@ -1232,10 +1232,10 @@ function BookReader({ id }: { id: string }) {
                   }
                   if (icon === 'settings-outline') router.push({ pathname: '/settings', params: { from: 'reader' } });
                 }}
-                className={`flex-row items-center gap-3 px-5 py-3.5 ${pressFeedback}`}>
+                className="flex-row items-center gap-3 px-5 py-3.5">
                 <Icon name={icon} size={18} tone="default" />
                 <Text className="font-ui text-tx text-[15px]">{t(label)}</Text>
-              </Pressable>
+              </RippleButton>
             ))}
           </View>
         </ReaderOptionsPopup>
@@ -1479,16 +1479,16 @@ function BookReader({ id }: { id: string }) {
               Progress display.
             </Text>
             <View className="flex-row justify-end mt-4 gap-2">
-              <Pressable className={`px-4 py-2 rounded-full ${pressFeedback}`}
+              <RippleButton className="px-4 py-2 rounded-full"
                 onPress={() => { setPmDismissed(true); void set(SettingKeys.readerPercentageMode, 'chapter'); }}>
                 <Text className="font-ui text-accent font-semibold">{t('Current chapter')}</Text>
-              </Pressable>
-              <Pressable
-                className={`px-4 py-2 rounded-full ${pressFeedback}`}
+              </RippleButton>
+              <RippleButton
+                className="px-4 py-2 rounded-full" rippleColor={contrastText(accent.hex)}
                 style={{ backgroundColor: accent.hex }}
                 onPress={() => { setPmDismissed(true); void set(SettingKeys.readerPercentageMode, 'book'); }}>
                 <Text className="font-ui font-semibold" style={{ color: contrastText(accent.hex) }}>{t('Whole book')}</Text>
-              </Pressable>
+              </RippleButton>
             </View>
           </View>
         </View>

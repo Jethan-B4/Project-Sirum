@@ -8,7 +8,6 @@ import { Switch, Text, View, useWindowDimensions } from 'react-native';
 import { contrastText } from '@/lib/color';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { Icon } from './icon';
-import { pressFeedback } from './press-feedback';
 
 export function ToggleRow({ label, value, onChange, disabled = false }: {
   label: string; value: boolean; onChange(value: boolean): void; disabled?: boolean;
@@ -16,7 +15,7 @@ export function ToggleRow({ label, value, onChange, disabled = false }: {
   const t = useTranslate();
   const { accent } = useAppTheme();
   return <RippleButton accessibilityRole="switch" accessibilityLabel={t(label)} accessibilityState={{ checked: value, disabled }}
-    disabled={disabled} onPress={() => onChange(!value)} className="flex-row items-center justify-between gap-3 min-h-12 active:opacity-70">
+    disabled={disabled} onPress={() => onChange(!value)} className="flex-row items-center justify-between gap-3 min-h-12">
     <Text className="flex-1 font-ui text-tx">{t(label)}</Text>
     <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Switch accessible={false} disabled={disabled} value={value} trackColor={{ true: accent.hex }} />
@@ -46,7 +45,7 @@ export function Chip({
       onPress={onPress}
       className={`border min-h-12 justify-center rounded-2xl px-3 py-1.5 mr-1.5 mb-1.5 ${
         selected ? 'border-accent' : 'border-line'
-      } ${disabled ? 'opacity-40' : ''} ${pressFeedback}`}
+      } ${disabled ? 'opacity-40' : ''}`}
       style={{ borderColor: selected ? accent.hex : colors.ln, backgroundColor: selected ? accent.acb : colors.sf }}>
       <Text
         className="font-ui text-tx"
@@ -73,7 +72,7 @@ export function SegmentedControl<T extends string | number | boolean>(props: Cho
       const active = key === value;
       return <RippleButton key={String(key)} accessibilityRole="radio" accessibilityLabel={label}
         accessibilityState={{ checked: active, disabled }} disabled={disabled} onPress={() => onChange(key)}
-        className={`flex-1 min-h-12 flex-row justify-center items-center px-1 py-1 gap-1 ${pressFeedback}`}
+        className="flex-1 min-h-12 flex-row justify-center items-center px-1 py-1 gap-1"
         style={{ borderStartWidth: index ? 1 : 0, borderColor: colors.ln, backgroundColor: active ? accent.acb : 'transparent' }}>
         {active && <Icon name="checkmark" size={15} tone={activeText} />}
         <Text className="font-ui text-tx text-center text-sm shrink" style={active && { color: activeText, fontWeight: '600' }}>{label}</Text>
@@ -121,7 +120,7 @@ export function OptionGroup({ title, detail, children }: {
   const [expanded, setExpanded] = React.useState(target?.group === title);
   return <View className="border-t border-line mt-2">
     <RippleButton accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpanded(v => !v)}
-      className="min-h-12 flex-row gap-2 py-3 items-center active:opacity-70">
+      className="min-h-12 flex-row gap-2 py-3 items-center">
       <View className="flex-1">
         <Text className="font-ui text-tx font-semibold">{t(title)}</Text>
         {!!detail && <Text className="font-ui text-mu text-[13px] mt-1">{detail}</Text>}
@@ -210,7 +209,8 @@ export function PrimaryButton({
       accessibilityRole="button"
       disabled={disabled}
       onPress={onPress}
-      className={`min-h-12 justify-center self-start mt-1 rounded-full ${ghost ? 'px-2' : 'px-5'} ${disabled ? 'opacity-40' : ''} active:opacity-75 active:scale-[0.95]`}
+      className={`min-h-12 justify-center self-start mt-1 rounded-full ${ghost ? 'px-2' : 'px-5'} ${disabled ? 'opacity-40' : ''}`}
+      rippleColor={ghost ? undefined : contrastText(accent.hex)}
       style={{ backgroundColor: ghost ? 'transparent' : accent.hex }}>
       <Text
         className={ghost ? 'font-ui text-accent font-semibold underline' : 'font-ui font-semibold'}

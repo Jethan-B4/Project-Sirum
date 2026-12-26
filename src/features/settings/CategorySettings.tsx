@@ -9,11 +9,11 @@ import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { BookListPlaceholder } from '@/features/library/BookListPlaceholder';
 import { BookSelection, useBookSelection } from '@/features/library/BookSelection';
 import { EntryDetails, ViewChoice, type EntryView } from '@/features/library/EntryView';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
 import { AppBar, Screen, useChrome } from '@/components/chrome/app-bar';
 import { Icon, IconButton } from '@/components/ui/icon';
 import { PrimaryButton } from '@/components/ui/controls';
-import { pressFeedback } from '@/components/ui/press-feedback';
+import { RippleButton } from '@/components/ui/RippleButton';
 import { categories, type CategoryBook, type LibraryCategory } from '@/db/repositories/categories';
 import { useAppTheme } from '@/theme/ThemeProvider';
 
@@ -103,19 +103,19 @@ function CategoryPage({ id, from }: { id?: string; from?: string }) {
         ListEmptyComponent={<Text className="py-4 font-ui text-mu">{books.length ? 'This category is empty.' : 'Your library is empty.'}</Text>}
         renderItem={({ item }) => {
           const checked = selection.ids ? selection.ids.has(item.id) : editingBooks && !!item.included;
-          return <Pressable disabled={busy} accessibilityRole={selection.ids || editingBooks ? 'checkbox' : 'button'}
+          return <RippleButton disabled={busy} accessibilityRole={selection.ids || editingBooks ? 'checkbox' : 'button'}
             accessibilityState={{ checked }} onLongPress={() => selection.toggle(item)}
             onPress={() => {
               if (selection.ids) selection.toggle(item);
               else if (editingBooks) void change(() => categories.setIncluded(id, item.id, !item.included));
               else router.push(('/reader/' + item.id) as never);
             }}
-            className={`min-h-14 flex-row items-center gap-3 border-b border-line py-2 ${pressFeedback}`}
+            className="min-h-14 flex-row items-center gap-3 border-b border-line py-2"
             style={checked && { backgroundColor: colors.sf2 }}>
             {(selection.ids || editingBooks) && <Icon name={checked ? 'checkbox' : 'square-outline'} tone={checked ? 'accent' : 'muted'} />}
             <EntryDetails view={entryView} title={item.title} author={item.author} cover={item.cover_uri}
               name={item.import_name} path={item.local_uri} size={item.size_bytes} format={item.format} />
-          </Pressable>;
+          </RippleButton>;
         }} /> :
       <SortableEntries data={groups.slice(1)} keyExtractor={group => group.id} label={group => group.name} disabled={busy}
         onDrop={items => void change(() => categories.reorder(items.map(group => group.id)))}
@@ -127,19 +127,19 @@ function CategoryPage({ id, from }: { id?: string; from?: string }) {
             className="min-h-11 flex-1 rounded-xl border border-line px-3 font-ui text-tx" />
           <PrimaryButton label="Add" onPress={add} disabled={busy || !name.trim()} />
         </View>
-          <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/settings-categories', params: { category: 'all', ...(from && { from }) } })}
+          <RippleButton accessibilityRole="button" onPress={() => router.push({ pathname: '/settings-categories', params: { category: 'all', ...(from && { from }) } })}
             className="min-h-14 justify-center border-b border-line">
             <Text className="font-ui text-base text-tx">All</Text><Text className="font-ui text-sm text-mu">{groups[0]?.total ?? 0} books</Text>
-          </Pressable></View>}
+          </RippleButton></View>}
         renderItem={({ item: group, index }) => {
           const i = index + 1;
           return <View key={group.id} className="border-b border-line">
           <View className="min-h-14 flex-row items-center">
-            <Pressable accessibilityRole="button" disabled={busy} className={`flex-1 py-3 ${pressFeedback}`}
+            <RippleButton accessibilityRole="button" disabled={busy} className="flex-1 py-3"
               onPress={() => router.push({ pathname: '/settings-categories', params: { category: group.id, ...(from && { from }) } })}>
               <Text className="font-ui text-base text-tx">{group.name}</Text>
               <Text className="font-ui text-sm text-mu">{group.total} {group.total === 1 ? 'book' : 'books'}</Text>
-            </Pressable>
+            </RippleButton>
             {i > 1 && <IconButton icon="arrow-up" label={'Move ' + group.name + ' up'}
               onPress={() => void change(() => categories.swap(group.id, groups[i - 1].id))} />}
             {i > 0 && i + 1 < groups.length && <IconButton icon="arrow-down" label={'Move ' + group.name + ' down'}

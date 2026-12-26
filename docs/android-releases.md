@@ -6,6 +6,38 @@ Sirum distributes Android releases as signed APKs. Each release record includes 
 
 Distribute **one universal APK per version**. [Packaging and installation size](./building-and-packaging.md#universal-apk-and-installed-size)
 
+## v1.8.3 signed Android build
+
+**Version code 14** · Original package `com.jethan44.sirum` · [Release notes](./changelog-v1.8.3.md) · [Upgrade instructions](../guide/reader-guide.md#updating-on-android)
+
+The single universal APK is **`releases/android/sirum-1.8.3.apk`**. It weighs **46,922,399 bytes**, up 8,192 bytes from v1.8.2. SHA-256 is `44e75a8c75b75cf06d809e9eaf4dcb34b5293eb3ec14b451614ec267687bebe4`.
+
+- Built locally from `testing` at `a411455` plus the v1.8.3 changes. Expo SDK 58, Android SDK 37, minimum API 24 and target API 36. Publication remains separate.
+- Verified the release certificate, v2 and v3 signatures, ZIP integrity, 16 KB ZIP alignment and 64-bit ELF alignment. The APK has 27 compressed libraries per architecture for ARM64, ARMv7, x86 and x86-64. R8 kept the WorkManager database constructor.
+- Verified the embedded Reader Guide and release notes against the checkout, compressed JavaScript, public sync configuration, foreground service and notification permissions. TypeScript, lint, 144 Node tests and six migrations passed.
+- A simulated GitHub release using the signed size and digest was offered to v1.8.2 and ignored by v1.8.3.
+
+### Upgrade test from v1.8.2
+
+Installed the signed APK in place on an isolated Android API 37 x86-64 emulator. The app ID, first-install time and notification grant stayed the same. The installed APK matched the signed SHA-256. The Library displayed all eight books and the saved EPUB position at 20%.
+
+| Same emulator and eight linked books | APK download | App installation | Data excluding cache | Cache | Installed total |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| v1.8.2 | 46.91 MB | 81.6 MB | 1.3 MB | 4.6 MB | 87.5 MB |
+| v1.8.3 | 46.92 MB | 81.7 MB | 1.4 MB | 4.7 MB | 87.7 MB |
+
+Android reports rounded values. There were no private original copies. The **50 MB installation goal remains open**. Before Android compilation, the universal APK and extracted native libraries alone are about 72.89 MB on ARM64 and 74.54 MB on x86-64.
+
+**Backup and input checks** ? Canceling the export dialog with Android Back and dragging away from the button left the backup file byte for byte unchanged. Confirming updated the same file. The two parsed exports differed only in creation time. They preserved eight EPUB, Markdown, PDF and TXT entries, the chapter-two position, a bookmark, a blue highlight with its note and five preferences.
+
+**Signed interface checks** ? The guide Search icon and Export backup pill stayed inside their edges at 420 dpi. Three captures each of off-center holds on Back and Export showed the tint filling and settling inside its mask. After dismissing the dialog, the Export region matched its idle pixels exactly. Import history and Storage by book showed five rows then three. Arrows and horizontal swipes worked. Canceling temporary cleanup returned to the storage view. Searching the offline guide for `magnifier` jumped to the numbered step under Select a passage. Reopening search preserved the query, Clear removed it, and About displayed the bundled v1.8.3 release notes.
+
+**Scheduled backups and restore** ? Canceled the first schedule prompt. Android registered a WorkManager job after confirmation. Switching from Daily to Weekly persisted through a cold launch. Turned scheduling off and added five separate sample files to the test folder. Canceling the restore preview on page two kept that page open. A reverse swipe returned to page one, and restoring the original file matched all eight books.
+
+**Reading and transitions** ? Set Slide with turn in Reader, Slide left with Relaxed timing in Appearance and Reader for loading animation. After a cold launch the illustrated EPUB resumed at the annotated chapter. A forward turn reached chapter three and a reverse turn returned to chapter two. Contents ? Annotations displayed the saved highlight and expanded note using the dark page and serif type. Searching for `harbor` found all 85 matching lines across five chapters in the same reading style. The first result opened chapter one. Canceling a search-history clear kept the query and confirming removed it. With Android animation scales disabled, holding Back still provided a bounded tint.
+
+**Test limits** ? The sampled Android logs contained no Sirum crashes, ANRs or JavaScript errors. Live Google account actions, a scheduled interval elapsing, physical ARM devices, iOS, screen readers and published update delivery were outside these checks. The emulator measurements do not predict the exact size on another device.
+
 ## v1.8.2 signed Android build
 
 **Version code 13** · Original package `com.jethan44.sirum` · [Release notes](./changelog-v1.8.2.md) · [Upgrade instructions](../guide/reader-guide.md#updating-on-android)
@@ -40,7 +72,7 @@ Switching to Simple and importing that export restored Comprehensive. Disabling 
 
 ## v1.8.1 signed Android build
 
-**Version code 12** · Original package `com.jethan44.sirum` · [Release notes](./changelog-v1.8.1.md) · [Upgrade instructions](../guide/reader-guide.md#updating-on-android)
+**Version code 12** · Original package `com.jethan44.sirum` · [Release summary](../guide/reader-guide.md#changes-in-v181) · [Upgrade instructions](../guide/reader-guide.md#updating-on-android)
 
 The single universal APK is **`releases/android/sirum-1.8.1.apk`**. It weighs **46,885,478 bytes**, a reduction of 7,523,740 bytes (13.8%) from v1.8.0. SHA-256 is `bd6e9d644717c1c3e66ee78ea042439802a1ff9f084d62541bc54fd2fc6977ca`.
 
@@ -286,14 +318,14 @@ Follow the [build and packaging guide](./building-and-packaging.md) for the Wind
 
 ## Publish through GitHub
 
-1. Push the reviewed release commit and its version tag (for example `v1.8.2`).
-2. Create a GitHub Release for that tag. Attach only the universal signed APK, use the versioned Markdown changelog as the description, and mark the stable release **Latest**. The update prompt and **About → App updates** display the same formatted notes. To publish v1.8.2 with an authenticated GitHub CLI, run
+1. Push the reviewed release commit and its version tag (for example `v1.8.3`).
+2. Create a GitHub Release for that tag. Attach only the universal signed APK, use the versioned Markdown changelog as the description, and mark the stable release **Latest**. The update prompt and **About → App updates** display the same formatted notes. To publish v1.8.3 with an authenticated GitHub CLI, run
 
    ```sh
-   gh release create v1.8.2 releases/android/sirum-1.8.2.apk --repo Jethan-B4/Project-Sirum --verify-tag --latest --notes-file docs/changelog-v1.8.2.md
+   gh release create v1.8.3 releases/android/sirum-1.8.3.apk --repo Jethan-B4/Project-Sirum --verify-tag --latest --notes-file docs/changelog-v1.8.3.md
    ```
 
    The updater matches the APK by filename and tagged download URL, and verifies its digest. Verify the sole APK’s name, size and SHA-256 against this record. [GitHub Releases API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)
-3. From v1.8.1, install the offered update. Check that Android updated the existing installation and reopen a book to verify its saved position and bookmark.
+3. From v1.8.2, install the offered update. Check that Android updated the existing installation and reopen a book to verify its saved position and bookmark.
 
 Checks run when the standalone Android app starts and when the user taps the settings button. Users can dismiss the prompt, continue reading offline, or retry an interrupted download. The updater only opens files matching the expected GitHub asset URL, size and SHA-256. Android verifies the package signature before replacing the installed app. To roll back a faulty release for devices that already installed it, publish a corrected build with higher version numbers.

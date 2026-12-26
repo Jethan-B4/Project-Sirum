@@ -1,10 +1,77 @@
-import type { ComponentProps } from 'react';
-import { Pressable } from 'react-native';
+import { useEffect, useRef, useState, type ComponentProps } from 'react';
+import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 import { useAppTheme } from '@/theme/ThemeProvider';
+import { rippleBounds } from './ripple';
 
-/** Android tracks the touch hotspot, including a hold. Preserve the original hit area. */
-export function RippleButton({ className, ...props }: ComponentProps<typeof Pressable>) {
+type Props = Omit<ComponentProps<typeof Pressable>, 'android_ripple'> & {
+  circle?: boolean;
+  rippleColor?: string;
+};
+type Wave = ReturnType<typeof rippleBounds> & { spread: Animated.Value; opacity: Animated.Value };
+
+/** Clip a child to the actual rounded button. Android foreground drawables
+ * can paint square corners even when the Pressable clips its children. */
+export function RippleButton({ circle = false, rippleColor, className, children, onLayout,
+  onPressIn, onPressOut, ...props }: Props) {
   const { accent } = useAppTheme();
-  return <Pressable android_ripple={{ color: accent.hex + '38', borderless: false, foreground: true }}
-    className={`overflow-hidden active:opacity-80 ${className ?? ''}`} {...props} />;
+  const reduced = useReducedMotion();
+  const bounds = useRef({ width: 0, height: 0 });
+  const [wave, setWave] = useState<Wave | null>(null);
+  const active = useRef<Wave | null>(null);
+  useEffect(() => {
+    if (!wave || reduced) return;
+    const grow = Animated.timing(wave.spread, { toValue: 1, duration: circle ? 180 : 260,
+      easing: Easing.out(Easing.cubic), useNativeDriver: true });
+    grow.start();
+    return () => grow.stop();
+  }, [wave, circle, reduced]);
+
+  return <Pressable {...props} className={`overflow-hidden ${className ?? ''}`}
+    onLayout={event => {
+      bounds.current = event.nativeEvent.layout;
+      onLayout?.(event);
+    }}
+    onPressIn={event => {
+      const { width, height } = bounds.current;
+      const { locationX, locationY } = event.nativeEvent;
+      if (width && height && !props.accessibilityState?.disabled) {
+        active.current = { ...rippleBounds(width, height, locationX, locationY, circle),
+          spread: new Animated.Value(reduced ? 1 : 0), opacity: new Animated.Value(circle ? 0.24 : 0.18) };
+        setWave(active.current);
+      }
+      onPressIn?.(event);
+    }}
+    onPressOut={event => {
+      const released = active.current;
+      active.current = null;
+      if (reduced) setWave(null);
+      else if (released) {
+        Animated.timing(released.opacity, { toValue: 0, duration: 165, useNativeDriver: true })
+          .start(() => setWave(current => current === released ? null : current));
+      }
+      onPressOut?.(event);
+    }}>
+    {state => <>
+      {typeof children === 'function' ? children(state) : children}
+      {wave && <View pointerEvents="none" style={styles.center}>
+        <View style={circle ? { overflow: 'hidden', width: wave.diameter, height: wave.diameter, borderRadius: wave.diameter / 2 } : StyleSheet.absoluteFill}>
+          <Animated.View style={{
+            position: 'absolute', width: wave.diameter, height: wave.diameter, borderRadius: wave.diameter / 2,
+            left: '50%', top: '50%', marginLeft: -wave.diameter / 2, marginTop: -wave.diameter / 2,
+            backgroundColor: rippleColor ?? accent.hex, opacity: wave.opacity,
+            transform: [
+              { translateX: wave.spread.interpolate({ inputRange: [0, 1], outputRange: [wave.dx, 0] }) },
+              { translateY: wave.spread.interpolate({ inputRange: [0, 1], outputRange: [wave.dy, 0] }) },
+              { scale: wave.spread },
+            ],
+          }} />
+        </View>
+      </View>}
+    </>}
+  </Pressable>;
 }
+
+const styles = StyleSheet.create({
+  center: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+});

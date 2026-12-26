@@ -11,7 +11,7 @@ import { useWelcomeTour } from '@/features/settings/WelcomeTour';
 import { ContentTransition } from '@/components/ui/ContentTransition';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useDeferredValue, useMemo, useRef, useState } from 'react';
-import { BackHandler, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { BackHandler, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppBar, Screen, useChrome } from '@/components/chrome/app-bar';
@@ -22,7 +22,7 @@ import { SelectionButton, SelectionToolbar, SelectionTools, type SelectionAction
 import { removeDeviceFiles } from './removeFiles';
 import { BookListPlaceholder } from './BookListPlaceholder';
 import { Icon, IconButton } from '@/components/ui/icon';
-import { pressFeedback } from '@/components/ui/press-feedback';
+import { RippleButton } from '@/components/ui/RippleButton';
 import { Chip, PrimaryButton, SectionDivider, SectionLabel, SegmentedControl, ToggleRow } from '@/components/ui/controls';
 import { CoverButton } from './CoverButton';
 import { BottomSheet } from '@/components/ui/sheet';
@@ -304,9 +304,10 @@ export default function LibraryScreen() {
           style={styles.searchInput}
         />
         {search.length > 0 && (
-          <Pressable onPress={() => setSearch('')} hitSlop={8} className={pressFeedback}>
+          <RippleButton circle accessibilityRole="button" accessibilityLabel={t('Clear search')}
+            onPress={() => setSearch('')} hitSlop={8} className="h-9 w-9 items-center justify-center">
             <Icon name="close-circle" size={18} tone="muted" />
-          </Pressable>
+          </RippleButton>
         )}
       </View>
       <IconButton
@@ -336,7 +337,7 @@ export default function LibraryScreen() {
           {categoryTabs.map(({ id: key, name: label, total: count }) => {
             const on = tab === key;
             return (
-              <Pressable
+              <RippleButton
                 key={key}
                 onLayout={({ nativeEvent: { layout } }) => {
                   tabCenters.current.set(key, layout.x + layout.width / 2);
@@ -345,12 +346,12 @@ export default function LibraryScreen() {
                 accessibilityRole="tab"
                 accessibilityState={{ selected: on }}
                 onPress={() => { if (key !== tab) { setLoadState('loading'); setTab(key); } }}
-                className={pressFeedback} style={[styles.tabButton, on && styles.tabButtonActive]}>
+                style={[styles.tabButton, on && styles.tabButtonActive]}>
                 <Text style={[styles.tabButtonText, on && styles.tabButtonTextActive]}>{key === 'all' ? t(label) : label}</Text>
                 {countVisible(get(SettingKeys.categoryCount), on) && <View style={[styles.tabCountBadge, on && styles.tabCountBadgeActive]}>
                   <Text style={[styles.tabCountText, on && styles.tabCountTextActive]}>{count}</Text>
                 </View>}
-              </Pressable>
+              </RippleButton>
             );
           })}
         </ScrollView>
@@ -384,18 +385,18 @@ export default function LibraryScreen() {
               : 'Import an EPUB, PDF, TXT or Markdown file to start reading offline.'}
           </Text>
 
-          {emptyCategory && <Pressable accessibilityRole="button" className={pressFeedback} style={styles.emptyPrimaryButton}
+          {emptyCategory && <RippleButton accessibilityRole="button" rippleColor={contrastText(accent.hex)} style={styles.emptyPrimaryButton}
             onPress={() => router.push({ pathname: '/settings-categories', params: { category: tab } })}>
             <Text style={[styles.emptyPrimaryButtonText, { color: contrastText(accent.hex) }]}>Manage category</Text>
-          </Pressable>}
+          </RippleButton>}
           {!search && !(filters.status?.length || filters.formats?.length) && tab === 'all' && (
             <View style={styles.emptyActionsRow}>
-              <Pressable
-                className={pressFeedback} style={styles.emptyPrimaryButton}
+              <RippleButton
+                rippleColor={contrastText(accent.hex)} style={styles.emptyPrimaryButton}
                 onPress={() => router.navigate('/import')}>
                 <Icon name="add" size={18} tone="onAccent" />
                 <Text style={[styles.emptyPrimaryButtonText, { color: contrastText(accent.hex) }]}>{t('Import Books')}</Text>
-              </Pressable>
+              </RippleButton>
             </View>
           )}
         </ScrollView>
@@ -522,8 +523,8 @@ export default function LibraryScreen() {
             </Text>
 
             <View style={styles.modalActions}>
-              <Pressable
-                className={pressFeedback} style={[
+              <RippleButton
+                style={[
                   styles.modalGhostButton,
                   {
                     backgroundColor: colors.sf2,
@@ -534,12 +535,12 @@ export default function LibraryScreen() {
                 <Text style={[styles.modalGhostButtonText, { color: isDark ? '#ffffff' : '#18181b' }]}>
                   {t('Keep my order')}
                 </Text>
-              </Pressable>
-              <Pressable
-                className={pressFeedback} style={[styles.modalPrimaryButton, { backgroundColor: accent.hex }]}
+              </RippleButton>
+              <RippleButton
+                rippleColor={contrastText(accent.hex)} style={[styles.modalPrimaryButton, { backgroundColor: accent.hex }]}
                 onPress={() => chooseOrder('recent')}>
                 <Text style={[styles.modalPrimaryButtonText, { color: contrastText(accent.hex) }]}>{t('Recent first')}</Text>
-              </Pressable>
+              </RippleButton>
             </View>
           </ScrollView>
         </View>

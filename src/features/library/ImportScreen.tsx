@@ -13,7 +13,6 @@ import {
   BackHandler,
   FlatList,
   Platform,
-  Pressable,
   Share,
   Text,
   View,
@@ -22,7 +21,7 @@ import { useFocusEffect, useIsFocused, useRouter } from 'expo-router';
 import { ImportEntryDetails, ViewChoice, type EntryView } from './EntryView';
 import { SelectionButton, SelectionToolbar, SelectionTools, type SelectionAction } from './SelectionTools';
 import { Icon } from '@/components/ui/icon';
-import { pressFeedback } from '@/components/ui/press-feedback';
+import { RippleButton } from '@/components/ui/RippleButton';
 import { contrastText } from '@/lib/color';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { ImportHistory } from './ImportHistory';
@@ -416,12 +415,12 @@ export default function ImportScreen() {
                 </Text>
               }
               renderItem={({ item, index }) => (
-                <Pressable
+                <RippleButton
                   accessibilityRole="checkbox"
                   accessibilityLabel={item.name}
                   accessibilityState={{ checked: item.selected, disabled: busy }}
                   disabled={busy}
-                  className={`flex-row items-center gap-3 px-4 py-3 border-b border-line ${pressFeedback}`}
+                  className="flex-row items-center gap-3 px-4 py-3 border-b border-line"
                   onPress={() => toggleCandidate(index)}
                   onLongPress={() => toggleCandidate(index)}
                   style={item.selected ? { backgroundColor: accent.hex + '18' } : undefined}
@@ -432,7 +431,7 @@ export default function ImportScreen() {
                     size={22}
                   />
                   <ImportEntryDetails busy={busy || !focused} view={entryView} name={item.name} path={item.path} size={item.size} format={item.ext} />
-                </Pressable>
+                </RippleButton>
               )}
             />
             <View className="flex-row items-center justify-between gap-2 pt-2">
@@ -475,17 +474,17 @@ export default function ImportScreen() {
                     )}
                   </View>
                   {r.status === 'duplicate' && r.documentId && (
-                    <Pressable
+                    <RippleButton
                       onPress={() => router.push(`/reader/${r.documentId}` as never)}
-                      className={`px-2 py-1 rounded-full ${pressFeedback}`}
-                      style={{ backgroundColor: accent.hexStrong }}
+                      className="px-2 py-1 rounded-full"
+                      rippleColor={contrastText(accent.hexStrong)} style={{ backgroundColor: accent.hexStrong }}
                     >
                       <Text
                         className="font-ui text-[12px] font-semibold"
                         style={{ color: contrastText(accent.hexStrong) }}>
                         Open
                       </Text>
-                    </Pressable>
+                    </RippleButton>
                   )}
                 </View>
               )}

@@ -33,7 +33,8 @@ export function guideIndex(body: string) {
       title = text;
       anchors.set(headingId(token.text), index);
     }
-    return { index, title, text };
+    // The guide is static while open. Normalize it once instead of once per keystroke.
+    return { index, title, text, folded: text.toLowerCase() };
   });
   return { tokens, anchors, entries };
 }
@@ -41,8 +42,8 @@ export function guideIndex(body: string) {
 export function searchGuide(entries: ReturnType<typeof guideIndex>['entries'], query: string) {
   const phrase = query.trim().replace(/\s+/g, ' ').toLowerCase();
   if (!phrase) return [];
-  return entries.flatMap(({ index, title, text }) => {
-    const start = text.toLowerCase().indexOf(phrase);
+  return entries.flatMap(({ index, title, text, folded }) => {
+    const start = folded.indexOf(phrase);
     if (start < 0) return [];
     const end = start + phrase.length;
     const left = text.slice(0, start);

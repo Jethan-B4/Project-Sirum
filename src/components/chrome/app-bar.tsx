@@ -13,7 +13,7 @@ import { useScrollIndicator, useSettings } from '@/features/settings/SettingsPro
 import { SettingKeys } from '@/lib/settingsKeys';
 import { contrastText } from '@/lib/color';
 import { useAppTheme } from '@/theme/ThemeProvider';
-import { pressFeedback } from '@/components/ui/press-feedback';
+import { RippleButton } from '@/components/ui/RippleButton';
 import { useDismissSwipe } from '@/components/ui/useDismissSwipe';
 import { SirumWordmark } from '@/components/ui/sirum-art';
 
@@ -281,11 +281,11 @@ function SideDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
     onPress: () => void,
     activeItem?: boolean
   ) => (
-    <Pressable
+    <RippleButton
       key={label}
       accessibilityRole="button"
       onPress={onPress}
-      className={`flex-row items-center gap-5 px-5 py-3.5 ${pressFeedback}`}
+      className="flex-row items-center gap-5 px-5 py-3.5"
       style={activeItem ? { backgroundColor: accent.acb } : undefined}>
       <Icon name={icon} size={22} tone={activeItem ? contrastText(accent.acb) : 'default'} />
       <Text
@@ -293,7 +293,7 @@ function SideDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
         style={activeItem ? { color: contrastText(accent.acb) } : undefined}>
         {t(label)}
       </Text>
-    </Pressable>
+    </RippleButton>
   );
 
   return (

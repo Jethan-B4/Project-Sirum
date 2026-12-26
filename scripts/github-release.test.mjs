@@ -18,7 +18,7 @@ const release = { tag_name: 'v1.10.0', assets: [asset] };
 
 test('Android releases update the original Sirum installation', () => {
   assert.equal(applicationId, 'com.jethan44.sirum');
-  assert.ok(config.expo.android.versionCode > 12);
+  assert.ok(config.expo.android.versionCode > 13);
   const version = config.expo.version;
   const filename = 'sirum-' + version + '.apk';
   const download = 'https://github.com/Jethan-B4/Project-Sirum/releases/download/v' + version + '/' + filename;
@@ -26,6 +26,7 @@ test('Android releases update the original Sirum installation', () => {
   assert.equal(availableApk(candidate, '1.7.0')?.version, version);
   assert.equal(availableApk(candidate, '1.8.0')?.version, version);
   assert.equal(availableApk(candidate, '1.8.1')?.version, version);
+  assert.equal(availableApk(candidate, '1.8.2')?.version, version);
   assert.equal(availableApk(candidate, version), null);
 });
 

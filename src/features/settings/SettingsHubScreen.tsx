@@ -9,7 +9,6 @@ import React, { useCallback, useState } from 'react';
 import { BackHandler, Keyboard, Platform, Text, TextInput, View } from 'react-native';
 
 import { AppBar, Screen } from '@/components/chrome/app-bar';
-import { pressFeedback } from '@/components/ui/press-feedback';
 import { findSettings } from './settingsSearch';
 import { Icon, IconButton, type IconName } from '@/components/ui/icon';
 import { useScrollIndicator, useSettings } from './SettingsProvider';
@@ -71,7 +70,7 @@ export default function SettingsHubScreen() {
             const path = [page, section, group].filter((label, i, labels): label is string =>
               !!label && label !== title && labels.indexOf(label) === i);
             return <RippleButton key={page + '/' + title} accessibilityRole="button"
-              className={`flex-row items-center gap-4 px-2 py-3.5 border-b border-line ${pressFeedback}`}
+              className="flex-row items-center gap-4 px-2 py-3.5 border-b border-line"
               onPress={() => {
                 Keyboard.dismiss();
                 router.push({ pathname: category.route, params: {
@@ -95,7 +94,7 @@ export default function SettingsHubScreen() {
               <RippleButton
                 accessibilityRole="button"
                 onPress={() => router.push({ pathname: c.route, params: fromReader ? { from: 'reader' } : {} } as Href)}
-                className={`flex-row items-center gap-5 px-2 py-4 ${pressFeedback}`}>
+                className="flex-row items-center gap-5 px-2 py-4">
                 <Icon name={c.icon} size={24} tone="accent" />
                 <View className="flex-1">
                   <Text className="font-ui text-tx text-[17px] font-medium">{t(c.title)}</Text>

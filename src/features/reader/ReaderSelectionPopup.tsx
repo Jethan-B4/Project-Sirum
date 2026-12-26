@@ -9,7 +9,6 @@ import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, IconPressable } from '@/components/ui/icon';
-import { pressFeedback } from '@/components/ui/press-feedback';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { contrastText } from '@/lib/color';
 import { ReaderOverlay } from './ReaderOverlay';
@@ -183,11 +182,11 @@ export function ReaderSelectionPopup({
               style={{ minHeight: compactNote ? 40 : 56, maxHeight: 120, textAlignVertical: 'top' }} className="my-2 font-ui text-base text-tx" />
           </ScrollView>
             <View className="flex-row justify-end">
-              <RippleButton accessibilityRole="button" disabled={busy} onPress={cancel} className={`min-h-11 justify-center px-3 ${pressFeedback}`}>
+              <RippleButton accessibilityRole="button" disabled={busy} onPress={cancel} className="min-h-11 justify-center px-3">
                 <Text className="font-ui text-mu">{t('Cancel')}</Text>
               </RippleButton>
               <RippleButton accessibilityRole="button" accessibilityLabel="Save note" disabled={busy} onPress={() => onSave(draftNote)}
-                className={`min-h-11 justify-center px-3 ${pressFeedback}`}>
+                className="min-h-11 justify-center px-3">
                 {busy ? <ActivityIndicator color={accent.hex} /> : <Text className="font-ui font-semibold text-accent">{t('Save')}</Text>}
               </RippleButton>
             </View>
@@ -271,7 +270,7 @@ export function ReaderSelectionPopup({
               </View> : <>
               <View className="flex-row items-center border-b border-line">
               <RippleButton accessibilityRole="button" accessibilityLabel="Adjust selected passage"
-                disabled={preparing} onPress={adjustRange} className={`min-h-11 flex-1 flex-row items-center gap-2 px-3 ${pressFeedback}`}>
+                disabled={preparing} onPress={adjustRange} className="min-h-11 flex-1 flex-row items-center gap-2 px-3">
                 {preparing && <ActivityIndicator size="small" color={accent.hex} />}
                 <Text accessibilityLiveRegion="polite" className="font-ui text-[12px] font-semibold" style={{ color: accent.hex }}>{t(preparing ? 'Preparing…' : 'Adjust range')}</Text>
               </RippleButton>
@@ -318,11 +317,11 @@ export function ReaderSelectionPopup({
               </View>
               <View className="flex-row items-center border-t border-line px-3">
                 <RippleButton accessibilityRole="button" accessibilityLabel={t(note ? 'Edit note' : 'Tap to add a note')}
-                  onPress={() => setEditingNote(true)} className={`min-h-11 flex-1 justify-center ${pressFeedback}`}>
+                  onPress={() => setEditingNote(true)} className="min-h-11 flex-1 justify-center">
                   <Text numberOfLines={1} className="font-ui text-mu text-[14px]">{t(note ? 'Edit note' : 'Tap to add a note')}</Text>
                 </RippleButton>
                 <RippleButton accessibilityRole="button" accessibilityLabel="Save highlight" disabled={busy}
-                  className={`ml-2 min-h-11 justify-center px-2 ${pressFeedback}`} onPress={() => onSave(note)}>
+                  className="ml-2 min-h-11 justify-center px-2" onPress={() => onSave(note)}>
                   {busy ? <ActivityIndicator size="small" color={accent.hex} /> :
                     <Text className="font-ui font-semibold text-[14px]" style={{ color: accent.hex }}>{t('Save')}</Text>}
                 </RippleButton>
@@ -394,7 +393,7 @@ function SelectionHandle({ edge, point, color, opposite, onDrag, onDragging }: {
 function Action({ label, detail, onPress, selected }: { label: string; detail?: string; onPress(): void; selected?: boolean }) {
   return <RippleButton accessibilityRole="button" accessibilityLabel={detail ? label + ', ' + detail : label}
     aria-selected={selected} onPress={onPress}
-    className={`min-h-11 grow items-center justify-center px-2 py-2 ${pressFeedback}`}>
+    className="min-h-11 grow items-center justify-center px-2 py-2">
     <Text className={`font-ui text-center text-[13px] ${selected ? 'text-accent font-semibold' : 'text-tx'}`}>{label}</Text>
     {!!detail && <Text className="font-ui text-center text-xs text-mu">{detail}</Text>}
   </RippleButton>;

@@ -6,7 +6,6 @@ import { Text, View } from 'react-native';
 import { BrightnessControl } from './BrightnessControl';
 import { ReaderOptionsPopup } from './ReaderOptionsPopup';
 import { Icon, IconButton, IconPressable } from '@/components/ui/icon';
-import { pressFeedback } from '@/components/ui/press-feedback';
 import { OptionGroup, SectionDivider, SectionLabel, SegmentedControl } from '@/components/ui/controls';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { ReadingThemePicker } from './ReadingThemePicker';
@@ -77,7 +76,7 @@ export function DisplayPopup({ pdf, visible, toolbarHeight, onClose, style, page
             {FLOWS.map(([flow, name, icon]) => {
               const selected = style.flow === flow;
               return <RippleButton key={flow} accessibilityRole="radio" aria-checked={selected} accessibilityLabel={t(name)}
-                onPress={() => onPatch({ flow })} className={`flex-1 items-center justify-center py-1.5 ${pressFeedback}`}>
+                onPress={() => onPatch({ flow })} className="flex-1 items-center justify-center py-1.5">
                 <Icon name={icon} size={22} tone={selected ? 'accent' : 'muted'} />
                 <Text className="mt-1 text-center font-ui text-xs max-w-full" style={{ color: selected ? accent.hex : colors.mu }}>{t(name)}</Text>
               </RippleButton>;
@@ -105,7 +104,7 @@ export function DisplayPopup({ pdf, visible, toolbarHeight, onClose, style, page
           <View className="flex-row border-t border-line mt-1">
             {([['type','Typography','text-outline'], ['layout','Layout','options-outline']] as const).map(([next, label, icon]) =>
               <RippleButton key={next} accessibilityRole="button" onPress={() => setPage(next)}
-                className={`flex-1 min-h-12 flex-row gap-1.5 items-center justify-center ${pressFeedback}`}>
+                className="flex-1 min-h-12 flex-row gap-1.5 items-center justify-center">
                 <Icon name={icon} size={16} tone="muted" /><Text className="shrink text-center font-ui text-tx text-[13px]">{t(label)}</Text>
               </RippleButton>)}
           </View>
@@ -136,7 +135,7 @@ export function DisplayPopup({ pdf, visible, toolbarHeight, onClose, style, page
       </ScrollView>
       <View className="border-t border-line px-2">
         <RippleButton accessibilityRole="button" disabled={!hasOverride} accessibilityState={{ disabled: !hasOverride }} onPress={onResetBook}
-          className={`min-h-12 flex-row items-center gap-2 px-2 self-start ${hasOverride ? '' : 'opacity-50'} ${pressFeedback}`}>
+          className={`min-h-12 flex-row items-center gap-2 px-2 self-start ${hasOverride ? '' : 'opacity-50'}`}>
           <Icon name="refresh-outline" size={16} tone="muted" /><Text className="shrink font-ui text-mu text-[13px]">{t('Reset Book Styling')}</Text>
         </RippleButton>
       </View>

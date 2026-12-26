@@ -2,17 +2,18 @@
 
 *Read EPUB, TXT, Markdown and unlocked PDF files offline.*
 
-*Android development version after v1.8.2.* New here? Start with [your first book](#open-your-first-book). Upgrading? Check [storage](#check-storage), [home screen titles](#android-home-screen) and [optional sync](#sync-with-google).
+*Android v1.8.3.* New here? Start with [your first book](#open-your-first-book). Upgrading? Check [storage](#check-storage), [home screen titles](#android-home-screen) and [optional sync](#sync-with-google).
 
 [First book](#open-your-first-book) · [Reading](#reading-flow) · [Notes](#highlights-and-notes) · [Library](#importing-and-organizing-books) · [Backups](#import-history-storage-and-backups) · [Sync](#sync-with-google) · [Themes](#appearance) · [Display](#reading-display) · [Updates](#updating-on-android)
 
-## In the next update
+## Changes in v1.8.3
 
 - In **Settings → Help → Reader Guide**, tap the magnifying glass. Type a word or phrase to search offline. Tap a highlighted result to jump to the passage. Reopen search to see the previous query, or tap **×** to clear it.
 - Check the explanation before confirming a sync, backup, restore, storage cleanup or reset. **Cancel** leaves the action undone. Scheduled backups run automatically once you confirm the schedule.
 - In **Contents → Annotations**, highlights and expanded notes use the open book’s font, size, weight, spacing, alignment and colors. The controls keep the app font.
 - **Import history**, **Storage by book** and the list of detected backups show five entries per page. Swipe left for the next page or right for the previous one. You can also tap the arrows around the page count. They appear when there is more than one page.
 - Choose screen motion, page turns and loading animations separately in [Appearance](#appearance) and **Settings → Reader**.
+- A ripple follows your touch on buttons and stays inside the control while you hold it. With system reduced motion, the button changes color without the spreading animation.
 
 ## Changes in v1.8.2
 
@@ -310,10 +311,10 @@ Allow notifications when prompted to see available updates, download progress, i
 
 ## Updating on Android
 
-**Keep the current app installed.** Choose **Update** over v1.8.1 or an earlier original installation, including one labeled **Sirum Library Transfer**. Uninstalling or using Android’s **Clear storage** can erase your books and reading data. Keep the separate v1.3.0 reader if you need data saved only there.
+**Keep the current app installed.** Choose **Update** over v1.8.2 or an earlier original installation, including one labeled **Sirum Library Transfer**. Uninstalling or using Android’s **Clear storage** can erase your books and reading data. Keep the separate v1.3.0 reader if you need data saved only there.
 
 1. **Before updating**, we recommend a folder backup. In v1.6.0 and later, use **Settings → Backups → Export backup**. In v1.5.0, go to **Settings → Import and storage → Reading data backup → Export backup**. Choose a folder outside the app and check **Last backup**. Keep your original books and any custom artwork separately. [Google sync](#sync-with-google) is optional. Neither method includes book files or covers.
-2. **Install over your current version.** Use **Settings → About → App updates** once the release is published. For a manual update to v1.8.2, choose **sirum-1.8.2.apk**. The same universal file works on all supported Android CPUs. If you previously installed an architecture-specific APK, use the universal file for the next update. If Android asks you to uninstall, cancel and check the package source. Open Sirum and check a recent book and bookmark. A normal update requires no reimport, restore or sign-in.
+2. **Install over your current version.** Use **Settings → About → App updates** once the release is published. For a manual update to v1.8.3, choose **sirum-1.8.3.apk**. The same universal file works on all supported Android CPUs. If you previously installed an architecture-specific APK, use the universal file for the next update. If Android asks you to uninstall, cancel and check the package source. Open Sirum and check a recent book and bookmark. A normal update requires no reimport, restore or sign-in.
 3. **Reclaim space when convenient.** Startup clears stale temporary files and obsolete update downloads. New imports read chapters on demand. Existing extracted chapters stay until you run **Settings → Import and storage → Storage usage → Reduce book storage**. See [Check storage](#check-storage) for the optional step to link your originals.
 4. **After updating**, find exports under **Settings → Backups**. If you sync, update both devices before sharing the new PDF view, fonts or page transitions. Older versions may reject unfamiliar preferences. You can revisit **Settings → About → Last release notes** offline.
 

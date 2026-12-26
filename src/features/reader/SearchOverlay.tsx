@@ -10,7 +10,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Chip } from '@/components/ui/controls';
 import { Icon, IconButton } from '@/components/ui/icon';
 import { SirumIllustration } from '@/components/ui/sirum-art';
-import { pressFeedback } from '@/components/ui/press-feedback';
 import type { ReaderChapter, SearchResult } from './types';
 
 import { RESULT_CAP, createBookSearch } from './searchBook';
@@ -151,14 +150,14 @@ export function SearchOverlay({
               <RippleButton
                 key={`${h}-${i}`}
                 onPress={() => setQuery(h)}
-                className={`flex-row items-center gap-5 px-5 py-4 ${pressFeedback}`}
+                className="flex-row items-center gap-5 px-5 py-4"
               >
                 <Icon name="time-outline" size={18} tone="muted" />
                 <Text className="font-ui text-tx text-[16px] flex-1">{h}</Text>
               </RippleButton>
             ))}
             {history.length > 0 && (
-              <RippleButton onPress={onClearHistory}  className={`px-5 py-4 ${pressFeedback}`}>
+              <RippleButton onPress={onClearHistory}  className="px-5 py-4">
                 <Text className="font-ui text-mu text-[13px]">{t('Clear history')}</Text>
               </RippleButton>
             )}
@@ -186,7 +185,7 @@ export function SearchOverlay({
                   onResult(r);
                 }}
                 style={{ backgroundColor: pageColor }}
-                className={`px-5 py-3.5 border-b border-line ${pressFeedback}`}
+                className="px-5 py-3.5 border-b border-line"
               >
                 <Text numberOfLines={3} style={passageStyle}>
                   {r.before.length > prefix ? '…' + Array.from(r.before).slice(-prefix).join('') : r.before}

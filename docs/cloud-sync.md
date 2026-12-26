@@ -1,6 +1,6 @@
 # Google sign-in and reading data sync
 
-*For maintainers of Sirum v1.8.2 and the following development patch.* For device instructions, see [Sync with Google](../guide/reader-guide.md#sync-with-google).
+*For maintainers of Sirum v1.8.3.* For device instructions, see [Sync with Google](../guide/reader-guide.md#sync-with-google).
 
 **Before enabling sync**, verify the database migration, Google provider and return URL on the intended project. Building an APK does not configure the hosted service. Offline reading and folder backups work without a login. [Updating in place](../guide/reader-guide.md#updating-on-android) needs no cloud sync. Recommend a verified folder export before the upgrade.
 
@@ -46,7 +46,7 @@ The progress bar and optional Android notification show stages of the sync opera
 
 ## What Sync now does
 
-- The user starts a **two-way merge** in Settings. In the development patch, the confirmation identifies the account and preference priority. Canceling leaves the merge unstarted. Sign-out and remote deletion have separate prompts. Signing in reads cloud status. It does not upload the library.
+- The user starts a **two-way merge** in Settings. In v1.8.3, the confirmation identifies the account and preference priority. Canceling leaves the merge unstarted. Sign-out and remote deletion have separate prompts. Signing in reads cloud status. It does not upload the library.
 - Sirum uses the validated reading backup format. It matches books by content hash and remaps per-book settings, progress, annotations and memberships. Books that exist on only one device stay in the cloud copy. Update both devices to v1.8.1 or later before syncing the new fonts, PDF Text view or page transitions. Older clients can reject unfamiliar preferences. The existing payload stores PDF page bookmarks, highlights and Markdown text positions. PDF highlights use a page index and two UTF-16 offsets relative to the stored chapter base. The PDF text layer itself stays out of the payload. No new Supabase migration is required. Library count controls stay local to each device and are included in folder backups.
 - Sirum v1.6.0 records each annotation’s EPUB chapter reference and chapter base alongside the existing offsets. Updated clients use them to match highlights and positions across older extracted books and on-demand imports. Use the updated reader on both devices before exchanging on-demand indexes. Android document permissions and linked file locations stay local.
 - Newer timestamps win for progress and edits to the same annotation ID. Keep both device clocks accurate. Category names match without regard to case. Entries and memberships are combined. Deleting something on one device can allow an older copy to reappear.
@@ -55,7 +55,7 @@ The progress bar and optional Android notification show stages of the sync opera
 - The local merge runs in a SQLite transaction after any required upload succeeds. If local records changed during upload, repeat Sync now. A successful cloud write can precede a local failure. Keep a folder backup before testing.
 - **Remove cloud data** deletes the current account’s snapshot after confirmation. Signing out retains the local library. Changing Google accounts on a shared device does not separate local libraries.
 
-The new loading animation scope and screen direction are device settings. Folder exports include them, so restore newer exports with a compatible build. The reader transition remains portable. Legacy lazy values resolve to Fade at display time.
+The new loading animation scope and screen direction are device settings. Folder exports include them, so restore exports containing those choices with v1.8.3 or newer. The reader transition remains portable. Legacy lazy values resolve to Fade at display time.
 
 ## Verification checklist
 

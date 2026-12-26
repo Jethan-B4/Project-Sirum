@@ -2,9 +2,19 @@
 
 *Last updated December 26, 2026* · [Development plan](./offline-reader-dev-plan.md) · [Reader Guide](../guide/reader-guide.md)
 
+## v1.8.3 Android release
+
+**Android code 14** · [Release notes](./changelog-v1.8.3.md) · [APK, checksum and verification](./android-releases.md#v183-signed-android-build) · [Upgrade guide](../guide/reader-guide.md#updating-on-android)
+
+- Reviewed `a411455` against v1.8.2. The guide now prepares case-insensitive search text once when it opens. The patch below covers confirmations, guide navigation, paged lists, reading styles and separate transition and loading choices.
+- Circular controls and rectangular actions use the same touch feedback. A disk spreads from the press toward the center, stays visible during a hold and fades on release or cancellation. Icon feedback is limited to a 36 dp circle inside the existing touch area. Filled buttons use a contrasting tint. Reduced motion shows a static tint.
+- [Android ripple masks](https://developer.android.com/reference/android/graphics/drawable/RippleDrawable) and [React Native Pressable](https://reactnative.dev/docs/0.88/pressable) informed the design. Sirum clips an animated child inside the rounded control so the corners follow the actual shape across platforms. Idle buttons keep no ripple views mounted.
+- Expo lint, TypeScript, all 144 Node tests and six SQLite migrations passed. Added coverage for off-center touches, hit slop and wide or tall buttons. In an Android API 37 preview at 420 dpi, sampled holds on Back, Export backup and the first schedule choice stayed within their respective boundaries with a two-pixel tolerance for antialiasing.
+- The signed 46.92 MB universal APK upgraded v1.8.2 in place. Verified the eight-book backup before and after, confirmation cancellation, schedule registration, all three pagers, guide and book search, annotation previews and chapter turns. Installation measured 81.7 MB on Android API 37 x86-64. See the [signed upgrade checks](./android-releases.md#upgrade-test-from-v182) for measurements and remaining device and account checks.
+
 ## Interaction patch after v1.8.2
 
-**Development only on testing.** No version bump, schema migration or release build.
+**Included in v1.8.3** · [Reader instructions](../guide/reader-guide.md#changes-in-v183) · No database migration.
 
 - Native confirmation dialogs explain manual sync and its preference priority, sign-out, cloud deletion, backup export, schedule changes, restore, storage maintenance, forgetting the scan folder, category deletion, clearing manual placements, book style resets and clearing searches. Restore reviews the validated file before any merge. Scheduled backups continue without a prompt. Existing book removal reviews and highlight Undo remain available.
 - [Reader Guide](../guide/reader-guide.md) search uses visible Markdown text, including tables and list entries. It retains the last query while the guide stays open. Results link to measured blocks, with individual list items as destinations. Book search and annotation passages and notes share the active reading style.
@@ -57,7 +67,7 @@ On a read-only Android API 37 emulator the development build linked six books. S
 
 ## v1.8.1 Android release
 
-**Android code 12** · [Release notes](./changelog-v1.8.1.md) · [Signed universal APK, checksum and verification](./android-releases.md#v181-signed-android-build) · [Upgrade guide](../guide/reader-guide.md#updating-on-android)
+**Android code 12** · [Release summary](../guide/reader-guide.md#changes-in-v181) · [Signed universal APK, checksum and verification](./android-releases.md#v181-signed-android-build) · [Upgrade guide](../guide/reader-guide.md#updating-on-android)
 
 - Packaged the reader patch and universal size improvements. The APK decreased from 54.41 to 46.89 MB. On an Android API 37 x86-64 emulator, installation size fell from 93.9 to 81.6 MB with the same four linked books. The 50 MB installation goal remains open.
 - The signed upgrade preserved PDF page 2, its bookmark and the existing backup folder. Comparing the two exports showed identical book, position, bookmark, highlight, category and membership records. The timestamp changed and the second export included the library order selected during testing.
@@ -67,7 +77,7 @@ On a read-only Android API 37 emulator the development build linked six books. S
 
 ## Reader patch after v1.8.0
 
-The [reader guide](../guide/reader-guide.md#changes-in-v181) covers the new controls in [v1.8.1](./changelog-v1.8.1.md). The signed v1.8.0 APK and release notes are unchanged.
+The [reader guide](../guide/reader-guide.md#changes-in-v181) covers the new controls in [v1.8.1](./android-releases.md#v181-signed-android-build). The signed v1.8.0 APK and release notes are unchanged.
 
 - Paged turns, slider previews and text jumps share boundaries calculated from native line, image and footer measurements. Virtualized chunks keep estimates until mounted. Short pages use a trailing spacer to align the last page.
 - PDF Original keeps the image view mounted between turns. The reader retains the current page for a pending turn and waits 220 ms before showing progress. Text view uses the shared passage component. The native module reads PDF text and link rectangles on Android API 35+ and uses PDFKit on iOS. Search and annotation snippets skip bitmap rendering. Pages without text fall back to Original. There is no OCR. Extracted text and the ordering of complex layouts depend on the platform.
