@@ -19,9 +19,16 @@ export const chapters = {
     );
   },
 
-  async hasIndex(documentId: string): Promise<boolean> {
+  async hasCompleteIndex(documentId: string, expected: number): Promise<boolean> {
+    if (expected < 1) return false;
     const db = await getDb();
-    return !!await db.getFirstAsync('SELECT 1 FROM document_chapters WHERE document_id = ? LIMIT 1', [documentId]);
+    // The composite primary key guarantees unique indexes within a book.
+    // Check the range as well as the count without loading chapter contents.
+    const row = await db.getFirstAsync<{ total: number; first: number; last: number }>(
+      'SELECT COUNT(*) AS total, MIN(chapter_index) AS first, MAX(chapter_index) AS last FROM document_chapters WHERE document_id = ?',
+      documentId,
+    );
+    return row?.total === expected && row.first === 0 && row.last === expected - 1;
   },
 
   /** Replace all chapters for a document in a single transaction. */

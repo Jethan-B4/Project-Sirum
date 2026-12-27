@@ -1,3 +1,5 @@
+import { settingsTabs } from './settingsTabs.ts';
+
 // The section and group names are the same English keys rendered by the controls.
 // Keep the index independent of the mounted pages (some start storage or account work).
 type Entry = {
@@ -26,7 +28,7 @@ const entries: Entry[] = [
   { page: 'Library', section: 'Cover fit', labels: ['Show full cover', 'Fill frame'], keywords: 'crop thumbnail image' },
   { page: 'Library', section: 'Android home screen', labels: ['Show book shortcuts and widget titles'], keywords: 'launcher icon covers progress author format', android: true },
   { page: 'Categories', section: 'Categories', keywords: 'add rename delete edit organize books reorder move' },
-  { page: 'Reader', section: 'Highlight pop-up', labels: ['Show notes by default'], keywords: 'expand attached annotation' },
+  { page: 'Reader', section: 'Highlight pop-up', labels: ['Show notes by default'], keywords: 'expand attached annotation popup' },
   { page: 'Reader', section: 'Contents panel', labels: ['Show highlighted text', 'Show attached notes'], keywords: 'annotations expand' },
   { page: 'Reader', section: 'Chapter navigation', labels: ['Turn with edge taps', 'Next chapter button', 'Page and chapter turns', 'Transition speed', 'Slide with turn', 'Page turn', 'Zoom in', 'Fade'], keywords: 'page turn swipe animation transition style sliding pop popping' },
   { page: 'Reader', section: 'Progress display', labels: ['Scrolling percentage', 'Paged progress', 'Page label', 'Chapter count in the progress bar'], keywords: 'number whole book current chapter' },
@@ -70,7 +72,8 @@ export function findSettings(query: string, platform: string, t: (label: string)
   return entries.flatMap(entry => {
     if ((entry.android && platform !== 'android') || (entry.page === 'Backups' && platform === 'web')) return [];
     const { page, section, group, labels = [] } = entry;
-    const base = [page, section, group ?? ''].map(searchable).join(' ');
+    const tab = settingsTabs[page]?.find(item => item.sections.includes(section))?.label;
+    const base = [page, tab ?? '', section, group ?? ''].map(searchable).join(' ');
     const options = labels.map(searchable);
     if (!matches([base, ...options, normalize(entry.keywords ?? '')].join(' '))) return [];
     const titles = labels.filter((_, i) => matches(options[i]));

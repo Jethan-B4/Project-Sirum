@@ -2,9 +2,29 @@
 
 *Last updated December 27, 2026* · [Development plan](./offline-reader-dev-plan.md) · [Reader Guide](../guide/reader-guide.md)
 
+## v1.9.0 release checks
+
+[Android release record](./android-releases.md#v190-signed-android-build) · [Release notes](./changelog-v1.9.0.md) · [Reader Guide](../guide/reader-guide.md)
+
+Android version code 15 keeps the original package. The reader, scanning and settings changes below ship together in one universal APK. No dependency or database migration was added.
+
+The signed v1.8.3 upgrade preserved the installation, folder permission, linked library and reading data. The two backup exports matched apart from creation time. The 45.83 MB download installed at 80.6 MB on API 37 x86-64, down from 81.7 MB. The [release record](./android-releases.md#v190-signed-android-build) has the size breakdown, checks and limitations.
+
 ## Development after v1.8.3
 
-This patch changes the development app. The signed v1.8.3 APK and its release notes remain unchanged. No dependency or database migration was added.
+### Pre-build verification
+
+- A device scan could replace a working folder link with a path that requires all-files access. Sirum now checks the original before changing that link. Reimporting an identical file can still repair a missing or changed source. The importer checks the chapter count and index range. A rebuild keeps the book ID and format and updates the location and index together.
+- Import results, completion alerts and shared reports use the same counts. Duplicate-only runs now say how many books are already in the library. Retry includes only failed files.
+- Settings search matches tab names together with their controls. Try **motion shimmer** or **indicators category count**.
+
+On an isolated Android API 37 emulator, a folder import ran in the background with EPUB, Markdown, PDF and TXT files. A debug upgrade preserved the installation. A filtered device scan then found the four test books among five files. Reimport kept four IDs, four folder links, matching index counts and the PDF position. With all-files access revoked and the app restarted, the PDF reopened on page two of four and Markdown opened with formatting. PDF search narrowed four matches to one on the current page and opened the matching passage.
+
+A second isolated installation verified TXT and EPUB access with only the folder grant. The TXT passage was visible again after a debug upgrade. Swiping the EPUB opened Part 2. A folder rescan reported four existing books and preserved both reading positions. The foreground service stopped after completion.
+
+**Known Android behavior** · Changing system font size to 140% while Sirum was in the background returned to Library and logged an Expo Router warning about a second mount. Both saved positions survived. Deep links and tab swipes worked afterward. Searching **motion shimmer** returned one result and opened the highlighted Loading animation card. Kept Android's default activity recreation because handling the change in place left visible text at the old size until the next tab change.
+
+**Checks** · Expo lint, TypeScript, 154 Node tests, six migrations, local Markdown paths, whitespace checks and Android debug assembly passed. The signed v1.8.3 APK still matches its recorded SHA-256. Physical devices, iOS, live sync and a signed release upgrade remain untested in this pass.
 
 ### Search, motion and layout refinements
 

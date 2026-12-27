@@ -1,6 +1,6 @@
 # Sirum Reader Guide
 
-*Android development version after v1.8.3*
+*Android v1.9.0*
 
 [First book](#open-your-first-book) · [Find text](#find-a-passage-and-return) · [Notes](#highlights-and-notes) · [Library](#importing-and-organizing-books) · [Reading style](#reading-display) · [Storage](#check-storage) · [Backups](#back-up-your-reading-data) · [Sync](#sync-with-google) · [Updates](#updating-on-android)
 
@@ -23,7 +23,7 @@ Under **Import → Scan device**, choose how much access to give Sirum.
 
 Android 11+ grants broad read and write access through **All files access**. The scan lists supported files on accessible shared storage and mounted cards, skipping private app folders. Paths stay on your device. Android 7–9 use read access. On Android 10, choose files or a folder.
 
-**Missing a linked book?** Restore access or import the identical file again to reconnect notes and progress.
+**Missing a linked book?** Restore access or import the identical file again to reconnect notes and progress. To stop using device-wide access, import the originals through the folder picker first. Check that the books open after switching off **All files access**.
 
 ### Review files
 
@@ -203,6 +203,10 @@ A normal update keeps your library. Run [storage cleanup](#check-storage) when c
 Open **Settings → Help** to replay the tour, search this guide or browse common questions. On first launch, notification and scanning permissions are optional. Choose **Skip** to go straight to Library.
 
 ## Release history
+
+### Changes in v1.9.0
+
+Search scanned files, limit reader searches to a chapter or page, and swipe between Settings tabs. Highlights have a smaller menu, expandable notes and a draggable Undo message.
 
 ### Changes in v1.8.3
 

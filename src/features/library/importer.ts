@@ -1,4 +1,4 @@
-import { isLinkedBook } from '@/formats/bookLocation';
+import { isLinkedBook, shouldReconnect } from '@/formats/bookLocation';
 import { importPdf, pdfPageCount, renderPdfPage } from '@/formats/pdf';
 import { importTxt } from '@/formats/txt/importTxt';
 import { queueImportWrite, commitImport } from './importWriter';
@@ -398,39 +398,47 @@ async function runImport(picked: PickedFile, stage?: (label: string) => void): P
     const active = await documents.getByHash(contentHash);
     const existing = active ?? await db.getFirstAsync<DocumentRow>(
       'SELECT * FROM documents WHERE content_hash=? AND deleted_at IS NOT NULL AND device_files_erased=0 ORDER BY deleted_at DESC LIMIT 1', contentHash);
-    if (existing && await chapters.hasIndex(existing.id)) {
-      // Restore access after a move, without replacing the book ID or changing any annotation.
+    const options = { title, contentHash, sizeBytes };
+    const indexBook = async (type: DocumentFormat) => {
+      stage?.('Indexing book details');
+      return type === 'pdf' ? importPdf(pdfPages ?? await pdfPageCount(originalUri), options)
+        : type === 'epub' ? importEpub(originalUri, options) : importTxt(options, type);
+    };
+    if (existing) {
+      const root = FileSystem.documentDirectory + 'books/' + existing.id;
       const previous = existing.local_uri;
+      const reconnect = await shouldReconnect(previous, originalUri, contentHash, uri => new File(uri).exists, sha256Hex);
+      const rebuild = !existing.text_dir || !await chapters.hasCompleteIndex(existing.id, existing.chapter_count);
+      // Keep the existing format and document ID so a renamed duplicate cannot
+      // reinterpret Markdown as plain text or orphan reading data.
+      const book = rebuild ? await indexBook(existing.format) : null;
       let kept = previous;
-      const lostPrivate = previous && !isLinkedBook(previous) && previous.startsWith('file:') && !new File(previous).exists;
-      if ((!previous || lostPrivate || isLinkedBook(previous)) && previous !== originalUri) {
-        await FileSystem.makeDirectoryAsync(FileSystem.documentDirectory + 'books/' + existing.id, { intermediates: true });
-        kept = linked ? originalUri : FileSystem.documentDirectory + 'books/' + existing.id + '/original.' + ext;
-        if (!linked) await stageFile(originalUri, kept);
-        await queueImportWrite(() => db.runAsync('UPDATE documents SET local_uri=? WHERE id=?', kept, existing.id));
-        if (previous) await releaseUnusedBook(previous).catch(() => {});
+      if (reconnect || book) {
+        await FileSystem.makeDirectoryAsync(root, { intermediates: true });
+        if (reconnect) {
+          kept = linked ? originalUri : root + '/original.' + existing.format;
+          if (!linked) await stageFile(originalUri, kept);
+        }
+        await commitImport(() => db.withExclusiveTransactionAsync(async tx => {
+          if (reconnect) {
+            await tx.runAsync('UPDATE documents SET local_uri=? WHERE id=?', kept, existing.id);
+          }
+          if (book) {
+            await chapters.replaceForDocument(existing.id, chapterIndex(book.chapters), tx);
+            await tx.runAsync('UPDATE documents SET chapter_count=?,char_count=?,text_dir=? WHERE id=?',
+              book.chapters.length, book.charCount, root + '/spine', existing.id);
+          }
+        }));
+        if (reconnect && previous) await releaseUnusedBook(previous).catch(() => {});
       }
       if (!active) await queueImportWrite(() => documents.restore(existing.id));
-      if (format === 'epub') await repairCover(existing, originalUri, bookDir).catch(() => {});
+      if (existing.format === 'epub') await repairCover(existing, originalUri, bookDir).catch(() => {});
       await cleanup(bookDir);
       return active ? { status: 'duplicate', title: existing.title, documentId: existing.id }
         : { status: 'added', title: existing.title, linked: isLinkedBook(kept) };
     }
 
-    stage?.('Indexing book details');
-    const options = { title, contentHash, sizeBytes };
-    const book = format === 'pdf' ? importPdf(pdfPages ?? await pdfPageCount(originalUri), options)
-      : format === 'epub' ? await importEpub(originalUri, options) : importTxt(options, format);
-    if (existing) {
-      await commitImport(() => db.withExclusiveTransactionAsync(async tx => {
-        await chapters.replaceForDocument(existing.id, chapterIndex(book.chapters), tx);
-        await tx.runAsync('UPDATE documents SET chapter_count=?,char_count=?,text_dir=? WHERE id=?',
-          book.chapters.length, book.charCount, FileSystem.documentDirectory + 'books/' + existing.id + '/spine', existing.id);
-      }));
-      if (!active) await queueImportWrite(() => documents.restore(existing.id));
-      await cleanup(bookDir);
-      return { status: 'duplicate', title: existing.title, documentId: existing.id };
-    }
+    const book = await indexBook(format);
 
     // Normalize the cover once at import (plan 5.2.1): type-sniffed, resized,
     // re-encoded, with intrinsic dimensions stored on the document row.

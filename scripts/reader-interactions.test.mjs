@@ -3,7 +3,8 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { settingsTabs, tabForSection } from '../src/features/settings/settingsTabs.ts';
 import { findSettings } from '../src/features/settings/settingsSearch.ts';
-import { isLinkedBook } from '../src/formats/bookLocation.ts';
+import { summarizeImport } from '../src/features/library/importSummary.ts';
+import { isLinkedBook, shouldReconnect } from '../src/formats/bookLocation.ts';
 import { SettingKeys, resolveSetting } from '../src/lib/settingsKeys.ts';
 
 test('each tabbed settings card appears exactly once and search routes to its tab', () => {
@@ -37,4 +38,39 @@ test('linked book verification covers picker and shared volume originals only', 
   }
   for (const path of [null, undefined, 'file:///data/user/0/app/files/books/abc/original.md', 'file:///storage2/abc.txt',
     'https://storage/books', 'file:///var/mobile/Documents/abc.txt']) assert.ok(!isLinkedBook(path));
+});
+
+test('device duplicates preserve a valid picker grant but repair missing or changed files', async () => {
+  const grant = 'content://com.android.externalstorage.documents/tree/Books/document/Title.pdf';
+  const device = 'file:///storage/emulated/0/Books/Title.pdf';
+  const privateFile = 'file:///data/user/0/reader/files/books/a/original.pdf';
+  const never = () => assert.fail('unexpected filesystem access');
+  assert.equal(await shouldReconnect(grant, device, 'abc', never, async uri => {
+    assert.equal(uri, grant);
+    return 'abc';
+  }), false);
+  assert.equal(await shouldReconnect(grant, device, 'abc', never, async () => 'xyz'), true);
+  assert.equal(await shouldReconnect(grant, device, 'abc', never, async () => { throw Error('Revoked'); }), true);
+  assert.equal(await shouldReconnect(device, grant, 'abc', never, never), true);
+  assert.equal(await shouldReconnect(device, device, 'abc', never, never), false);
+  assert.equal(await shouldReconnect(privateFile, device, 'abc', () => true, never), false);
+  assert.equal(await shouldReconnect(privateFile, device, 'abc', () => false, never), true);
+  assert.equal(await shouldReconnect(null, privateFile, 'abc', never, never), true);
+});
+
+test('settings search understands tab names together with their nested controls', () => {
+  for (const [query, title] of [['indicators category count', 'Book counts'], ['motion shimmer', 'Loading animation'],
+    ['reading style indent', 'Reading display'], ['notes highlight popup', 'Highlight pop-up']]) {
+    const [hit] = findSettings(query, 'android', label => label);
+    assert.equal(hit?.section, title, query);
+  }
+});
+
+test('import feedback reports actual outcomes and retries only failed files', () => {
+  const duplicate = { status: 'duplicate' };
+  const failure = { status: 'error', name: 'Moved.pdf' };
+  assert.equal(summarizeImport([duplicate]).summary, '1 already in library');
+  const run = summarizeImport([failure, { status: 'added' }, duplicate, duplicate, { status: 'unsupported' }]);
+  assert.equal(run.summary, '1 imported · 2 already in library · 1 skipped · 1 failed');
+  assert.deepEqual(run.failedItems, [failure]);
 });

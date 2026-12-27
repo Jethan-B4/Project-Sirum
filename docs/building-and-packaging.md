@@ -1,14 +1,20 @@
 # Building and packaging Sirum for Android
 
-*Android v1.8.3 · version code 14 · Node 24 · Expo SDK 58*
+*Android v1.9.0 · version code 15 · Node 24 · Expo SDK 58*
 
-[Release record](./android-releases.md#v183-signed-android-build) · [Release notes](./changelog-v1.8.3.md) · [Upgrade steps](#check-installation-and-distribute)
+[Release record](./android-releases.md#v190-signed-android-build) · [Release notes](./changelog-v1.9.0.md) · [Upgrade steps](#check-installation-and-distribute)
 
 ## During development
 
-The development patch after v1.8.3 needs a fresh native build for device scanning and branded notifications. Keep the repository layout intact. The Android module copies the transparent mask from `assets/images/brand/logo-monochrome.png` during preBuild. Verify the merged manifest, notification icon, denial path, and reconnecting linked books on Android. Check the [Android shared storage rules](https://developer.android.com/training/data-storage/manage-all-files) and [Google Play access restrictions](https://support.google.com/googleplay/android-developer/answer/10467955) before considering a Play submission. The GitHub APK workflow remains unchanged. Play restricts all-files access and may require removing it and keeping only picker-based imports for distribution there.
+Sirum v1.9.0 requires a native build for device scanning and branded notifications. Keep the repository layout intact. The Android module copies the transparent mask from `assets/images/brand/logo-monochrome.png` during preBuild. Verify the merged manifest, notification icon, denial path, and reconnecting linked books on Android. Check the [Android shared storage rules](https://developer.android.com/training/data-storage/manage-all-files) and [Google Play access restrictions](https://support.google.com/googleplay/android-developer/answer/10467955) before considering a Play submission. The GitHub APK workflow remains unchanged. Play restricts all-files access and may require removing it and keeping only picker-based imports for distribution there.
 
-Rebuild the native app for the foreground service startup fix and the embedded Reader Guide. Test a small local folder several times with **Scan now**. Close review each time, confirm the completion notification replaces progress, then check the app is still running and no work service remains. Test with a large import in the background too. Verify the Guide opens directly to the topic links and **Find text** jumps to the search instructions.
+Rebuild after changing the foreground service or the embedded Reader Guide. Test a small local folder several times with **Scan now**. Close review each time, confirm the completion notification replaces progress, then check the app is still running and no work service remains. Test with a large import in the background too. Verify the Guide opens directly to the topic links and **Find text** jumps to the search instructions.
+
+Check these upgrade cases with disposable files before distribution.
+
+1. Import a folder containing an EPUB, PDF, TXT and Markdown file. Read part of one book. Scan shared storage, filter by folder name and add the same four files. Expect **4 already in library**.
+2. Revoke all-files access, leave the folder permission in place and reopen the app. Check all four originals still open and the saved position is unchanged. Books first linked through a device path still need broad access until linked through the picker.
+3. Change Android text size while the app is in the background. Check both the current screen and a newly opened tab at the larger size. [Android may recreate the activity](https://developer.android.com/guide/topics/resources/runtime-changes). Verify saved reading progress after returning.
 
 Use the npm lockfile. Run these checks from a fresh checkout before packaging.
 
@@ -30,7 +36,7 @@ Start interactive development with **npx expo start**. Use a native build for th
 | **PDF** | Rebuild the native module. On Android 15+ check an embedded web link, text search, a note, a highlight on a later page and a jump from Annotations. Reopen the book, change Aa back to Original and try zoom. Check a scan and an older device for the fixed-page fallback. |
 | **Reader** | Search a large EPUB. Try Match case, Whole words and backspacing. Tap an early result, verify the passage and adjust a selection handle. Check that a note marker leaves the next paragraph in place, More and Back preserve the selection and Undo and swipe dismissal work separately. Check a BOM-tagged UTF-16 TXT and a Markdown file with headings, lists, links and repeated matches. |
 | **Library** | Move a book, reopen the library and refresh the order. Toggle **Show book shortcuts and widget titles**. Check covers, progress and fallback initials on the widget, cover art on long-press shortcuts and opt-out on both. Switch views while selecting. Swipe across empty and populated categories and check that the Library total stays independent of filters. |
-| **Settings** | Check both screen slide directions, Fade, Zoom and None. Try all four reader turns and all four loading scopes separately, including reduced motion. Search for “count”, open Book counts, change both controls and press Back. Page through Help with gestures and dots, expand two different answers, then open Reader Guide, use the Notes shortcut and search for “magnifier”. Check the result jump, Clear and Back. Open the installed release notes in About. |
+| **Settings** | Check Slide left and Slide up, Fade, Zoom and None. Try all four reader turns and all four loading scopes separately, including reduced motion. Search for “count”, open Book counts, change both controls and press Back. Page through Help with gestures and dots, expand two different answers, then open Reader Guide, use the Notes shortcut and search for “magnifier”. Check the result jump, Clear and Back. Open the installed release notes in About. |
 | **Storage** | Compare the Simple and Comprehensive totals. Measure app, cache and data separately. Run **Reduce book storage**, test a mismatched original, link an exact match, then restart and check illustrations, bookmarks and highlights. Test both manual and folder imports. Include a batch with a TXT and two EPUBs and check the report for SQLite lock errors. |
 | **Appearance** | Switch among eight palettes and nine languages, switch tabs and reopen History with Simplified enabled. Verify chapter and percentage, list cover bounds and translated controls. Check all three timings, reduced motion, search, system Back and the reader arrow. Leave a dark book and confirm the clock and status icons are legible in light Settings, then repeat with the colors reversed. |
 | **Reading style** | Toggle Pure black with a dark theme and inspect the toolbar, popup, cards and sheets. Verify five complete swatches at full popup width. Swipe through all three groups, select Forest, reopen the editor, then check the active group, custom colors and reset. Compare the book with the defaults in Settings. Check a narrow screen and large text. |
@@ -50,7 +56,7 @@ Runtime images live in **assets/images/**. Find [original artwork](../assets/des
 3. For the authorized version, update `expo.version` and increment `expo.android.versionCode` in `app.json`. Match the version in `package.json` and the root entries of `package-lock.json`. Write the versioned release notes in `docs/changelog-v<version>.md` and update `guide/reader-guide.md` before running Expo. Include both files in a short-path checkout. The app configuration embeds both documents for offline use. Rebuild after changes to either file, since Metro alone cannot refresh the installed configuration.
 4. Use the project’s existing release signing identity. [Release signing](./android-releases.md#preserve-the-release-identity)
 
-**Upgrade baseline** · In signed v1.8.2, import a PDF with embedded text, a TXT, a Markdown file and an illustrated EPUB. Add at least two more books for list paging. Open a later EPUB chapter, save a note and bookmark, and record the reading percentage. Under **Settings → Backups** export and verify a folder backup. Record the installation, cache and book sizes separately.
+**Upgrade baseline** · In signed v1.8.3, import a PDF with embedded text, a TXT, a Markdown file and an illustrated EPUB. Add at least two more books for list paging. Open a later EPUB chapter, save a note and bookmark, and record the reading percentage. Under **Settings → Backups** export and verify a folder backup. Record the installation, cache and book sizes separately.
 
 **Check a cold launch of the optimized release.** Scheduled backups use WorkManager. Room creates `androidx.work.impl.WorkDatabase_Impl` through reflection during Android startup. Keep its public no-argument constructor through `expo-build-properties` in `app.json`. After prebuild, verify the generated rule in `android/app/proguard-rules.pro`. If the app fails before the splash screen, check AndroidRuntime in Logcat and the R8 reports under `android/app/build/outputs/mapping/release/`. Debug builds can miss this failure.
 
@@ -60,6 +66,7 @@ Build exactly **one universal APK** per version, named `sirum-<version>.apk`. In
 
 - Target **50 MB or less for App installation** on Android. Measure the installed app separately from user data and cache. The updater’s 100 MB download ceiling is a different check.
 - Keep R8, resource shrinking, native library compression and JavaScript bundle compression enabled. The standard React Native image component does not need optional Fresco GIF and WebP decoders. Sirum uses Expo Image and its Glide decoders. Check GIF and WebP covers, EPUB illustrations and the auto-brightness control after packaging.
+- For smaller downloads, use the Android SDK’s [zipalign compression and alignment options](https://developer.android.com/tools/zipalign) **before signing**. Zopfli (`-z`) is CPU-intensive. For v1.9.0 we tested it on large deflated native libraries and kept only smaller streams with identical decompressed bytes. Never change the signed file. For a fresh run without a compression cache, the SDK can process an entire unsigned APK with `zipalign -z -P 16 4 input.apk aligned.apk`. Compare every ZIP entry’s name, compression method and decompressed bytes against Gradle’s output, then pass the aligned input to the signing script. Keep one signed output.
 - Run `npm run check:package-size -- <path-to-apk>`. The check requires core native libraries in all four ABIs and reports APK bytes plus each CPU’s extracted libraries. Android adds compilation and filesystem overhead. Confirm the result under **Settings → Import and storage → Storage usage** on a cold launch. A smaller download alone cannot establish the installation size.
 - Verify a multipage PDF, zoom, a page bookmark and resume. Open Annotations with highlights on several PDF pages and close it during loading. Check that the previews continue on reopening. Send a batch import to the background, check service completion and confirm the result notification. Test live sync separately with test accounts.
 
@@ -71,10 +78,10 @@ The `production` profile in `eas.json` builds a signed APK using the version in 
 npx eas-cli@latest build --platform android --profile production
 ~~~
 
-Save the signed artifact as `releases/android/sirum-1.8.3.apk`. Inspect it with Android Build Tools before the upgrade test.
+Save the signed artifact as `releases/android/sirum-1.9.0.apk`. Inspect it with Android Build Tools before the upgrade test.
 
 ~~~powershell
-$apk = 'releases/android/sirum-1.8.3.apk'
+$apk = 'releases/android/sirum-1.9.0.apk'
 $tools = Join-Path $env:ANDROID_HOME 'build-tools/37.0.0'
 & (Join-Path $tools 'aapt2.exe') dump badging $apk | Select-Object -First 1
 & (Join-Path $tools 'apksigner.bat') verify --verbose --print-certs $apk
@@ -100,9 +107,9 @@ Prebuild generates the native Android project. On a machine with all dependencie
 
 ## Check installation and distribute
 
-1. **Test the signed upgrade.** Install `sirum-1.8.3.apk` over v1.8.2 with `adb -s <serial> install --no-streaming -r releases/android/sirum-1.8.3.apk`. Compare the app ID, first installation time and installed APK checksum. Confirm the linked books, the saved position, bookmark, note, backup folder and offline release notes. Repeat the export and compare the two JSON files before resuming a book.
+1. **Test the signed upgrade.** Install `sirum-1.9.0.apk` over v1.8.3 with `adb -s <serial> install --no-streaming -r releases/android/sirum-1.9.0.apk`. Compare the app ID, first installation time and installed APK checksum. Confirm the linked books, the saved position, bookmark, note, backup folder and offline release notes. Repeat the export and compare the two JSON files before resuming a book.
    - In **Import and storage**, verify the count of older imports. Compare book storage before and after **Reduce book storage**. Reopen the illustrated chapter and check its bookmark.
    - Test **Link existing books** against the originals. Restart and verify the books again. Use the [reader upgrade instructions](../guide/reader-guide.md#updating-on-android) when answering questions about uninstalling, backups and sync.
 2. **After review**, commit the source, version metadata and documentation. Keep the APK as a local release artifact. The repository tracks the initial 1.0.0 APK and ignores subsequent APKs.
-3. **When publication is authorized**, tag the reviewed source, attach the signed universal `sirum-1.8.3.apk` to the v1.8.3 GitHub Release, and use the versioned changelog as the description. Mark the release **Latest**. [Publication command](./android-releases.md#publish-through-github)
-4. After publication, check that **Settings → About → App updates** in v1.8.2 offers the published APK.
+3. **When publication is authorized**, tag the reviewed source, attach the signed universal `sirum-1.9.0.apk` to the v1.9.0 GitHub Release, and use the versioned changelog as the description. Mark the release **Latest**. [Publication command](./android-releases.md#publish-through-github)
+4. After publication, check that **Settings → About → App updates** in v1.8.3 offers the published APK.

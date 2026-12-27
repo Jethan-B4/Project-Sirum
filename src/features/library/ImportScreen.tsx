@@ -1,3 +1,4 @@
+import { summarizeImport } from './importSummary';
 import { reviewFilter, selectMatches } from './reviewSearch';
 import { access } from './bookAccess';
 import { DeviceAccess, supportsDeviceScan } from './DeviceAccess';
@@ -137,7 +138,7 @@ export default function ImportScreen() {
   const [filter, setFilter] = useState<string | null>(null);
   const [scanUri, setScanUri] = useState<string | null>(null);
   const [scan, setScan] = useState<ScanState | null>(null);
-  const [run, setRun] = useState<RunItem[] | null>(null);
+  const [run, setRun] = useState<ReturnType<typeof summarizeImport<RunItem>> | null>(null);
   const [activity, setActivity] = useState('');
   const locked = useRef(false);
   const reviewGeneration = useRef(0);
@@ -285,11 +286,10 @@ export default function ImportScreen() {
       notify('import', 'Import stopped', 'Review import history for details.');
       throw error;
     }
-    setRun(items);
-    const added = items.filter(item => item.status === 'added').length;
-    const failed = items.filter(item => item.status === 'error').length;
-    notify('import', 'Import finished', added + ' added · ' + (files.length - added - failed) + ' skipped or duplicate · ' + failed + ' failed');
-    toast('Added ' + added + (added === 1 ? ' book' : ' books'));
+    const result = summarizeImport(items);
+    setRun(result);
+    notify('import', 'Import finished', result.summary);
+    toast(result.summary);
   }
 
   async function pickFiles() {
@@ -335,14 +335,12 @@ export default function ImportScreen() {
   }
 
   const copyReport = useCallback(async () => {
-    if (!run || run.length === 0) return;
-    const counts = { added: 0, duplicate: 0, unsupported: 0, error: 0 };
-    for (const r of run) counts[r.status]++;
+    if (!run) return;
     const lines = [
-      `Sirum import report — ${run.length} file${run.length === 1 ? '' : 's'}`,
-      `Imported: ${counts.added} · Duplicates: ${counts.duplicate} · Skipped: ${counts.unsupported} · Failed: ${counts.error}`,
+      `Sirum import report — ${run.items.length} file${run.items.length === 1 ? '' : 's'}`,
+      run.summary,
       '',
-      ...run.map((r) =>
+      ...run.items.map((r) =>
         r.reason
           ? `${r.name}: ${RESULT_LABEL[r.status]} — ${r.reason}`
           : `${r.name}: ${RESULT_LABEL[r.status]}`,
@@ -354,16 +352,6 @@ export default function ImportScreen() {
       toast('Could not share the report');
     }
   }, [run, toast]);
-
-  const counts = run
-    ? {
-        added: run.filter((r) => r.status === 'added').length,
-        duplicate: run.filter((r) => r.status === 'duplicate').length,
-        skipped: run.filter((r) => r.status === 'unsupported').length,
-        failed: run.filter((r) => r.status === 'error').length,
-      }
-    : null;
-  const failedItems = run?.filter((r) => r.status === 'error') ?? [];
 
   const scanSupported = Platform.OS === 'android';
   const effectiveTab: ImportMethod = scanSupported ? (scan ? reviewMethod : method) : 'manual';
@@ -507,16 +495,15 @@ export default function ImportScreen() {
               />
             </View>
           </>
-        ) : run?.length && counts ? (
+        ) : run ? (
           <>
             <Text className="font-ui text-tx text-base font-semibold">{t('Import results')}</Text>
             <Text className="font-ui text-mu text-sm my-2">
-              {counts.added} imported · {counts.duplicate} duplicates · {counts.skipped} skipped ·{' '}
-              {counts.failed} failed
+              {run.summary}
             </Text>
             <FlatList renderScrollComponent={renderThemedScroll} showsVerticalScrollIndicator={showScrollbar}
               style={{ flex: 1 }}
-              data={run}
+              data={run.items}
               keyExtractor={(item, index) => item.uri + index}
               renderItem={({ item: r }) => (
                 <View className="flex-row items-start gap-2 py-1.5">
@@ -550,11 +537,11 @@ export default function ImportScreen() {
               )}
             />
             <ButtonRow>
-              {failedItems.length > 0 && (
+              {run.failedItems.length > 0 && (
                 <PrimaryButton
                   label="Retry failed"
                   disabled={busy}
-                  onPress={() => perform('Retrying files…', () => importFiles(failedItems))}
+                  onPress={() => perform('Retrying files…', () => importFiles(run.failedItems))}
                 />
               )}
               <PrimaryButton label="Copy report" ghost onPress={copyReport} />

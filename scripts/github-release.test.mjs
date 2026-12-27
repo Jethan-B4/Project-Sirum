@@ -27,6 +27,7 @@ test('Android releases update the original Sirum installation', () => {
   assert.equal(availableApk(candidate, '1.8.0')?.version, version);
   assert.equal(availableApk(candidate, '1.8.1')?.version, version);
   assert.equal(availableApk(candidate, '1.8.2')?.version, version);
+  assert.equal(availableApk(candidate, '1.8.3')?.version, version);
   assert.equal(availableApk(candidate, version), null);
 });
 
