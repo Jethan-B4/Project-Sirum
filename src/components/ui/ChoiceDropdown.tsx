@@ -1,3 +1,5 @@
+import Animated from 'react-native-reanimated';
+import { usePopupMotion } from './usePopupMotion';
 import { RippleButton } from '@/components/ui/RippleButton';
 import { ThemedScrollView as ScrollView } from '@/components/ui/ThemedScrollView';
 import { ReadingDimmer } from '@/components/ui/ReadingDimmer';
@@ -27,6 +29,7 @@ export function ChoiceDropdown<T extends string | number | boolean>({
   const shown = useRef(false);
   const [menuReady, setMenuReady] = useState(false);
   const { fontScale } = useWindowDimensions();
+  const motion = usePopupMotion();
   const insets = useSafeAreaInsets();
   const { colors, accent, appFont } = useAppTheme();
   const current = options.find(([key]) => key === value)?.[1] ?? String(value);
@@ -73,9 +76,9 @@ export function ChoiceDropdown<T extends string | number | boolean>({
       supportedOrientations={['portrait', 'landscape']} onRequestClose={close}>
       <View ref={overlayRoot} collapsable={false} style={{ flex: 1 }} onLayout={measureOverlay} onAccessibilityEscape={close}>
         <Pressable accessibilityRole="button" accessibilityLabel="Dismiss choices" onPress={close} style={StyleSheet.absoluteFill} />
-        {frame && anchor && <View accessibilityViewIsModal accessibilityElementsHidden={!menuReady}
+        {frame && anchor && <Animated.View entering={motion?.enter} accessibilityViewIsModal accessibilityElementsHidden={!menuReady}
           importantForAccessibility={menuReady ? 'auto' : 'no-hide-descendants'}
-          onLayout={e => setMenuReady(e.nativeEvent.layout.height > 2)} style={{ opacity: menuReady ? 1 : 0,
+          onLayout={e => setMenuReady(e.nativeEvent.layout.height > 2)} style={{ opacity: menuReady ? 1 : 0, transformOrigin: ['50%', up ? '100%' : '0%', 0],
           position: 'absolute', left: Math.max(insets.left + 6, Math.min(anchor.x - frame.x, frame.width - insets.right - menuWidth - 6)),
           ...(up ? { bottom: frame.height - triggerTop + gap } : { top: triggerBottom + gap }),
           width: menuWidth, maxHeight: up ? above : below, backgroundColor: colors.sf, borderColor: colors.mu,
@@ -92,7 +95,7 @@ export function ChoiceDropdown<T extends string | number | boolean>({
             </RippleButton>)}
           </ScrollView>
           <ReadingDimmer />
-        </View>}
+        </Animated.View>}
       </View>
     </Modal>}
   </>;

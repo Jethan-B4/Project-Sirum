@@ -98,7 +98,7 @@ test('screen direction, page style and loading scope are independent and accept 
   assert.equal(SettingDefaults[SettingKeys.motionStyle], 'fromLeft');
   assert.equal(SettingDefaults[SettingKeys.readerTransition], 'fade');
   assert.deepEqual(screenTransitions.map(([key]) => key), ['fromLeft', 'slide', 'fade', 'pop', 'none']);
-  assert.deepEqual(readerTransitions.map(([key]) => key), ['fade', 'slide', 'pop', 'none']);
+  assert.deepEqual(readerTransitions.map(([key]) => key), ['fade', 'slide', 'turn', 'pop', 'none']);
   for (const key of [SettingKeys.motionStyle, SettingKeys.readerTransition]) {
     assert.equal(parseSetting(key, '"lazy"'), 'fade');
     assert.equal(parseSetting(key, '"slide"'), 'slide');

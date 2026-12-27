@@ -2,9 +2,16 @@
 
 *Read EPUB, TXT, Markdown and unlocked PDF files offline.*
 
-*Android v1.8.3.* New here? Start with [your first book](#open-your-first-book). Upgrading? Check [storage](#check-storage), [home screen titles](#android-home-screen) and [optional sync](#sync-with-google).
+*Android development version after v1.8.3.* New here? Start with [your first book](#open-your-first-book). Upgrading? Check [storage](#check-storage), [home screen titles](#android-home-screen) and [optional sync](#sync-with-google).
 
 [First book](#open-your-first-book) · [Reading](#reading-flow) · [Notes](#highlights-and-notes) · [Library](#importing-and-organizing-books) · [Backups](#import-history-storage-and-backups) · [Sync](#sync-with-google) · [Themes](#appearance) · [Display](#reading-display) · [Updates](#updating-on-android)
+
+## New in development
+
+- Tap a tab or swipe across the header in **Settings → Appearance**, **Library** or **Reader**. The underline marks the active tab. Settings search opens the matching tab. Use the header when swiping above a slider or theme picker.
+- **Appearance** groups colors and fonts under **Theme**, navigation, language and date formats under **Layout**, and animations under **Motion**.
+- **Library** groups covers and book details under **Layout**, counts and reading progress under **Indicators**, and sorting and home screen options under **Order**.
+- **Reader** groups turns and progress under **Navigation**, text and brightness under **Reading style**, and highlight preferences under **Notes**.
 
 ## Changes in v1.8.3
 
@@ -38,7 +45,7 @@
 ## Changes in v1.8.0
 
 - **TXT and Markdown** · Use the same file picker or folder scan for `.txt` and `.md` files. Save text as UTF-8 or UTF-16 with a byte order mark. TXT keeps the original punctuation. Markdown displays headings, lists, emphasis and web links. Images show their descriptions. A file opens as one chapter with search, bookmarks, highlights and notes. Very large Markdown files (over 1,048,576 UTF-16 units) and files that cannot be formatted open as plain text. Keep the original extension when transferring books between devices. Identical file contents count as a duplicate even if the extension changes. A cover export turns TXT or Markdown into a text-based EPUB. PDF cover changes stay in the library.
-- **Book counts** · Open **Settings → Library → Book counts**. **Library total** counts all books once, even with filters or another category selected. Choose **Always**, **All tab only** or **Never**. **Category counts** can appear on every tab, only on the active tab or nowhere.
+- **Book counts** · Open **Settings → Library → Indicators → Book counts**. **Library total** counts all books once, even with filters or another category selected. Choose **Always**, **All tab only** or **Never**. **Category counts** can appear on every tab, only on the active tab or nowhere.
 - **Search in book** · Loading rows fill the available space below your matches. Try a more specific phrase to reuse the previous search while the panel stays open.
 - **Find a setting** · Tap the magnifying glass at the top right of **Settings**. Try “font size”, “category count” or “backup”. Tap a result to open its section. Back returns to your results. Some options depend on your device, selected layout or account.
 - **Help and updates** · In **Settings → Help**, swipe the questions or tap a page dot to change topics. Tap a question to expand its answer. **Settings → About** groups **Last release notes** with **Check for updates**.
@@ -54,6 +61,10 @@
 3. Open **Library** and tap the cover. Sirum saves your place as you read.
 
 **Read local books in place** is on by default on Android. Keep those files in their original folder. If Android cannot grant lasting access, Sirum saves a private copy. Turn this option off in the review screen or **Settings → Import and storage** to always keep a private copy. The import report shows which was used.
+
+**Find books across the device** · In **Import → Scan device**, tap **Allow device scan**. On Android 11 and later, enable **All files access** for Sirum, then return to Import and tap **Scan device now**. Android grants broad read and write access. Scanning only lists supported files in accessible shared storage, including mounted cards. It skips private app directories. File names and paths stay on your device. Choose what to add, then tap **Add to library**. Device-wide results start unchecked. Switch to **File View** to distinguish similar names.
+
+**Prefer narrower access?** Choose **Manual import** or scan one folder. Android 10 uses these two methods. Android 7–9 can also scan shared storage with read permission. If you disable device access under **Settings → Import and storage → Device scan**, linked files may stop opening. Restore access or import the same files through the picker to reconnect them.
 
 **Importing a whole folder on Android?** Choose **Import → Scan device → Allow access and scan**. Grant access to the folder, review the books and tap **Add to library**. Use **Scan now** to check the folder again.
 
@@ -89,7 +100,7 @@ To mark your place, choose **More → Add bookmark**. Find it again under **Cont
 
 ### Page numbers
 
-Open **Settings → Reader → Progress display** to choose chapter or whole-book numbering and a format such as **1/10** or **Page 1 of 10**. A **~** means some chapters still have estimated page counts at this layout. Progress reaches the end when the last text comes into view. The space below **Next chapter** adds no reading distance.
+Open **Settings → Reader → Navigation → Progress display** to choose chapter or whole-book numbering and a format such as **1/10** or **Page 1 of 10**. A **~** means some chapters still have estimated page counts at this layout. Progress reaches the end when the last text comes into view. The space below **Next chapter** adds no reading distance.
 
 ## Highlights and notes
 
@@ -105,10 +116,10 @@ Open **Settings → Reader → Progress display** to choose chapter or whole-boo
 
 ### Add or change a note
 
-- Choose **Tap to add a note** and start typing. The editor centers above the keyboard. On small Android screens the excerpt may hide to keep the buttons reachable.
+- Choose **Tap to add note** and start typing. The editor centers above the keyboard. On small Android screens the excerpt may hide to keep the buttons reachable.
 - **Save** stores the note with its highlight. **Cancel** discards the edit and returns to the selection.
-- Tap the translucent marker at the right edge of a line to read its note. Tap the colored text to open the toolbar with the note folded. **Note** beside **…** shows or hides it.
-- Tap a saved highlight, then **Edit note** to reopen it. To delete the highlight, tap the circled **×** at the start of the color row. Tap **Undo** to restore both the highlight and its note. Swipe the message sideways to dismiss it.
+- Tap the translucent marker at the right edge of a line to read its note. Tap the colored text to open the toolbar. The note appears in the bottom row using your reading style. **Note** beside **…** shows or hides it. To start folded, turn off **Settings → Reader → Notes → Highlight pop-up → Show notes by default**. Tapping the marker always opens the note.
+- Tap the visible note or **Tap to edit note** to reopen it. To delete the highlight, tap the circled **×** at the start of the color row. Tap **Undo** to restore both the highlight and its note. Swipe the message sideways to dismiss it.
 
 ### Review annotations
 
@@ -120,7 +131,7 @@ In **Contents → Annotations**, highlighted text starts open and notes start fo
 | Show or hide an attached note | **Note** beside **…** |
 | Jump with both parts folded | The chapter title |
 | Edit a note or delete a highlight | **…** beside the chapter |
-| Set what opens by default | **Settings → Reader → Contents panel** |
+| Set what opens by default | **Settings → Reader → Notes → Contents panel** |
 
 ### Look up or share text
 
@@ -153,7 +164,7 @@ To return every book to the current sort, open **View, sort and filter → Refre
 
 ### Android home screen
 
-1. Turn on **Settings → Library → Show book shortcuts and widget titles** if you want titles and cover art visible outside Sirum.
+1. Turn on **Settings → Library → Order → Show book shortcuts and widget titles** if you want titles and cover art visible outside Sirum.
 2. Hold the Sirum app icon on a supported launcher to open one of the first three books in Library order. Each shortcut shows the cover or a letter when artwork is unavailable.
 3. To see them on the home screen, add **Sirum Library** from the Android widget picker. Tap the heading to open Library or tap a book to resume it. The widget shows up to three covers, titles, formats, authors and reading percentages when available. Turn the setting off to remove the shortcuts and hide book details.
 
@@ -258,18 +269,18 @@ Use **Remove cloud data** to delete the online copy. Your devices retain their o
 
 ## Appearance
 
-Open **Settings → Appearance** and choose **System**, **Light**, **Dark** or the **Sepia theme** switch. Swipe across the previews to choose Green, Blue, Dynamic, Cappuccin, Purple, Teal, Rose or Amber. **Dynamic** uses Android 12 or later system colors in a native build and falls back to teal elsewhere. **Pure black dark mode** switches between black and a softer dark background. Pure black also covers the navigation bars, cards, menus, dialogs and reader controls when Dark is active. It preserves your chosen page colors. To make the page black too, select **Black** in the reading themes.
+Open **Settings → Appearance → Theme** and choose **System**, **Light**, **Dark** or the **Sepia theme** switch. Swipe across the previews to choose Green, Blue, Dynamic, Cappuccin, Purple, Teal, Rose or Amber. **Dynamic** uses Android 12 or later system colors in a native build and falls back to teal elsewhere. **Pure black dark mode** switches between black and a softer dark background. Pure black also covers the navigation bars, cards, menus, dialogs and reader controls when Dark is active. It preserves your chosen page colors. To make the page black too, select **Black** in the reading themes.
 
 - **App language** starts in English. Choose Filipino, Español, Français, 简体中文, Português, Deutsch, 日本語 or Bahasa Indonesia to change navigation, settings and common reading controls. Some help, error messages and other text remain in English. Book contents and personal notes stay as written.
 - **Screen transitions** controls opening screens and books. **Slide right** is the default. The new screen enters from the left and slides back to the left on Back. **Slide left** reverses both directions. Tabs move according to their order. You can also select **Fade**, **Zoom** or **None**. Choose **Quick**, **Balanced** or **Relaxed** for the speed.
-- **Settings → Reader → Chapter navigation → Page and chapter turns** offers **Fade**, **Slide with turn**, **Zoom in** and **None**. Slide follows the direction of the turn. Continuous reading keeps its normal vertical scrolling.
+- **Settings → Reader → Navigation → Chapter navigation → Page and chapter turns** offers **Fade**, **Slide with turn**, **Page turn**, **Zoom in** and **None**. Page turn pivots the incoming page from the left or right edge. Slide follows the direction of the turn. Continuous reading keeps its normal vertical scrolling.
 - **Loading animation** in Appearance controls animated placeholders in **Main menu**, **Reader**, **Both** or **Neither**. Choose this separately from transitions. Ready content opens immediately. Older **Lazy loading** choices use Fade. System reduced motion takes priority.
 - **Navigation layout → Auto** uses a side drawer in windows at least 700 logical pixels wide and a bottom bar on smaller screens.
 - **Date format** and **Time format** show samples for Library, History, import and backup timestamps. **System** follows your device.
 
 ## Reading display
 
-Tap **Aa** to adjust the open book. Set defaults in **Settings → Reader → Reading display**.
+Tap **Aa** to adjust the open book. Set defaults in **Settings → Reader → Reading style → Reading display**.
 
 | Control | What it changes |
 | --- | --- |
@@ -287,7 +298,7 @@ Choose a solid, double, wavy, diamond, circle-ended or dashed rule. Adjust the g
 
 ### Brightness and colors
 
-- **Follow device brightness** — Tap the sun marked **A**. A manual level ranges from 1% to 100%. Below 10%, Sirum also dims the page. Leaving the book or switching apps restores device control. **Settings → Reader → Brightness** changes the same preference on this device.
+- **Follow device brightness** — Tap the sun marked **A**. A manual level ranges from 1% to 100%. Below 10%, Sirum also dims the page. Leaving the book or switching apps restores device control. **Settings → Reader → Reading style → Brightness** changes the same preference on this device.
 - **Choose a theme** — Tap a swatch to change page and text colors together. Swipe the row sideways to browse 15 themes, including Blush, Lavender, Forest and Plum. The dots beside **Theme** show which group is visible. Opening the editor brings your selected theme into view. Each **Aa** sample shows the ink and paper together. A checkmark and the theme name show your selection. The **…** button stays at the end of the row while you swipe. The previous default Sepia in Settings is now called **Parchment** and keeps its colors.
 - **Mix your own colors** — Tap **…** beside the swatches. Choose **Page** or **Text** and paste a hex value or use the color field, hue and RGB sliders. The final two optional digits set opacity. For example, `#33669980` is blue at about 50% opacity. Tap **Apply colors** to save both colors or **Cancel** to discard changes.
 
@@ -295,9 +306,9 @@ Choose a solid, double, wavy, diamond, circle-ended or dashed rule. Adjust the g
 
 The status bar follows the reading controls. Highlighting or opening Contents in fullscreen keeps it hidden. Swipe down from the top edge on Android to reveal it briefly.
 
-- **Settings → Appearance → Show scrollbars** controls indicators in the main menu, reader, both or neither. Their colors follow the current theme or reading background.
-- **Settings → Appearance** controls transition timing. Book lists, chapters, search and import history show placeholders while loading. Reduced motion keeps them still and skips the transition.
-- **Settings → Library → Reading progress** shows a badge, a bar, both or neither. Your place is saved in every mode.
+- **Settings → Appearance → Layout → Show scrollbars** controls indicators in the main menu, reader, both or neither. Their colors follow the current theme or reading background.
+- **Settings → Appearance → Motion** controls transition timing. Book lists, chapters, search and import history show placeholders while loading. Reduced motion keeps them still and skips the transition.
+- **Settings → Library → Indicators → Reading progress** shows a badge, a bar, both or neither. Your place is saved in every mode.
 
 ## Chapter turns and images
 
@@ -307,7 +318,7 @@ Tap a cover or illustration to open it over the passage. Pinch or use the zoom b
 
 ## Android notifications
 
-Allow notifications when prompted to see available updates, download progress, import counts, storage checks, sync and backup results. Android groups these alerts by task. In **Settings → About → Notifications**, open Android settings to manage them. Declining permission leaves in-app progress and results available. Keep Sirum running until a batch or download finishes.
+On Android 13 and later, tap **Allow progress and update notifications** during the welcome tour or allow notifications when prompted during a task to see available updates, download progress, import counts, storage checks, sync and backup results. Android groups these alerts by task. In **Settings → About → Notifications**, open Android settings to manage them. Declining permission leaves in-app progress and results available. Keep Sirum running until a batch or download finishes.
 
 ## Updating on Android
 
@@ -320,7 +331,7 @@ Allow notifications when prompted to see available updates, download progress, i
 
 ## Welcome tour
 
-On first launch, tap **Visit** to explore Library, Import, History and Settings. Use **Back** to revisit a stop or **Skip** to return to Library. You can use the main navigation during the tour.
+On first launch, you can opt into progress notifications on the Library step and device scanning on the Import step. Both are optional. Tap **Visit** to explore Library, Import, History and Settings. Use **Back** to revisit a stop or **Skip** to return to Library. You can use the main navigation during the tour.
 
 - Open **Settings → Help** to read this guide offline, replay the tour or find answers to common questions.
 - Tap a sheet’s handle to switch heights or drag it up and down. Drag down from compact height or tap outside to dismiss.

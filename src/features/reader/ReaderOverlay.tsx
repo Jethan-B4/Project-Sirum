@@ -4,7 +4,7 @@ import { ReadingDimmer } from '@/components/ui/ReadingDimmer';
 import React, { createContext, useEffect, useLayoutEffect, useState } from 'react';
 import { Animated, BackHandler, Easing, StyleSheet, View } from 'react-native';
 
-export const ReaderMotion = createContext({ duration: 0, slide: false, pop: false });
+export const ReaderMotion = createContext({ duration: 0, slide: false, pop: false, turn: false });
 
 // Keep the last visible image or linked passage on screen while its backdrop fades.
 const OverlayContents = React.memo(function OverlayContents({ children }: { visible: boolean; children: React.ReactNode }) {
@@ -12,8 +12,8 @@ const OverlayContents = React.memo(function OverlayContents({ children }: { visi
 }, (previous, next) => !next.visible || previous.children === next.children);
 
 /** Keep the surface mounted through dismissal so interrupted transitions reverse in place. */
-export function ReaderOverlay({ visible, inline, onClose, onShow, children }: {
-  visible: boolean; inline?: boolean; onClose(): void; onShow?(): void; children: React.ReactNode;
+export function ReaderOverlay({ visible, inline, search, onClose, onShow, children }: {
+  visible: boolean; inline?: boolean; search?: boolean; onClose(): void; onShow?(): void; children: React.ReactNode;
 }) {
   const { duration } = useMotion();
   const [mounted, setMounted] = useState(visible);
@@ -37,7 +37,7 @@ export function ReaderOverlay({ visible, inline, onClose, onShow, children }: {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => { onClose(); return true; });
     return () => sub.remove();
   }, [inline, visible, onClose]);
-  if (!inline) return <MotionModal visible={visible} onShow={onShow}
+  if (!inline) return <MotionModal search={search} visible={visible} onShow={onShow}
     statusBarTranslucent navigationBarTranslucent supportedOrientations={['portrait', 'landscape']} onRequestClose={onClose}>
     <View style={{ flex: 1 }} accessibilityViewIsModal>
       {children}

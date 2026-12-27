@@ -40,7 +40,7 @@ Android reports rounded values. There were no private original copies. The **50 
 
 ## v1.8.2 signed Android build
 
-**Version code 13** · Original package `com.jethan44.sirum` · [Release notes](./changelog-v1.8.2.md) · [Upgrade instructions](../guide/reader-guide.md#updating-on-android)
+**Version code 13** · Original package `com.jethan44.sirum` · [Reader Guide changes](../guide/reader-guide.md#changes-in-v182) · [Upgrade instructions](../guide/reader-guide.md#updating-on-android)
 
 The single universal APK is **`releases/android/sirum-1.8.2.apk`**. It weighs **46,914,207 bytes**, up 28,729 bytes from v1.8.1. SHA-256 is `9f52f8b315b676d3852be2a2c1cddede25e66014d9f0f21115bf9339dd2e194c`.
 

@@ -519,7 +519,7 @@ export default function LibraryScreen() {
             <ToggleRow label="Always use this choice" value={alwaysUseChoice} onChange={setAlwaysUseChoice} />
 
             <Text style={[styles.modalNote, { color: isDark ? '#70707c' : '#888894' }]}>
-              Note: You can change this choice anytime in Settings → Library.
+              Change this later in Settings → Library → Order.
             </Text>
 
             <View style={styles.modalActions}>

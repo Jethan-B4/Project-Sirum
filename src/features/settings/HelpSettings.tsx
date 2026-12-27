@@ -11,15 +11,15 @@ import { SettingsPage } from './SettingsPage';
 
 const pages = [
   { title: 'Import and files', questions: [
-    ['Which books can I import?', 'Choose a DRM-free EPUB, unlocked PDF, TXT or Markdown (.md) file in Import. Review your selection and tap Add to library. On Android you can also scan a folder.'],
+    ['Which books can I import?', 'Choose a DRM-free EPUB, unlocked PDF, TXT or Markdown (.md) file in Import. Review your selection and tap Add to library. On Android, scan a folder or allow a device scan to find books across shared storage.'],
     ['Why did an import fail?', 'Open Import history below the scan or file picker controls to see the filename, time, outcome and reason. For a cloud file, download a local copy first.'],
     ['How do I read Markdown or plain text?', 'Use UTF-8 or UTF-16 with a byte order mark. Save as .md for formatted headings, lists and emphasis, or .txt to keep the original punctuation. Linked images show their description.'],
     ['Can I search or highlight a PDF?', 'On Android 15 or later, search a PDF with embedded text or choose Aa → Text to select and highlight passages. Aa → Original returns to the printed page. Scans and older Android devices keep the original view and zoom.'],
   ] },
   { title: 'Library and reading', questions: [
     ['How do I organize several books?', 'Hold a book, then tap more entries. Hold a toolbar icon for its description. Add to keeps other categories. Move to replaces them.'],
-    ['How do I hide book counts?', 'Open Settings → Library → Book counts. The Library total counts every book once across categories. Show it on All, always or never. Category counts have a separate setting.'],
-    ['How do I open books from the home screen?', 'Enable Show book shortcuts and widget titles in Settings → Library and add the Sirum Library widget or hold the app icon. The widget shows up to three covers with titles, progress, format and author. Turn it off to hide them.'],
+    ['How do I hide book counts?', 'Open Settings → Library → Indicators → Book counts. The Library total counts every book once across categories. Show it on All, always or never. Category counts have a separate setting.'],
+    ['How do I open books from the home screen?', 'Enable Show book shortcuts and widget titles in Settings → Library → Order and add the Sirum Library widget or hold the app icon. The widget shows up to three covers with titles, progress, format and author. Turn it off to hide them.'],
     ['How do I change the reading layout?', 'Tap the passage, then Aa. Choose Typography or Layout for per-book settings. Settings → Reader controls the defaults.'],
   ] },
   { title: 'Backups and sync', questions: [

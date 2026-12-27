@@ -1,3 +1,4 @@
+import { isLinkedBook } from '@/formats/bookLocation';
 import { useTranslate } from '@/features/settings/useTranslate';
 import { formatBytes } from '@/lib/formatBytes';
 import { useDates } from '@/features/settings/useDates';
@@ -301,7 +302,7 @@ export function BookRow({ book, position, simplified = false, onPress, onLongPre
     : get(SettingKeys.listLength) === 'pages' && book.char_count
     ? '≈ ' + pages.toLocaleString() + ' ' + t(pages === 1 ? 'page' : 'pages')
     : book.chapter_count.toLocaleString() + ' ' + t(book.chapter_count === 1 ? 'chapter' : 'chapters');
-  const details = [length, book.size_bytes ? formatBytes(book.size_bytes) : '', book.local_uri?.startsWith('content:') ? t('Linked') : '']
+  const details = [length, book.size_bytes ? formatBytes(book.size_bytes) : '', isLinkedBook(book.local_uri) ? t('Linked') : '']
     .filter(Boolean).join(' · ');
   const dateInfo = position ? `Last read ${date}` : `Added ${date}`;
   const accessibilityLabel = `${book.title}, by ${authorText}, ${book.format.toUpperCase()} format, ${simplified ? '' : details + ', '} ${progressText}, ${dateInfo}${remoteText}`;

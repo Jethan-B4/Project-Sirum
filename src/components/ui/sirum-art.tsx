@@ -2,6 +2,8 @@ import { Image } from 'expo-image';
 import { useAppTheme } from '@/theme/ThemeProvider';
 
 const illustrations = {
+  reading: require('@/assets/images/onboarding/offline-reading.png'),
+  sync: require('@/assets/images/onboarding/optional-sync.png'),
   library: require('@/assets/images/states/empty-library.png'),
   history: require('@/assets/images/states/empty-history.png'),
   search: require('@/assets/images/states/no-search-results.png'),

@@ -11,6 +11,7 @@ import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
 class TextActionsModule : Module() {
+  private var deviceScan: DeviceBooks.Scan? = null
   private var readerRect: Rect? = null
 
   override fun definition() = ModuleDefinition {
@@ -29,6 +30,28 @@ class TextActionsModule : Module() {
     AsyncFunction("saveBackup") { tree: String, name: String, content: String ->
       BackupFile.save(requireNotNull(appContext.reactContext), Uri.parse(tree), name, content)
     }
+
+    AsyncFunction("deviceAccess") {
+      DeviceBooks.granted(requireNotNull(appContext.reactContext))
+    }
+    AsyncFunction("openDeviceAccess") {
+      if (Build.VERSION.SDK_INT >= 30) {
+        val activity = requireNotNull(appContext.currentActivity)
+        val page = Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+          Uri.parse("package:" + activity.packageName))
+        try { activity.startActivity(page) }
+        catch (_: android.content.ActivityNotFoundException) {
+          activity.startActivity(Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+        }
+      }
+    }.runOnQueue(Queues.MAIN)
+    AsyncFunction("scanDevice") { restart: Boolean ->
+      val context = requireNotNull(appContext.reactContext)
+      check(DeviceBooks.granted(context)) { "Storage permission is required for device scans." }
+      if (restart) deviceScan = DeviceBooks.Scan(context)
+      requireNotNull(deviceScan).next().also { if (it["done"] == true) deviceScan = null }
+    }
+    AsyncFunction("stopDeviceScan") { deviceScan = null }
 
     AsyncFunction("retainBook") { uri: String ->
       BookAccess.retain(requireNotNull(appContext.reactContext), uri)

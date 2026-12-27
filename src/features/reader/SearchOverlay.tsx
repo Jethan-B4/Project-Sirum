@@ -117,7 +117,7 @@ export function SearchOverlay({
   };
 
   return (
-    <ReaderOverlay visible={visible} onClose={onClose}>
+    <ReaderOverlay search visible={visible} onClose={onClose}>
       <View className="flex-1 bg-surface" style={{ paddingTop: insets.top, paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }}>
         {/* Search bar */}
         <View className="flex-row items-center gap-1 px-2 pt-2 pb-2">

@@ -1,3 +1,4 @@
+import { isLinkedBook } from '@/formats/bookLocation';
 import { PagedList } from '@/components/ui/PagedList';
 import { useConfirmation } from '@/components/ui/useConfirmation';
 import { notify, requestNotices } from '@/lib/notifications';
@@ -64,7 +65,7 @@ export function StorageUsage() {
   const usage = report?.usage;
   const { books, retained, olderImports } = useMemo(() => summarizeBooks(report?.rows ?? [], usage), [report, usage]);
   const known = books.filter(book => book.bytes !== null);
-  const linked = books.filter(book => book.local_uri?.startsWith('content:')).length;
+  const linked = books.filter(book => isLinkedBook(book.local_uri)).length;
 
   async function maintain(action: 'compress' | 'clear' | 'link') {
     if (busy) return;
@@ -189,7 +190,7 @@ export function StorageUsage() {
       {!simple && supportsLinks && <Metric label="Linked originals" value={linked + ' / ' + books.length} />}
       {!simple && !!books.length && <OptionGroup title="Storage by book">
         <PagedList items={books} renderItem={book => <Metric key={book.id} label={book.title} value={formatBytes(book.bytes)}
-          detail={book.local_uri?.startsWith('content:') ? 'Linked file / ' + formatBytes(book.size_bytes) : usage?.bookBytes && book.size_bytes !== null ? 'Original · ' + formatBytes(book.size_bytes) : undefined} />} />
+          detail={isLinkedBook(book.local_uri) ? 'Linked file / ' + formatBytes(book.size_bytes) : usage?.bookBytes && book.size_bytes !== null ? 'Original · ' + formatBytes(book.size_bytes) : undefined} />} />
       </OptionGroup>}
     </>}
   </Section>;

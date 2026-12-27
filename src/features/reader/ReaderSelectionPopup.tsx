@@ -1,10 +1,10 @@
 import { RippleButton } from '@/components/ui/RippleButton';
 import { useTranslate } from '@/features/settings/useTranslate';
 import { ThemedScrollView as ScrollView } from '@/components/ui/ThemedScrollView';
-import { useScrollIndicator } from '@/features/settings/SettingsProvider';
+import { useScrollIndicator, useSettings } from '@/features/settings/SettingsProvider';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Dimensions, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
-import Animated, { Easing, FadeIn, LinearTransition, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import { ActivityIndicator, Dimensions, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View, type TextStyle, useWindowDimensions } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,7 +12,8 @@ import { Icon, IconPressable } from '@/components/ui/icon';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { contrastText } from '@/lib/color';
 import { ReaderOverlay } from './ReaderOverlay';
-import { useMotion } from '@/components/ui/useMotion';
+import { usePopupMotion } from '@/components/ui/usePopupMotion';
+import { SettingKeys } from '@/lib/settingsKeys';
 import { SlideReveal } from '@/components/ui/SlideReveal';
 import { NoteDisclosure } from './Disclosure';
 import { SelectionMagnifier } from './SelectionMagnifier';
@@ -28,9 +29,9 @@ const COLORS = [
 ] as const;
 
 export function ReaderSelectionPopup({
-  chapter, fontFamily, text, anchor, start, end, scrolling, layoutRef, onDragEdge, color, underline, note, picking, busy, onClose, onSelectAll, onAction, onColor, onUnderline, onPickEdge, onRemove, onSave,
+  chapter, fontFamily, passageStyle, pageColor, text, anchor, start, end, scrolling, layoutRef, onDragEdge, color, underline, note, picking, busy, onClose, onSelectAll, onAction, onColor, onUnderline, onPickEdge, onRemove, onSave,
 }: {
-  chapter: string; fontFamily?: string;
+  chapter: string; fontFamily?: string; passageStyle: TextStyle; pageColor: string;
   text: string;
   anchor: SelectionAnchor;
   layoutRef: React.RefObject<SelectionLayout>;
@@ -56,36 +57,28 @@ export function ReaderSelectionPopup({
   const t = useTranslate();
   const { accent, colors } = useAppTheme();
   const { height, width } = useWindowDimensions();
-  const { duration } = useMotion();
+  const { get } = useSettings();
   const [more, setMoreOpen] = useState(false);
   const [morph, setMorph] = useState(false);
-  const transitions = React.useMemo(() => {
-    if (!duration) return;
-    return {
-      layout: LinearTransition.duration(Math.round(duration * 0.85)).easing(Easing.inOut(Easing.cubic)),
-      reveal: FadeIn.withInitialValues({ opacity: 0.4 }).duration(Math.round(duration * 0.68)),
-    };
-  }, [duration]);
+  const transitions = usePopupMotion();
   function setMore(open: boolean) {
     setMorph(true);
     setMoreOpen(open);
   }
-  const [apps, setApps] = useState<SelectionApp[]>([]);
-  const [canSpeak, setCanSpeak] = useState(false);
+  // Resolve optional handlers together so the card doesn't resize after each native response.
+  const [actions, setActions] = useState<{ term: string; apps: SelectionApp[]; canSpeak: boolean }>();
+  const term = more && Platform.OS === 'ios' ? text.trim() : '';
   useEffect(() => {
-    if (!more) return;
+    if (!more || actions?.term === term) return;
     let active = true;
-    void selectionApps(text.trim()).then(list => { if (active) setApps(list); })
-      .catch(() => { if (active) setApps([]); });
+    void Promise.all([
+      selectionApps(term).catch(() => []),
+      getAvailableVoicesAsync().then(voices => voices.length > 0).catch(() => false),
+    ]).then(([apps, canSpeak]) => {
+      if (active) setActions({ term, apps, canSpeak });
+    });
     return () => { active = false; };
-  }, [more, text]);
-  useEffect(() => {
-    if (!more) return;
-    let active = true;
-    void getAvailableVoicesAsync().then(voices => { if (active) setCanSpeak(voices.length > 0); })
-      .catch(() => { if (active) setCanSpeak(false); });
-    return () => { active = false; };
-  }, [more]);
+  }, [more, term, actions]);
   const [draftNote, setDraftNote] = useState(note);
   const [editingNote, setEditingNote] = useState(false);
   const noteInput = useRef<React.ComponentRef<typeof TextInput>>(null);
@@ -117,7 +110,16 @@ export function ReaderSelectionPopup({
     if (picking || editingNote) return;
     const layout = layoutRef.current;
     let frame: number | undefined;
-    const measure = () => { frame = undefined; setLines(layout.readLines?.() ?? []); };
+    const measure = () => {
+      frame = undefined;
+      const next = layout.readLines?.() ?? [];
+      // Native text layout can report the same lines on several consecutive frames.
+      setLines(old => old.length === next.length && old.every((line, i) => {
+        const row = next[i];
+        return line.offset === row.offset && line.length === row.length && line.prefix === row.prefix &&
+          line.width === row.width && line.height === row.height && line.x === row.x && line.y === row.y;
+      }) ? old : next);
+    };
     layout.onChange = () => { frame ??= requestAnimationFrame(measure); };
     measure();
     layout.onChange();
@@ -132,8 +134,7 @@ export function ReaderSelectionPopup({
   const measured = React.useMemo(() => widths.size ? lines.map(line => measuredLine(line, chapter, widths)) : lines, [lines, widths, chapter]);
   const points = selectionEndpoints(measured, start, end);
   const [lens, setLens] = useState<{ offset: number; anchor: SelectionAnchor }>();
-  const [showExcerpt, setShowExcerpt] = useState(true);
-  const [showNote, setShowNote] = useState(!!anchor.openNote);
+  const [showNote, setShowNote] = useState(() => !!anchor.openNote || get(SettingKeys.popupNotes));
   const [swapped, setSwapped] = useState(false);
   function drag(handle: RangeEdge, fixed: number, x: number, y: number) {
     let closest: SelectionLine | undefined;
@@ -159,11 +160,11 @@ export function ReaderSelectionPopup({
   const below = Math.max(minTop, (points.end?.bottom ?? anchor.y) + 24);
   const roomAbove = above - minTop;
   const roomBelow = bottom - below;
-  const pinAbove = roomAbove >= 272 || roomAbove > roomBelow;
+  const pinAbove = roomAbove >= 222 || roomAbove > roomBelow;
   const room = pinAbove ? roomAbove : roomBelow;
-  const placement = room < 214 ? { top: minTop, maxHeight: Math.max(1, bottom - minTop) }
+  const placement = room < 184 ? { top: minTop, maxHeight: Math.max(1, bottom - minTop) }
     : pinAbove ? { bottom: availableHeight - above, maxHeight: roomAbove } : { top: below, maxHeight: roomBelow };
-  const popupWidth = Math.min(more ? 208 : 350, width - insets.left - insets.right - 16);
+  const popupWidth = Math.min(more ? 208 : 322, width - insets.left - insets.right - 16);
   const center = (points.start && points.end) ? (points.start.x + points.end.x) / 2 : anchor.x;
   const left = Math.max(insets.left + 8, Math.min(center - popupWidth / 2, width - insets.right - 8 - popupWidth));
 
@@ -173,7 +174,7 @@ export function ReaderSelectionPopup({
         accessibilityViewIsModal className="flex-1 justify-center bg-black/55" style={{ maxHeight: noteHeight, paddingHorizontal: 24,
           paddingTop: insets.top, paddingBottom: noteHeight === undefined ? insets.bottom : 0 }}>
         <Pressable accessibilityLabel="Cancel note" onPress={cancel} style={StyleSheet.absoluteFill} />
-        <View className="w-full max-w-[480px] self-center rounded-xl border border-line bg-surface-2" style={{ maxHeight: '100%', padding: compactNote ? 6 : 16 }}>
+        <Animated.View entering={transitions?.enter} className="w-full max-w-[480px] self-center rounded-xl border border-line bg-surface-2" style={{ maxHeight: '100%', padding: compactNote ? 6 : 16 }}>
           <ScrollView showsVerticalScrollIndicator={showScrollbar} keyboardShouldPersistTaps="handled" bounces={false}>
             <Text accessibilityRole="header" className="font-ui text-lg font-semibold text-tx">{t('Notes')}</Text>
             {!compactNote && <Text numberOfLines={2} className="mt-1 font-ui text-sm text-mu">{text.slice(0, 240)}</Text>}
@@ -190,7 +191,7 @@ export function ReaderSelectionPopup({
                 {busy ? <ActivityIndicator color={accent.hex} /> : <Text className="font-ui font-semibold text-accent">{t('Save')}</Text>}
               </RippleButton>
             </View>
-        </View>
+        </Animated.View>
       </KeyboardAvoidingView>
     </ReaderOverlay>;
 
@@ -224,6 +225,7 @@ export function ReaderSelectionPopup({
     </View>
   </ReaderOverlay>;
 
+  const noteHint = t(note ? 'Tap to edit note' : 'Tap to add note');
   const hideToolbar = dragging || scrolling || (lines.length > 0 && !lines.some(line => line.offset < end && line.offset + line.length > start));
   return (
     <>{noteEditor}<ReaderOverlay inline visible={!editingNote} onClose={more ? () => setMore(false) : onClose}>
@@ -247,9 +249,10 @@ export function ReaderSelectionPopup({
               opposite={edge === 'start' ? end - 1 : start}
               onDrag={(pivot, x, y) => drag(handle, pivot, x, y)} onDragging={active => { setDragging(active); if (!active) setLens(undefined); }} />;
           })}
-          <Animated.View layout={morph ? transitions?.layout : undefined} accessibilityViewIsModal={!hideToolbar} accessibilityElementsHidden={hideToolbar} importantForAccessibility={hideToolbar ? "no-hide-descendants" : "auto"} pointerEvents={busy || hideToolbar ? 'none' : 'auto'}
+          <Animated.View entering={transitions?.enter} layout={morph ? transitions?.layout : undefined} accessibilityViewIsModal={!hideToolbar} accessibilityElementsHidden={hideToolbar} importantForAccessibility={hideToolbar ? "no-hide-descendants" : "auto"} pointerEvents={busy || hideToolbar ? 'none' : 'auto'}
             className="absolute overflow-hidden rounded-xl border border-line bg-surface-2 shadow-lg"
             style={{ ...placement, left, opacity: hideToolbar ? 0 : 1, width: popupWidth,
+              transformOrigin: [Math.max(0, Math.min(popupWidth, anchor.x - left)), pinAbove ? '100%' : '0%', 0],
               maxHeight: more ? Math.min(placement.maxHeight, 272) : placement.maxHeight }}>
             <Animated.View key={String(more)} entering={morph ? transitions?.reveal : undefined} style={{ flexShrink: 1 }}>
             {more && <View className="flex-row items-center border-b border-line">
@@ -259,12 +262,11 @@ export function ReaderSelectionPopup({
             </View>}
             <ScrollView showsVerticalScrollIndicator={showScrollbar} keyboardShouldPersistTaps="handled" bounces={false}>
               {more ? <View>
-                <Action label={t(showExcerpt ? 'Hide highlight' : 'Show highlight')} onPress={() => { setShowExcerpt(value => !value); setMore(false); }} />
                 <Action label={t('Select all')} onPress={() => { setMore(false); onSelectAll(); }} />
-                {apps.map(app => <Action key={'className' in app ? app.kind + app.packageName + app.className : app.kind}
+                {actions?.apps.map(app => <Action key={'className' in app ? app.kind + app.packageName + app.className : app.kind}
                   label={('actionLabel' in app && app.actionLabel) || app.label}
                   detail={'providerLabel' in app ? app.providerLabel : undefined} onPress={() => onAction(app)} />)}
-                {canSpeak && <Action label={t(speech.speaking ? 'Stop reading' : 'Read aloud')} onPress={speech.toggle} />}
+                {actions?.canSpeak && <Action label={t(speech.speaking ? 'Stop reading' : 'Read aloud')} onPress={speech.toggle} />}
                 <Action label={t('More apps')} onPress={() => onAction('share')} />
                 {onRemove && <Action label={t('Remove highlight')} onPress={onRemove} />}
               </View> : <>
@@ -280,17 +282,12 @@ export function ReaderSelectionPopup({
                   <Icon name="ellipsis-vertical" size={20} tone="muted" />
                 </IconPressable>
               </View>
-              {!!note && <SlideReveal expanded={showNote}>
-                <Text className="mx-3 my-2 border-l-2 pl-2 font-ui text-tx text-[14px]" style={{ borderLeftColor: color }}>{note}</Text>
-              </SlideReveal>}
-              {showExcerpt && <Text numberOfLines={3} className="px-3 py-1 font-ui text-mu text-[13px]"
-                style={{ textDecorationLine: underline ? 'underline' : 'none' }}>{text.slice(0, 320)}</Text>}
-              <View className="flex-row items-center px-1">
+              <View className="flex-row items-stretch">
                 <Action label={t('Copy')} onPress={() => onAction('copy')} />
                 <Action label={t('Share')} onPress={() => onAction('share')} />
                 <Action label={t('Search')} onPress={() => onAction('search')} />
               </View>
-              <View className="flex-row items-center border-t border-line px-1">
+              <View className="flex-row items-center border-t border-line">
                 <ScrollView horizontal nestedScrollEnabled accessibilityLabel="Highlight color" keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false}
                   style={{ flex: 1 }} contentContainerStyle={{ alignItems: 'center' }}>
                   {onRemove && <IconPressable accessibilityRole="button" accessibilityLabel="Remove highlight" disabled={busy}
@@ -315,13 +312,17 @@ export function ReaderSelectionPopup({
                   <View style={{ height: underline ? 3 : 1, width: 18, backgroundColor: underline ? color : colors.mu }} />
                 </IconPressable>
               </View>
-              <View className="flex-row items-center border-t border-line px-3">
-                <RippleButton accessibilityRole="button" accessibilityLabel={t(note ? 'Edit note' : 'Tap to add a note')}
-                  onPress={() => setEditingNote(true)} className="min-h-11 flex-1 justify-center">
-                  <Text numberOfLines={1} className="font-ui text-mu text-[14px]">{t(note ? 'Edit note' : 'Tap to add a note')}</Text>
+              <View className="flex-row items-stretch border-t border-line">
+                <RippleButton accessibilityRole="button" accessibilityLabel={note && showNote ? t('Edit note') + ', ' + note : noteHint}
+                  onPress={() => setEditingNote(true)} className="min-h-11 flex-1 justify-center px-3">
+                  {!!note && <SlideReveal expanded={showNote}>
+                    <Text className="my-2 rounded-lg border-l-2 p-2"
+                      style={[passageStyle, { backgroundColor: pageColor, borderLeftColor: color }]}>{note}</Text>
+                  </SlideReveal>}
+                  {(!note || !showNote) && <Text className="font-ui text-mu text-[14px]">{noteHint}</Text>}
                 </RippleButton>
                 <RippleButton accessibilityRole="button" accessibilityLabel="Save highlight" disabled={busy}
-                  className="ml-2 min-h-11 justify-center px-2" onPress={() => onSave(note)}>
+                  className="min-h-11 justify-center px-4" onPress={() => onSave(note)}>
                   {busy ? <ActivityIndicator size="small" color={accent.hex} /> :
                     <Text className="font-ui font-semibold text-[14px]" style={{ color: accent.hex }}>{t('Save')}</Text>}
                 </RippleButton>

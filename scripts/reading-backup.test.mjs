@@ -71,6 +71,9 @@ test('loading and screen choices stay in folder backups and legacy lazy transiti
     const change = (key, value) => parseSnapshot(JSON.stringify({ ...backup, preferences: [{ key, value: JSON.stringify(value) }] }));
     assert.doesNotThrow(() => change('device.motionStyle', 'lazy'));
     assert.throws(() => change('reader.transition', 'fromLeft'));
+    assert.doesNotThrow(() => change('reader.transition', 'turn'));
+    assert.doesNotThrow(() => change('reader.popupNotes', false));
+    assert.throws(() => change('reader.popupNotes', 'true'));
     assert.throws(() => change('device.loadingAnimation', 'lazy'));
   } finally { tx.db.close(); }
 });

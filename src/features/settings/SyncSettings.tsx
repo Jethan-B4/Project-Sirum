@@ -1,3 +1,4 @@
+import { SirumIllustration } from '@/components/ui/sirum-art';
 import { useConfirmation } from '@/components/ui/useConfirmation';
 import { useTranslate } from '@/features/settings/useTranslate';
 import { useDates } from '@/features/settings/useDates';
@@ -59,6 +60,7 @@ function AccountSync() {
   return <SettingsPage title="Sync">
     <Section title="Account" description={session ? t('Signed in as') + ' ' + (session.user.email ?? 'a Google user') :
       'Reading offline needs no account. Signing in alone does not upload your library.'}>
+      {!user && <View className="items-center pb-2"><SirumIllustration name="sync" size={96} /></View>}
       {user ? <PrimaryButton label="Sign out on this device" ghost disabled={busy}
         onPress={() => confirm('Sign out?', 'Your library stays on this device. Sign in again to sync.', 'Sign out',
           () => void run(signOut, 'Could not sign out. Please try again.'))} /> :

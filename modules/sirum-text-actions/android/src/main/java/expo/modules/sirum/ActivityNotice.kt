@@ -32,7 +32,7 @@ internal object ActivityNotice {
     } else Notification.Builder(context).setPriority(Notification.PRIORITY_LOW)
     val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
     launch.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-    builder.setSmallIcon(R.drawable.sirum_notice).setContentTitle(title).setContentText(body)
+    builder.setSmallIcon(R.drawable.sirum_mark).setContentTitle(title).setContentText(body)
       .setStyle(Notification.BigTextStyle().bigText(body))
       .setOnlyAlertOnce(true).setOngoing(progress != null).setAutoCancel(progress == null)
       .setContentIntent(PendingIntent.getActivity(context, id, launch, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))

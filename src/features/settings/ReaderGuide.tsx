@@ -1,3 +1,4 @@
+import { SirumIllustration, SirumWordmark } from '@/components/ui/sirum-art';
 import Constants from 'expo-constants';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useRef, useState, type ComponentRef } from 'react';
@@ -11,6 +12,8 @@ import { guideIndex, searchGuide } from './guideSearch';
 import { useScrollIndicator } from './SettingsProvider';
 import { useTranslate } from './useTranslate';
 
+const ART_HEIGHT = 92;
+
 export default function ReaderGuide() {
   const t = useTranslate();
   const scroll = useRef<ComponentRef<typeof ThemedScrollView>>(null);
@@ -23,7 +26,7 @@ export default function ReaderGuide() {
   const results = useMemo(() => searchGuide(guide.entries, query), [guide, query]);
   const jump = useCallback((index?: number) => {
     const y = index === undefined ? undefined : positions.current.get(index);
-    if (y !== undefined) scroll.current?.scrollTo({ y, animated: false });
+    if (y !== undefined) scroll.current?.scrollTo({ y: y + ART_HEIGHT, animated: false });
   }, []);
   const content = useMemo(() => <MarkdownBlocks tokens={guide.tokens}
     onBlock={(index, y) => positions.current.set(index, y)}
@@ -49,6 +52,9 @@ export default function ReaderGuide() {
         importantForAccessibility={showingResults ? 'no-hide-descendants' : 'auto'}>
         <ThemedScrollView ref={scroll} showsVerticalScrollIndicator={showScrollbar}
           contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 }}>
+          <View className="flex-row items-center justify-center gap-3" style={{ height: ART_HEIGHT }}>
+            <SirumIllustration name="reading" size={84} /><SirumWordmark />
+          </View>
           {content}
         </ThemedScrollView>
       </View>

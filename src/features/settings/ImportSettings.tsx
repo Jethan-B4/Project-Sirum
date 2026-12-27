@@ -1,3 +1,4 @@
+import { DeviceAccess, supportsDeviceScan } from '../library/DeviceAccess';
 import { useForgetScanFolder } from '@/features/library/LibraryActions';
 import * as FileSystem from 'expo-file-system/legacy';
 import { useFocusEffect } from 'expo-router';
@@ -44,7 +45,7 @@ export default function ImportSettings() {
   const revokeAccess = useCallback(async () => {
     await AsyncStorage.removeItem(SCAN_URI_KEY);
     setScanUri(null);
-    toast('Storage access revoked');
+    toast('Scan folder forgotten');
   }, [toast]);
 
   return (
@@ -63,16 +64,17 @@ export default function ImportSettings() {
           <LinkBooksOption />
         </Section>
       )}
+      {supportsDeviceScan && <Section title="Device scan"><DeviceAccess /></Section>}
       <Section
         title="Storage access"
         description={
           scanSupported
-            ? scanUri ? 'Book scans use ' + folderName(scanUri) + '.' : 'Choose a folder for book scans.'
+            ? scanUri ? 'Folder scans use ' + folderName(scanUri) + '.' : 'Choose a folder for book scans.'
             : 'iOS has no folder scan, so use manual import.'
         }>
         {scanSupported ? (
           <PrimaryButton
-            label={scanUri ? 'Revoke access' : 'Allow storage access'}
+            label={scanUri ? 'Forget folder' : 'Allow storage access'}
             ghost={!!scanUri}
             onPress={scanUri ? () => forgetScanFolder(revokeAccess) : requestAccess}
           />

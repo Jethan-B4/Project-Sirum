@@ -9,6 +9,8 @@ import React, { useCallback, useState } from 'react';
 import { BackHandler, Keyboard, Platform, Text, TextInput, View } from 'react-native';
 
 import { AppBar, Screen } from '@/components/chrome/app-bar';
+import { supportsDeviceScan } from '../library/DeviceAccess';
+import { settingsTabs, tabForSection } from './settingsTabs';
 import { findSettings } from './settingsSearch';
 import { Icon, IconButton, type IconName } from '@/components/ui/icon';
 import { useScrollIndicator, useSettings } from './SettingsProvider';
@@ -42,7 +44,8 @@ export default function SettingsHubScreen() {
 
   const [query, setQuery] = useState<string | null>(null);
   const searching = query !== null;
-  const results = findSettings(query ?? '', Platform.OS, t);
+  const results = findSettings(query ?? '', Platform.OS, t)
+    .filter(hit => supportsDeviceScan || hit.section !== 'Device scan');
   useFocusEffect(useCallback(() => {
     if (!searching) return;
     const back = BackHandler.addEventListener('hardwareBackPress', () => { setQuery(null); return true; });
@@ -67,7 +70,9 @@ export default function SettingsHubScreen() {
           </Text>
           {results.map(({ title, page, section, group }) => {
             const category = CATEGORIES.find(item => item.title === page)!;
-            const path = [page, section, group].filter((label, i, labels): label is string =>
+            const tabs = settingsTabs[page];
+            const tab = tabs?.[tabForSection(tabs, section)].label;
+            const path = [page, tab, section, group].filter((label, i, labels): label is string =>
               !!label && label !== title && labels.indexOf(label) === i);
             return <RippleButton key={page + '/' + title} accessibilityRole="button"
               className="flex-row items-center gap-4 px-2 py-3.5 border-b border-line"

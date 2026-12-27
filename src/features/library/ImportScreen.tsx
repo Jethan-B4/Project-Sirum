@@ -1,3 +1,5 @@
+import { access } from './bookAccess';
+import { DeviceAccess, supportsDeviceScan } from './DeviceAccess';
 import { useForgetScanFolder } from '@/features/library/LibraryActions';
 import { useTranslate } from '@/features/settings/useTranslate';
 import { notify, requestNotices } from '@/lib/notifications';
@@ -167,7 +169,42 @@ export default function ImportScreen() {
       await AsyncStorage.removeItem(SCAN_URI_KEY);
       setScanUri(null);
       setScan(null);
-      toast('Storage access revoked');
+      toast('Scan folder forgotten');
+    });
+  }
+
+  async function scanDevice() {
+    await perform('Scanning device…', async () => {
+      if (!access?.scanDevice) return;
+      const ticket = reviewGeneration.current;
+      setRun(null);
+      await requestNotices();
+      const files: ScanState['files'] = [];
+      notify('import', 'Scanning device', 'Looking for books…', -1);
+      try {
+        let first = true;
+        while (ticket === reviewGeneration.current) {
+          const batch = await access.scanDevice(first);
+          first = false;
+          if (ticket !== reviewGeneration.current) break;
+          for (const file of batch.files) files.push({ ...file, selected: false, reviewId: String(files.length) });
+          if (batch.done) {
+            setReviewMethod('scan');
+            setScan({ files, errors: batch.skipped ? [batch.skipped + ' folders could not be read.'] : [] });
+            notify('import', 'Scan finished', files.length + ' files found. Review them in Import.');
+            return;
+          }
+          const status = files.length + ' files found';
+          setActivity('Scanning device · ' + status);
+          notify('import', 'Scanning device', status, -1);
+        }
+        notify('import', '', '');
+      } catch {
+        notify('import', 'Scan stopped', 'Check device access in Settings.');
+        throw new Error('Check device access or choose a folder instead.');
+      } finally {
+        await access.stopDeviceScan?.().catch(() => {});
+      }
     });
   }
 
@@ -411,7 +448,7 @@ export default function ImportScreen() {
               }
               ListEmptyComponent={
                 <Text className="font-ui text-mu p-4">
-                  No supported books found in this folder.
+                  No supported books found.
                 </Text>
               }
               renderItem={({ item, index }) => (
@@ -504,24 +541,29 @@ export default function ImportScreen() {
         ) : (
           <ScrollView showsVerticalScrollIndicator={showScrollbar} style={{ flex: 1 }}>
             {effectiveTab === 'scan' ? (
-              <Section
-                title={scanUri ? 'Scan folder' : 'Choose a folder'}
-                description="Scan a folder for EPUB, PDF, TXT and Markdown (.md) files."
-              >
-                <PrimaryButton
-                  label={scanUri ? 'Scan now' : 'Allow access and scan'}
-                  onPress={runScan}
-                  disabled={busy}
-                />
-                {scanUri && (
+              <>
+                {supportsDeviceScan && <Section title="Shared storage" description="Find EPUB, PDF, TXT and Markdown files across mounted volumes. Select which files to import.">
+                  <DeviceAccess disabled={busy} onScan={scanDevice} />
+                </Section>}
+                <Section
+                  title={scanUri ? 'Scan folder' : 'Choose a folder'}
+                  description="Scan a folder for EPUB, PDF, TXT and Markdown (.md) files."
+                >
                   <PrimaryButton
-                    label="Revoke access"
-                    ghost
-                    onPress={() => forgetScanFolder(revokeAccess)}
+                    label={scanUri ? 'Scan now' : 'Allow access and scan'}
+                    onPress={runScan}
                     disabled={busy}
                   />
-                )}
-              </Section>
+                  {scanUri && (
+                    <PrimaryButton
+                      label="Forget folder"
+                      ghost
+                      onPress={() => forgetScanFolder(revokeAccess)}
+                      disabled={busy}
+                    />
+                  )}
+                </Section>
+              </>
             ) : (
               <Section title="Choose files" description="Import from the system file picker.">
                 <PrimaryButton label="Choose files" onPress={pickFiles} disabled={busy} />

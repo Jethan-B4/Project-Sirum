@@ -1,6 +1,24 @@
 # Sirum development progress
 
-*Last updated December 26, 2026* · [Development plan](./offline-reader-dev-plan.md) · [Reader Guide](../guide/reader-guide.md)
+*Last updated December 27, 2026* · [Development plan](./offline-reader-dev-plan.md) · [Reader Guide](../guide/reader-guide.md)
+
+## Development after v1.8.3
+
+This patch changes the development app. The signed v1.8.3 APK and its release notes remain unchanged. No dependency or database migration was added.
+
+- Highlight actions grow from the selection and use the edges of the card for touch feedback. The selection stays visible in the book. Saved notes use passage styling in the edit row. The new **Reader → Notes** preference starts on and works independently of Contents. A direct marker tap always reveals its note.
+- The Aa editor morphs between its main, typography and layout pages. Dropdowns, link previews and reader menus use the same entrance timing. Search grows from the toolbar and reverses on exit. **Reader → Navigation → Page turn** pivots around the edge in the direction of travel. Scrolled chapter previews follow the finger. Continuous flow stays vertical.
+- Shared animation builders use [Reanimated layout transitions](https://docs.swmansion.com/react-native-reanimated/docs/layout-animations/layout-transitions/) and [transform origins](https://reactnative.dev/docs/transforms). Folds and Android scrollbar fades run on the UI thread. Repeated line measurements and native action lookups no longer force the same work on each menu switch. Reduced motion skips the new movement.
+- Appearance, Library and Reader each have three tabs. Swipe across the title or tab row even when a slider or theme carousel needs horizontal gestures in the body. Search results include the tab and open the matching section. Reader Guide and Sync use the offline reading and optional sync illustrations. Android notifications use Sirum’s monochrome mark.
+- The Android welcome tour offers optional [notification permission](https://developer.android.com/develop/ui/compose/notifications/notification-permission) and points to device scan setup in Import. Following the [runtime permission guidance](https://developer.android.com/training/permissions/requesting), users can skip either. Android 11+ opens [All files access](https://developer.android.com/training/data-storage/manage-all-files) for the GitHub app. This grants broad read and write capabilities. The scan only enumerates readable shared files. Android 7–9 use read permission. Android 10 retains [folder and file picking](https://developer.android.com/training/data-storage/shared/documents). See [packaging considerations](./building-and-packaging.md#during-development) before considering Google Play.
+- Native enumeration yields at most 200 matches per batch, skips symlinks, Android/data and Android/obb, and stops on leaving Import. Device results start unchecked. The folder picker and manual importer stay available. Linked shared originals are checked against their stored digest on open. Regrant access or reimport matching files after a permission change.
+- The new note preference and turn style are portable. Update clients together when using backups or sync because older builds can reject unfamiliar settings.
+
+### Development checks
+
+TypeScript, Expo lint, 147 Node tests, six SQLite migrations and local documentation links. A local debug build on a disposable API 37 x86_64 emulator exercised permission setup, returning without granting storage, scanning Documents and Downloads, selecting and linking EPUB, PDF, TXT and Markdown, and the branded Android notification. Checked tab swipes on all three pages, search routing to the note toggle, creating and reopening a highlight, folding and revealing the note, the marker override, More and Back, Aa subpages, reader search (85 results), a chapter turn mid-drag and after release, reduced motion and guide artwork. The updated guide body is checked against Expo config separately. The debug install was built before the final documentation edits.
+
+Physical devices, removable media, older Android versions, iOS, live sync, TalkBack and frame-time profiling remain unverified. No release build was requested.
 
 ## v1.8.3 Android release
 
@@ -31,7 +49,7 @@
 
 ## v1.8.2 Android release
 
-**Android code 13** · [Release notes](./changelog-v1.8.2.md) · [APK, checksum and verification](./android-releases.md#v182-signed-android-build) · [Upgrade guide](../guide/reader-guide.md#updating-on-android)
+**Android code 13** · [Reader Guide changes](../guide/reader-guide.md#changes-in-v182) · [APK, checksum and verification](./android-releases.md#v182-signed-android-build) · [Upgrade guide](../guide/reader-guide.md#updating-on-android)
 
 - The two patches below cover highlights, the offline guide, cloud sync, storage reports, chapter turns and the Android widget. The package ID, backup format and database schema stay the same.
 - Restore now compares preferences after translating book IDs. A regression test with 160 per-book settings and one layout preference took three SQL writes. Restoring again made no setting writes and preserved timestamps and pending changes.

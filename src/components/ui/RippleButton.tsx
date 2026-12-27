@@ -22,7 +22,7 @@ export function RippleButton({ circle = false, rippleColor, className, children,
   useEffect(() => {
     if (!wave || reduced) return;
     const grow = Animated.timing(wave.spread, { toValue: 1, duration: circle ? 180 : 260,
-      easing: Easing.out(Easing.cubic), useNativeDriver: true });
+      easing: Easing.out(Easing.cubic), useNativeDriver: true, isInteraction: false });
     grow.start();
     return () => grow.stop();
   }, [wave, circle, reduced]);
@@ -47,7 +47,7 @@ export function RippleButton({ circle = false, rippleColor, className, children,
       active.current = null;
       if (reduced) setWave(null);
       else if (released) {
-        Animated.timing(released.opacity, { toValue: 0, duration: 165, useNativeDriver: true })
+        Animated.timing(released.opacity, { toValue: 0, duration: 165, useNativeDriver: true, isInteraction: false })
           .start(() => setWave(current => current === released ? null : current));
       }
       onPressOut?.(event);

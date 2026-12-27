@@ -1,3 +1,4 @@
+import { isLinkedBook } from '@/formats/bookLocation';
 import { importPdf, pdfPageCount, renderPdfPage } from '@/formats/pdf';
 import { importTxt } from '@/formats/txt/importTxt';
 import { queueImportWrite, commitImport } from './importWriter';
@@ -374,7 +375,7 @@ async function runImport(picked: PickedFile, stage?: (label: string) => void): P
   try {
     const db = await getDb();
     if (format === 'epub' && picked.size != null) assertArchiveCompressedSize(picked.size);
-    linked = !!(picked.link && picked.uri.startsWith('content:') &&
+    linked = !!(picked.link && isLinkedBook(picked.uri) &&
       await access?.retainBook?.(picked.uri).catch(() => false));
     // A provider can grant persistent access to a non-seekable pipe.
     let pdfPages: number | undefined;
@@ -401,8 +402,8 @@ async function runImport(picked: PickedFile, stage?: (label: string) => void): P
       // Restore access after a move, without replacing the book ID or changing any annotation.
       const previous = existing.local_uri;
       let kept = previous;
-      const lostPrivate = previous && previous.startsWith('file:') && !new File(previous).exists;
-      if ((!previous || lostPrivate || previous.startsWith('content:')) && previous !== originalUri) {
+      const lostPrivate = previous && !isLinkedBook(previous) && previous.startsWith('file:') && !new File(previous).exists;
+      if ((!previous || lostPrivate || isLinkedBook(previous)) && previous !== originalUri) {
         await FileSystem.makeDirectoryAsync(FileSystem.documentDirectory + 'books/' + existing.id, { intermediates: true });
         kept = linked ? originalUri : FileSystem.documentDirectory + 'books/' + existing.id + '/original.' + ext;
         if (!linked) await stageFile(originalUri, kept);
@@ -413,7 +414,7 @@ async function runImport(picked: PickedFile, stage?: (label: string) => void): P
       if (format === 'epub') await repairCover(existing, originalUri, bookDir).catch(() => {});
       await cleanup(bookDir);
       return active ? { status: 'duplicate', title: existing.title, documentId: existing.id }
-        : { status: 'added', title: existing.title, linked: !!kept?.startsWith('content:') };
+        : { status: 'added', title: existing.title, linked: isLinkedBook(kept) };
     }
 
     stage?.('Indexing book details');

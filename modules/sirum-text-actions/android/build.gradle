@@ -7,3 +7,13 @@ version = '1.0.0'
 android {
   namespace 'expo.modules.sirum'
 }
+
+// Reuse the transparent brand mask for both service and result notifications.
+def noticeResources = layout.buildDirectory.dir('generated/sirumNotice/res')
+def copyNotice = tasks.register('copySirumNotice', Copy) {
+  from('../../../assets/images/brand/logo-monochrome.png')
+  into(noticeResources.map { it.dir('drawable-nodpi') })
+  rename { 'sirum_mark.png' }
+}
+android.sourceSets.main.res.srcDir(noticeResources.get().asFile)
+tasks.named('preBuild').configure { dependsOn(copyNotice) }

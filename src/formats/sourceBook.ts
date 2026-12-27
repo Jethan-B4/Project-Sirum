@@ -1,3 +1,4 @@
+import { isLinkedBook } from '@/formats/bookLocation';
 import { File } from 'expo-file-system';
 import * as FS from 'expo-file-system/legacy';
 import { strFromU8 } from 'fflate';
@@ -51,7 +52,7 @@ export function sourceBook(doc: Pick<DocumentRow, 'local_uri' | 'id' | 'format' 
   const recent: string[][] = [];
   const cached = new Map<string, number>();
   async function verify() {
-    if (uri.startsWith('content:') && await new File(uri).digest('SHA-256') !== doc.content_hash) {
+    if (isLinkedBook(uri) && await new File(uri).digest('SHA-256') !== doc.content_hash) {
       throw new Error('The linked book changed. Import it again.');
     }
   }

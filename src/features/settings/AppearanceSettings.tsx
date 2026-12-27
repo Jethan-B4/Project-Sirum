@@ -18,7 +18,7 @@ export default function AppearanceSettings() {
       <Section title="App language">
         <SegmentedControl options={languages} value={get(SettingKeys.language)} onChange={v => set(SettingKeys.language, v)} />
       </Section>
-      <ThemeOptions />
+      <ThemeOptions title="Theme" />
       <Section title="Navigation layout" description="Auto uses the side drawer on wide screens.">
         <SegmentedControl options={[[ 'auto','Auto'], ['bottom','Bottom bar'], ['side','Side drawer']]}
           value={getJson<'auto' | 'bottom' | 'side'>(SettingKeys.deviceNavMode) ?? 'bottom'}

@@ -13,7 +13,7 @@ type Drag = {
 export function useSwipeTurn(width: number, enabled: boolean,
   prepare: (step: Direction) => TurnDestination | null,
   immediate: (step: Direction) => void, onStart?: () => void, pageTurn = false) {
-  const { duration, slide, pop } = useContext(ReaderMotion);
+  const { duration, slide, pop, turn } = useContext(ReaderMotion);
   const [progress] = useState(() => new Animated.Value(0));
   const [preview, setPreview] = useState<{ step: Direction; view: ReactNode } | null>(null);
   const drag = useRef<Drag | null>(null);
@@ -69,14 +69,29 @@ export function useSwipeTurn(width: number, enabled: boolean,
     },
   });
   const travel = (preview?.step ?? 1) * width;
-  const activeStyle = !preview ? undefined : slide
+  const activeStyle = !preview ? undefined : turn
+    ? { opacity: progress.interpolate({ inputRange: [0, 1], outputRange: [1, 0.5] }),
+      transform: [{ translateX: Animated.multiply(progress, -travel * 0.08) }] }
+    : slide
     ? { transform: [{ translateX: Animated.multiply(progress, -travel) }] }
     : { opacity: Animated.subtract(1, progress) };
-  return { pan, preview, activeStyle, previewStyle: swipePreviewStyle(progress, travel, slide, pop),
+  return { pan, preview, activeStyle, previewStyle: swipePreviewStyle(progress, travel, slide, pop, turn),
     cancel: clear, suppressTap: () => Date.now() - lastSwipe.current < 150 };
 }
 
-export function swipePreviewStyle(progress: Animated.Value, travel: number, slide: boolean, pop: boolean) {
+// A page hinges on the binding. The same native transform drives a drag and a committed turn.
+export function pageTurnStyle(progress: Animated.Value, travel: number) {
+  return {
+    transformOrigin: travel > 0 ? 'left center' : 'right center',
+    transform: [
+      { perspective: Math.max(1200, Math.abs(travel) * 3) },
+      { rotateY: progress.interpolate({ inputRange: [0, 1], outputRange: [travel > 0 ? '89deg' : '-89deg', '0deg'] }) },
+    ],
+  };
+}
+
+export function swipePreviewStyle(progress: Animated.Value, travel: number, slide: boolean, pop: boolean, turn: boolean) {
+  if (turn) return pageTurnStyle(progress, travel);
   return slide
     ? { transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [travel, 0] }) }] }
     : { opacity: progress, transform: pop

@@ -10,6 +10,7 @@ internal object BookAccess {
   // Link local SAF files only. A cloud provider can become unreadable offline.
   fun retain(context: Context, value: String): Boolean = runCatching {
     val uri = Uri.parse(value)
+    if (uri.scheme == "file") return@runCatching DeviceBooks.canLink(context, uri)
     require(uri.scheme == "content" && uri.authority in setOf(
       "com.android.externalstorage.documents", "com.android.providers.downloads.documents"))
     val resolver = context.contentResolver

@@ -11,7 +11,7 @@ export const screenTransitions = [
   ['fromLeft', 'Slide right'], ['slide', 'Slide left'], ['fade', 'Fade'], ['pop', 'Zoom'], ['none', 'None'],
 ] as const;
 export const readerTransitions = [
-  ['fade', 'Fade'], ['slide', 'Slide with turn'], ['pop', 'Zoom in'], ['none', 'None'],
+  ['fade', 'Fade'], ['slide', 'Slide with turn'], ['turn', 'Page turn'], ['pop', 'Zoom in'], ['none', 'None'],
 ] as const;
 export const loadingChoices = [
   ['both', 'Both'], ['main', 'Main menu'], ['reader', 'Reader'], ['none', 'Neither'],
@@ -33,6 +33,7 @@ export const SettingKeys = {
   readerNextButton: 'reader.nextChapterButton',
   readerEdgeTaps: 'reader.edgeTaps',
   expandHighlight: 'reader.expandHighlight',
+  popupNotes: 'reader.popupNotes',
   expandNote: 'reader.expandNote',
   readerTransition: 'reader.transition',
   readerTransitionSpeed: 'reader.transitionSpeed',
@@ -205,6 +206,7 @@ export interface SettingValues {
   [SettingKeys.readerNextButton]: boolean;
   [SettingKeys.readerEdgeTaps]: boolean;
   [SettingKeys.expandHighlight]: boolean;
+  [SettingKeys.popupNotes]: boolean;
   [SettingKeys.expandNote]: boolean;
   [SettingKeys.readerTransition]: typeof readerTransitions[number][0];
   [SettingKeys.readerTransitionSpeed]: 'fast' | 'normal' | 'slow';
@@ -304,6 +306,7 @@ export const SettingDefaults: SettingValues = {
   [SettingKeys.readerNextButton]: true,
   [SettingKeys.readerEdgeTaps]: true,
   [SettingKeys.expandHighlight]: true,
+  [SettingKeys.popupNotes]: true,
   [SettingKeys.expandNote]: false,
   [SettingKeys.readerTransition]: 'fade',
   [SettingKeys.readerTransitionSpeed]: 'normal',

@@ -10,14 +10,14 @@ import { useSettings } from './SettingsProvider';
 
 const rgb = (value: string) => 'rgb(' + value.replace(/ /g, ',') + ')';
 
-export function ThemeOptions() {
+export function ThemeOptions({ title }: { title: string }) {
   const t = useTranslate();
   const { get, set } = useSettings();
   const { name, isDark } = useAppTheme();
   const mode = get(SettingKeys.deviceTheme);
   const pureBlack = get(SettingKeys.pureBlack);
   const current = get(SettingKeys.deviceAccent);
-  return <Section title="Theme">
+  return <Section title={title}>
     <SegmentedControl options={[[ 'system', 'System'], ['light', 'Light'], ['dark', 'Dark']]}
       value={mode} onChange={v => set(SettingKeys.deviceTheme, v)} />
     <ScrollView horizontal showsHorizontalScrollIndicator={false}

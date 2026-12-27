@@ -1,3 +1,5 @@
+import Animated from 'react-native-reanimated';
+import { usePopupMotion } from '@/components/ui/usePopupMotion';
 import { ThemedScrollView as ScrollView } from '@/components/ui/ThemedScrollView';
 import { useScrollIndicator } from '@/features/settings/SettingsProvider';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -16,6 +18,7 @@ type Props = {
 };
 
 export function LinkPreview({ label, target, preview, loading, error, onClose, onOpen }: Props) {
+  const motion = usePopupMotion();
   const showScrollbar = useScrollIndicator('reader');
   const insets = useSafeAreaInsets();
   const external = target.kind === 'external';
@@ -29,8 +32,8 @@ export function LinkPreview({ label, target, preview, loading, error, onClose, o
       style={[StyleSheet.absoluteFill, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 12,
         paddingLeft: insets.left + 12, paddingRight: insets.right + 12 }]}>
       <Pressable accessible={false} onPress={onClose} style={StyleSheet.absoluteFill} />
-      <View className="w-full max-w-[480px] self-center overflow-hidden rounded-[24px] border border-line bg-surface"
-        style={{ maxHeight: '92%' }}>
+      <Animated.View entering={motion?.enter} className="w-full max-w-[480px] self-center overflow-hidden rounded-[24px] border border-line bg-surface"
+        style={{ maxHeight: '92%', transformOrigin: 'center bottom' }}>
         <ScrollView showsVerticalScrollIndicator={showScrollbar} bounces={false} contentContainerStyle={{ padding: 16 }}>
           <Text accessibilityRole="header" className="font-ui text-tx text-lg font-semibold">
             {external ? 'Open external link?' : 'Linked passage'}
@@ -45,7 +48,7 @@ export function LinkPreview({ label, target, preview, loading, error, onClose, o
               <PrimaryButton label={external ? 'Open link' : 'Go to passage'} disabled={loading} onPress={onOpen} />}
           </View>
         </ScrollView>
-      </View>
+      </Animated.View>
     </View>
   );
 }

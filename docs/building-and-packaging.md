@@ -6,6 +6,8 @@
 
 ## During development
 
+The development patch after v1.8.3 needs a fresh native build for device scanning and branded notifications. Keep the repository layout intact. The Android module copies the transparent mask from `assets/images/brand/logo-monochrome.png` during preBuild. Verify the merged manifest, notification icon, denial path, and reconnecting linked books on Android. Check the [Android shared storage rules](https://developer.android.com/training/data-storage/manage-all-files) and [Google Play access restrictions](https://support.google.com/googleplay/android-developer/answer/10467955) before considering a Play submission. The GitHub APK workflow remains unchanged. Play restricts all-files access and may require removing it and keeping only picker-based imports for distribution there.
+
 Use the npm lockfile. Run these checks from a fresh checkout before packaging.
 
 ~~~powershell
