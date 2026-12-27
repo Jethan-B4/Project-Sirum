@@ -2,7 +2,7 @@ import { RippleButton } from '@/components/ui/RippleButton';
 import { useTranslate } from '@/features/settings/useTranslate';
 import { ThemedScrollView as ScrollView } from '@/components/ui/ThemedScrollView';
 import React, { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Text, useWindowDimensions, View } from 'react-native';
 import { BrightnessControl } from './BrightnessControl';
 import { ReaderOptionsPopup } from './ReaderOptionsPopup';
 import { Icon, IconButton, IconPressable } from '@/components/ui/icon';
@@ -44,6 +44,10 @@ export function DisplayPopup({ pdf, visible, toolbarHeight, onClose, style, page
   onResetBook(): void; brightness: BrightnessPreference; devicePercent: number | null; onBrightness(value: BrightnessPreference): void; onPatch(patch: Partial<ReadingStyle>): void;
 }) {
   const t = useTranslate();
+  const { width, fontScale } = useWindowDimensions();
+  const available = Math.min(width - 24, 288) - 22;
+  const flowColumns = FLOWS.some(([, name]) => t(name).length * 6.5 * fontScale > available / 4) ? 2 : 4;
+  const stackLinks = Math.max(t('Typography').length, t('Layout').length) * 7.2 * fontScale + 30 > available / 2;
   const showScrollbar = useScrollIndicator('reader');
   const [page, setPage] = useState<Page>('main');
   const { accent, colors } = useAppTheme();
@@ -72,11 +76,11 @@ export function DisplayPopup({ pdf, visible, toolbarHeight, onClose, style, page
             </Text>
           </> : <>
           <Text className="text-center font-ui text-mu text-xs mb-1">{t('Reading flow')}</Text>
-          <View className="flex-row pb-1 border-b border-line">
+          <View className="flex-row flex-wrap pb-1 border-b border-line">
             {FLOWS.map(([flow, name, icon]) => {
               const selected = style.flow === flow;
               return <RippleButton key={flow} accessibilityRole="radio" aria-checked={selected} accessibilityLabel={t(name)}
-                onPress={() => onPatch({ flow })} className="flex-1 items-center justify-center py-1.5">
+                onPress={() => onPatch({ flow })} className="min-h-12 items-center justify-center py-1.5" style={{ width: flowColumns === 2 ? '50%' : '25%' }}>
                 <Icon name={icon} size={22} tone={selected ? 'accent' : 'muted'} />
                 <Text className="mt-1 text-center font-ui text-xs max-w-full" style={{ color: selected ? accent.hex : colors.mu }}>{t(name)}</Text>
               </RippleButton>;
@@ -101,10 +105,10 @@ export function DisplayPopup({ pdf, visible, toolbarHeight, onClose, style, page
           </View>
           <StepRow label="Side margins" value={style.mar + '%'} atMin={style.mar <= 0} atMax={style.mar >= 10}
             onStep={d => onPatch({ mar: Math.max(0, Math.min(10, style.mar + d)) })} />
-          <View className="flex-row border-t border-line mt-1">
+          <View className="border-t border-line mt-1" style={{ flexDirection: stackLinks ? 'column' : 'row' }}>
             {([['type','Typography','text-outline'], ['layout','Layout','options-outline']] as const).map(([next, label, icon]) =>
               <RippleButton key={next} accessibilityRole="button" onPress={() => setPage(next)}
-                className="flex-1 min-h-12 flex-row gap-1.5 items-center justify-center">
+                className="min-h-12 flex-row gap-1.5 items-center justify-center" style={{ flex: stackLinks ? undefined : 1 }}>
                 <Icon name={icon} size={16} tone="muted" /><Text className="shrink text-center font-ui text-tx text-[13px]">{t(label)}</Text>
               </RippleButton>)}
           </View>

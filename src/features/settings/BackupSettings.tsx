@@ -6,8 +6,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as DocumentPicker from 'expo-document-picker';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { AppState, Platform, Text, View } from 'react-native';
-import { PrimaryButton, Section, SegmentedControl } from '@/components/ui/controls';
+import { AppState, Platform, Text } from 'react-native';
+import { ButtonRow, PrimaryButton, Section, SegmentedControl } from '@/components/ui/controls';
 import { backupDirectory, chooseBackupDirectory, directoryPath, exportBackup, failureKey, findBackups, folderName, lastBackup, readBackup, readDetectedBackup, restoreBackup, subscribeBackupStatus, type Frequency } from '../backup/files';
 import { activeSchedule, configureSchedule } from '../backup/schedule';
 import { useSettings } from './SettingsProvider';
@@ -108,11 +108,11 @@ export function BackupSettings() {
       {!folderError && <Text className="my-2 font-ui text-tx">{files.length ? 'Choose a backup to review' : 'No Sirum backups found in this folder.'}</Text>}
       <PagedList items={files} renderItem={uri => <PrimaryButton ghost literal key={uri} disabled={busy} label={folderName(uri) + (uri === saved?.current ? ' (latest)' : '')}
         onPress={() => void run(async () => { review(await readDetectedBackup(folder, uri)); })} />} />
-      <View className="flex-row flex-wrap gap-x-3">
+      <ButtonRow>
         <PrimaryButton ghost label="Browse other files" disabled={busy} onPress={() => void run(browse)} />
         <PrimaryButton ghost label="Cancel" disabled={busy} onPress={() => setChoosingFile(false)} />
-      </View>
-    </> : <View className="flex-row flex-wrap items-center gap-x-3">
+      </ButtonRow>
+    </> : <ButtonRow>
       <PrimaryButton label="Export backup" disabled={busy} onPress={() => confirm(
         'Export reading data?', 'Save positions, bookmarks, notes, highlights, categories and preferences. This updates the same device backup file. Book files and covers are excluded.',
         'Export backup', () => void run(async () => {
@@ -135,7 +135,7 @@ export function BackupSettings() {
         }
         setChoosingFile(true);
       })} />
-    </View>}
+    </ButtonRow>}
     {(busy || !!report) && <Text accessibilityLiveRegion="polite" className="mt-2 font-ui text-mu">{busy ? t('Working…') : t(report)}</Text>}
   </Section>;
 }

@@ -23,11 +23,13 @@ export function timing(duration: number) {
   return { animation: 'timing' as const, config: { duration, easing: Easing.bezier(0.22, 0.65, 0.3, 1) } };
 }
 export function stackMotion(style: ReturnType<typeof useMotion>['style'], duration: number) {
-  const slide = style === 'fromLeft' || style === 'slide';
+  const vertical = style === 'up';
+  const slide = style === 'slide';
   return {
-    animation: !duration ? 'none' : slide ? 'slide_from_right' : 'fade',
-    gestureDirection: style === 'fromLeft' ? 'horizontal-inverted' : 'horizontal',
+    animation: !duration ? 'none' : vertical ? 'slide_from_bottom' : slide ? 'slide_from_right' : 'fade',
+    gestureDirection: vertical ? 'vertical' : 'horizontal',
     cardStyleInterpolator: !duration ? CardStyleInterpolators.forNoAnimation :
+      vertical ? CardStyleInterpolators.forVerticalIOS :
       slide ? CardStyleInterpolators.forHorizontalIOS :
       style === 'pop' ? CardStyleInterpolators.forScaleFromCenterAndroid : CardStyleInterpolators.forFadeFromCenter,
     transitionSpec: { open: timing(duration), close: timing(duration) },

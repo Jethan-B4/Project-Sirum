@@ -3,7 +3,7 @@ import { useWelcomeTour } from './WelcomeTour';
 import { useRouter } from 'expo-router';
 import { useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { PrimaryButton, Section } from '@/components/ui/controls';
+import { ButtonRow, PrimaryButton, Section } from '@/components/ui/controls';
 import { Icon } from '@/components/ui/icon';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { ProjectLinks } from './ProjectLinks';
@@ -82,10 +82,10 @@ export default function HelpSettings() {
   const router = useRouter();
   return <SettingsPage title="Help">
     <Section title="Getting started" description="Search the offline Reader Guide for a word or phrase, or replay the tour.">
-      <View className="flex-row flex-wrap items-center gap-2">
+      <ButtonRow>
         <PrimaryButton label="Reader Guide" onPress={() => router.push('/settings-guide')} />
         <PrimaryButton ghost label="Replay welcome tour" onPress={replay} />
-      </View>
+      </ButtonRow>
     </Section>
     <Section title="Frequently asked questions"><Questions /></Section>
     <ProjectLinks />

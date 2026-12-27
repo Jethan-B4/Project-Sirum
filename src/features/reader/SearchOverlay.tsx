@@ -4,10 +4,11 @@ import { ThemedScrollView as ScrollView, renderThemedScroll } from '@/components
 import { useScrollIndicator } from '@/features/settings/SettingsProvider';
 import { ReaderOverlay } from './ReaderOverlay';
 import React, { useEffect, useMemo, useState } from 'react';
-import { FlatList, Text, TextInput, View, useWindowDimensions, type TextStyle } from 'react-native';
+import { FlatList, Keyboard, Text, TextInput, View, useWindowDimensions, type TextStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Chip } from '@/components/ui/controls';
+import { SlideReveal } from '@/components/ui/SlideReveal';
+import { ToggleRow } from '@/components/ui/controls';
 import { Icon, IconButton } from '@/components/ui/icon';
 import { SirumIllustration } from '@/components/ui/sirum-art';
 import type { ReaderChapter, SearchResult } from './types';
@@ -37,7 +38,7 @@ function SearchPlaceholder() {
 export function SearchOverlay({
   visible,
   onClose,
-  chapters,
+  chapters, currentChapter, pdf,
   readChapter,
   history,
   onAddHistory,
@@ -51,6 +52,8 @@ export function SearchOverlay({
   visible: boolean;
   onClose: () => void;
   chapters: ReaderChapter[];
+  currentChapter: number;
+  pdf: boolean;
   readChapter(index: number): Promise<string>;
   history: string[];
   onAddHistory(query: string): void;
@@ -60,11 +63,16 @@ export function SearchOverlay({
   const t = useTranslate();
   const showScrollbar = useScrollIndicator('reader');
   const insets = useSafeAreaInsets();
-  const { width, fontScale } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
   const columns = Math.max(1, Math.floor((width - 40) / ((passageStyle.fontSize ?? 17) * fontScale * 0.58)));
   const prefix = Math.min(96, Math.floor(columns * 0.7));
   const [matchCase, setMatchCase] = useState(false);
   const [wholeWords, setWholeWords] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const [local, setLocal] = useState(false);
+  const chapterIndex = local ? currentChapter : undefined;
+  const scopeLabel = t(pdf ? 'Current page only' : 'Current chapter only');
+  const filtered = local || matchCase || wholeWords;
   const [query, changeQuery] = useState('');
   function setQuery(text: string) {
     if (text === query) return;
@@ -74,7 +82,7 @@ export function SearchOverlay({
 
   const [scan, setScan] = useState({ query: '', results: [] as SearchResult[], status: '' });
   const term = query.trim();
-  const scanKey = JSON.stringify([term, matchCase, wholeWords]);
+  const scanKey = JSON.stringify([term, matchCase, wholeWords, chapterIndex]);
   const results = scan.query === scanKey ? scan.results : [];
   const status = scan.query === scanKey ? scan.status : 'Searching...';
   const search = useMemo(() => visible ? createBookSearch(chapters, readChapter) : null, [visible, chapters, readChapter]);
@@ -88,7 +96,7 @@ export function SearchOverlay({
         (next) => {
           if (!cancelled) setScan({ query: scanKey, results: next, status: 'Searching...' });
         },
-        { matchCase, wholeWords },
+        { matchCase, wholeWords, chapterIndex },
       )
         .then((skipped) => {
           if (cancelled) return;
@@ -109,7 +117,7 @@ export function SearchOverlay({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [term, search, scanKey, matchCase, wholeWords]);
+  }, [term, search, scanKey, matchCase, wholeWords, chapterIndex]);
 
   const submit = () => {
     const q = query.trim();
@@ -117,15 +125,15 @@ export function SearchOverlay({
   };
 
   return (
-    <ReaderOverlay search visible={visible} onClose={onClose}>
+    <ReaderOverlay search visible={visible} onClose={optionsOpen ? () => setOptionsOpen(false) : onClose}>
       <View className="flex-1 bg-surface" style={{ paddingTop: insets.top, paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }}>
         {/* Search bar */}
         <View className="flex-row items-center gap-1 px-2 pt-2 pb-2">
-          <IconButton icon="arrow-back" label="Back" size={22} onPress={onClose} />
+          <IconButton icon="arrow-back" label="Back" size={22} onPress={optionsOpen ? () => setOptionsOpen(false) : onClose} />
           <TextInput
-            autoFocus
+            autoFocus autoCorrect={false} onFocus={() => setOptionsOpen(false)}
             value={query}
-            onChangeText={setQuery}
+            onChangeText={setQuery} accessibilityLabel={t('Search in book')}
             onSubmitEditing={submit}
             placeholder={t('Search in book')}
             returnKeyType="search"
@@ -134,12 +142,20 @@ export function SearchOverlay({
           {query.length > 0 && (
             <IconButton icon="close" label="Clear search" size={20} tone="muted" onPress={() => setQuery('')} />
           )}
+          <IconButton icon="ellipsis-vertical" size={22} tone={filtered || optionsOpen ? 'accent' : 'default'}
+            label="Search options" expanded={optionsOpen}
+            onPress={() => { Keyboard.dismiss(); setOptionsOpen(open => !open); }} />
         </View>
-
-        <View className="px-4 flex-row flex-wrap">
-          <Chip label="Match case" selected={matchCase} onPress={() => setMatchCase(value => !value)} />
-          <Chip label="Whole words" selected={wholeWords} onPress={() => setWholeWords(value => !value)} />
-        </View>
+        <SlideReveal expanded={optionsOpen}>
+          <ScrollView className="border-b border-line px-5" style={{ maxHeight: Math.max(88, height - insets.top - insets.bottom - 132) }} keyboardShouldPersistTaps="handled">
+            <ToggleRow label="Match case" value={matchCase} onChange={setMatchCase} />
+            <ToggleRow label="Whole words" value={wholeWords} onChange={setWholeWords} />
+            <ToggleRow label={scopeLabel} value={local} onChange={setLocal} />
+          </ScrollView>
+        </SlideReveal>
+        {!optionsOpen && filtered && <Text className="px-5 pb-1 font-ui text-accent text-sm">
+          {[local && scopeLabel, matchCase && t('Match case'), wholeWords && t('Whole words')].filter(Boolean).join(' · ')}
+        </Text>}
         {!!query.trim() && <Text accessibilityLiveRegion="polite" className="px-5 pb-2 font-ui text-mu text-sm">
           {results.length === RESULT_CAP ? 'First ' + RESULT_CAP : results.length} {t(results.length === 1 ? 'result' : 'results')}
           {status === 'Searching...' ? ' · ' + t('Searching…') : ''}
@@ -149,7 +165,7 @@ export function SearchOverlay({
             {history.map((h, i) => (
               <RippleButton
                 key={`${h}-${i}`}
-                onPress={() => setQuery(h)}
+                onPress={() => { setOptionsOpen(false); setQuery(h); }}
                 className="flex-row items-center gap-5 px-5 py-4"
               >
                 <Icon name="time-outline" size={18} tone="muted" />
@@ -165,7 +181,7 @@ export function SearchOverlay({
         ) : results.length === 0 && status !== 'Searching...' ? (
           <View className="items-center gap-3 px-6 py-8">
             {!status && <SirumIllustration name="search" />}
-            <Text className="font-ui text-mu">{t(status || 'No matches in this book.')}</Text>
+            <Text className="font-ui text-mu">{t(status || (local ? 'No matches found.' : 'No matches in this book.'))}</Text>
           </View>
         ) : (
           <FlatList key={scanKey} initialNumToRender={8} maxToRenderPerBatch={8} windowSize={5} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}
@@ -181,6 +197,7 @@ export function SearchOverlay({
             renderItem={({ item: r }) => (
               <RippleButton
                 onPress={() => {
+                  setOptionsOpen(false);
                   onAddHistory(query.trim());
                   onResult(r);
                 }}

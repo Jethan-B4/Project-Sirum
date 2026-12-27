@@ -10,7 +10,7 @@ export function createBookSearch(chapters: ReaderChapter[], read: (index: number
   let remaining = 1024 * 1024;
   // Only finished scans can rule chapters out. Bounded result snapshots also
   // make backspacing cheap without retaining more chapter bodies.
-  const recent = new Map<string, SearchResult[]>();
+  const recent = new Map<string, { term: string; options: SearchOptions; results: SearchResult[] }>();
   const pending = new Map<number, Promise<string>>();
   async function load(index: number) {
     const hit = cache.get(index);
@@ -31,13 +31,14 @@ export function createBookSearch(chapters: ReaderChapter[], read: (index: number
   return async (query: string, cancelled: () => boolean, publish: (rows: SearchResult[]) => void, options: SearchOptions = {}) => {
     const term = query.trim();
     if (!term || cancelled()) return 0;
-    const key = (options.matchCase ? 'C' : 'i') + (options.wholeWords ? 'W' : '-') + term;
+    const key = JSON.stringify([term, !!options.matchCase, !!options.wholeWords, options.chapterIndex]);
     const exact = recent.get(key);
-    if (exact) { publish(exact); return 0; }
+    if (exact) { publish(exact.results); return 0; }
     let candidates: number[] | undefined;
-    for (const [previous, rows] of recent) {
+    for (const { term: previous, options: prior, results: rows } of recent.values()) {
       // Whole-word results cannot exclude longer words with the same prefix.
-      if (previous[1] === 'W' || previous[0] !== key[0] || !term.includes(previous.slice(2)) || rows.length === RESULT_CAP) continue;
+      if (prior.chapterIndex !== options.chapterIndex || prior.wholeWords || !!prior.matchCase !== !!options.matchCase ||
+          !term.includes(previous) || rows.length === RESULT_CAP) continue;
       const hits = [...new Set(rows.map(row => row.chapterIndex))];
       if (!candidates || hits.length < candidates.length) candidates = hits;
     }
@@ -45,13 +46,13 @@ export function createBookSearch(chapters: ReaderChapter[], read: (index: number
     const skipped = await searchBook(chapters, term, load, cancelled, rows => { results = rows; publish(rows); }, options, candidates);
     if (!cancelled() && !skipped && term.length <= 256) {
       if (recent.size >= 4) recent.delete(recent.keys().next().value!);
-      recent.set(key, results);
+      recent.set(key, { term, options: { ...options }, results });
     }
     return skipped;
   };
 }
 
-export type SearchOptions = { matchCase?: boolean; wholeWords?: boolean };
+export type SearchOptions = { matchCase?: boolean; wholeWords?: boolean; chapterIndex?: number };
 
 export async function searchBook(
   chapters: ReaderChapter[],
@@ -79,7 +80,11 @@ export async function searchBook(
     published = found.length;
     lastPublish = Date.now();
   }
-  for (const index of candidates ?? chapters.keys()) {
+  // Keep the original chapter index for navigation, even when reading a single page.
+  const scope = options.chapterIndex;
+  const indices = candidates ?? (scope === undefined ? chapters.keys() : [scope]);
+  for (const index of indices) {
+    if (!chapters[index] || (scope !== undefined && index !== scope)) continue;
     const chapter = chapters[index];
     if (cancelled()) return skipped;
     let text: string;
@@ -127,7 +132,8 @@ export async function searchBook(
           flush();
           return skipped;
         }
-        if (found.length === 1) {
+        // A short local chapter can finish in this turn without mounting a loading footer.
+        if (found.length === 1 && scope === undefined) {
           flush();
           await new Promise<void>(resolve => setTimeout(resolve, 0));
           if (cancelled()) return skipped;

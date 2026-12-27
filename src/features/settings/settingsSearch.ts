@@ -15,7 +15,7 @@ const entries: Entry[] = [
   { page: 'Appearance', section: 'Navigation layout', labels: ['Bottom bar', 'Side drawer'], keywords: 'menu tabs' },
   { page: 'Appearance', section: 'Date format', labels: ['Day first', 'Month first'] },
   { page: 'Appearance', section: 'Time format', keywords: 'clock 12 24 hour' },
-  { page: 'Appearance', section: 'Screen transitions', labels: ['Transition style', 'Quick', 'Balanced', 'Relaxed', 'Fade', 'Slide right', 'Slide left', 'Zoom'], keywords: 'motion animation speed opening closing sliding popping' },
+  { page: 'Appearance', section: 'Screen transitions', labels: ['Transition style', 'Quick', 'Balanced', 'Relaxed', 'Fade', 'Slide left', 'Slide up', 'Zoom'], keywords: 'motion animation speed opening closing sliding popping' },
   { page: 'Appearance', section: 'Loading animation', keywords: 'lazy loading shimmer skeleton placeholders main menu reader both neither' },
   { page: 'Appearance', section: 'Show scrollbars', keywords: 'scroll bars indicators' },
   { page: 'Appearance', section: 'App font', keywords: 'typeface system serif humanist mono' },

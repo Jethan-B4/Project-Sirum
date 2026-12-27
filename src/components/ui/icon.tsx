@@ -49,9 +49,10 @@ export function IconButton({
   label,
   onPress,
   tone = 'default',
-  size = 24,
+  size = 24, expanded,
 }: {
   icon: IconName;
+  expanded?: boolean;
   label: string;
   onPress?: () => void;
   tone?: Tone;
@@ -62,6 +63,7 @@ export function IconButton({
   return (
     <IconPressable
       accessibilityRole="button"
+      aria-expanded={expanded}
       accessibilityLabel={t(label)}
       onPress={onPress}
       hitSlop={4}

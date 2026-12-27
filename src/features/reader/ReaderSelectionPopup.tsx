@@ -152,7 +152,9 @@ export function ReaderSelectionPopup({
     }
   }
   const speech = usePassageSpeech(text);
-  const [availableHeight, setAvailableHeight] = useState(height);
+  // Never start ZoomIn against a guessed window height. Read line geometry again
+  // when the overlay has its bounds, before mounting the animated card.
+  const [availableHeight, setAvailableHeight] = useState(0);
   const bottom = availableHeight - insets.bottom - 8;
   const minTop = insets.top + 8;
   // Keep the same edge pinned while changing menus or folding a long note.
@@ -165,7 +167,8 @@ export function ReaderSelectionPopup({
   const placement = room < 184 ? { top: minTop, maxHeight: Math.max(1, bottom - minTop) }
     : pinAbove ? { bottom: availableHeight - above, maxHeight: roomAbove } : { top: below, maxHeight: roomBelow };
   const popupWidth = Math.min(more ? 208 : 322, width - insets.left - insets.right - 16);
-  const center = (points.start && points.end) ? (points.start.x + points.end.x) / 2 : anchor.x;
+  // Glyph advances arrive asynchronously. Refine the handles without moving the card.
+  const center = anchor.x;
   const left = Math.max(insets.left + 8, Math.min(center - popupWidth / 2, width - insets.right - 8 - popupWidth));
 
   const cancel = () => { if (!busy) { Keyboard.dismiss(); setDraftNote(note); setEditingNote(false); } };
@@ -229,7 +232,11 @@ export function ReaderSelectionPopup({
   const hideToolbar = dragging || scrolling || (lines.length > 0 && !lines.some(line => line.offset < end && line.offset + line.length > start));
   return (
     <>{noteEditor}<ReaderOverlay inline visible={!editingNote} onClose={more ? () => setMore(false) : onClose}>
-        <View pointerEvents="box-none" className="flex-1" onLayout={e => setAvailableHeight(e.nativeEvent.layout.height)}>
+        <View pointerEvents="box-none" className="flex-1" onLayout={e => {
+          const visibleLines = layoutRef.current.readLines?.();
+          if (visibleLines?.length) setLines(visibleLines);
+          setAvailableHeight(e.nativeEvent.layout.height);
+        }}>
           {more && <Pressable accessibilityLabel="Dismiss more actions" onPress={() => setMore(false)} style={StyleSheet.absoluteFill} />}
           <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
             style={{ position: 'absolute', width: 100, height: 1, opacity: 0, overflow: 'hidden' }}>
@@ -249,7 +256,7 @@ export function ReaderSelectionPopup({
               opposite={edge === 'start' ? end - 1 : start}
               onDrag={(pivot, x, y) => drag(handle, pivot, x, y)} onDragging={active => { setDragging(active); if (!active) setLens(undefined); }} />;
           })}
-          <Animated.View entering={transitions?.enter} layout={morph ? transitions?.layout : undefined} accessibilityViewIsModal={!hideToolbar} accessibilityElementsHidden={hideToolbar} importantForAccessibility={hideToolbar ? "no-hide-descendants" : "auto"} pointerEvents={busy || hideToolbar ? 'none' : 'auto'}
+          {availableHeight > 0 && <Animated.View entering={transitions?.enter} layout={morph ? transitions?.layout : undefined} accessibilityViewIsModal={!hideToolbar} accessibilityElementsHidden={hideToolbar} importantForAccessibility={hideToolbar ? "no-hide-descendants" : "auto"} pointerEvents={busy || hideToolbar ? 'none' : 'auto'}
             className="absolute overflow-hidden rounded-xl border border-line bg-surface-2 shadow-lg"
             style={{ ...placement, left, opacity: hideToolbar ? 0 : 1, width: popupWidth,
               transformOrigin: [Math.max(0, Math.min(popupWidth, anchor.x - left)), pinAbove ? '100%' : '0%', 0],
@@ -274,7 +281,7 @@ export function ReaderSelectionPopup({
               <RippleButton accessibilityRole="button" accessibilityLabel="Adjust selected passage"
                 disabled={preparing} onPress={adjustRange} className="min-h-11 flex-1 flex-row items-center gap-2 px-3">
                 {preparing && <ActivityIndicator size="small" color={accent.hex} />}
-                <Text accessibilityLiveRegion="polite" className="font-ui text-[12px] font-semibold" style={{ color: accent.hex }}>{t(preparing ? 'Preparing…' : 'Adjust range')}</Text>
+                <Text accessibilityLiveRegion="polite" className="shrink font-ui text-[12px] font-semibold" style={{ color: accent.hex }}>{t(preparing ? 'Preparing…' : 'Adjust range')}</Text>
               </RippleButton>
                 {!!note && <NoteDisclosure expanded={showNote} onPress={() => { setMorph(false); setShowNote(value => !value); }} />}
                 <IconPressable accessibilityRole="button" accessibilityLabel="More selection actions" aria-expanded={more}
@@ -330,7 +337,7 @@ export function ReaderSelectionPopup({
               </>}
             </ScrollView>
             </Animated.View>
-          </Animated.View>
+          </Animated.View>}
         </View>
     </ReaderOverlay></>
   );
@@ -394,7 +401,7 @@ function SelectionHandle({ edge, point, color, opposite, onDrag, onDragging }: {
 function Action({ label, detail, onPress, selected }: { label: string; detail?: string; onPress(): void; selected?: boolean }) {
   return <RippleButton accessibilityRole="button" accessibilityLabel={detail ? label + ', ' + detail : label}
     aria-selected={selected} onPress={onPress}
-    className="min-h-11 grow items-center justify-center px-2 py-2">
+    className="min-h-11 grow shrink items-center justify-center px-2 py-2">
     <Text className={`font-ui text-center text-[13px] ${selected ? 'text-accent font-semibold' : 'text-tx'}`}>{label}</Text>
     {!!detail && <Text className="font-ui text-center text-xs text-mu">{detail}</Text>}
   </RippleButton>;

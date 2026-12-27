@@ -1,3 +1,4 @@
+import { reviewFilter, selectMatches } from './reviewSearch';
 import { access } from './bookAccess';
 import { DeviceAccess, supportsDeviceScan } from './DeviceAccess';
 import { useForgetScanFolder } from '@/features/library/LibraryActions';
@@ -16,7 +17,7 @@ import {
   FlatList,
   Platform,
   Share,
-  Text,
+  Text, TextInput,
   View,
 } from 'react-native';
 import { useFocusEffect, useIsFocused, useRouter } from 'expo-router';
@@ -31,7 +32,7 @@ import { SCAN_URI_KEY } from '../backup/files';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { AppBar, Screen, useChrome } from '@/components/chrome/app-bar';
-import { Section, SegmentedControl, PrimaryButton } from '@/components/ui/controls';
+import { ButtonRow, Section, SegmentedControl, PrimaryButton } from '@/components/ui/controls';
 import { useScrollIndicator, useSettings } from '@/features/settings/SettingsProvider';
 import type { ImportResult, PickedFile } from './importer';
 import { SettingKeys, type ImportMethod } from '@/lib/settingsKeys';
@@ -133,6 +134,7 @@ export default function ImportScreen() {
 
   const [entryView, setEntryView] = useState<EntryView>('book');
   const [reviewMethod, setReviewMethod] = useState<ImportMethod>(method);
+  const [filter, setFilter] = useState<string | null>(null);
   const [scanUri, setScanUri] = useState<string | null>(null);
   const [scan, setScan] = useState<ScanState | null>(null);
   const [run, setRun] = useState<RunItem[] | null>(null);
@@ -321,9 +323,11 @@ export default function ImportScreen() {
     });
   }
 
-  function toggleCandidate(index: number) {
+  function toggleCandidate(id: string) {
     setScan(previous => {
       if (!previous) return previous;
+      const index = previous.files.findIndex(file => file.reviewId === id);
+      if (index < 0) return previous;
       const files = previous.files.slice();
       files[index] = { ...files[index], selected: !files[index].selected };
       return { ...previous, files };
@@ -365,22 +369,26 @@ export default function ImportScreen() {
   const effectiveTab: ImportMethod = scanSupported ? (scan ? reviewMethod : method) : 'manual';
 
   const reviewing = scan != null;
+  const searching = filter !== null;
+  if (!reviewing && searching) setFilter(null);
+  const accepts = React.useMemo(() => reviewFilter(filter ?? ''), [filter]);
+  const matches = React.useMemo(() => accepts ? scan?.files.filter(accepts) ?? [] : scan?.files ?? [], [accepts, scan]);
   useFocusEffect(useCallback(() => {
     if (!reviewing) return;
     const back = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (!locked.current) setScan(null);
+      if (searching) setFilter(null);
+      else if (!locked.current) setScan(null);
       return true;
     });
     return () => back.remove();
-  }, [reviewing]));
-  const selected = scan?.files.filter((file) => file.selected) ?? [];
+  }, [reviewing, searching]));
+  const selected = React.useMemo(() => scan?.files.filter(file => file.selected) ?? [], [scan]);
+  const hiddenCount = accepts ? selected.length - matches.filter(file => file.selected).length : 0;
 
   function changeSelection(action: SelectionAction) {
     setScan(previous => previous && ({
       ...previous,
-      files: previous.files.map(file => ({
-        ...file, selected: action === 'all' || (action === 'invert' && !file.selected),
-      })),
+      files: selectMatches(previous.files, accepts, action),
     }));
   }
 
@@ -427,19 +435,34 @@ export default function ImportScreen() {
           <>
             <SelectionToolbar>
               <View className="flex-row items-center justify-between gap-3 mb-1">
-                <SelectionButton icon="close" label="Close import selection" disabled={busy} onPress={() => setScan(null)} />
-                <Text className="flex-1 font-ui text-tx text-base font-semibold">
-                  {effectiveTab === 'scan' ? 'Scanned books' : 'Chosen files'} ({scan.files.length})
-                </Text>
+                {searching ? <>
+                  <SelectionButton icon="arrow-back" label="Back" onPress={() => setFilter(null)} />
+                  <TextInput autoFocus autoCorrect={false} value={filter} onChangeText={setFilter} returnKeyType="search"
+                    placeholder={t('Search files')} accessibilityLabel={t('Search files')}
+                    className="flex-1 min-h-11 rounded-full border border-line bg-surface text-tx font-ui text-base px-4 py-2" />
+                  {!!filter && <SelectionButton icon="close" label="Clear search" onPress={() => setFilter('')} />}
+                </> : <>
+                  <SelectionButton icon="close" label="Close import selection" disabled={busy} onPress={() => setScan(null)} />
+                  <Text className="flex-1 font-ui text-tx text-base font-semibold">
+                    {t(effectiveTab === 'scan' ? 'Scanned books' : 'Chosen files')} ({scan.files.length})
+                  </Text>
+                  <SelectionButton icon="search" label="Search files" disabled={busy} onPress={() => setFilter('')} />
+                </>}
               </View>
             </SelectionToolbar>
-            <LinkBooksOption compact />
-            <ViewChoice value={entryView} onChange={setEntryView} />
-            <SortableEntries label={file => file.name} disabled={busy} onDrop={files => setScan(previous => previous && ({ ...previous, files }))}
+            {searching ? <Text className="font-ui text-mu mb-2" accessibilityLiveRegion="polite">
+              {matches.length} / {scan.files.length} · {selected.length} {t('selected')}{hiddenCount ? ' · ' + hiddenCount + ' ' + t('hidden') : ''}
+              {'\n'}{t('Selection tools apply to matches')}
+            </Text> : <>
+              <LinkBooksOption compact />
+              <ViewChoice value={entryView} onChange={setEntryView} />
+            </>}
+            <SortableEntries keyboardShouldPersistTaps="handled" label={file => file.name} disabled={busy} filtering={searching}
+              onDrop={files => setScan(previous => previous && files.length === previous.files.length ? { ...previous, files } : previous)}
               showsVerticalScrollIndicator={showScrollbar}
               style={{ flex: 1 }}
               className="rounded-xl bg-surface"
-              data={scan.files}
+              data={matches}
               keyExtractor={file => file.reviewId}
               ListHeaderComponent={
                 scan.errors.length ? (
@@ -448,18 +471,18 @@ export default function ImportScreen() {
               }
               ListEmptyComponent={
                 <Text className="font-ui text-mu p-4">
-                  No supported books found.
+                  {accepts ? t('No matches found.') : 'No supported books found.'}
                 </Text>
               }
-              renderItem={({ item, index }) => (
+              renderItem={({ item }) => (
                 <RippleButton
                   accessibilityRole="checkbox"
                   accessibilityLabel={item.name}
                   accessibilityState={{ checked: item.selected, disabled: busy }}
                   disabled={busy}
                   className="flex-row items-center gap-3 px-4 py-3 border-b border-line"
-                  onPress={() => toggleCandidate(index)}
-                  onLongPress={() => toggleCandidate(index)}
+                  onPress={() => toggleCandidate(item.reviewId)}
+                  onLongPress={() => toggleCandidate(item.reviewId)}
                   style={item.selected ? { backgroundColor: accent.hex + '18' } : undefined}
                 >
                   <Icon
@@ -467,12 +490,12 @@ export default function ImportScreen() {
                     tone={item.selected ? 'accent' : 'muted'}
                     size={22}
                   />
-                  <ImportEntryDetails busy={busy || !focused} view={entryView} name={item.name} path={item.path} size={item.size} format={item.ext} />
+                  <ImportEntryDetails busy={busy || !focused} view={searching ? 'file' : entryView} name={item.name} path={item.path} size={item.size} format={item.ext} />
                 </RippleButton>
               )}
             />
-            <View className="flex-row items-center justify-between gap-2 pt-2">
-              <Text className="font-ui text-mu flex-1">{selected.length} selected</Text>
+            <View className="flex-row flex-wrap items-center justify-between gap-2 pt-2">
+              <Text className="font-ui text-mu">{selected.length} {t('selected')}{hiddenCount ? ' · ' + hiddenCount + ' ' + t('hidden') : ''}</Text>
               <PrimaryButton
                 label="Add to library"
                 disabled={busy || !selected.length}
@@ -526,7 +549,7 @@ export default function ImportScreen() {
                 </View>
               )}
             />
-            <View className="flex-row flex-wrap gap-2 pt-2">
+            <ButtonRow>
               {failedItems.length > 0 && (
                 <PrimaryButton
                   label="Retry failed"
@@ -536,7 +559,7 @@ export default function ImportScreen() {
               )}
               <PrimaryButton label="Copy report" ghost onPress={copyReport} />
               <PrimaryButton label="Done" ghost onPress={() => setRun(null)} />
-            </View>
+            </ButtonRow>
           </>
         ) : (
           <ScrollView showsVerticalScrollIndicator={showScrollbar} style={{ flex: 1 }}>
@@ -549,19 +572,21 @@ export default function ImportScreen() {
                   title={scanUri ? 'Scan folder' : 'Choose a folder'}
                   description="Scan a folder for EPUB, PDF, TXT and Markdown (.md) files."
                 >
-                  <PrimaryButton
-                    label={scanUri ? 'Scan now' : 'Allow access and scan'}
-                    onPress={runScan}
-                    disabled={busy}
-                  />
-                  {scanUri && (
+                  <ButtonRow>
                     <PrimaryButton
-                      label="Forget folder"
-                      ghost
-                      onPress={() => forgetScanFolder(revokeAccess)}
+                      label={scanUri ? 'Scan now' : 'Allow access and scan'}
+                      onPress={runScan}
                       disabled={busy}
                     />
-                  )}
+                    {scanUri && (
+                      <PrimaryButton
+                        label="Forget folder"
+                        ghost
+                        onPress={() => forgetScanFolder(revokeAccess)}
+                        disabled={busy}
+                      />
+                    )}
+                  </ButtonRow>
                 </Section>
               </>
             ) : (

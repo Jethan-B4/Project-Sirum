@@ -1457,7 +1457,7 @@ function BookReader({ id }: { id: string }) {
       </ReaderOverlay>
 
       {/* In-book search with history */}
-      <SearchOverlay
+      <SearchOverlay currentChapter={chIdx} pdf={pdf}
         visible={overlay === 'search'}
         pageColor={style.bg}
         passageStyle={passageStyle}

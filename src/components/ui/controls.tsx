@@ -64,20 +64,29 @@ export function SegmentedControl<T extends string | number | boolean>(props: Cho
   const { colors, accent } = useAppTheme();
   const activeText = contrastText(accent.acb);
   const { width, fontScale } = useWindowDimensions();
-  const crowded = options.some(([, label]) => (label.length * 7 * fontScale + 30) * options.length > width - 56);
-  if (options.length > 3 || crowded) return <ChoiceDropdown {...props} options={options} />;
-  return <View className="flex-row rounded-full overflow-hidden my-1" accessibilityRole="radiogroup"
-    style={{ borderWidth: 1, borderColor: colors.ln, opacity: disabled ? 0.45 : 1 }}>
-    {options.map(([key, label], index) => {
-      const active = key === value;
-      return <RippleButton key={String(key)} accessibilityRole="radio" accessibilityLabel={label}
-        accessibilityState={{ checked: active, disabled }} disabled={disabled} onPress={() => onChange(key)}
-        className="flex-1 min-h-12 flex-row justify-center items-center px-1 py-1 gap-1"
-        style={{ borderStartWidth: index ? 1 : 0, borderColor: colors.ln, backgroundColor: active ? accent.acb : 'transparent' }}>
-        {active && <Icon name="checkmark" size={15} tone={activeText} />}
-        <Text className="font-ui text-tx text-center text-sm shrink" style={active && { color: activeText, fontWeight: '600' }}>{label}</Text>
-      </RippleButton>;
-    })}
+  const [space, setSpace] = React.useState(0);
+  const [wrapped, setWrapped] = React.useState('');
+  if (options.length > 3) return <ChoiceDropdown {...props} options={options} />;
+  // A popup can be much narrower than its window. Reserve the checkmark in every segment.
+  const cell = ((space || width - 56) - 2) / options.length;
+  const signature = JSON.stringify([cell, fontScale, options]);
+  const crowded = wrapped === signature || options.some(([, label]) => label.length * 7.6 * fontScale + 30 > cell);
+  return <View onLayout={e => setSpace(e.nativeEvent.layout.width)}>
+    {crowded ? <ChoiceDropdown {...props} options={options} /> :
+      <View className="flex-row rounded-full overflow-hidden my-1" accessibilityRole="radiogroup"
+      style={{ borderWidth: 1, borderColor: colors.ln, opacity: disabled ? 0.45 : 1 }}>
+      {options.map(([key, label], index) => {
+        const active = key === value;
+        return <RippleButton key={String(key)} accessibilityRole="radio" accessibilityLabel={label}
+          accessibilityState={{ checked: active, disabled }} disabled={disabled} onPress={() => onChange(key)}
+          className="flex-1 min-h-12 flex-row justify-center items-center px-1 py-1 gap-1"
+          style={{ borderStartWidth: index ? 1 : 0, borderColor: colors.ln, backgroundColor: active ? accent.acb : 'transparent' }}>
+          {active && <Icon name="checkmark" size={15} tone={activeText} />}
+          <Text className="font-ui text-tx text-center text-sm shrink"
+            onTextLayout={e => { if (e.nativeEvent.lines.length > 1) setWrapped(signature); }} style={active && { color: activeText, fontWeight: '600' }}>{label}</Text>
+        </RippleButton>;
+      })}
+      </View>}
   </View>;
 }
 
@@ -170,7 +179,7 @@ export function SliderRow({
   const [draft, setDraft] = React.useState<number | null>(null);
   return (
     <View className="mb-3">
-      <View className="flex-row justify-between mb-1">
+      <View className="flex-row flex-wrap gap-x-2 justify-between mb-1">
         <Text className="font-ui text-mu text-[13px]">{t(label)}</Text>
         <Text className="font-ui text-mu text-[13px] font-semibold">{commitUnit ? (draft ?? value) + commitUnit : display ?? value}</Text>
       </View>
@@ -188,6 +197,10 @@ export function SliderRow({
       />
     </View>
   );
+}
+
+export function ButtonRow({ children }: { children: React.ReactNode }) {
+  return <View className="flex-row flex-wrap items-center gap-2">{children}</View>;
 }
 
 /** Primary button (prototype `.btn`). */
@@ -209,7 +222,7 @@ export function PrimaryButton({
       accessibilityRole="button"
       disabled={disabled}
       onPress={onPress}
-      className={`min-h-12 justify-center self-start mt-1 rounded-full ${ghost ? 'px-2' : 'px-5'} ${disabled ? 'opacity-40' : ''}`}
+      className={`min-h-12 max-w-full justify-center self-start mt-1 py-2 rounded-full ${ghost ? 'px-2' : 'px-5'} ${disabled ? 'opacity-40' : ''}`}
       rippleColor={ghost ? undefined : contrastText(accent.hex)}
       style={{ backgroundColor: ghost ? 'transparent' : accent.hex }}>
       <Text

@@ -8,6 +8,8 @@
 
 The development patch after v1.8.3 needs a fresh native build for device scanning and branded notifications. Keep the repository layout intact. The Android module copies the transparent mask from `assets/images/brand/logo-monochrome.png` during preBuild. Verify the merged manifest, notification icon, denial path, and reconnecting linked books on Android. Check the [Android shared storage rules](https://developer.android.com/training/data-storage/manage-all-files) and [Google Play access restrictions](https://support.google.com/googleplay/android-developer/answer/10467955) before considering a Play submission. The GitHub APK workflow remains unchanged. Play restricts all-files access and may require removing it and keeping only picker-based imports for distribution there.
 
+Rebuild the native app for the foreground service startup fix and the embedded Reader Guide. Test a small local folder several times with **Scan now**. Close review each time, confirm the completion notification replaces progress, then check the app is still running and no work service remains. Test with a large import in the background too. Verify the Guide opens directly to the topic links and **Find text** jumps to the search instructions.
+
 Use the npm lockfile. Run these checks from a fresh checkout before packaging.
 
 ~~~powershell

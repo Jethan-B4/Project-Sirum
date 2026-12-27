@@ -95,9 +95,11 @@ test('overlapping searches share the read and the canceled scan cannot publish',
 });
 
 test('screen direction, page style and loading scope are independent and accept old lazy preferences', () => {
-  assert.equal(SettingDefaults[SettingKeys.motionStyle], 'fromLeft');
+  assert.equal(SettingDefaults[SettingKeys.motionStyle], 'slide');
+  assert.equal(parseSetting(SettingKeys.motionStyle, '"fromLeft"'), 'slide');
+  assert.equal(parseSetting(SettingKeys.motionStyle, '"up"'), 'up');
   assert.equal(SettingDefaults[SettingKeys.readerTransition], 'fade');
-  assert.deepEqual(screenTransitions.map(([key]) => key), ['fromLeft', 'slide', 'fade', 'pop', 'none']);
+  assert.deepEqual(screenTransitions.map(([key]) => key), ['slide', 'up', 'fade', 'pop', 'none']);
   assert.deepEqual(readerTransitions.map(([key]) => key), ['fade', 'slide', 'turn', 'pop', 'none']);
   for (const key of [SettingKeys.motionStyle, SettingKeys.readerTransition]) {
     assert.equal(parseSetting(key, '"lazy"'), 'fade');

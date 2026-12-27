@@ -1,7 +1,7 @@
 import { renderThemedScroll } from '@/components/ui/ThemedScrollView';
 import type { FlatListProps, ListRenderItemInfo } from 'react-native';
 import { useCallback, useLayoutEffect, useRef } from 'react';
-import { Text, View } from 'react-native';
+import { FlatList, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { DraxHandle, DraxList, DraxProvider } from 'react-native-drax';
 import { useAppTheme } from '@/theme/ThemeProvider';
@@ -15,10 +15,11 @@ type Props<T> = Omit<FlatListProps<T>, 'data' | 'renderItem' | 'keyExtractor'> &
   label(item: T): string;
   renderCover?(item: T, width: number, height: number): React.ReactNode;
   disabled?: boolean;
+  filtering?: boolean;
   onEntryLift?(): void;
 };
 
-export function SortableEntries<T>({ data, renderItem, onDrop, label, renderCover, keyExtractor, disabled, onEntryLift, numColumns = 1, ...list }: Props<T>) {
+export function SortableEntries<T>({ data, renderItem, onDrop, label, renderCover, keyExtractor, disabled, filtering, onEntryLift, numColumns = 1, ...list }: Props<T>) {
   const { accent, colors } = useAppTheme();
   const held = useRef<T | null>(null);
   const extractor = useRef(keyExtractor);
@@ -33,6 +34,11 @@ export function SortableEntries<T>({ data, renderItem, onDrop, label, renderCove
     onDrop(next, data[from], data[to]);
   }
 
+  // Filtered file review has no reorder handles. Avoid Drax bookkeeping on each keystroke.
+  if (filtering) {
+    return <FlatList renderScrollComponent={renderThemedScroll} {...list} data={data}
+      keyExtractor={stableKey} renderItem={info => renderItem(info)} />;
+  }
   return <GestureHandlerRootView style={{ flex: 1 }}><DraxProvider>
     <DraxList renderScrollComponent={renderThemedScroll} {...list} containerStyle={{ flex: 1 }} data={data} keyExtractor={stableKey} numColumns={numColumns}
       removeClippedSubviews={false} longPressDelay={onEntryLift ? 720 : 260} lockToMainAxis={!grid}

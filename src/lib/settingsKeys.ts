@@ -8,7 +8,7 @@
 // table means "the user has not chosen yet" (which is also what triggers the one-time prompts).
 
 export const screenTransitions = [
-  ['fromLeft', 'Slide right'], ['slide', 'Slide left'], ['fade', 'Fade'], ['pop', 'Zoom'], ['none', 'None'],
+  ['slide', 'Slide left'], ['up', 'Slide up'], ['fade', 'Fade'], ['pop', 'Zoom'], ['none', 'None'],
 ] as const;
 export const readerTransitions = [
   ['fade', 'Fade'], ['slide', 'Slide with turn'], ['turn', 'Page turn'], ['pop', 'Zoom in'], ['none', 'None'],
@@ -352,7 +352,7 @@ export const SettingDefaults: SettingValues = {
   [SettingKeys.deviceShowDetails]: true,
   [SettingKeys.deviceCoverFit]: 'crop',
   [SettingKeys.deviceSearchHistory]: [],
-  [SettingKeys.motionStyle]: 'fromLeft',
+  [SettingKeys.motionStyle]: 'slide',
   [SettingKeys.loadingAnimation]: 'both',
   [SettingKeys.motionTiming]: 'balanced',
   [SettingKeys.deviceReaderBrightness]: 100,
@@ -381,6 +381,7 @@ export function parseSetting<K extends keyof SettingValues>(
   if (raw == null) return undefined;
   try {
     const value = JSON.parse(raw);
+    if (key === SettingKeys.motionStyle && value === 'fromLeft') return 'slide' as SettingValues[K];
     // Older backups used "lazy" for a fade with animated placeholders.
     if (value === 'lazy' && (key === SettingKeys.motionStyle || key === SettingKeys.readerTransition)) {
       return 'fade' as SettingValues[K];

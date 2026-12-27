@@ -34,7 +34,8 @@ export function MotionModal({ visible, children, search, ...props }: ModalProps 
         { translateY: opacity.interpolate({ inputRange: [0, 1], outputRange: [-16, 0] }) },
         { scale: opacity.interpolate({ inputRange: [0, 1], outputRange: [0.82, 1] }) },
       ] : style === 'pop' ? [{ scale: opacity.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }] :
-        style === 'slide' ? [{ translateY: opacity.interpolate({ inputRange: [0, 1], outputRange: [32, 0] }) }] : undefined }} pointerEvents={visible ? 'auto' : 'none'}
+        style === 'slide' ? [{ translateX: opacity.interpolate({ inputRange: [0, 1], outputRange: [32, 0] }) }] :
+        style === 'up' ? [{ translateY: opacity.interpolate({ inputRange: [0, 1], outputRange: [32, 0] }) }] : undefined }} pointerEvents={visible ? 'auto' : 'none'}
       accessibilityElementsHidden={!visible} importantForAccessibility={visible ? 'auto' : 'no-hide-descendants'}>
       <Contents visible={visible}>{children}</Contents>
     </Animated.View>

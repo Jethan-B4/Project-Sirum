@@ -4,7 +4,7 @@ import { useTranslate } from '@/features/settings/useTranslate';
 import { useDates } from '@/features/settings/useDates';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Platform, Text, View } from 'react-native';
-import { Section, PrimaryButton, SegmentedControl } from '@/components/ui/controls';
+import { ButtonRow, Section, PrimaryButton, SegmentedControl } from '@/components/ui/controls';
 import { useAuth } from '@/auth/session';
 import { signInWithGoogle } from '@/auth/google';
 import { observeSync, syncProgress, cloudStatus, removeCloudCopy, syncReadingData } from '../backup/cloud';
@@ -83,23 +83,25 @@ function AccountSync() {
           <View className="h-full bg-accent" style={{ width: (step.percent + '%') as import('react-native').DimensionValue }} />
         </View>
       </View>}
-      <PrimaryButton label="Sync now" disabled={busy} onPress={() => confirm(
-        'Sync reading data?', 'Merge positions, notes, bookmarks, categories and preferences with ' +
-          (session?.user.email ?? 'your Google account') + '. Newer edits win. ' +
-          (source === 'cloud' ? 'Cloud preferences take priority.' : 'This device’s preferences take priority.') +
-          ' Book files stay on this device.', 'Sync now', () => void run(async () => {
-            const result = await syncReadingData(user, source, t);
-            if (!result.unchanged) await reload();
-            setStatus(result.status);
-            setMessage(result.missing ? 'Synced. Import the ' + result.missing + ' missing book files and sync again.' : result.unchanged ? 'Reading data is up to date.' : 'Reading data synced.');
-          }, 'Sync could not finish. Check your connection and retry to merge any changes.'))} />
-      {status && <PrimaryButton label="Remove cloud data…" ghost disabled={busy} onPress={() => confirm(
-        'Delete cloud copy?', 'This deletes all synced reading data for ' + (session?.user.email ?? 'this account') +
-          '. Books and reading data on your devices stay in place.', 'Delete cloud copy', () => void run(async () => {
-            await removeCloudCopy(user, status.revision);
-            setStatus(null);
-            setMessage('Cloud copy deleted.');
-          }, 'Could not delete this copy. Reopen Sync to check for changes.'), true)} />}
+      <ButtonRow>
+        <PrimaryButton label="Sync now" disabled={busy} onPress={() => confirm(
+          'Sync reading data?', 'Merge positions, notes, bookmarks, categories and preferences with ' +
+            (session?.user.email ?? 'your Google account') + '. Newer edits win. ' +
+            (source === 'cloud' ? 'Cloud preferences take priority.' : 'This device’s preferences take priority.') +
+            ' Book files stay on this device.', 'Sync now', () => void run(async () => {
+              const result = await syncReadingData(user, source, t);
+              if (!result.unchanged) await reload();
+              setStatus(result.status);
+              setMessage(result.missing ? 'Synced. Import the ' + result.missing + ' missing book files and sync again.' : result.unchanged ? 'Reading data is up to date.' : 'Reading data synced.');
+            }, 'Sync could not finish. Check your connection and retry to merge any changes.'))} />
+        {status && <PrimaryButton label="Remove cloud data…" ghost disabled={busy} onPress={() => confirm(
+          'Delete cloud copy?', 'This deletes all synced reading data for ' + (session?.user.email ?? 'this account') +
+            '. Books and reading data on your devices stay in place.', 'Delete cloud copy', () => void run(async () => {
+              await removeCloudCopy(user, status.revision);
+              setStatus(null);
+              setMessage('Cloud copy deleted.');
+            }, 'Could not delete this copy. Reopen Sync to check for changes.'), true)} />}
+      </ButtonRow>
     </Section>}
   </SettingsPage>;
 }

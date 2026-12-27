@@ -1,3 +1,5 @@
+import { RippleButton } from './RippleButton';
+import { Icon } from './icon';
 import { lexer, type Tokens, type Token, type MarkedToken } from 'marked';
 import { useMemo, type ReactNode } from 'react';
 import { Linking, ScrollView, Text, View } from 'react-native';
@@ -65,8 +67,46 @@ export function MarkdownBlocks({ tokens, onBlock, ...nav }: Navigation & {
   tokens: Token[]; onBlock(index: number, y: number): void;
 }) {
   return <View className="gap-3 py-2">{tokens.map((token, index) =>
-    <View key={index} onLayout={e => onBlock(index, e.nativeEvent.layout.y)}>{blocks([token], nav)}</View>
+    <View key={index} onLayout={e => onBlock(index, e.nativeEvent.layout.y)}>
+      {guideBlock(token as MarkedToken, nav)}
+    </View>
   )}</View>;
+}
+
+// Keep each topic, step and callout in its own measured search destination.
+function guideBlock(token: MarkedToken, nav: Navigation) {
+  if (token.type === 'paragraph' && token.tokens.length && token.tokens.every(t =>
+    (t.type === 'link' && t.href.startsWith('#')) || (t.type === 'text' && t.text.trim() === '·'))) {
+    return <View className="flex-row flex-wrap gap-2">
+      {token.tokens.map(t => t.type === 'link' && <RippleButton key={t.href} accessibilityRole="link"
+        className="flex-row gap-2 min-h-11 grow items-center justify-between rounded-xl border border-line bg-surface px-3 py-2"
+        onPress={() => nav.onAnchor?.(t.href.slice(1))}>
+        <Text className="font-ui text-tx font-semibold shrink">{t.text}</Text>
+        <Icon name="arrow-forward" size={15} tone="accent" />
+      </RippleButton>)}
+    </View>;
+  }
+  if (token.type === 'heading' && token.depth === 2) {
+    return <View className="flex-row gap-3 items-stretch mt-4">
+      <View className="w-1 bg-accent rounded-full" />
+      <Text accessibilityRole="header" className="font-ui text-tx text-xl font-bold flex-1">{token.text}</Text>
+    </View>;
+  }
+  if (token.type === 'blockquote') {
+    return <View className="bg-surface rounded-xl p-3 flex-row items-start gap-2">
+      <Icon name="information-circle-outline" tone="accent" size={22} />
+      <View className="flex-1">{blocks(token.tokens, nav)}</View>
+    </View>;
+  }
+  if (token.type === 'list' && token.ordered && token.items.length === 1) {
+    return <View className="flex-row gap-3 items-start">
+      <View className="bg-surface-2 rounded-full min-w-7 min-h-7 px-1 items-center justify-center">
+        <Text className="font-ui text-accent font-bold">{token.start}</Text>
+      </View>
+      <View className="flex-1">{blocks(token.items[0].tokens, nav)}</View>
+    </View>;
+  }
+  return blocks([token], nav);
 }
 
 export function Markdown({ body, ...nav }: Navigation & { body: string }) {

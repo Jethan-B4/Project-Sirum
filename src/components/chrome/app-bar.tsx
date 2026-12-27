@@ -4,8 +4,11 @@ import { ThemedScrollView as ScrollView } from '@/components/ui/ThemedScrollView
 import { useGlobalSearchParams, usePathname, useRouter } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import React from 'react';
-import { AccessibilityInfo, BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import { AccessibilityInfo, BackHandler, useWindowDimensions, Pressable, StyleSheet, Text, View } from 'react-native';
+import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler';
+import { scheduleOnRN } from 'react-native-worklets';
+import { toastDestination } from './toastMotion';
+import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, IconButton, type IconName } from '@/components/ui/icon';
@@ -163,25 +166,19 @@ export function useChrome(): ChromeContextValue {
   return React.useContext(ChromeContext);
 }
 
-type ToastData = { id: number; message: string; action?: ToastAction };
+type ToastData = { id: number; durationMs: number; message: string; action?: ToastAction };
 
 export function ChromeProvider({ children }: { children: React.ReactNode }) {
   const sequence = React.useRef(0);
   const [drawerOpen, setDrawerOpen] = React.useState(false);
   const [toastData, setToastData] = React.useState<ToastData | null>(null);
-  const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dismiss = React.useCallback((id: number) => setToastData(current => current?.id === id ? null : current), []);
 
   const toast = React.useCallback((message: string, action?: ToastAction, durationMs = 2800) => {
-    setToastData({ id: ++sequence.current, message, action });
+    setToastData({ id: ++sequence.current, message, action, durationMs });
     // Announce toasts (including the Undo action) so screen reader users hear
     // confirmations and failures that are otherwise purely visual.
     AccessibilityInfo.announceForAccessibility(action ? `${message}. ${action.label}` : message);
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setToastData(null), durationMs);
-  }, []);
-
-  React.useEffect(() => () => {
-    if (timer.current) clearTimeout(timer.current);
   }, []);
 
   return (
@@ -189,24 +186,71 @@ export function ChromeProvider({ children }: { children: React.ReactNode }) {
       {children}
       <SideDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
       {toastData && <Toast key={toastData.id} toastData={toastData}
-        onDismiss={() => setToastData(current => current === toastData ? null : current)} />}
+        dismiss={dismiss} />}
     </ChromeContext.Provider>
   );
 }
 
-function Toast({ toastData, onDismiss }: { toastData: ToastData; onDismiss(): void }) {
+function Toast({ toastData, dismiss }: { toastData: ToastData; dismiss(id: number): void }) {
   const { colors, accent } = useAppTheme();
   const { duration } = useMotion();
-  const offset = useSharedValue(0);
-  const drag = React.useCallback((dx: number) => {
-    offset.set(dx || !duration ? dx : withTiming(0, { duration: Math.round(duration / 2) }));
-  }, [duration, offset]);
-  const swipe = useDismissSwipe('horizontal', onDismiss, drag);
-  const slide = useAnimatedStyle(() => ({
-    transform: [{ translateX: offset.get() }], opacity: Math.max(0.25, 1 - Math.abs(offset.get()) / 220),
-  }));
-  return <View pointerEvents="box-none" style={{ position: 'absolute', left: 16, right: 16, bottom: 84, zIndex: 999 }}>
-    <Animated.View {...swipe} onAccessibilityEscape={onDismiss} style={[slide, {
+  const { width, height } = useWindowDimensions();
+  const [held, setHeld] = React.useState(false);
+  const onDismiss = React.useCallback(() => dismiss(toastData.id), [dismiss, toastData.id]);
+  React.useEffect(() => {
+    if (held) return;
+    const timer = setTimeout(onDismiss, toastData.durationMs);
+    return () => clearTimeout(timer);
+  }, [held, onDismiss, toastData.durationMs]);
+
+  const offset = useSharedValue({ x: 0, y: 0 });
+  const start = useSharedValue({ x: 0, y: 0 });
+  const exiting = useSharedValue(false);
+  const pan = usePanGesture({
+    minDistance: 6, maxPointers: 1, shouldCancelWhenOutside: false,
+    onBegin: () => {
+      'worklet';
+      scheduleOnRN(setHeld, true);
+    },
+    onActivate: () => {
+      'worklet';
+      if (exiting.get()) return;
+      cancelAnimation(offset);
+      start.set(offset.get());
+    },
+    onUpdate: e => {
+      'worklet';
+      if (!exiting.get()) offset.set({ x: start.get().x + e.translationX, y: start.get().y + e.translationY });
+    },
+    onDeactivate: e => {
+      'worklet';
+      if (exiting.get()) return;
+      const target = !e.canceled && toastDestination(start.get().x + e.translationX, start.get().y + e.translationY,
+        e.velocityX, e.velocityY, width, height);
+      const time = Math.min(240, Math.round(duration * 0.65));
+      if (target) {
+        exiting.set(true);
+        if (!time) scheduleOnRN(onDismiss);
+        else offset.set(withTiming(target, { duration: time, easing: Easing.out(Easing.quad) }, done => {
+          if (done) scheduleOnRN(onDismiss);
+        }));
+      } else {
+        const home = { x: 0, y: 0 };
+        offset.set(time ? withTiming(home, { duration: time }) : home);
+      }
+    },
+    onFinalize: () => {
+      'worklet';
+      if (!exiting.get()) scheduleOnRN(setHeld, false);
+    },
+  });
+  const slide = useAnimatedStyle(() => {
+    const { x, y } = offset.get();
+    return { transform: [{ translateX: x }, { translateY: y }], opacity: Math.max(0.35, 1 - Math.hypot(x, y) / 480) };
+  });
+  return <GestureHandlerRootView pointerEvents="box-none" style={[StyleSheet.absoluteFill, { zIndex: 999 }]}>
+    <GestureDetector gesture={pan}><Animated.View onAccessibilityEscape={onDismiss} style={[slide, {
+      position: 'absolute', left: 16, right: 16, bottom: 84,
       backgroundColor: colors.sf,
       borderRadius: 14,
       paddingVertical: 12,
@@ -246,8 +290,8 @@ function Toast({ toastData, onDismiss }: { toastData: ToastData; onDismiss(): vo
           </Text>
         </Pressable>
       )}
-    </Animated.View>
-  </View>;
+    </Animated.View></GestureDetector>
+  </GestureHandlerRootView>;
 }
 
 // --- Side drawer (prototype `.dr`) -------------------------------------------

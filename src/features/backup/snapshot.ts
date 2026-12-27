@@ -60,7 +60,7 @@ const enums: Record<string, string[]> = {
   'device.listLength': ['chapters','pages'],
   'device.viewMode': ['grid','list'], 'device.importMethod': ['scan','manual'],
   'device.libraryProgress': ['both','badge','bar','none'], 'device.coverFit': ['full','crop'],
-  'device.motionStyle': ['lazy', ...screenTransitions.map(([key]) => key)],
+  'device.motionStyle': ['lazy', 'fromLeft', ...screenTransitions.map(([key]) => key)],
   [SettingKeys.loadingAnimation]: loadingChoices.map(([key]) => key),
   'device.motionTiming': ['fast','balanced','relaxed'], 'device.historyOrder': ['manual','oldest','newest'],
   'library.sort': ['title','author','added','lastRead','progress'], 'library.sortDirection': ['asc','desc'],
