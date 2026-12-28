@@ -37,7 +37,7 @@ Rescanning the saved folder reported four existing books in the app and the comp
 
 ## v1.8.3 signed Android build
 
-**Version code 14** · Original package `com.jethan44.sirum` · [Release notes](./changelog-v1.8.3.md) · [Upgrade instructions](../guide/reader-guide.md#updating-on-android)
+**Version code 14** · Original package `com.jethan44.sirum` · [Release notes](https://github.com/Jethan-B4/Project-Sirum/blob/02db2b842fda6a4d0c4fdd2d3da54642f0f5b45b/docs/changelog-v1.8.3.md) · [Upgrade instructions](../guide/reader-guide.md#updating-on-android)
 
 The single universal APK is **`releases/android/sirum-1.8.3.apk`**. It weighs **46,922,399 bytes**, up 8,192 bytes from v1.8.2. SHA-256 is `44e75a8c75b75cf06d809e9eaf4dcb34b5293eb3ec14b451614ec267687bebe4`.
 

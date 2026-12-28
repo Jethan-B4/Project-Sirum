@@ -3,7 +3,7 @@ export type SelectionLine = {
   offset: number; length: number; prefix: number; x: number; y: number; width: number; height: number;
   advances?: number[];
 };
-export type SelectionAnchor = { x: number; y: number; openNote?: boolean };
+export type SelectionAnchor = { x: number; y: number };
 export type SelectionLayout = { readLines?: () => SelectionLine[]; onChange?: () => void };
 export type RangeEdge = 'start' | 'end';
 export const DRAFT_HIGHLIGHT_ID = 'selection-preview';
@@ -62,6 +62,20 @@ export function caretOnLine(line: SelectionLine, x: number) {
     if (Math.abs(fraction - line.advances[i]) < Math.abs(fraction - line.advances[nearest])) nearest = i;
   }
   return line.offset + nearest;
+}
+
+/** A caret is between characters. Paragraph separators have no native glyph or gesture target. */
+export function dragCharacter(lines: SelectionLine[], fixed: number, x: number, y: number) {
+  let closest: SelectionLine | undefined;
+  let distance = Infinity;
+  for (const line of lines) {
+    if (!line.length) continue;
+    const dy = Math.abs(y - line.y - line.height / 2);
+    if (dy < distance) { closest = line; distance = dy; }
+  }
+  if (!closest) return;
+  const caret = caretOnLine(closest, x);
+  return Math.max(closest.offset, Math.min(closest.offset + closest.length - 1, caret > fixed ? caret - 1 : caret));
 }
 
 export function selectionEndpoints(lines: SelectionLine[], start: number, end: number) {

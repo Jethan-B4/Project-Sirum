@@ -5,7 +5,7 @@ export type LineBox = { top: number; height: number };
  * cut through a line or illustration back to its top. Unmounted chunks use
  * their estimated heights until their native line boxes are available.
  */
-export function paginate(height: number, viewport: number, top: number, bottom: number, boxes: LineBox[], coverHeight = 0) {
+export function paginate(height: number, viewport: number, top: number, bottom: number, boxes: LineBox[], coverHeight = 0, lastParagraphTop?: number) {
   const room = Math.max(1, viewport - top - bottom);
   const starts = [0];
   const lines = boxes.filter(box => box.height > 0 && box.height <= room).sort((a, b) => a.top - b.top);
@@ -26,6 +26,17 @@ export function paginate(height: number, viewport: number, top: number, bottom: 
     // Never stall on oversized content, overlapping boxes or rounding noise.
     position = cut > position + 0.5 ? cut : position + room;
     starts.push(position);
+  }
+  // Keep a short final paragraph with its footer instead of stranding a line
+  // or the Next chapter button. Only move the final cut, never add a page.
+  if (lastParagraphTop !== undefined && starts.length > 1) {
+    const cut = lastParagraphTop - top;
+    if (cut > starts[starts.length - 2] + 0.5 && cut < position - 0.5 &&
+      height - bottom - lastParagraphTop <= room / 2 &&
+      !lines.some(box => box.top < lastParagraphTop && box.top + box.height > lastParagraphTop)) {
+      position = cut;
+      starts[starts.length - 1] = cut;
+    }
   }
   return { starts, padding: Math.max(0, position + viewport - height) };
 }

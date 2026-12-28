@@ -14,6 +14,7 @@ import {
   usePanGesture,
   useTapGesture,
 } from 'react-native-gesture-handler';
+import { TurnFace } from './PageFold';
 import { useSwipeTurn, type Direction, type TurnDestination } from './useSwipeTurn';
 import { ReaderMotion } from './ReaderOverlay';
 import { linksInRange } from '@/text/links';
@@ -207,7 +208,7 @@ function PassageText({ part, linkText, styles, links, highlights, textStyle, col
         const pigment = decodeHighlightStyle(h.color).color ?? '#f4e88b';
         return <Pressable key={h.id} pointerEvents={h.id === DRAFT_HIGHLIGHT_ID ? 'none' : 'auto'}
           accessible={h.id !== DRAFT_HIGHLIGHT_ID} accessibilityRole="button" accessibilityLabel={'Open note: ' + h.note}
-          onPress={event => onSelectHighlight(h.id, { x: event.nativeEvent.pageX, y: event.nativeEvent.pageY, openNote: true })}
+          onPress={event => onSelectHighlight(h.id, { x: event.nativeEvent.pageX, y: event.nativeEvent.pageY })}
           className="items-center justify-center rounded-full active:opacity-90"
           style={{ width: row.size, height: row.size, flexShrink: 1, backgroundColor: pigment, opacity: 0.56 }}>
           <Icon name="chatbox-ellipses-outline" size={row.size * 0.72} tone={contrastText(pigment)} />
@@ -379,6 +380,7 @@ export function ChunkedChapter(props: ChapterProps) {
       const { viewport } = dimensions.current;
       if (!viewport || !naturalHeight.current) return;
       const boxes: LineBox[] = [];
+      let lastParagraphTop: number | undefined;
       for (const [index, frame] of frames.current) {
         if (frame.top == null) continue;
         if (chunks[index]?.image) {
@@ -388,6 +390,9 @@ export function ChunkedChapter(props: ChapterProps) {
         }
         for (const row of frame.rows?.values() ?? [frame]) {
           const origin = frame.top + (frame.rows ? row.top ?? 0 : 0);
+          if (frame.rows && index === chunks.length - 1 && row.top != null && row.lines?.[0]?.height) {
+            lastParagraphTop = Math.max(lastParagraphTop ?? 0, origin + row.lines[0].y);
+          }
           for (const line of row.lines ?? []) {
             if (line.height) boxes.push({ top: origin + line.y, height: line.height });
           }
@@ -395,7 +400,7 @@ export function ChunkedChapter(props: ChapterProps) {
       }
       if (footerBox.current) boxes.push(footerBox.current);
       const layout = paginate(naturalHeight.current, viewport, startPadding, endPadding, boxes,
-        leadingCover?.height ?? coverHeight);
+        leadingCover?.height ?? coverHeight, lastParagraphTop);
       const y = scrollY.current;
       const wasLast = pageStarts.current.length > 1 && Math.abs(y - pageStarts.current.at(-1)!) < 1;
       pageStarts.current = layout.starts;
@@ -444,7 +449,9 @@ export function ChunkedChapter(props: ChapterProps) {
     else if (y !== undefined) { onPageTurn?.(step); scrollToPage(y); }
   }
   const swipe = useSwipeTurn(width, (paged || !!onChapterSwipe) && !!onToggleControls,
-    step => prepareChapter?.(step, step < 0) ?? null,
+    // In paged mode only an actual chapter boundary has a prepared neighbor.
+    step => !onChapterSwipe || props.fixedPage || nextScrollY(step) !== null
+      ? null : prepareChapter?.(step, step < 0) ?? null,
     step => turn(step), onScrollStart, paged);
   const tap = useTapGesture({
     enabled: !!onToggleControls,
@@ -869,7 +876,9 @@ export function ChunkedChapter(props: ChapterProps) {
         <Animated.View style={[{ flex: 1 }, swipe.activeStyle ?? scrubStyle]}>{content}</Animated.View>
         {swipe.preview?.view != null && <Animated.View key={swipe.preview.step} pointerEvents="none" accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill, swipe.previewStyle]}>
-          {swipe.preview.view}
+          <TurnFace turn={swipe.fold && { ...swipe.fold, paper: props.pageColor }}>
+            {swipe.preview.view}
+          </TurnFace>
         </Animated.View>}
       </View>
     </GestureDetector>

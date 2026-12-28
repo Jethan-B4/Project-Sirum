@@ -108,7 +108,7 @@ export function UpdateSettings() {
 
 export function UpdatePrompt() {
   const { apk, prompt, downloaded, busy, transfer, message } = useSyncExternalStore(subscribe, () => state);
-  if (!apk || !prompt) return null;
+  if (!apk) return null;
   const close = () => publish({ ...state, prompt: false });
   const actions = <View className="gap-2 px-4 pt-2 border-t border-line">
     {transfer && <View className="flex-row items-center gap-2">
@@ -120,7 +120,7 @@ export function UpdatePrompt() {
     <PrimaryButton ghost label={busy ? "Hide" : "Later"} onPress={close} />
     </View>
   </View>;
-  return <BottomSheet visible onClose={close} title={'Sirum ' + apk.version + ' is available'} footer={actions}>
+  return <BottomSheet visible={!!prompt} onClose={close} title={'Sirum ' + apk.version + ' is available'} footer={actions}>
     <Text className="font-ui text-mu mt-1">{'Installed ' + nativeApplicationVersion + '  ·  ' + formatBytes(apk.size)}</Text>
     <ReleaseNotes body={apk.notes ?? 'No release notes were supplied.'} version={apk.version} />
   </BottomSheet>;

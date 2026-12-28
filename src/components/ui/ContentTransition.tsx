@@ -1,6 +1,6 @@
 import { SkeletonWave } from '@/components/ui/SkeletonWave';
 import { useIsFocused } from 'expo-router';
-import { useLayoutEffect, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
 import { Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useLoadingAnimation } from './useMotion';
 
@@ -17,19 +17,33 @@ export function SettingsPlaceholder() {
   </View>;
 }
 
+/** Give a cached read a chance to finish before mounting a full set of placeholder views. */
+export function useDelayedLoading(loading: boolean) {
+  const focused = useIsFocused();
+  const [waiting, setWaiting] = useState(false);
+  if ((!loading || !focused) && waiting) setWaiting(false);
+  useEffect(() => {
+    if (!loading || !focused) return;
+    const timer = setTimeout(() => setWaiting(true), 100);
+    return () => clearTimeout(timer);
+  }, [loading, focused]);
+  return waiting;
+}
+
 /** Crossfade only after a real wait. Never cover ready content on focus. */
-export function ContentTransition({ loading, placeholder, children, area = 'main' }: {
-  loading: boolean; placeholder: ReactNode; children: ReactNode; area?: 'main' | 'reader';
+export function ContentTransition({ loading, placeholder, children, keepContent, area = 'main' }: {
+  loading: boolean; placeholder: ReactNode; children: ReactNode; keepContent?: boolean; area?: 'main' | 'reader';
 }) {
   const focused = useIsFocused();
   const animate = useLoadingAnimation(area) && focused;
-  const [reveal] = useState(() => new Animated.Value(loading ? 0 : 1));
-  const [covered, setCovered] = useState(loading);
-  if (loading && !covered) setCovered(true);
+  const [reveal] = useState(() => new Animated.Value(1));
+  const [covered, setCovered] = useState(false);
+  const waiting = useDelayedLoading(loading);
+  if (waiting && !covered) setCovered(true);
   if (!loading && !animate && covered) setCovered(false);
   useLayoutEffect(() => {
     if (loading || !animate || !covered) {
-      reveal.setValue(loading ? 0 : 1);
+      reveal.setValue(loading && covered ? 0 : 1);
       return;
     }
     const animation = Animated.timing(reveal, {
@@ -40,8 +54,10 @@ export function ContentTransition({ loading, placeholder, children, area = 'main
   }, [loading, animate, covered, reveal]);
 
   return <View style={{ flex: 1, overflow: 'hidden' }}>
-    {!loading && <Animated.View style={{ flex: 1, opacity: animate ? reveal : 1 }}>{children}</Animated.View>}
-    {(loading || (covered && animate)) && <Animated.View pointerEvents="none"
+    {(!loading || (keepContent && !covered)) && <Animated.View pointerEvents={loading ? 'none' : 'auto'}
+      accessibilityElementsHidden={loading} importantForAccessibility={loading ? 'no-hide-descendants' : 'auto'}
+      style={{ flex: 1, opacity: covered && animate ? reveal : 1 }}>{children}</Animated.View>}
+    {covered && <Animated.View pointerEvents="none"
       accessibilityElementsHidden={!loading} importantForAccessibility={loading ? 'auto' : 'no-hide-descendants'}
       style={[StyleSheet.absoluteFill, { opacity: loading ? 1 : Animated.subtract(1, reveal) }]}>
       {placeholder}

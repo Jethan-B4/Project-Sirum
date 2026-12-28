@@ -17,7 +17,7 @@ test('each tabbed settings card appears exactly once and search routes to its ta
     }
     assert.equal(tabForSection(tabs, 'Unknown'), 0);
   }
-  for (const [query, expected] of [['show notes by default', 'Notes'], ['font size', 'Reading style'],
+  for (const [query, expected] of [['show attached notes', 'Notes'], ['font size', 'Reading style'],
     ['category count', 'Indicators'], ['loading animation', 'Motion'], ['page turn', 'Navigation']]) {
     const [hit] = findSettings(query, 'android', s => s);
     const tabs = settingsTabs[hit.page];
@@ -25,9 +25,9 @@ test('each tabbed settings card appears exactly once and search routes to its ta
   }
 });
 
-test('highlight toolbar note preference is independent of the annotations panel', () => {
-  assert.equal(resolveSetting(SettingKeys.popupNotes, null), true);
-  assert.equal(resolveSetting(SettingKeys.popupNotes, 'false'), false);
+test('only the annotations panel offers a note disclosure preference', () => {
+  assert.deepEqual(findSettings('show notes by default', 'android', s => s), []);
+  assert.equal(findSettings('show attached notes', 'android', s => s)[0].section, 'Contents panel');
   assert.equal(resolveSetting(SettingKeys.expandNote, null), false);
 });
 
@@ -60,7 +60,7 @@ test('device duplicates preserve a valid picker grant but repair missing or chan
 
 test('settings search understands tab names together with their nested controls', () => {
   for (const [query, title] of [['indicators category count', 'Book counts'], ['motion shimmer', 'Loading animation'],
-    ['reading style indent', 'Reading display'], ['notes highlight popup', 'Highlight pop-up']]) {
+    ['reading style indent', 'Reading display'], ['notes annotations', 'Contents panel']]) {
     const [hit] = findSettings(query, 'android', label => label);
     assert.equal(hit?.section, title, query);
   }

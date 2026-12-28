@@ -1,10 +1,11 @@
+import { SlideReveal } from '@/components/ui/SlideReveal';
 import { useTranslate } from '@/features/settings/useTranslate';
 import { renderThemedScroll } from '@/components/ui/ThemedScrollView';
 import { BookSelection, useBookSelection } from './BookSelection';
 import { ContentTransition } from '@/components/ui/ContentTransition';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useDeferredValue, useMemo, useState } from 'react';
-import { FlatList, Text, TextInput, View } from 'react-native';
+import { BackHandler, FlatList, Text, TextInput, View } from 'react-native';
 
 import { AppBar, Screen } from '@/components/chrome/app-bar';
 import { IconButton } from '@/components/ui/icon';
@@ -55,6 +56,16 @@ export default function HistoryScreen() {
     }, []),
   );
 
+  useFocusEffect(useCallback(() => {
+    if (!searchOpen || selection.ids) return;
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      setSearchOpen(false);
+      setQuery('');
+      return true;
+    });
+    return () => back.remove();
+  }, [searchOpen, selection.ids]));
+
   const visible = useMemo(() => {
     const rows = (books ?? []).filter((book) => {
       if (term && ![book.title, book.author, book.chapter_title].some((value) => value?.toLocaleLowerCase().includes(term))) return false;
@@ -78,15 +89,15 @@ export default function HistoryScreen() {
           },
         ]}
       />}
-      {!selection.ids && searchOpen && (
+      <SlideReveal expanded={!selection.ids && searchOpen}>
         <View className="mx-3 mb-2 px-3 flex-row items-center rounded-xl bg-surface border border-line">
           <TextInput autoFocus accessibilityLabel="Search reading history" value={query} onChangeText={setQuery}
             placeholder={t('Title, author or chapter')} placeholderTextColor={colors.mu}
             className="flex-1 py-2 font-ui text-tx" returnKeyType="search" />
           <IconButton icon="close" label="Close history search" onPress={() => { setQuery(''); setSearchOpen(false); }} />
         </View>
-      )}
-      <ContentTransition loading={books === null && !failed} placeholder={<BookListPlaceholder />}>
+      </SlideReveal>
+      <ContentTransition loading={books === null && !failed} placeholder={<BookListPlaceholder simplified={get(SettingKeys.historySimplified)} />}>
       <FlatList renderScrollComponent={renderThemedScroll} showsVerticalScrollIndicator={showScrollbar}
         data={visible}
         keyExtractor={(book) => book.id}

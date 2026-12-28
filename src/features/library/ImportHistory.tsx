@@ -4,6 +4,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Text, View } from 'react-native';
 import { PrimaryButton, Section } from '@/components/ui/controls';
+import { useDelayedLoading } from '@/components/ui/ContentTransition';
 import { SkeletonWave } from '@/components/ui/SkeletonWave';
 import { importLog, type ImportLogRow } from '@/db/repositories/importLog';
 
@@ -25,8 +26,9 @@ export function ImportHistory() {
     return () => { active = false; };
   }, [attempt]));
   const empty = rows?.length === 0;
+  const loading = useDelayedLoading(!rows && !failed);
   return <Section title="Import history" description={empty && !failed ? 'Your file results will appear here after an import.' : undefined}>
-    {!rows && !failed && <View accessible accessibilityRole="progressbar" accessibilityLabel="Loading recent imports"
+    {loading && <View accessible accessibilityRole="progressbar" accessibilityLabel="Loading recent imports"
       accessibilityState={{ busy: true }} className="overflow-hidden gap-2 py-2">
       <View className="h-3 w-2/3 rounded bg-line" /><View className="h-2 w-1/3 rounded bg-line" />
       <SkeletonWave />

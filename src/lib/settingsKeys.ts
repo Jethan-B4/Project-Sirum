@@ -33,6 +33,7 @@ export const SettingKeys = {
   readerNextButton: 'reader.nextChapterButton',
   readerEdgeTaps: 'reader.edgeTaps',
   expandHighlight: 'reader.expandHighlight',
+  // Legacy boolean retained for validating backups and sync snapshots from v1.9.0.
   popupNotes: 'reader.popupNotes',
   expandNote: 'reader.expandNote',
   readerTransition: 'reader.transition',

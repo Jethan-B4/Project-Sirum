@@ -1,7 +1,7 @@
 import { RippleButton } from '@/components/ui/RippleButton';
 import { useTranslate } from '@/features/settings/useTranslate';
 import { ThemedScrollView as ScrollView } from '@/components/ui/ThemedScrollView';
-import { useScrollIndicator, useSettings } from '@/features/settings/SettingsProvider';
+import { useScrollIndicator } from '@/features/settings/SettingsProvider';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Dimensions, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View, type TextStyle, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
@@ -13,11 +13,8 @@ import { useAppTheme } from '@/theme/ThemeProvider';
 import { contrastText } from '@/lib/color';
 import { ReaderOverlay } from './ReaderOverlay';
 import { usePopupMotion } from '@/components/ui/usePopupMotion';
-import { SettingKeys } from '@/lib/settingsKeys';
-import { SlideReveal } from '@/components/ui/SlideReveal';
-import { NoteDisclosure } from './Disclosure';
 import { SelectionMagnifier } from './SelectionMagnifier';
-import { caretOnLine, graphemeAt, measuredLine, selectionEndpoints, type RangeEdge, type SelectionAnchor, type SelectionLayout, type SelectionLine } from './textSelection';
+import { dragCharacter, graphemeAt, measuredLine, selectionEndpoints, type RangeEdge, type SelectionAnchor, type SelectionLayout, type SelectionLine } from './textSelection';
 import { selectionApps, type SelectionAction, type SelectionApp } from './selectionApps';
 import { getAvailableVoicesAsync } from 'expo-speech';
 import { usePassageSpeech } from './usePassageSpeech';
@@ -57,7 +54,6 @@ export function ReaderSelectionPopup({
   const t = useTranslate();
   const { accent, colors } = useAppTheme();
   const { height, width } = useWindowDimensions();
-  const { get } = useSettings();
   const [more, setMoreOpen] = useState(false);
   const [morph, setMorph] = useState(false);
   const transitions = usePopupMotion();
@@ -92,7 +88,7 @@ export function ReaderSelectionPopup({
   const noteHeight = Platform.OS === 'android' && imeHeight > 0
     ? Math.max(1, Dimensions.get('screen').height - imeHeight - insets.bottom) : undefined;
   const compactNote = noteHeight !== undefined && noteHeight - insets.top < 260;
-  const [dragging, setDragging] = useState(false);
+  const [dragging, setDragging] = useState<{ handle: RangeEdge; point: HandlePoint }>();
   const [preparing, setPreparing] = useState(false);
   const preparationFrame = useRef(0);
   useEffect(() => () => cancelAnimationFrame(preparationFrame.current), []);
@@ -134,18 +130,10 @@ export function ReaderSelectionPopup({
   const measured = React.useMemo(() => widths.size ? lines.map(line => measuredLine(line, chapter, widths)) : lines, [lines, widths, chapter]);
   const points = selectionEndpoints(measured, start, end);
   const [lens, setLens] = useState<{ offset: number; anchor: SelectionAnchor }>();
-  const [showNote, setShowNote] = useState(() => !!anchor.openNote || get(SettingKeys.popupNotes));
   const [swapped, setSwapped] = useState(false);
   function drag(handle: RangeEdge, fixed: number, x: number, y: number) {
-    let closest: SelectionLine | undefined;
-    let distance = Infinity;
-    for (const line of measured) {
-      const dy = Math.abs(y - line.y - line.height / 2);
-      if (dy < distance) { closest = line; distance = dy; }
-    }
-    if (closest) {
-      const caret = caretOnLine(closest, x);
-      const offset = Math.min(chapter.length - 1, Math.max(0, caret > fixed ? caret - 1 : caret));
+    const offset = dragCharacter(measured, fixed, x, y);
+    if (offset !== undefined) {
       setLens({ offset, anchor: { x, y } });
       if (offset !== fixed) setSwapped(handle === 'start' ? offset > fixed : offset < fixed);
       onDragEdge(fixed, offset);
@@ -157,7 +145,7 @@ export function ReaderSelectionPopup({
   const [availableHeight, setAvailableHeight] = useState(0);
   const bottom = availableHeight - insets.bottom - 8;
   const minTop = insets.top + 8;
-  // Keep the same edge pinned while changing menus or folding a long note.
+  // Keep the same edge pinned while changing menus.
   const above = Math.min(bottom, (points.start?.top ?? anchor.y) - 24);
   const below = Math.max(minTop, (points.end?.bottom ?? anchor.y) + 24);
   const roomAbove = above - minTop;
@@ -228,8 +216,7 @@ export function ReaderSelectionPopup({
     </View>
   </ReaderOverlay>;
 
-  const noteHint = t(note ? 'Tap to edit note' : 'Tap to add note');
-  const hideToolbar = dragging || scrolling || (lines.length > 0 && !lines.some(line => line.offset < end && line.offset + line.length > start));
+  const hideToolbar = !!dragging || scrolling || (lines.length > 0 && !lines.some(line => line.offset < end && line.offset + line.length > start));
   return (
     <>{noteEditor}<ReaderOverlay inline visible={!editingNote} onClose={more ? () => setMore(false) : onClose}>
         <View pointerEvents="box-none" className="flex-1" onLayout={e => {
@@ -249,12 +236,16 @@ export function ReaderSelectionPopup({
             }}>{glyphs.map(g => 'n' + g + 'n').join('\n')}</Text>
           </View>
           {dragging && lens && <SelectionMagnifier start={start} end={end} chapter={chapter} fontFamily={fontFamily} {...lens} />}
-          {!scrolling && (['start', 'end'] as const).map(handle => {
+          {(['start', 'end'] as const).map(handle => {
             const edge = swapped ? (handle === 'start' ? 'end' : 'start') : handle;
-            const point = points[edge];
+            // Preserve the gesture detector even if text reflows or scrolls under the finger.
+            const point = dragging?.handle === handle ? dragging.point : scrolling ? undefined : points[edge];
             return point && <SelectionHandle key={handle} edge={edge} point={point} color={color}
               opposite={edge === 'start' ? end - 1 : start}
-              onDrag={(pivot, x, y) => drag(handle, pivot, x, y)} onDragging={active => { setDragging(active); if (!active) setLens(undefined); }} />;
+              onDrag={(pivot, x, y) => drag(handle, pivot, x, y)} onDragging={active => {
+                setDragging(active ? { handle, point } : undefined);
+                if (!active) setLens(undefined);
+              }} />;
           })}
           {availableHeight > 0 && <Animated.View entering={transitions?.enter} layout={morph ? transitions?.layout : undefined} accessibilityViewIsModal={!hideToolbar} accessibilityElementsHidden={hideToolbar} importantForAccessibility={hideToolbar ? "no-hide-descendants" : "auto"} pointerEvents={busy || hideToolbar ? 'none' : 'auto'}
             className="absolute overflow-hidden rounded-xl border border-line bg-surface-2 shadow-lg"
@@ -283,7 +274,6 @@ export function ReaderSelectionPopup({
                 {preparing && <ActivityIndicator size="small" color={accent.hex} />}
                 <Text accessibilityLiveRegion="polite" className="shrink font-ui text-[12px] font-semibold" style={{ color: accent.hex }}>{t(preparing ? 'Preparing…' : 'Adjust range')}</Text>
               </RippleButton>
-                {!!note && <NoteDisclosure expanded={showNote} onPress={() => { setMorph(false); setShowNote(value => !value); }} />}
                 <IconPressable accessibilityRole="button" accessibilityLabel="More selection actions" aria-expanded={more}
                   className="h-11 w-11 items-center justify-center" onPress={() => setMore(true)}>
                   <Icon name="ellipsis-vertical" size={20} tone="muted" />
@@ -320,13 +310,11 @@ export function ReaderSelectionPopup({
                 </IconPressable>
               </View>
               <View className="flex-row items-stretch border-t border-line">
-                <RippleButton accessibilityRole="button" accessibilityLabel={note && showNote ? t('Edit note') + ', ' + note : noteHint}
+                <RippleButton accessibilityRole="button" accessibilityLabel={note ? t('Edit note') + ', ' + note : t('Tap to add note')}
                   onPress={() => setEditingNote(true)} className="min-h-11 flex-1 justify-center px-3">
-                  {!!note && <SlideReveal expanded={showNote}>
-                    <Text className="my-2 rounded-lg border-l-2 p-2"
-                      style={[passageStyle, { backgroundColor: pageColor, borderLeftColor: color }]}>{note}</Text>
-                  </SlideReveal>}
-                  {(!note || !showNote) && <Text className="font-ui text-mu text-[14px]">{noteHint}</Text>}
+                  {note ? <Text className="my-2 rounded-lg border-l-2 p-2"
+                    style={[passageStyle, { backgroundColor: pageColor, borderLeftColor: color }]}>{note}</Text>
+                    : <Text className="font-ui text-mu text-[14px]">{t('Tap to add note')}</Text>}
                 </RippleButton>
                 <RippleButton accessibilityRole="button" accessibilityLabel="Save highlight" disabled={busy}
                   className="min-h-11 justify-center px-4" onPress={() => onSave(note)}>
@@ -343,8 +331,9 @@ export function ReaderSelectionPopup({
   );
 }
 
+type HandlePoint = { x: number; top: number; bottom: number };
 function SelectionHandle({ edge, point, color, opposite, onDrag, onDragging }: {
-  edge: RangeEdge; point: { x: number; top: number; bottom: number }; color: string;
+  edge: RangeEdge; point: HandlePoint; color: string;
   opposite: number; onDrag(pivot: number, x: number, y: number): void; onDragging(active: boolean): void;
 }) {
   const leading = edge === 'start';

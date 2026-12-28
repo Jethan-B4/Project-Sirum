@@ -14,7 +14,7 @@ export const settingsTabs: Record<string, SettingsTab[]> = {
   Reader: [
     { label: 'Navigation', sections: ['Chapter navigation', 'Progress display'] },
     { label: 'Reading style', sections: ['Reading display', 'Brightness'], horizontalControls: true },
-    { label: 'Notes', sections: ['Contents panel', 'Highlight pop-up'] },
+    { label: 'Notes', sections: ['Contents panel'] },
   ],
 };
 

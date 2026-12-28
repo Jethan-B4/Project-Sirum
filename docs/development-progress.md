@@ -1,6 +1,33 @@
 # Sirum development progress
 
-*Last updated December 27, 2026* · [Development plan](./offline-reader-dev-plan.md) · [Reader Guide](../guide/reader-guide.md)
+*Last updated December 28, 2026* · [Development plan](./offline-reader-dev-plan.md) · [Reader Guide](../guide/reader-guide.md)
+
+## Development after v1.9.0
+
+### Reader gestures and loading
+
+- **Page turn** uses a moving fold, a directional shadow and a highlight on the reverse side of the page. The adjacent chapter stays at its measured position behind a moving clip. A canceled swipe returns to the current chapter. In Paged flow, a prepared neighbor appears only at a chapter boundary. The final cut can move back to keep a short closing paragraph with its footer.
+- **Selection** keeps the dragged handle mounted during remeasurement. The nearest visible line supplies the moving character, including when the caret reaches a paragraph separator. The fixed endpoint stays put when the handles cross.
+- **Notes** always appear in the highlight pop-up. Tap a saved note to edit it. The separate Annotations panel still expands and collapses notes. Older backups and sync snapshots can include the retired `reader.popupNotes` boolean.
+- **Search** expands from the reader toolbar and reveals the results downward. Dismissal reverses the sequence. Library, Settings, Reader Guide and import review share the expanding header. History uses a reveal below its toolbar. Android Back also closes Library and History search.
+- **Bottom sheets** slide from and to the lower edge. The backdrop fades separately. The first height measurement skips the resize animation. The color editor and update prompt retain their contents during dismissal.
+- **Loading** skips full-screen placeholders for waits under 100 ms. While filtering, the previous rows remain visible with interaction disabled until the results or placeholder arrive. The Library preview follows the column count, cover proportions and optional details. The moving band starts over the entries on its first frame. Loading animation and reduced-motion choices still apply.
+
+The short wait follows [response time guidance](https://www.nngroup.com/articles/response-times-3-important-limits/). The lower-edge motion follows [Material bottom sheets](https://m1.material.io/components/bottom-sheets.html).
+
+**References for future changes** · Search the web for supporting ideas before refining interactions. Check the actual app against those references on small screens and with enlarged text. Compare the [StPageFlip demo](https://nodlik.github.io/StPageFlip/demo.html) and [shadow parameters](https://nodlik.github.io/StPageFlip/docs/), [Material search transitions](https://github.com/material-components/material-components-android/blob/master/docs/components/Search.md), [Expo animation guidance](https://docs.expo.dev/develop/user-interface/animation/) and [React Native Animated](https://reactnative.dev/docs/animated). Sirum uses its existing native transforms and gradients without adding a page-rendering dependency.
+
+**Checks on December 28** · TypeScript, Expo lint, 156 tests, six SQLite migrations, whitespace checks and 134 local documentation links passed. Three older links now point to the v1.8.3 changelog in Git history. The app version and release package are unchanged.
+
+**Android checks** · A disposable API 37 emulator ran the development build with a test EPUB.
+
+- Filtered the device scan and imported the book. Settings search opened Page turn. Reader → Notes offered only the Contents panel preferences.
+- Dragged a selection from paragraph 3 to 11, crossed the fixed end into paragraph 14, saved a note and reopened the highlight. Checked both turn directions and a canceled swipe.
+- Search returned 85 lines across the book and 17 in the chapter. Opening a result landed on the expected text.
+- At 360 dp with 140% text, checked Library filtering and Back, opened reader search, changed to Paged, dismissed the library and custom-color sheets and turned both a chapter and a page.
+- A fresh run at the same size confirmed that the closing paragraph stayed together. The three pages contained paragraphs 1–8, 9–16 and 17. Swiping back restored the same boundaries. No text was lost or repeated.
+
+Physical phones, iOS and the production update prompt remain unverified. The fast Library load did not allow a visual check of a prolonged grid shimmer.
 
 ## v1.9.0 release checks
 
@@ -58,7 +85,7 @@ Physical devices, removable media, older Android versions, iOS, live sync, TalkB
 
 ## v1.8.3 Android release
 
-**Android code 14** · [Release notes](./changelog-v1.8.3.md) · [APK, checksum and verification](./android-releases.md#v183-signed-android-build) · [Upgrade guide](../guide/reader-guide.md#updating-on-android)
+**Android code 14** · [Release notes](https://github.com/Jethan-B4/Project-Sirum/blob/02db2b842fda6a4d0c4fdd2d3da54642f0f5b45b/docs/changelog-v1.8.3.md) · [APK, checksum and verification](./android-releases.md#v183-signed-android-build) · [Upgrade guide](../guide/reader-guide.md#updating-on-android)
 
 - Reviewed `a411455` against v1.8.2. The guide now prepares case-insensitive search text once when it opens. The patch below covers confirmations, guide navigation, paged lists, reading styles and separate transition and loading choices.
 - Circular controls and rectangular actions use the same touch feedback. A disk spreads from the press toward the center, stays visible during a hold and fades on release or cancellation. Icon feedback is limited to a 36 dp circle inside the existing touch area. Filled buttons use a contrasting tint. Reduced motion shows a static tint.

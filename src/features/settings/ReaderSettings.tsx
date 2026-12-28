@@ -27,10 +27,6 @@ export default function ReaderSettings() {
         <ToggleRow label="Show attached notes" value={get(SettingKeys.expandNote)}
           onChange={value => set(SettingKeys.expandNote, value)} />
       </Section>
-      <Section title="Highlight pop-up" description="Tap a note to edit it. The arrow shows or hides it for the current selection.">
-        <ToggleRow label="Show notes by default" value={get(SettingKeys.popupNotes)}
-          onChange={value => set(SettingKeys.popupNotes, value)} />
-      </Section>
       <Section title="Chapter navigation">
         <ToggleRow label="Turn with edge taps" value={get(SettingKeys.readerEdgeTaps)}
           onChange={(value) => set(SettingKeys.readerEdgeTaps, value)} />

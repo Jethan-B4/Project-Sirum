@@ -1,3 +1,4 @@
+import { SearchHeader } from '@/components/ui/SearchTransition';
 import { ClearPlacements } from '@/features/library/LibraryActions';
 import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler';
 import { useReducedMotion } from 'react-native-reanimated';
@@ -108,13 +109,14 @@ export default function LibraryScreen() {
   const selecting = selection !== null;
 
   useFocusEffect(useCallback(() => {
-    if (!selecting) return;
+    if (!selecting && !findOpen) return;
     const back = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (!lock.current) setSelection(null);
+      if (!selecting) { setFindOpen(false); setSearch(''); }
+      else if (!lock.current) setSelection(null);
       return true;
     });
     return () => back.remove();
-  }, [selecting]));
+  }, [selecting, findOpen]));
   useFocusEffect(useCallback(() => () => { setAction(null); setSelection(null); setSheetOpen(false); }, []));
 
   const load = useCallback(async (active: () => boolean) => {
@@ -290,7 +292,17 @@ export default function LibraryScreen() {
       <SelectionButton disabled={!selectedBooks.length} icon="pricetags-outline" label="Add or move to category" onPress={() => openAction('category')} />
       <SelectionButton disabled={!selectedBooks.length} icon="trash-outline" label="Delete selected books" onPress={() => openAction('delete')} />
     </View>
-  </View></SelectionToolbar> : findOpen ? (
+  </View></SelectionToolbar> : <SearchHeader open={findOpen} inset={58} toolbar={
+    <GestureDetector gesture={headerSwipe}><View collapsable={false}><AppBar
+      title={navMode === 'side' ? 'My Books' : 'Library'}
+      count={countVisible(get(SettingKeys.headerCount), tab === 'all') ? categoryTabs[0]?.total : undefined}
+      leading={navMode === 'side' ? 'menu' : 'none'}
+      actions={[
+        { icon: 'search', label: 'Search', onPress: () => setFindOpen(true) },
+        { icon: 'options-outline', label: 'View, sort and filter', onPress: () => setSheetOpen(true) },
+      ]}
+    /></View></GestureDetector>
+  }>
     <View style={styles.searchHeader}>
       {navMode === 'side' && <IconButton icon="menu" label="Menu" onPress={openDrawer} />}
       <View style={styles.searchInputWrapper}>
@@ -319,17 +331,7 @@ export default function LibraryScreen() {
         }}
       />
     </View>
-  ) : (
-    <GestureDetector gesture={headerSwipe}><View collapsable={false}><AppBar
-      title={navMode === 'side' ? 'My Books' : 'Library'}
-      count={countVisible(get(SettingKeys.headerCount), tab === 'all') ? categoryTabs[0]?.total : undefined}
-      leading={navMode === 'side' ? 'menu' : 'none'}
-      actions={[
-        { icon: 'search', label: 'Search', onPress: () => setFindOpen(true) },
-        { icon: 'options-outline', label: 'View, sort and filter', onPress: () => setSheetOpen(true) },
-      ]}
-    /></View></GestureDetector>
-  );
+  </SearchHeader>;
 
   const tabs = (
       <View style={styles.tabBarWrapper}>
@@ -367,8 +369,8 @@ export default function LibraryScreen() {
 
       <GestureDetector gesture={categorySwipe} touchAction="pan-y">
       <View collapsable={false} style={{ flex: 1 }}>
-      <ContentTransition key={tab} loading={loadState === 'loading' || (loadState === 'ready' && loadedQuery !== queryKey)}
-        placeholder={<BookListPlaceholder columns={viewMode === 'grid' ? gridSize : undefined} />}>
+      <ContentTransition key={tab} keepContent={loadState === 'ready'} loading={loadState === 'loading' || (loadState === 'ready' && loadedQuery !== queryKey)}
+        placeholder={<BookListPlaceholder details={showDetails} columns={viewMode === 'grid' ? gridSize : undefined} />}>
       {loadState === 'failed' ? (
         <Text className="font-ui text-mu text-center mt-10">Could not load your library.</Text>
       ) : books.length === 0 ? (

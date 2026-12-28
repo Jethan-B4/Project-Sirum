@@ -1,3 +1,4 @@
+import { SearchHeader } from '@/components/ui/SearchTransition';
 import { SirumIllustration, SirumWordmark } from '@/components/ui/sirum-art';
 import Constants from 'expo-constants';
 import { useFocusEffect } from 'expo-router';
@@ -39,14 +40,16 @@ export default function ReaderGuide() {
 
   const showingResults = searching && !!query.trim();
   return <Screen showNav={false}>
-    {searching ? <View className="flex-row items-center gap-1 px-2 py-2">
+    <SearchHeader open={searching} toolbar={<AppBar title="Reader Guide" leading="back"
+      actions={[{ icon: 'search', label: 'Search Reader Guide', onPress: () => setSearching(true) }]} />}>
+      <View className="flex-row items-center gap-1 px-2 py-2">
       <IconButton icon="arrow-back" label="Back" onPress={() => setSearching(false)} />
-      <TextInput autoFocus autoCorrect={false} selectTextOnFocus value={query} onChangeText={setQuery}
+      <TextInput autoFocus autoCorrect={false} selectTextOnFocus value={query ?? ''} onChangeText={setQuery}
         placeholder={t('Search Reader Guide')} accessibilityLabel={t('Search Reader Guide')} returnKeyType="search"
         className="flex-1 min-h-11 rounded-full border border-line bg-surface text-tx font-ui text-base px-4 py-2" />
       {!!query && <IconButton icon="close" label="Clear search" onPress={() => setQuery('')} />}
-    </View> : <AppBar title="Reader Guide" leading="back"
-      actions={[{ icon: 'search', label: 'Search Reader Guide', onPress: () => setSearching(true) }]} />}
+    </View>
+    </SearchHeader>
     <View className="flex-1">
       <View className="flex-1" pointerEvents={showingResults ? 'none' : 'auto'} accessibilityElementsHidden={showingResults}
         importantForAccessibility={showingResults ? 'no-hide-descendants' : 'auto'}>

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { caretOnLine, characterSelection, heldPassage, measuredLine, noteMarkers } from '../src/features/reader/textSelection.ts';
+import { dragCharacter, caretOnLine, characterSelection, heldPassage, measuredLine, noteMarkers } from '../src/features/reader/textSelection.ts';
 
 test('handles select inside a word in either direction and preserve grapheme clusters', () => {
   const text = 'shelf e\u0301 👩🏽‍💻';
@@ -831,4 +831,24 @@ test('note overlays share measured lines without adding to the height or changin
   ]);
   assert.deepEqual(lines, original);
   assert.equal(noteMarkers(notes, [{ ...lines[0], length: 32 }]).length, 1);
+});
+
+test('a handle stays on a rendered character across gaps, indents and reversed drags', () => {
+  const text = 'one\n\ntwo\r\nthree\n\nfour';
+  const rows = [...text.matchAll(/\w+/g)].map((match, index) => ({
+    offset: match.index, length: match[0].length, prefix: index % 2, x: 10, y: index * 40, height: 20, width: 60,
+  }));
+  for (const fixed of [1, 6, text.length - 1]) {
+    for (const x of [-12, 10, 44, 72, 90]) {
+      for (let y = -10; y < 160; y += 3) {
+        const moving = dragCharacter(rows, fixed, x, y);
+        const { start, end } = characterSelection(text, fixed, moving);
+        const points = selectionEndpoints(rows, start, end);
+        assert.ok(points.start && points.end, 'lost an endpoint at ' + [fixed, x, y]);
+      }
+    }
+  }
+  assert.equal(dragCharacter(rows, 1, 0, 130), text.indexOf('four'));
+  assert.equal(dragCharacter(rows, 18, 95, 10), 2);
+  assert.equal(dragCharacter([], 2, 14, 10), undefined);
 });

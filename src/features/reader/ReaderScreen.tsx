@@ -14,7 +14,8 @@ import { ReaderImagePopup, type ReaderImage } from './ReaderImagePopup';
 import { LinkPreview } from './LinkPreview';
 import { createChapterCache, canPromoteNeighbor } from './chapterCache';
 import { consumePassage, rememberPassage, type ReaderLocation } from './readerHistory';
-import { pageTurnStyle, swipePreviewStyle, type Direction } from './useSwipeTurn';
+import { PageFold, TurnFace } from './PageFold';
+import { swipePreviewStyle, type Direction } from './useSwipeTurn';
 import { StatusBar } from 'expo-status-bar';
 import { useIsFocused, useFocusEffect, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from 'react';
@@ -448,8 +449,9 @@ function BookReader({ id }: { id: string }) {
     setActiveChapter(current => ({ index: current.index, page: current.page }));
     setNavigationRevision(revision);
   }
-  const jumpToChapter = useCallback(async (index: number, fraction = 0, prepared?: LoadedChapter, mode: 'jump' | 'swipe' | 'continuous' | 'slider' | { backTo: ReaderLocation } = 'jump', pageNumber?: number,
+  const jumpToChapter = useCallback(async (index: number, fraction = 0, prepared?: LoadedChapter, action: 'jump' | 'swipe' | 'preview' | 'continuous' | 'slider' | { backTo: ReaderLocation } = 'jump', pageNumber?: number,
     passage?: { offset: number; result?: SearchResult; enterText?: () => void }) => {
+    const mode = action === 'preview' ? 'swipe' : action;
     const row = chs[index];
     if (!row) return false;
     if (mode !== 'slider') { setScrub(null); setSliderStart(null); }
@@ -471,7 +473,7 @@ function BookReader({ id }: { id: string }) {
         : Math.min(page.text.length, local ?? Math.round(units * Math.max(0, Math.min(1, fraction))));
       const backwards = index === chIdx ? row.start_offset + offset < lastOffset.current : index < chIdx;
       const revision = passageRevision.current = ticket;
-      skipEntrance.current = (mode === 'swipe' && !turnByViewport) || mode === 'continuous' || mode === 'slider';
+      skipEntrance.current = action === 'preview' || !!passage?.result || mode === 'continuous' || mode === 'slider';
       startChapterTransition(() => {
         setScrub(null);
         setSliderStart(null);
@@ -506,7 +508,7 @@ function BookReader({ id }: { id: string }) {
     } finally {
       if (request.current === ticket) setChapterLoading(false);
     }
-  }, [pdf, style.pdfText, turnByViewport, chs, chIdx, loaded, chapterCache, loadChapter, recordPosition, toast, currentLocation, setSwipeTarget, setHistory, setDirection, stageNeighbors, neighbors, slotFor]);
+  }, [pdf, style.pdfText, chs, chIdx, loaded, chapterCache, loadChapter, recordPosition, toast, currentLocation, setSwipeTarget, setHistory, setDirection, stageNeighbors, neighbors, slotFor]);
 
   const [readerImage, setReaderImage] = useState<ReaderImage | null>(null);
   const [linkPopup, setLinkPopup] = useState<LinkPopupState | null>(null);
@@ -932,16 +934,18 @@ function BookReader({ id }: { id: string }) {
     !readerImage && !linkPopup && !supplementVisible && !pmPrompt;
   const loadingAnimation = useLoadingAnimation('reader');
   const transition = get(SettingKeys.readerTransition);
-  const duration = reducedMotion || transition === 'none' ? 0
-    : { fast: 130, normal: 220, slow: 360 }[get(SettingKeys.readerTransitionSpeed)];
+  const speeds = transition === 'turn' ? { fast: 210, normal: 340, slow: 520 } : { fast: 130, normal: 220, slow: 360 };
+  const duration = reducedMotion || transition === 'none' ? 0 : speeds[get(SettingKeys.readerTransitionSpeed)];
   const readerMotion = useMemo(() => ({ duration, slide: transition === 'slide', pop: transition === 'pop', turn: transition === 'turn' }), [duration, transition]);
   const [chromeMotion] = useState(() => new Animated.Value(0));
   const [pageMotion] = useState(() => new Animated.Value(1));
   const animatePage = useCallback(() => {
     pageMotion.stopAnimation();
     pageMotion.setValue(duration ? 0 : 1);
-    if (duration) Animated.timing(pageMotion, { toValue: 1, duration, easing: Easing.out(Easing.cubic), useNativeDriver: true, isInteraction: false }).start();
-  }, [duration, pageMotion]);
+    if (duration) Animated.timing(pageMotion, { toValue: 1, duration,
+      easing: readerMotion.turn ? Easing.inOut(Easing.quad) : Easing.out(Easing.cubic),
+      useNativeDriver: true, isInteraction: false }).start();
+  }, [duration, pageMotion, readerMotion.turn]);
   const lastRevision = useRef(0);
   useLayoutEffect(() => {
     if (lastRevision.current !== navigationRevision && !skipEntrance.current) animatePage();
@@ -1155,15 +1159,16 @@ function BookReader({ id }: { id: string }) {
   }
   function prepareChapter(step: Direction, atEnd: boolean) {
     const target = chapterTurnDestination(chIdx, step, chs.length, atEnd);
-    if (!target) return null;
+    if (!target || pdf) return null;
     // Share the speculative read with the committed turn. A canceled drag never moves progress.
     void loadChapter(target.index).catch(() => {});
     const cached = chapterCache.peek(target.index);
     const staged = stageNeighbors && cached && neighbors.includes(cached);
+    if (turnByViewport && !staged) return null;
     const slot = slotFor(target.index);
     return { view: staged ? null : chapterTitlePage(target.index, false),
       present: staged ? (progress: Animated.Value | null) => setDragPreview(progress ? { slot, progress } : null) : undefined,
-      commit: () => jumpToChapter(target.index, target.fraction, undefined, 'swipe') };
+      commit: () => jumpToChapter(target.index, target.fraction, undefined, 'preview') };
   }
 
   return (
@@ -1260,7 +1265,10 @@ function BookReader({ id }: { id: string }) {
             {ch && activeText !== null && <>
             <Animated.View pointerEvents={swipeTarget ? 'none' : 'auto'} accessibilityElementsHidden={!!swipeTarget}
               importantForAccessibility={swipeTarget ? 'no-hide-descendants' : 'auto'} style={{ flex: 1,
-              ...(readerMotion.turn && duration ? pageTurnStyle(pageMotion, direction * winWidth) : {
+              ...(readerMotion.turn && duration ? {
+                opacity: pageMotion.interpolate({ inputRange: [0, 0.7, 1], outputRange: [0.74, 1, 1] }),
+                transform: [{ translateX: pageMotion.interpolate({ inputRange: [0, 1], outputRange: [direction * 14, 0] }) }],
+              } : {
               opacity: pageMotion.interpolate({ inputRange: [0, 1], outputRange: [fixedPdf ? 0.8 : 0, 1] }),
               transform: [{ scale: pageMotion.interpolate({ inputRange: [0, 1], outputRange: [transition === 'pop' ? 0.94 : 1, 1] }) },
                 { translateX: pageMotion.interpolate({
@@ -1276,9 +1284,12 @@ function BookReader({ id }: { id: string }) {
                   style.dividerLength, style.dividerOrigin, style.dividerStyle, style.dividerTop, style.dividerBottom, style.bookLineHeight].join('/')}
                   pointerEvents={active ? 'auto' : 'none'} accessibilityElementsHidden={!active}
                   importantForAccessibility={active ? 'auto' : 'no-hide-descendants'}
-                  style={[StyleSheet.absoluteFill, sliding && readerMotion.turn && { backgroundColor: style.bg }, sliding
+                  style={[StyleSheet.absoluteFill, sliding
                     ? swipePreviewStyle(dragPreview.progress, (page.index - chIdx) * winWidth, readerMotion.slide, readerMotion.pop, readerMotion.turn)
                     : { opacity: active ? 1 : 0 }]}>
+                <TurnFace turn={sliding && readerMotion.turn ? {
+                  progress: dragPreview.progress, travel: (page.index - chIdx) * winWidth, paper: style.bg,
+                } : undefined}>
                 {!active ? <PassageSlot {...passageProps(page)} page={page} preview paged={turnByViewport}
                   initialOffset={page.index < chIdx ? page.text.length : 0} onMove={() => {}} onLink={followLink}
                   onHoldRange={holdRange} onImage={setReaderImage} footer={nextButtonFor(page.index)} /> :
@@ -1316,6 +1327,7 @@ function BookReader({ id }: { id: string }) {
                     if (target) void jumpToChapter(target.index, target.fraction, undefined, 'swipe');
                   } : undefined}
                   footer={nextButtonFor(chIdx)} />}
+                </TurnFace>
                 </Animated.View>;
               })}
               {foreignIndex !== undefined && target && foreignPage && <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: style.bg }]}>
@@ -1325,6 +1337,8 @@ function BookReader({ id }: { id: string }) {
               </View>}
 
             </Animated.View>
+
+            {readerMotion.turn && duration > 0 && <PageFold progress={pageMotion} travel={direction * winWidth} paper={style.bg} />}
 
             {/* Bottom bar: chapter title, percent, scrubber (prototype `.bot`) */}
             <Animated.View className="absolute bottom-0 left-0 right-0 z-10 bg-surface border-t border-line"

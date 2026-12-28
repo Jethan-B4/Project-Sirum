@@ -1,11 +1,11 @@
-import { MotionModal } from '@/components/ui/MotionModal';
+import { ModalProgress, MotionModal } from '@/components/ui/MotionModal';
 import { useTranslate } from '@/features/settings/useTranslate';
 import { ThemedScrollView as ScrollView } from '@/components/ui/ThemedScrollView';
 import { ReadingDimmer } from '@/components/ui/ReadingDimmer';
 import { useMotion } from './useMotion';
 import { useScrollIndicator } from '@/features/settings/SettingsProvider';
-import React, { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, Text, View, useWindowDimensions } from 'react-native';
+import React, { useLayoutEffect, useRef, useState } from 'react';
+import { Animated as Native, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { GestureDetector, GestureHandlerRootView, useCompetingGestures, usePanGesture, useTapGesture } from 'react-native-gesture-handler';
 import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -22,7 +22,7 @@ interface SheetProps {
 }
 
 export function BottomSheet({ visible, ...props }: SheetProps) {
-  return <MotionModal supportedOrientations={['portrait', 'landscape']} visible={visible}
+  return <MotionModal motion="sheet" supportedOrientations={['portrait', 'landscape']} visible={visible}
     onRequestClose={props.onClose} statusBarTranslucent navigationBarTranslucent>
     <GestureHandlerRootView style={{ flex: 1 }}><KeyboardAvoidingView style={{ flex: 1 }} enabled={props.avoidKeyboard && Platform.OS === 'ios'} behavior="padding">
       <SheetPanel {...props} />
@@ -34,6 +34,7 @@ function SheetPanel({ onClose, title, children, footer, scrollEnabled = true }: 
   const t = useTranslate();
   const showScrollbar = useScrollIndicator('main');
   const { duration } = useMotion();
+  const progress = React.useContext(ModalProgress);
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
   const [available, setAvailable] = useState(windowHeight);
@@ -47,9 +48,15 @@ function SheetPanel({ onClose, title, children, footer, scrollEnabled = true }: 
   const start = useSharedValue(0);
   const dragging = useSharedValue(false);
 
-  useEffect(() => {
-    if (!dragging.get()) height.set(withTiming(expanded ? maximum : compact, { duration }));
-  }, [compact, maximum, expanded, height, dragging, duration]);
+  const ready = bodyHeight > 0 && (!footer || footerHeight > 0);
+  const measured = useRef(false);
+  useLayoutEffect(() => {
+    if (dragging.get() || !ready) return;
+    const target = expanded ? maximum : compact;
+    // Don't animate down from the provisional scroll viewport on first measurement.
+    height.set(measured.current && duration ? withTiming(target, { duration }) : target);
+    measured.current = true;
+  }, [compact, maximum, expanded, height, dragging, duration, ready]);
   const panelStyle = useAnimatedStyle(() => ({ height: height.get() }));
   const pan = usePanGesture({
     activeOffsetY: [-4, 4], maxPointers: 1, shouldCancelWhenOutside: false,
@@ -81,23 +88,29 @@ function SheetPanel({ onClose, title, children, footer, scrollEnabled = true }: 
   const grip = useCompetingGestures(pan, tap);
 
   return <View style={{ flex: 1, justifyContent: 'flex-end' }} onLayout={e => setAvailable(e.nativeEvent.layout.height)}>
-    <Pressable accessibilityRole="button" accessibilityLabel="Close sheet" className="absolute inset-0 bg-black/55" onPress={onClose} />
-    <Animated.View className="bg-surface border-t border-line rounded-t-[20px] overflow-hidden" style={[panelStyle, { paddingBottom: padding }]}>
-      <GestureDetector gesture={grip}>
-        <View collapsable={false} accessible accessibilityRole="button" accessibilityLabel={expanded ? 'Collapse sheet' : 'Expand sheet'}
-          accessibilityState={{ expanded }} accessibilityActions={[{ name: 'activate' }]} onAccessibilityAction={toggle}
-          className="h-11 items-center justify-center">
-          <View className="h-1 w-10 rounded-full bg-line" />
-        </View>
-      </GestureDetector>
-      <ScrollView style={{ flex: 1 }} scrollEnabled={scrollEnabled} showsVerticalScrollIndicator={showScrollbar}
-        onContentSizeChange={(_, h) => setBodyHeight(h)} keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 12 }}>
-        {title && <Text accessibilityRole="header" className="font-ui text-tx text-base font-semibold">{t(title)}</Text>}
-        {children}
-      </ScrollView>
-      {footer && <View onLayout={e => setFooterHeight(e.nativeEvent.layout.height)}>{footer}</View>}
-      <ReadingDimmer />
-    </Animated.View>
+    <Native.View style={[StyleSheet.absoluteFill, { opacity: progress ?? 1 }]}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Close sheet" className="flex-1 bg-black/55" onPress={onClose} />
+    </Native.View>
+    <Native.View style={{ opacity: ready ? 1 : 0, transform: progress ? [
+      { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [expanded ? maximum : compact, 0] }) },
+    ] : undefined }}>
+      <Animated.View className="bg-surface border-t border-line rounded-t-[20px] overflow-hidden" style={[panelStyle, { paddingBottom: padding }]}>
+        <GestureDetector gesture={grip}>
+          <View collapsable={false} accessible accessibilityRole="button" accessibilityLabel={expanded ? 'Collapse sheet' : 'Expand sheet'}
+            accessibilityState={{ expanded }} accessibilityActions={[{ name: 'activate' }]} onAccessibilityAction={toggle}
+            className="h-11 items-center justify-center">
+            <View className="h-1 w-10 rounded-full bg-line" />
+          </View>
+        </GestureDetector>
+        <ScrollView style={{ flex: 1 }} scrollEnabled={scrollEnabled} showsVerticalScrollIndicator={showScrollbar}
+          onContentSizeChange={(_, h) => setBodyHeight(h)} keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 12 }}>
+          {title && <Text accessibilityRole="header" className="font-ui text-tx text-base font-semibold">{t(title)}</Text>}
+          {children}
+        </ScrollView>
+        {footer && <View onLayout={e => setFooterHeight(e.nativeEvent.layout.height)}>{footer}</View>}
+        <ReadingDimmer />
+      </Animated.View>
+    </Native.View>
   </View>;
 }

@@ -12,7 +12,7 @@
 | **Repository** | [Project Sirum](https://github.com/Jethan-B4/Project-Sirum) · develop on `testing`, publish reviewed releases on `master` when requested. |
 | **Runtime** | Expo 58.1.0, React Native, Expo Router, NativeWind v4, SQLite, TypeScript and Node 24. EPUB parsing uses fflate, fast-xml-parser and htmlparser2. |
 | **Environment** | Windows and PowerShell. Find test books and references in `local/`. Use a short path for native builds. |
-| **User features** | [Reader Guide](../guide/reader-guide.md) · [Current changes](./development-progress.md#v190-release-checks) · [Optional Google sync](./cloud-sync.md) |
+| **User features** | [Reader Guide](../guide/reader-guide.md) · [Current changes](./development-progress.md#development-after-v190) · [Optional Google sync](./cloud-sync.md) |
 | **Distribution** | The updater reads the latest stable GitHub release. [Publication instructions](./android-releases.md#publish-through-github) |
 
 ## 2. Owner's working rules (follow these)
@@ -109,7 +109,7 @@ Signed universal `releases/android/sirum-1.9.0.apk` uses code 15. On API 37 x86-
 
 ### v1.8.3 Android release
 
-Signed local build `releases/android/sirum-1.8.3.apk` uses the original package and code 14. The 46.92 MB download measured 81.7 MB installed on Android API 37 x86-64. The log is `C:/sr140/build-1.8.3.log`. See the [release record](./android-releases.md#v183-signed-android-build) and [versioned changelog](./changelog-v1.8.3.md). For local press feedback changes, check the shared `RippleButton` and `IconPressable` alongside `scripts/ripple.test.mjs`. Compare a held icon and pill with their idle states, check an off-center tap and swipe cancellation, and preserve hit areas and long-press callbacks.
+Signed local build `releases/android/sirum-1.8.3.apk` uses the original package and code 14. The 46.92 MB download measured 81.7 MB installed on Android API 37 x86-64. The log is `C:/sr140/build-1.8.3.log`. See the [release record](./android-releases.md#v183-signed-android-build) and [versioned changelog](https://github.com/Jethan-B4/Project-Sirum/blob/02db2b842fda6a4d0c4fdd2d3da54642f0f5b45b/docs/changelog-v1.8.3.md). For local press feedback changes, check the shared `RippleButton` and `IconPressable` alongside `scripts/ripple.test.mjs`. Compare a held icon and pill with their idle states, check an off-center tap and swipe cancellation, and preserve hit areas and long-press callbacks.
 
 ### Interaction changes in v1.8.3
 
@@ -123,7 +123,7 @@ Before changing restore, check that book IDs are translated before comparing set
 
 ### Patches included in v1.8.2
 
-See [highlights and offline help](./development-progress.md#highlights-and-offline-help-after-v181). Keep the Markdown guide in the build workspace along with the current changelog. Both are embedded by `app.config.js` and checked before local signing. When testing notes, compare line positions before and after saving a note, and test both the marker and highlighted text. Check Undo, short drags that return to rest, and diagonal throws separately. Confirm that changing search scope preserves chapter indices, that filtered file selection leaves hidden files alone and that a fast folder scan can finish before the foreground service starts.
+See [highlights and offline help](./development-progress.md#highlights-and-offline-help-after-v181). Keep the Markdown guide in the build workspace along with the current changelog. Both are embedded by `app.config.js` and checked before local signing. The highlight pop-up always displays saved notes. Only the Annotations panel has a disclosure preference. Keep the old boolean valid for existing backups. Drag both handles across paragraph boundaries, including past the opposite handle. When testing notes, compare line positions before and after saving a note, and test both the marker and highlighted text. Check Undo, short drags that return to rest, and diagonal throws separately. Confirm that changing search scope preserves chapter indices, that filtered file selection leaves hidden files alone and that a fast folder scan can finish before the foreground service starts.
 
 See the [patch and verification](./development-progress.md#sync-storage-chapter-turns-and-widget-after-v181). Serve the working tree with Metro for current JS. Use an isolated emulator for widget placement, tap and opt-out checks. For a reverse chapter swipe, start inside the page to avoid the Android system Back gesture. Check `scripts/cloud-sync.test.mjs` and `scripts/reading-backup.test.mjs` before changing the snapshot fast path.
 

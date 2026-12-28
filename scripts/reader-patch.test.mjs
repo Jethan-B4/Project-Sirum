@@ -17,6 +17,17 @@ test('paged text cuts only between measured rows, including mixed headings and i
   assert.deepEqual([0, 83, 84, 152, 174, 190].map(y => pageIndex(layout.starts, y)), [0, 0, 1, 1, 2, 2]);
 });
 
+test('the last page can borrow a short paragraph without adding a page or splitting a line', () => {
+  const boxes = Array.from({ length: 20 }, (_, i) => ({ top: 4 + i * 10, height: 10 }));
+  const original = paginate(210, 100, 4, 6, boxes);
+  assert.deepEqual(original.starts, [0, 90, 180]);
+  const grouped = paginate(210, 100, 4, 6, boxes, 0, 164);
+  assert.deepEqual(grouped, { starts: [0, 90, 160], padding: 50 });
+  assert.deepEqual(paginate(210, 100, 4, 6, boxes, 0, 154), original, 'leave long paragraphs alone');
+  assert.deepEqual(paginate(210, 100, 4, 6, boxes, 0, 169), original, 'do not split an overlapping line');
+  assert.deepEqual(paginate(90, 100, 4, 6, boxes.slice(0, 8), 0, 64).starts, [0]);
+});
+
 test('a full-screen cover keeps the bottom margin off the next page', () => {
   assert.deepEqual(paginate(524, 500, 0, 24, [], 500), { starts: [0], padding: 0 });
   const lines = Array.from({ length: 25 }, (_, i) => ({ top: 500 + i * 20, height: 20 }));

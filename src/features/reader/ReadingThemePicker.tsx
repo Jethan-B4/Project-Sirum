@@ -13,8 +13,8 @@ import { useAppTheme } from '@/theme/ThemeProvider';
 
 type PageColors = Pick<ReadingStyle, 'bg' | 'tx'>;
 
-function ColorEditor({ initial, onApply, onClose }: {
-  initial: PageColors; onApply(colors: PageColors): void; onClose(): void;
+function ColorEditor({ initial, visible, onApply, onClose }: {
+  initial: PageColors; visible: boolean; onApply(colors: PageColors): void; onClose(): void;
 }) {
   const t = useTranslate();
   const { colors, accent, name } = useAppTheme();
@@ -23,7 +23,7 @@ function ColorEditor({ initial, onApply, onClose }: {
   const [valid, setValid] = useState(true);
   const [dragging, setDragging] = useState(false);
   const preview = resolvePageColors(draft, ThemePalettes[name].bg);
-  return <BottomSheet visible avoidKeyboard scrollEnabled={!dragging} onClose={onClose} title="Customize reading theme" footer={
+  return <BottomSheet visible={visible} avoidKeyboard scrollEnabled={!dragging} onClose={onClose} title="Customize reading theme" footer={
     <View className="flex-row flex-wrap items-center justify-end gap-x-3 gap-y-2 px-4 pt-3 pb-1 border-t border-line">
       <PrimaryButton ghost label="Cancel" onPress={onClose} />
       <PrimaryButton disabled={!valid} label="Apply colors" onPress={() => { onApply(draft); onClose(); }} />
@@ -52,6 +52,7 @@ export function ReadingThemePicker({ value, onChange }: {
   const t = useTranslate();
   const { colors, accent, name } = useAppTheme();
   const [editing, setEditing] = useState(false);
+  const [session, setSession] = useState(0);
   const [width, setWidth] = useState(0);
   const preview = resolvePageColors(value, ThemePalettes[name].bg);
   const index = readingThemeIndex(value);
@@ -100,13 +101,13 @@ export function ReadingThemePicker({ value, onChange }: {
       </View>
       <View className="h-6 w-px bg-line" />
       <Pressable accessibilityRole="button" accessibilityLabel={t('Customize reading theme')} accessibilityState={{ selected: !active }}
-        className="items-center justify-center active:opacity-70" style={{ width: 44, height: 44 }} onPress={() => setEditing(true)}>
+        className="items-center justify-center active:opacity-70" style={{ width: 44, height: 44 }} onPress={() => { setSession(n => n + 1); setEditing(true); }}>
         <View className="items-center justify-center rounded-full" style={{ width: 32, height: 32, backgroundColor: active ? 'transparent' : preview.bg,
           borderWidth: active ? 0 : 2, borderColor: accent.hex }}>
           <Icon name="ellipsis-horizontal" size={21} tone={active ? colors.tx : contrastText(preview.bg)} />
         </View>
       </Pressable>
     </View>
-    {editing && <ColorEditor initial={{ bg: value.bg, tx: value.tx }} onApply={onChange} onClose={() => setEditing(false)} />}
+    {session > 0 && <ColorEditor key={session} visible={editing} initial={{ bg: value.bg, tx: value.tx }} onApply={onChange} onClose={() => setEditing(false)} />}
   </>;
 }

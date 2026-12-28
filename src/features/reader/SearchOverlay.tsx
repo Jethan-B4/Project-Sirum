@@ -4,9 +4,11 @@ import { ThemedScrollView as ScrollView, renderThemedScroll } from '@/components
 import { useScrollIndicator } from '@/features/settings/SettingsProvider';
 import { ReaderOverlay } from './ReaderOverlay';
 import React, { useEffect, useMemo, useState } from 'react';
-import { FlatList, Keyboard, Text, TextInput, View, useWindowDimensions, type TextStyle } from 'react-native';
+import { Animated, FlatList, Keyboard, Text, TextInput, View, useWindowDimensions, type TextStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { SearchBody, SearchField } from '@/components/ui/SearchTransition';
+import { ModalProgress } from '@/components/ui/MotionModal';
 import { SlideReveal } from '@/components/ui/SlideReveal';
 import { ToggleRow } from '@/components/ui/controls';
 import { Icon, IconButton } from '@/components/ui/icon';
@@ -14,6 +16,7 @@ import { SirumIllustration } from '@/components/ui/sirum-art';
 import type { ReaderChapter, SearchResult } from './types';
 
 import { RESULT_CAP, createBookSearch } from './searchBook';
+import { useDelayedLoading } from '@/components/ui/ContentTransition';
 import { SkeletonWave } from '@/components/ui/SkeletonWave';
 
 function SearchPlaceholder() {
@@ -85,6 +88,7 @@ export function SearchOverlay({
   const scanKey = JSON.stringify([term, matchCase, wholeWords, chapterIndex]);
   const results = scan.query === scanKey ? scan.results : [];
   const status = scan.query === scanKey ? scan.status : 'Searching...';
+  const placeholders = useDelayedLoading(visible && !!term && status === 'Searching...');
   const search = useMemo(() => visible ? createBookSearch(chapters, readChapter) : null, [visible, chapters, readChapter]);
   useEffect(() => {
     if (!search || !term) return;
@@ -126,97 +130,109 @@ export function SearchOverlay({
 
   return (
     <ReaderOverlay search visible={visible} onClose={optionsOpen ? () => setOptionsOpen(false) : onClose}>
-      <View className="flex-1 bg-surface" style={{ paddingTop: insets.top, paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }}>
-        {/* Search bar */}
-        <View className="flex-row items-center gap-1 px-2 pt-2 pb-2">
-          <IconButton icon="arrow-back" label="Back" size={22} onPress={optionsOpen ? () => setOptionsOpen(false) : onClose} />
-          <TextInput
-            autoFocus autoCorrect={false} onFocus={() => setOptionsOpen(false)}
-            value={query}
-            onChangeText={setQuery} accessibilityLabel={t('Search in book')}
-            onSubmitEditing={submit}
-            placeholder={t('Search in book')}
-            returnKeyType="search"
-            className="flex-1 bg-surface rounded-full border border-line px-4 py-2.5 font-ui text-tx text-[16px]"
-          />
-          {query.length > 0 && (
-            <IconButton icon="close" label="Clear search" size={20} tone="muted" onPress={() => setQuery('')} />
-          )}
-          <IconButton icon="ellipsis-vertical" size={22} tone={filtered || optionsOpen ? 'accent' : 'default'}
-            label="Search options" expanded={optionsOpen}
-            onPress={() => { Keyboard.dismiss(); setOptionsOpen(open => !open); }} />
-        </View>
-        <SlideReveal expanded={optionsOpen}>
-          <ScrollView className="border-b border-line px-5" style={{ maxHeight: Math.max(88, height - insets.top - insets.bottom - 132) }} keyboardShouldPersistTaps="handled">
-            <ToggleRow label="Match case" value={matchCase} onChange={setMatchCase} />
-            <ToggleRow label="Whole words" value={wholeWords} onChange={setWholeWords} />
-            <ToggleRow label={scopeLabel} value={local} onChange={setLocal} />
-          </ScrollView>
-        </SlideReveal>
-        {!optionsOpen && filtered && <Text className="px-5 pb-1 font-ui text-accent text-sm">
-          {[local && scopeLabel, matchCase && t('Match case'), wholeWords && t('Whole words')].filter(Boolean).join(' · ')}
-        </Text>}
-        {!!query.trim() && <Text accessibilityLiveRegion="polite" className="px-5 pb-2 font-ui text-mu text-sm">
-          {results.length === RESULT_CAP ? 'First ' + RESULT_CAP : results.length} {t(results.length === 1 ? 'result' : 'results')}
-          {status === 'Searching...' ? ' · ' + t('Searching…') : ''}
-        </Text>}
-        {!query.trim() ? (
-          <ScrollView showsVerticalScrollIndicator={showScrollbar} keyboardShouldPersistTaps="handled">
-            {history.map((h, i) => (
-              <RippleButton
-                key={`${h}-${i}`}
-                onPress={() => { setOptionsOpen(false); setQuery(h); }}
-                className="flex-row items-center gap-5 px-5 py-4"
-              >
-                <Icon name="time-outline" size={18} tone="muted" />
-                <Text className="font-ui text-tx text-[16px] flex-1">{h}</Text>
-              </RippleButton>
-            ))}
-            {history.length > 0 && (
-              <RippleButton onPress={onClearHistory}  className="px-5 py-4">
-                <Text className="font-ui text-mu text-[13px]">{t('Clear history')}</Text>
-              </RippleButton>
+      <ModalProgress.Consumer>{progress => <View style={{ flex: 1 }}>
+        <View style={{ paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }}>
+          <Animated.View pointerEvents="none" className="absolute inset-0 bg-surface" style={{ opacity: progress?.interpolate({
+            inputRange: [0, 0.32, 1], outputRange: [0, 1, 1],
+          }) ?? 1 }} />
+          <View className="flex-row items-center gap-1 px-2 py-0.5">
+            <IconButton icon="arrow-back" label="Back" size={22} onPress={optionsOpen ? () => setOptionsOpen(false) : onClose} />
+            <SearchField><TextInput
+              autoFocus autoCorrect={false} onFocus={() => setOptionsOpen(false)}
+              value={query}
+              onChangeText={setQuery} accessibilityLabel={t('Search in book')}
+              onSubmitEditing={submit}
+              placeholder={t('Search in book')}
+              returnKeyType="search"
+              className="min-h-11 px-4 py-2 font-ui text-tx text-[16px]"
+            /></SearchField>
+            {query.length > 0 && (
+              <Animated.View style={{ opacity: progress?.interpolate({
+                inputRange: [0, 0.36, 0.8, 1], outputRange: [0, 0, 1, 1],
+              }) ?? 1 }}>
+                <IconButton icon="close" label="Clear search" size={20} tone="muted" onPress={() => setQuery('')} />
+              </Animated.View>
             )}
-          </ScrollView>
-        ) : results.length === 0 && status !== 'Searching...' ? (
-          <View className="items-center gap-3 px-6 py-8">
-            {!status && <SirumIllustration name="search" />}
-            <Text className="font-ui text-mu">{t(status || (local ? 'No matches found.' : 'No matches in this book.'))}</Text>
+            <IconButton icon="ellipsis-vertical" size={22} tone={filtered || optionsOpen ? 'accent' : 'default'}
+              label="Search options" expanded={optionsOpen}
+              onPress={() => { Keyboard.dismiss(); setOptionsOpen(open => !open); }} />
           </View>
-        ) : (
-          <FlatList key={scanKey} initialNumToRender={8} maxToRenderPerBatch={8} windowSize={5} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}
-            ListFooterComponentStyle={status === 'Searching...' ? { flexGrow: 1, minHeight: 60 } : undefined}
-            renderScrollComponent={renderThemedScroll} showsVerticalScrollIndicator={showScrollbar}
-            ListFooterComponent={
-              status === 'Searching...' ? <SearchPlaceholder />
-                : status ? <Text className="font-ui text-mu px-6 py-3">{status}</Text> : undefined
-            }
-            data={results}
-            keyboardShouldPersistTaps="handled"
-            keyExtractor={(row) => row.chapterIndex + '-' + row.chapterOffset}
-            renderItem={({ item: r }) => (
-              <RippleButton
-                onPress={() => {
-                  setOptionsOpen(false);
-                  onAddHistory(query.trim());
-                  onResult(r);
-                }}
-                style={{ backgroundColor: pageColor }}
-                className="px-5 py-3.5 border-b border-line"
-              >
-                <Text numberOfLines={3} style={passageStyle}>
-                  {r.before.length > prefix ? '…' + Array.from(r.before).slice(-prefix).join('') : r.before}
-                  <Text style={{ color: '#171717', backgroundColor: '#ffdf66' }}>
-                    {r.match}
-                  </Text>
-                  {r.after}
-                </Text>
-                <Text numberOfLines={1} className="font-ui text-[12px] mt-1" style={{ color: passageStyle.color, opacity: 0.8 }}>{r.chapterTitle}</Text>
-              </RippleButton>
+        </View>
+        <SearchBody>
+          <View style={{ flex: 1, paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }}>
+            <SlideReveal expanded={optionsOpen}>
+              <ScrollView className="border-b border-line px-5" style={{ maxHeight: Math.max(88, height - insets.top - insets.bottom - 132) }} keyboardShouldPersistTaps="handled">
+                <ToggleRow label="Match case" value={matchCase} onChange={setMatchCase} />
+                <ToggleRow label="Whole words" value={wholeWords} onChange={setWholeWords} />
+                <ToggleRow label={scopeLabel} value={local} onChange={setLocal} />
+              </ScrollView>
+            </SlideReveal>
+            {!optionsOpen && filtered && <Text className="px-5 pb-1 font-ui text-accent text-sm">
+              {[local && scopeLabel, matchCase && t('Match case'), wholeWords && t('Whole words')].filter(Boolean).join(' · ')}
+            </Text>}
+            {!!query.trim() && <Text accessibilityLiveRegion="polite" className="px-5 pb-2 font-ui text-mu text-sm">
+              {results.length === RESULT_CAP ? 'First ' + RESULT_CAP : results.length} {t(results.length === 1 ? 'result' : 'results')}
+              {status === 'Searching...' ? ' · ' + t('Searching…') : ''}
+            </Text>}
+            {!query.trim() ? (
+              <ScrollView showsVerticalScrollIndicator={showScrollbar} keyboardShouldPersistTaps="handled">
+                {history.map((h, i) => (
+                  <RippleButton
+                    key={`${h}-${i}`}
+                    onPress={() => { setOptionsOpen(false); setQuery(h); }}
+                    className="flex-row items-center gap-5 px-5 py-4"
+                  >
+                    <Icon name="time-outline" size={18} tone="muted" />
+                    <Text className="font-ui text-tx text-[16px] flex-1">{h}</Text>
+                  </RippleButton>
+                ))}
+                {history.length > 0 && (
+                  <RippleButton onPress={onClearHistory}  className="px-5 py-4">
+                    <Text className="font-ui text-mu text-[13px]">{t('Clear history')}</Text>
+                  </RippleButton>
+                )}
+              </ScrollView>
+            ) : results.length === 0 && status !== 'Searching...' ? (
+              <View className="items-center gap-3 px-6 py-8">
+                {!status && <SirumIllustration name="search" />}
+                <Text className="font-ui text-mu">{t(status || (local ? 'No matches found.' : 'No matches in this book.'))}</Text>
+              </View>
+            ) : (
+              <FlatList key={scanKey} initialNumToRender={8} maxToRenderPerBatch={8} windowSize={5} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}
+                ListFooterComponentStyle={status === 'Searching...' ? { flexGrow: 1, minHeight: 60 } : undefined}
+                renderScrollComponent={renderThemedScroll} showsVerticalScrollIndicator={showScrollbar}
+                ListFooterComponent={
+                  status === 'Searching...' ? (placeholders ? <SearchPlaceholder /> : undefined)
+                    : status ? <Text className="font-ui text-mu px-6 py-3">{status}</Text> : undefined
+                }
+                data={results}
+                keyboardShouldPersistTaps="handled"
+                keyExtractor={(row) => row.chapterIndex + '-' + row.chapterOffset}
+                renderItem={({ item: r }) => (
+                  <RippleButton
+                    onPress={() => {
+                      setOptionsOpen(false);
+                      onAddHistory(query.trim());
+                      onResult(r);
+                    }}
+                    style={{ backgroundColor: pageColor }}
+                    className="px-5 py-3.5 border-b border-line"
+                  >
+                    <Text numberOfLines={3} style={passageStyle}>
+                      {r.before.length > prefix ? '…' + Array.from(r.before).slice(-prefix).join('') : r.before}
+                      <Text style={{ color: '#171717', backgroundColor: '#ffdf66' }}>
+                        {r.match}
+                      </Text>
+                      {r.after}
+                    </Text>
+                    <Text numberOfLines={1} className="font-ui text-[12px] mt-1" style={{ color: passageStyle.color, opacity: 0.8 }}>{r.chapterTitle}</Text>
+                  </RippleButton>
+                )}
+              />
             )}
-          />
-        )}
-      </View>
+          </View>
+        </SearchBody>
+      </View>}</ModalProgress.Consumer>
     </ReaderOverlay>
   );
 }

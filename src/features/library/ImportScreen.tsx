@@ -1,3 +1,4 @@
+import { SearchHeader } from '@/components/ui/SearchTransition';
 import { summarizeImport } from './importSummary';
 import { reviewFilter, selectMatches } from './reviewSearch';
 import { access } from './bookAccess';
@@ -422,21 +423,21 @@ export default function ImportScreen() {
         {reviewing ? (
           <>
             <SelectionToolbar>
-              <View className="flex-row items-center justify-between gap-3 mb-1">
-                {searching ? <>
-                  <SelectionButton icon="arrow-back" label="Back" onPress={() => setFilter(null)} />
-                  <TextInput autoFocus autoCorrect={false} value={filter} onChangeText={setFilter} returnKeyType="search"
-                    placeholder={t('Search files')} accessibilityLabel={t('Search files')}
-                    className="flex-1 min-h-11 rounded-full border border-line bg-surface text-tx font-ui text-base px-4 py-2" />
-                  {!!filter && <SelectionButton icon="close" label="Clear search" onPress={() => setFilter('')} />}
-                </> : <>
+              <SearchHeader open={searching} toolbar={<View className="flex-row items-center justify-between gap-3 mb-1">
                   <SelectionButton icon="close" label="Close import selection" disabled={busy} onPress={() => setScan(null)} />
                   <Text className="flex-1 font-ui text-tx text-base font-semibold">
                     {t(effectiveTab === 'scan' ? 'Scanned books' : 'Chosen files')} ({scan.files.length})
                   </Text>
                   <SelectionButton icon="search" label="Search files" disabled={busy} onPress={() => setFilter('')} />
-                </>}
-              </View>
+              </View>}>
+                <View className="flex-row items-center justify-between gap-3 mb-1">
+                  <SelectionButton icon="arrow-back" label="Back" onPress={() => setFilter(null)} />
+                  <TextInput autoFocus autoCorrect={false} value={filter ?? ''} onChangeText={setFilter} returnKeyType="search"
+                    placeholder={t('Search files')} accessibilityLabel={t('Search files')}
+                    className="flex-1 min-h-11 rounded-full border border-line bg-surface text-tx font-ui text-base px-4 py-2" />
+                  {!!filter && <SelectionButton icon="close" label="Clear search" onPress={() => setFilter('')} />}
+                </View>
+              </SearchHeader>
             </SelectionToolbar>
             {searching ? <Text className="font-ui text-mu mb-2" accessibilityLiveRegion="polite">
               {matches.length} / {scan.files.length} · {selected.length} {t('selected')}{hiddenCount ? ' · ' + hiddenCount + ' ' + t('hidden') : ''}

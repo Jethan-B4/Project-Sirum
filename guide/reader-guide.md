@@ -44,7 +44,7 @@ Tap the page to show controls. Open **Aa** to change flow.
 
 ### Find a passage and return
 
-1. Tap **Search in book** and type a phrase. Tap **⋮** at the right for **Match case**, **Whole words** or **Current chapter only**. A PDF offers **Current page only**.
+1. Tap **Search in book** in the top bar and type a phrase. Tap **⋮** at the right for **Match case**, **Whole words** or **Current chapter only**. A PDF offers **Current page only**.
 2. Tap a result to jump. The count covers up to 200 matching lines in reading order. Use a longer phrase to narrow results.
 3. Press device **Back** to close a panel or retrace a jump. The toolbar arrow goes straight to Library.
 
@@ -65,7 +65,7 @@ Change the format in **Settings → Reader → Navigation → Progress display**
 ### Select a passage
 
 1. Hold a word, slide to the end of the passage and lift.
-2. Drag a handle. The magnifier underlines the moving character in gold. A **␣** represents a space.
+2. Drag either handle across words or paragraphs. The magnifier underlines the moving character in gold. A **␣** represents a space.
 3. Pick a color, optionally tap **U** for underline, then **Save**.
 
 For exact boundaries, tap **Adjust range**. Choose **Start** or **End**, then tap a word or move one character earlier or later.
@@ -73,8 +73,8 @@ For exact boundaries, tap **Adjust range**. Choose **Start** or **End**, then ta
 ### Add or change a note
 
 - **Write** — Tap **Tap to add note**, type and save.
-- **Read** — Tap a translucent margin marker. The note opens even if you turned off **Show notes by default** in **Settings → Reader → Notes**.
-- **Edit** — Tap the note or **Tap to edit note**. The control beside **⋮** folds or expands the note.
+- **Read** — Tap the highlight or its translucent margin marker. The pop-up always shows the saved note.
+- **Edit** — Tap the note, make your changes and save.
 - **Delete** — Tap the colored **×**. Tap **Undo** to restore the highlight and note. Drag or flick the message in any direction to dismiss it.
 
 ### Review annotations
@@ -123,8 +123,8 @@ Tap a tab or swipe across the header in **Settings → Appearance**, **Library**
 - **Theme** changes colors and app fonts. **Pure black dark mode** affects the interface. For black pages too, choose **Black** in **Aa**.
 - **Layout** changes language, navigation and date formats. Some help and messages remain in English.
 - **Motion** defaults to **Slide left**. Try **Slide up**, **Fade**, **Zoom** or **None**. Back reverses the slide. System reduced motion takes priority.
-
-Choose loading animations separately. For **Page turn** and other chapter effects, open **Settings → Reader → Navigation**.
+- **Loading animation** controls the shimmer in menus and the reader. Quick loads skip the placeholders.
+- **Page turn** follows a chapter swipe. Choose it and adjust its speed in **Settings → Reader → Navigation**.
 
 ## Reading display
 
