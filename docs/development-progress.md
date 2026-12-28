@@ -2,6 +2,19 @@
 
 *Last updated December 28, 2026* · [Development plan](./offline-reader-dev-plan.md) · [Reader Guide](../guide/reader-guide.md)
 
+## v1.9.1 release checks
+
+[Android release record](./android-releases.md#v191-signed-android-build) · [Release notes](./changelog-v1.9.1.md) · [Reader Guide](../guide/reader-guide.md)
+
+Android code 16 includes the reader, search and loading changes below. No dependency, permission or database change was needed.
+
+- A page drag now requests an adjacent chapter only when the cache has no pending or completed read. This avoids attaching a new error handler on each drag frame. A regression test exercises 30 requests, a failed read, a retry and a committed turn.
+- The update tests cover v1.9.0 as the previous installation and check the version printed in the offline Reader Guide against the app version.
+- TypeScript, Expo lint, 157 Node tests and six SQLite migrations passed.
+- The local Gradle build completed with R8 and resource shrinking. The release APK contains the new guide and notes, the existing public sync configuration and the same 108 native libraries as v1.9.0. All four architectures use the same JavaScript bundle.
+- A signed upgrade on API 37 retained four linked books and the data in the original backup. The next export updated that file and included the newly selected Library sort order. The EPUB reopened in Part 2 at 20% with the saved note visible when tapping its highlight. Full-book search found 85 matches and chapter search found 17. The first chapter result returned to Part 2.
+- Tested forward, canceled and reverse page turns in the signed build. A second scan and import identified all four duplicates and posted a completion notification. Reopening preserved the position at the end of Part 2, the bookmark and the annotated highlight. See the release record for storage measurements and test limits.
+
 ## Development after v1.9.0
 
 ### Reader gestures and loading

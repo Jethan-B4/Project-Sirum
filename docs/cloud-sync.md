@@ -1,6 +1,6 @@
 # Google sign-in and reading data sync
 
-*For maintainers of Sirum v1.9.0.* For device instructions, see [Sync with Google](../guide/reader-guide.md#sync-with-google).
+*For maintainers of Sirum v1.9.1.* For device instructions, see [Sync with Google](../guide/reader-guide.md#sync-with-google).
 
 **Before enabling sync**, verify the database migration, Google provider and return URL on the intended project. Building an APK does not configure the hosted service. Offline reading and folder backups work without a login. [Updating in place](../guide/reader-guide.md#updating-on-android) needs no cloud sync. Recommend a verified folder export before the upgrade.
 
@@ -55,7 +55,7 @@ The progress bar and optional Android notification show stages of the sync opera
 - The local merge runs in a SQLite transaction after any required upload succeeds. If local records changed during upload, repeat Sync now. A successful cloud write can precede a local failure. Keep a folder backup before testing.
 - **Remove cloud data** deletes the current account’s snapshot after confirmation. Signing out retains the local library. Changing Google accounts on a shared device does not separate local libraries.
 
-The loading animation scope and screen transition are device settings included in folder exports. The reader transition remains portable. Use v1.9.0 or later on both devices before transferring the new note and motion preferences. Older screen slide directions resolve to Slide left. Legacy lazy values resolve to Fade.
+The loading animation scope and screen transition are device settings included in folder exports. The reader transition remains portable. Use v1.9.0 or later on both devices before transferring motion preferences. In v1.9.1, highlight pop-ups always show saved notes. The old `reader.popupNotes` boolean is still accepted when reading backups and sync snapshots. Older screen slide directions resolve to Slide left. Legacy lazy values resolve to Fade.
 
 ## Verification checklist
 

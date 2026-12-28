@@ -1161,8 +1161,7 @@ function BookReader({ id }: { id: string }) {
     const target = chapterTurnDestination(chIdx, step, chs.length, atEnd);
     if (!target || pdf) return null;
     // Share the speculative read with the committed turn. A canceled drag never moves progress.
-    void loadChapter(target.index).catch(() => {});
-    const cached = chapterCache.peek(target.index);
+    const cached = chapterCache.preview(target.index);
     const staged = stageNeighbors && cached && neighbors.includes(cached);
     if (turnByViewport && !staged) return null;
     const slot = slotFor(target.index);

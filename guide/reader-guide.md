@@ -1,6 +1,6 @@
 # Sirum Reader Guide
 
-*Android v1.9.0*
+*Android v1.9.1*
 
 [First book](#open-your-first-book) · [Find text](#find-a-passage-and-return) · [Notes](#highlights-and-notes) · [Library](#importing-and-organizing-books) · [Reading style](#reading-display) · [Storage](#check-storage) · [Backups](#back-up-your-reading-data) · [Sync](#sync-with-google) · [Updates](#updating-on-android)
 
@@ -203,6 +203,10 @@ A normal update keeps your library. Run [storage cleanup](#check-storage) when c
 Open **Settings → Help** to replay the tour, search this guide or browse common questions. On first launch, notification and scanning permissions are optional. Choose **Skip** to go straight to Library.
 
 ## Release history
+
+### Changes in v1.9.1
+
+Drag a highlight handle across paragraphs. Tap the highlight to see its note. Page turns follow your swipe, search opens from the toolbar and quick loads skip the placeholder.
 
 ### Changes in v1.9.0
 

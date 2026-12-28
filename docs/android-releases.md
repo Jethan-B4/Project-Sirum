@@ -6,6 +6,39 @@ Sirum distributes Android releases as signed APKs. Each release record includes 
 
 Distribute **one universal APK per version**. [Packaging and installation size](./building-and-packaging.md#universal-apk-and-installed-size)
 
+## v1.9.1 signed Android build
+
+**Version code 16** · Original package `com.jethan44.sirum` · [Release notes](./changelog-v1.9.1.md) · [Upgrade instructions](../guide/reader-guide.md#updating-on-android)
+
+Keep the existing installation and select **Update**. A verified folder export is recommended. Keep original book files separately. The update requires no new permissions or database migration.
+
+The single universal APK is **`releases/android/sirum-1.9.1.apk`**. It weighs **45,546,255 bytes**, down 286,720 bytes from v1.9.0. SHA-256 is `6bc11c7194cdf1f3597b2f85bff6bc283e7f4cf9b793e60fd9f478577da25abe`.
+
+- Built locally on December 28, 2026 from `testing` at `c5ca660` plus the release changes. Expo SDK 58, Android SDK 37, minimum API 24 and target API 36. Publication requires separate approval.
+- R8 preserved the WorkManager database class. Resource shrinking and bundle compression are enabled. The package contains 27 compressed libraries each for ARM64, ARMv7, x86 and x86-64.
+- [Zopfli compression](https://developer.android.com/tools/zipalign) saved 1,713,337 compressed bytes across 86 native libraries, six fonts, DEX and the JavaScript bundle before signing. All 1,094 application entries matched Gradle’s original bytes and compression methods after signing.
+- Verified the original certificate, v2 and v3 signatures, ZIP integrity, 16 KB ZIP and 64-bit ELF alignment, bundled guide and release notes, public sync configuration, notification and storage permissions and foreground service. A simulated GitHub release with the signed size and checksum was offered to v1.9.0 and ignored by v1.9.1.
+- TypeScript, Expo lint, 157 tests and six SQLite migrations passed.
+
+### Upgrade test from v1.9.0
+
+The signed upgrade on a disposable Android API 37 x86-64 emulator retained the app ID, first installation time and notification permission. The installed APK matched the signed checksum.
+
+| Same emulator and four linked books | APK download | App installation | Data excluding cache | Cache | Installed total |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| v1.9.0 | 45.83 MB | 80.6 MB | 1.1 MB | 4.3 MB | 86.0 MB |
+| v1.9.1 | 45.55 MB | 80.3 MB | 1.1 MB | 4.7 MB | 86.1 MB |
+
+Installation fell by 0.3 MB. The cache grew by 0.4 MB during the test. **The 50 MB installation target remains open.** Before Android compilation, the APK and extracted libraries alone account for 71.52 MB on ARM64 and 73.17 MB on x86-64.
+
+Exporting again updated the same single backup file. Both exports contained identical EPUB, PDF, TXT and Markdown book records, 20% reading position in Part 2, bookmark, highlight, attached note and existing preferences. The only differences were the export time and the **Recent first** sorting preference saved during the post-upgrade test.
+
+**Signed reader checks** · About showed the bundled v1.9.1 notes. The EPUB reopened in Part 2. Tapping the saved highlight displayed its note without a hide button. Searching for “lights” returned 85 matches, then 17 with **Current chapter only**. A result returned to Part 2. With **Page turn** selected, a forward swipe opened Part 3, a short drag stayed there and a reverse swipe returned to the end of Part 2.
+
+Rescanning the saved folder found four files. The repeat import and completion notification both reported four existing books. The foreground service stopped. Reopening the EPUB and exporting again confirmed the new end-of-chapter position at 40%, the same four book IDs, bookmark, highlight and note. Sampled logs showed no Sirum crash, application hang or JavaScript error.
+
+**Test limits** · Physical ARM devices, older Android versions, authenticated sync and the live GitHub download and installation were not tested. Gradle reported deprecations for a future Gradle 10 upgrade. Android signing tools also emitted a Java native-access warning. Both build and signature verification succeeded with the current toolchain.
+
 ## v1.9.0 signed Android build
 
 **Version code 15** · Original package `com.jethan44.sirum` · [Release notes](./changelog-v1.9.0.md) · [Upgrade instructions](../guide/reader-guide.md#updating-on-android)
@@ -347,14 +380,14 @@ Follow the [build and packaging guide](./building-and-packaging.md) for the Wind
 
 ## Publish through GitHub
 
-1. Push the reviewed release commit and its version tag (for example `v1.9.0`).
-2. Create a GitHub Release for that tag. Attach only the universal signed APK, use the versioned Markdown changelog as the description, and mark the stable release **Latest**. The update prompt and **About → App updates** display the same formatted notes. To publish v1.9.0 with an authenticated GitHub CLI, run
+1. Push the reviewed release commit and its version tag (for example `v1.9.1`).
+2. Create a GitHub Release for that tag. Attach only the universal signed APK, use the versioned Markdown changelog as the description, and mark the stable release **Latest**. The update prompt and **About → App updates** display the same formatted notes. To publish v1.9.1 with an authenticated GitHub CLI, run
 
    ```sh
-   gh release create v1.9.0 releases/android/sirum-1.9.0.apk --repo Jethan-B4/Project-Sirum --verify-tag --latest --notes-file docs/changelog-v1.9.0.md
+   gh release create v1.9.1 releases/android/sirum-1.9.1.apk --repo Jethan-B4/Project-Sirum --verify-tag --latest --notes-file docs/changelog-v1.9.1.md
    ```
 
    The updater matches the APK by filename and tagged download URL, and verifies its digest. Verify the sole APK’s name, size and SHA-256 against this record. [GitHub Releases API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)
-3. From v1.8.3, install the offered update. Check that Android updated the existing installation and reopen a book to verify its saved position and bookmark.
+3. From v1.9.0, install the offered update. Check that Android updated the existing installation and reopen a book to verify its saved position and bookmark.
 
 Checks run when the standalone Android app starts and when the user taps the settings button. Users can dismiss the prompt, continue reading offline, or retry an interrupted download. The updater only opens files matching the expected GitHub asset URL, size and SHA-256. Android verifies the package signature before replacing the installed app. To roll back a faulty release for devices that already installed it, publish a corrected build with higher version numbers.

@@ -18,7 +18,7 @@ const release = { tag_name: 'v1.10.0', assets: [asset] };
 
 test('Android releases update the original Sirum installation', () => {
   assert.equal(applicationId, 'com.jethan44.sirum');
-  assert.ok(config.expo.android.versionCode > 13);
+  assert.ok(config.expo.android.versionCode > 15);
   const version = config.expo.version;
   const filename = 'sirum-' + version + '.apk';
   const download = 'https://github.com/Jethan-B4/Project-Sirum/releases/download/v' + version + '/' + filename;
@@ -28,6 +28,7 @@ test('Android releases update the original Sirum installation', () => {
   assert.equal(availableApk(candidate, '1.8.1')?.version, version);
   assert.equal(availableApk(candidate, '1.8.2')?.version, version);
   assert.equal(availableApk(candidate, '1.8.3')?.version, version);
+  assert.equal(availableApk(candidate, '1.9.0')?.version, version);
   assert.equal(availableApk(candidate, version), null);
 });
 
@@ -38,6 +39,7 @@ test('release metadata and the offline changelog agree with the installed versio
   assert.equal(JSON.parse(read('package.json')).version, version);
   assert.equal(lock.version, version);
   assert.equal(lock.packages[''].version, version);
+  assert.equal(extra.readerGuide.split(/\r?\n/)[2], '*Android v' + version + '*');
   assert.equal(extra.releaseNotes, read('docs/changelog-v' + version + '.md').trim());
   assert.equal(extra.releaseNotes.split(/\r?\n/, 1)[0], '# Sirum v' + version);
 });

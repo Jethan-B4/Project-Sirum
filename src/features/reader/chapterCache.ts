@@ -27,7 +27,16 @@ export function createChapterCache<T>(read: (index: number) => Promise<T>, retai
     return pending;
   }
 
-  return { focus, load, peek: (index: number) => entries.get(index)?.value };
+  // Drag frames can ask for a preview before the first read finishes.
+  // load already handles rejection by evicting the failed entry.
+  function preview(index: number) {
+    const cached = entries.get(index);
+    if (cached) return cached.value;
+    void load(index);
+    return undefined;
+  }
+
+  return { focus, load, preview, peek: (index: number) => entries.get(index)?.value };
 }
 
 /** Prepared neighbors are parked at the start (next) or end (previous).

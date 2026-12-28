@@ -217,6 +217,22 @@ test('dismissing distant previews releases their chapters, while a committed jum
   assert.deepEqual(reads, [3, 45, 45, 3]);
 });
 
+test('drag frames share a speculative read, retry after failure and reuse a prepared chapter', async () => {
+  const requests = [];
+  const cache = createChapterCache(() => new Promise((resolve, reject) => requests.push({ resolve, reject })), () => true);
+  for (let frame = 0; frame < 30; frame++) assert.equal(cache.preview(1), undefined);
+  assert.equal(requests.length, 1);
+  requests[0].reject(new Error('temporarily unavailable'));
+  await Promise.resolve();
+  assert.equal(cache.preview(1), undefined);
+  const committed = cache.load(1);
+  const page = { index: 1 };
+  requests[1].resolve(page);
+  assert.equal(await committed, page);
+  assert.equal(cache.preview(1), page);
+  assert.equal(requests.length, 2);
+});
+
 test('stale preload failures preserve newer reads and incomplete presentation can be retried', async () => {
   const requests = [];
   const cache = createChapterCache(() => new Promise((resolve, reject) => requests.push({ resolve, reject })),
