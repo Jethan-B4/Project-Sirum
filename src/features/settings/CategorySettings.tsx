@@ -97,9 +97,9 @@ function CategoryPage({ id, from }: { id?: string; from?: string }) {
       id ? <SortableEntries label={book => book.title} disabled={busy || editingBooks || !!selection.ids}
         onDrop={(_items, moved, target) => moveBook(moved.id, target.id)} showsVerticalScrollIndicator={showScrollbar} data={visible} keyExtractor={book => book.id}
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }}
-        ListHeaderComponent={<View><ViewChoice value={entryView} onChange={setEntryView} />
+        ListHeaderComponent={<ViewChoice value={entryView} onChange={setEntryView}>
           {id !== 'all' && !selection.ids && <PrimaryButton ghost label={editingBooks ? 'Done' : 'Edit books'}
-            onPress={() => setEditingBooks(value => !value)} />}</View>}
+            onPress={() => setEditingBooks(value => !value)} />}</ViewChoice>}
         ListEmptyComponent={<Text className="py-4 font-ui text-mu">{books.length ? 'This category is empty.' : 'Your library is empty.'}</Text>}
         renderItem={({ item }) => {
           const checked = selection.ids ? selection.ids.has(item.id) : editingBooks && !!item.included;

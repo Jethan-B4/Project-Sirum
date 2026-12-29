@@ -2,11 +2,26 @@
 
 *Last updated December 29, 2026* · [Development plan](./offline-reader-dev-plan.md) · [Reader Guide](../guide/reader-guide.md)
 
+## Import controls, guide navigation and drawer after v1.9.1
+
+Development on `testing` · December 29, 2026
+
+- **Import** combines Shared storage and Scan folder in one card with horizontal paging and tappable headings. More opens the file type chips. The active formats stay visible above both pages and apply immediately. Closing review keeps the scan page and formats for the current session. Manual import remains independent.
+- **Review** puts Add to library on the left and book and folder icons on the right. The same icons appear beside Edit books in category management. Search keeps the file details, hidden selection count and import action visible. More still offers search and inversion.
+- **Reader Guide** shows a floating up arrow once the opening illustration scrolls away. Search hides it. The last paragraph has extra space below it. Returning to the top respects reduced motion.
+- **Categories** uses the same SlideReveal as annotation notes. Only the selected row overrides theme colors. Inactive names and counts keep the drawer palette.
+
+**Checks** · On an isolated Android API 37 emulator, a swipe and a heading tap switched scan pages with EPUB and PDF selected. Shared storage listed only those formats. The system folder picker granted access to a four-format test folder. The scan returned its two matching files and Add to library imported both. Closing review restored the folder page. With All, the same folder returned four files. Switching to File View kept the checked PDF and file search reported it as hidden when the query matched another book.
+
+The dark drawer showed two inactive names and counts. Selecting a category and collapsing the group worked. At 360 dp and 140% text the import action and both icons fit one row. Small generated covers split short words across lines, so review thumbnails now use a single initial beside the full title. The rebuilt debug APK contained the revised guide. A Notes jump exposed the arrow, tapping it restored the opening illustration and a search for “formats” hid the arrow and found the new scan instructions. Expo lint, TypeScript, 162 Node tests, seven migrations and the whitespace check passed. Physical devices, Android 10 and the system reduced-motion setting remain untested for this patch.
+
+**References** · Search the web for supporting ideas when refining layouts. Check platform behavior and accessibility against primary sources, then test on a narrow screen with large text. The icons follow [Android's single-select pattern](https://developer.android.com/develop/ui/compose/components/segmented-button) and [touch target guidance](https://developer.android.com/develop/ui/compose/accessibility/api-defaults). The floating arrow follows the [New York State Back to Top pattern](https://designsystem.ny.gov/components/backtotop/), using the illustration height as the scroll threshold. See [React Native ScrollView](https://reactnative.dev/docs/scrollview) for paging and scrolling.
+
 ## Library and Android integration after v1.9.1
 
 Development on `testing` · The release version and signing configuration are unchanged.
 
-- Library, category management, History and Import review share **Select all**, **Unselect all** and **More**. The menu labels actions, dims unavailable ones and closes on Back or an outside tap. File search and adding checked files are in More. Inverting a filtered selection leaves hidden choices intact.
+- Library, category management, History and Import review share **Select all**, **Unselect all** and **More**. The menu labels actions, dims unavailable ones and closes on Back or an outside tap. Inverting a filtered selection leaves hidden choices intact.
 - Migration 007 adds optional completion tags with their own edit timestamps. Library and History use the same 99% threshold. A manual override leaves the actual reading percentage, offsets and visit history untouched. A mixed selection changes only the entries that need it. [Backup and sync details](./cloud-sync.md#completion-tags).
 - Library loads filtered documents, category memberships and ordering together. Each category references the same ordered records. Only the active page and up to two neighbors mount during normal browsing. The header and list follow horizontal drags, with reduced motion and cancellation support. Side navigation places categories inside an expandable drawer group. My Books clears filters and search.
 - Android shared storage and folder scans filter by extension before review. The native module registers a content-only VIEW activity for EPUB, PDF, TXT and Markdown. The activity forwards temporary read access and a one-use request ID to the router. The user confirms before the usual hash-based importer adds a private copy or opens the matching book.

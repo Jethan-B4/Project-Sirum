@@ -5,7 +5,10 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { BackHandler, FlatList, Keyboard, Text, TextInput, View } from 'react-native';
 import { AppBar, Screen } from '@/components/chrome/app-bar';
-import { IconButton } from '@/components/ui/icon';
+import { Icon, IconButton } from '@/components/ui/icon';
+import { useMotion } from '@/components/ui/useMotion';
+import { contrastText } from '@/lib/color';
+import { useAppTheme } from '@/theme/ThemeProvider';
 import { MarkdownBlocks } from '@/components/ui/Markdown';
 import { RippleButton } from '@/components/ui/RippleButton';
 import { ThemedScrollView } from '@/components/ui/ThemedScrollView';
@@ -17,6 +20,9 @@ const ART_HEIGHT = 92;
 
 export default function ReaderGuide() {
   const t = useTranslate();
+  const { reduced } = useMotion();
+  const { accent } = useAppTheme();
+  const [showTop, setShowTop] = useState(false);
   const scroll = useRef<ComponentRef<typeof ThemedScrollView>>(null);
   const positions = useRef(new Map<number, number>());
   const showScrollbar = useScrollIndicator('main');
@@ -54,12 +60,22 @@ export default function ReaderGuide() {
       <View className="flex-1" pointerEvents={showingResults ? 'none' : 'auto'} accessibilityElementsHidden={showingResults}
         importantForAccessibility={showingResults ? 'no-hide-descendants' : 'auto'}>
         <ThemedScrollView ref={scroll} showsVerticalScrollIndicator={showScrollbar}
-          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 }}>
+          onScroll={({ nativeEvent }) => {
+            const pastIntro = nativeEvent.contentOffset.y > ART_HEIGHT;
+            if (pastIntro !== showTop) setShowTop(pastIntro);
+          }}
+          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 84 }}>
           <View className="flex-row items-center justify-center gap-3" style={{ height: ART_HEIGHT }}>
             <SirumIllustration name="reading" size={84} /><SirumWordmark />
           </View>
           {content}
         </ThemedScrollView>
+        {showTop && !searching && <RippleButton circle accessibilityRole="button" accessibilityLabel={t('Back to top')}
+          onPress={() => scroll.current?.scrollTo({ y: 0, animated: !reduced })}
+          className="absolute bottom-4 right-4 h-[48px] w-[48px] rounded-full items-center justify-center"
+          rippleColor={contrastText(accent.hex)} style={{ backgroundColor: accent.hex, elevation: 4 }}>
+          <Icon name="arrow-up" tone="onAccent" />
+        </RippleButton>}
       </View>
       {showingResults && <View className="absolute inset-0 bg-bg">
         <Text accessibilityLiveRegion="polite" className="font-ui text-mu px-5 py-2">

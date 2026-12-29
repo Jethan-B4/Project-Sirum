@@ -2,7 +2,7 @@ import { SearchHeader } from '@/components/ui/SearchTransition';
 import { summarizeImport } from './importSummary';
 import { reviewFilter, selectMatches } from './reviewSearch';
 import { access } from './bookAccess';
-import { DeviceAccess, supportsDeviceScan } from './DeviceAccess';
+import { ScanOptions } from './ScanOptions';
 import { useForgetScanFolder } from '@/features/library/LibraryActions';
 import { useTranslate } from '@/features/settings/useTranslate';
 import { notify, requestNotices } from '@/lib/notifications';
@@ -34,7 +34,7 @@ import { SCAN_URI_KEY } from '../backup/files';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { AppBar, Screen, useChrome } from '@/components/chrome/app-bar';
-import { Chip, ButtonRow, Section, SegmentedControl, PrimaryButton } from '@/components/ui/controls';
+import { ButtonRow, Section, SegmentedControl, PrimaryButton } from '@/components/ui/controls';
 import { useScrollIndicator, useSettings } from '@/features/settings/SettingsProvider';
 import type { ImportResult, PickedFile } from './importer';
 import { documentFormats, SettingKeys, type DocumentFormat, type ImportMethod } from '@/lib/settingsKeys';
@@ -135,6 +135,7 @@ export default function ImportScreen() {
   const [reviewMethod, setReviewMethod] = useState<ImportMethod>(method);
   const [filter, setFilter] = useState<string | null>(null);
   const [types, setTypes] = useState<DocumentFormat[]>([]);
+  const [folderPage, setFolderPage] = useState(false);
   const scanFormats = types.length ? types : documentFormats;
   const [scanUri, setScanUri] = useState<string | null>(null);
   const [scan, setScan] = useState<ScanState | null>(null);
@@ -371,6 +372,9 @@ export default function ImportScreen() {
   }, [reviewing, searching]));
   const selected = React.useMemo(() => scan?.files.filter(file => file.selected) ?? [], [scan]);
   const hiddenCount = accepts ? selected.length - matches.filter(file => file.selected).length : 0;
+  const addButton = <PrimaryButton label="Add to library" disabled={busy || !selected.length}
+    onPress={() => perform('Importing books…', () => importFiles(selected.map(file =>
+      ({ uri: file.path, name: file.name, size: file.size, originalName: file.originalName }))))} />;
 
   function changeSelection(action: SelectionAction) {
     setScan(previous => previous && ({
@@ -386,9 +390,6 @@ export default function ImportScreen() {
           customAction={reviewing && !busy ? <SelectionTools onChange={changeSelection}
             count={matches.length} selected={selected.length - hiddenCount} actions={[
               { icon: 'search', label: 'Search files', disabled: searching, onPress: () => setFilter('') },
-              { icon: 'add', label: 'Add to library', disabled: !selected.length,
-                onPress: () => perform('Importing books…', () => importFiles(selected.map(file =>
-                  ({ uri: file.path, name: file.name, size: file.size, originalName: file.originalName })))) },
             ]} /> : undefined} />
       </SelectionToolbar>
       {/* The picker and scan controls can render while ImportHistory reads the recent log. */}
@@ -442,12 +443,15 @@ export default function ImportScreen() {
                 </View>
               </SearchHeader>
             </SelectionToolbar>
-            {searching ? <Text className="font-ui text-mu mb-2" accessibilityLiveRegion="polite">
-              {matches.length} / {scan.files.length} · {selected.length} {t('selected')}{hiddenCount ? ' · ' + hiddenCount + ' ' + t('hidden') : ''}
-              {'\n'}{t('Selection tools apply to matches')}
-            </Text> : <>
+            {searching ? <View className="mb-2">
+              <Text className="font-ui text-mu" accessibilityLiveRegion="polite">
+                {matches.length} / {scan.files.length} · {selected.length} {t('selected')}{hiddenCount ? ' · ' + hiddenCount + ' ' + t('hidden') : ''}
+                {'\n'}{t('Selection tools apply to matches')}
+              </Text>
+              {addButton}
+            </View> : <>
               <LinkBooksOption compact />
-              <ViewChoice value={entryView} onChange={setEntryView} />
+              <ViewChoice value={entryView} onChange={setEntryView}>{addButton}</ViewChoice>
             </>}
             <SortableEntries keyboardShouldPersistTaps="handled" label={file => file.name} disabled={busy} filtering={searching}
               onDrop={files => setScan(previous => previous && files.length === previous.files.length ? { ...previous, files } : previous)}
@@ -486,7 +490,7 @@ export default function ImportScreen() {
                 </RippleButton>
               )}
             />
-            {!searching && <Text className="font-ui text-mu pt-2">{selected.length} {t('selected')} · {t('More')} → {t('Add to library')}</Text>}
+            {!searching && <Text accessibilityLiveRegion="polite" className="font-ui text-mu pt-2">{selected.length} {t('selected')}</Text>}
           </>
         ) : run ? (
           <>
@@ -544,40 +548,17 @@ export default function ImportScreen() {
         ) : (
           <ScrollView showsVerticalScrollIndicator={showScrollbar} style={{ flex: 1 }}>
             {effectiveTab === 'scan' ? (
-              <>
-                <Text className="font-ui text-tx font-semibold mb-2">{t('File types')}</Text>
-                <View className="flex-row flex-wrap mb-1">
-                  <Chip label="All" selected={!types.length} disabled={busy} onPress={() => setTypes([])} />
-                  {documentFormats.map(type => <Chip key={type} label={type.toUpperCase()} disabled={busy}
-                    selected={types.includes(type)} onPress={() => setTypes(current => {
-                      const next = current.includes(type) ? current.filter(t => t !== type) : [...current, type];
-                      return next.length === documentFormats.length ? [] : next;
-                    })} />)}
-                </View>
-                {supportsDeviceScan && <Section title="Shared storage" description="Search mounted storage for the selected file types.">
-                  <DeviceAccess disabled={busy} onScan={scanDevice} />
-                </Section>}
-                <Section
-                  title={scanUri ? 'Scan folder' : 'Choose a folder'}
-                  description="Search this folder and its subfolders for the selected file types."
-                >
-                  <ButtonRow>
-                    <PrimaryButton
-                      label={scanUri ? 'Scan now' : 'Allow access and scan'}
-                      onPress={runScan}
-                      disabled={busy}
-                    />
-                    {scanUri && (
-                      <PrimaryButton
-                        label="Forget folder"
-                        ghost
-                        onPress={() => forgetScanFolder(revokeAccess)}
-                        disabled={busy}
-                      />
-                    )}
-                  </ButtonRow>
-                </Section>
-              </>
+              <ScanOptions types={types} onTypes={setTypes} folder={folderPage} onFolder={setFolderPage}
+                busy={busy} onScan={scanDevice}>
+                <Text className="font-ui text-mu text-[13px] mb-1">
+                  {scanUri ? nameFromUri(scanUri) : t('Choose a folder to search it and its subfolders.')}
+                </Text>
+                <ButtonRow>
+                  <PrimaryButton label={scanUri ? 'Scan now' : 'Allow access and scan'} onPress={runScan} disabled={busy} />
+                  {scanUri && <PrimaryButton label="Forget folder" ghost
+                    onPress={() => forgetScanFolder(revokeAccess)} disabled={busy} />}
+                </ButtonRow>
+              </ScanOptions>
             ) : (
               <Section title="Choose files" description="Import from the system file picker.">
                 <PrimaryButton label="Choose files" onPress={pickFiles} disabled={busy} />

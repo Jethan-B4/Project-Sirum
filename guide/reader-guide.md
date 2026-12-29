@@ -7,7 +7,7 @@
 ## Open your first book
 
 1. Open **Import → Manual import → Choose files**.
-2. Select EPUB, TXT, Markdown (.md) or unlocked PDF files. Check the selection and tap **More (⋮) → Add to library**.
+2. Select EPUB, TXT, Markdown (.md) or unlocked PDF files. Check the selection and tap **Add to library**.
 3. Tap a cover in **Library**. Sirum saves your place automatically.
 
 > **Keep linked files in place.** Android normally reads originals. Turn off **Read local books in place** before importing to keep private copies. Sirum also copies files when lasting access is unavailable.
@@ -20,9 +20,9 @@ Choose an EPUB, unlocked PDF, TXT or Markdown file, then **Open with → Sirum**
 
 ### Scan a folder or device
 
-Under **Import → Scan device**, choose one or more **File types** or tap **All**. The choice applies to both kinds of scan. Choose how much access to give Sirum.
+Open **Import → Scan device**. Tap **More (⋮)** beside **File types**, select one or more formats or **All**, then tap **Done**. The summary shows which formats both scans will look for. Swipe across the card or tap a heading to switch between scans.
 
-- **One folder** — Tap **Allow access and scan**. Later, use **Scan now** to refresh or **Forget folder** to choose another. Existing books stay linked.
+- **Scan folder** — Tap **Allow access and scan**. Later, use **Scan now** to refresh or **Forget folder** to choose another. Existing books stay linked.
 - **Shared storage** — Tap **Allow device scan**, grant access, return and tap **Scan device now**. Results start unchecked. Pick books before adding them.
 
 Android 11+ grants broad read and write access through **All files access**. The scan lists supported files on accessible shared storage and mounted cards, skipping private app folders. Paths stay on your device. Android 7–9 use read access. On Android 10, choose files or a folder.
@@ -32,8 +32,8 @@ Android 11+ grants broad read and write access through **All files access**. The
 ### Review files
 
 - Tap **More → Search files** in the selection toolbar. Try a filename, folder or format such as `epub`. Combine words to narrow the list.
-- **Select all**, **Unselect all** and **More → Invert selection** affect matches. Check the hidden count before adding. **More → Add to library** includes every checked file.
-- Go back to see all files, switch between **Book View** and **File View**, or drag a grip to reorder. Leaving review clears pending choices.
+- **Select all**, **Unselect all** and **More → Invert selection** affect matches. Check the hidden count before adding. **Add to library** includes every checked file.
+- Go back to see all files. Tap the book icon for covers and titles or the folder icon for filenames, sizes and paths. Switching views keeps your choices. Drag a grip to reorder. Tap **Add to library** on the left to import. Leaving review clears pending choices.
 
 ## Reading flow
 
@@ -214,6 +214,8 @@ A normal update keeps your library. Run [storage cleanup](#check-storage) when c
 
 Open **Settings → Help** to replay the tour, search this guide or browse common questions. On first launch, notification and scanning permissions are optional. Choose **Skip** to go straight to Library.
 
+In the Reader Guide, scroll past the opening illustration and tap the up arrow at the bottom right to return to the top.
+
 ## Release history
 
 ### Changes in v1.9.1
@@ -239,5 +241,3 @@ Whole-line pages, PDF text mode, additional fonts and chapter transitions.
 ### Changes in v1.8.0
 
 PDF, TXT and Markdown support, settings search and Library count controls.
-
-[Back to the top](#sirum-reader-guide)

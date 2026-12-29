@@ -40,6 +40,7 @@ const pct = (b: Pick<LibraryDocument, 'percent'>) => Math.round((b.percent ?? 0)
 
 export function BookCover({
   title,
+  fallbackTitle = title,
   author,
   coverUri,
   width = '100%',
@@ -48,6 +49,7 @@ export function BookCover({
   compact = false,
 }: {
   title: string;
+  fallbackTitle?: string;
   author?: string | null;
   coverUri?: string | null;
   width?: DimensionValue;
@@ -130,7 +132,7 @@ export function BookCover({
             <Text
               numberOfLines={compact ? 2 : 3}
               style={[styles.fallbackTitle, compact && styles.fallbackTitleCompact]}>
-              {title || 'Untitled'}
+              {fallbackTitle || 'Untitled'}
             </Text>
             {!compact && !!author && (
               <Text numberOfLines={1} style={styles.fallbackAuthor}>

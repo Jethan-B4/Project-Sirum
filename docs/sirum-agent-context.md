@@ -60,13 +60,13 @@ Sirum includes persistent import history, storage measurements and local reading
 ## 5. What is built (behavior worth knowing)
 
 - **Library:** grid and list, 2 to 4 columns, search, filters, sort, recent vs fixed order, categories (**All** is built in; **Add to** keeps memberships, **Move to** replaces them). Covers fill the frame by default (cover fit setting). Settings hide format badges, titles, and progress.
-- **Bulk selection (Library, Import review, Categories, History):** long-press to select. Toolbar icons: checked box = Select all, empty box = Invert, box with X = Unselect all. The upper-left X or device Back closes the toolbar. Clearing the last selection does not close it. Holding an icon shows a label and a themed press animation; releasing the hold must not trigger the action.
+- **Bulk selection (Library, Import review, Categories, History)** · Use Select all, Unselect all and More. Invert selection lives under More and respects the current search. Clearing the last choice keeps selection open. Holding a toolbar icon shows a label and releasing the hold must not trigger the action.
 - **Removal semantics:**
   - **Library:** remove with Undo, or permanently delete (optionally the matching original in a user-chosen folder, hash-checked).
   - **Order of operations:** the SQLite removal commits first, then files are deleted, so a DB failure leaves everything retryable. Known gap: if the app dies after the commit but before the original is deleted, the external file stays.
   - **Category:** removing from the category only is the default and priority.
   - **History:** "Hide from history" keeps progress and annotations. "Erase reading data" clears progress, bookmarks, highlights, and notes but keeps the book.
-- **Import:** manual picker, Android folder scan and opt-in shared storage scan share a review list (Book View or File View) with selection before **Add to library**. The Android picker passes the content URI straight to the importer. The earlier failure on `9kafe_com-overgeared-c1-c2059.epub` was fixed: EPUB 2 NCX with the DAISY DOCTYPE is recognized locally, and new imports read the package index without generating chapter files.
+- **Import** · ScanOptions has two swipeable pages with one file type filter under More. ImportScreen owns the preset and active page across reviews. The manual picker stays independent. **Add to library** sits beside the book and folder icons in review. More opens file search. The Android picker passes the content URI straight to the importer. EPUB 2 NCX with the DAISY DOCTYPE is recognized locally, and new imports read the package index without generating chapter files.
 - **Reader:**
   - **Style model:** publisher formatting first (spacing, margins, font); `reader.style` plus per-book overrides. EPUBs with no stylesheet use a half-em paragraph gap (Lithium reference). A per-book paragraph-spacing adjustment defaults to 0 (Aa, Layout, Paragraphs).
   - **Chapter header divider:** Book, Inset (80% of the reading column), Edge to edge, None. A toggle enables customization, with space above and below.

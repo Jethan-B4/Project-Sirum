@@ -18,6 +18,7 @@ import { countVisible, SettingKeys } from '@/lib/settingsKeys';
 import { contrastText } from '@/lib/color';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { RippleButton } from '@/components/ui/RippleButton';
+import { SlideReveal } from '@/components/ui/SlideReveal';
 import { useDismissSwipe } from '@/components/ui/useDismissSwipe';
 import { SirumWordmark } from '@/components/ui/sirum-art';
 
@@ -379,20 +380,22 @@ function SideDrawer({ open, onClose, visitLibrary }: { open: boolean; onClose: (
             <Text className="flex-1 font-ui text-base text-tx">{t('Categories')}</Text>
             <Icon name={expanded ? 'chevron-up' : 'chevron-down'} size={18} />
           </RippleButton>
-          {expanded && <View className="ml-5 border-l border-line">
-            {groups.map(group => {
-              const selected = onLibrary && current === group.id;
-              const color = selected ? contrastText(accent.acb) : undefined;
-              return <RippleButton key={group.id} accessibilityRole="button" accessibilityState={{ selected }}
-                onPress={() => library(group.id)} className="flex-row items-center gap-2 min-h-12 px-5 py-2"
-                style={selected ? { backgroundColor: accent.acb } : undefined}>
-                <Text style={{ color }} className="flex-1 font-ui text-base text-tx">{group.name}</Text>
-                {countVisible(get(SettingKeys.categoryCount), selected) &&
-                  <Text style={{ color }} className="font-ui text-mu">{group.total}</Text>}
-              </RippleButton>;
-            })}
-            {item('options-outline', 'Manage categories', () => go('/settings-categories'), pathname === '/settings-categories')}
-          </View>}
+          <SlideReveal expanded={expanded}>
+            <View className="ml-5 border-l border-line">
+              {groups.map(group => {
+                const selected = onLibrary && current === group.id;
+                const activeText = selected ? { color: contrastText(accent.acb) } : undefined;
+                return <RippleButton key={group.id} accessibilityRole="button" accessibilityState={{ selected }}
+                  onPress={() => library(group.id)} className="flex-row items-center gap-2 min-h-12 px-5 py-2"
+                  style={selected ? { backgroundColor: accent.acb } : undefined}>
+                  <Text style={activeText} className="flex-1 font-ui text-base text-tx">{group.name}</Text>
+                  {countVisible(get(SettingKeys.categoryCount), selected) &&
+                    <Text style={activeText} className="font-ui text-mu">{group.total}</Text>}
+                </RippleButton>;
+              })}
+              {item('options-outline', 'Manage categories', () => go('/settings-categories'), pathname === '/settings-categories')}
+            </View>
+          </SlideReveal>
           <View className="border-t border-line my-2" />
           {item('time-outline', 'History', () => go('/history'), pathname === '/history')}
           {item('add', 'Import', () => go('/import'), pathname === '/import')}

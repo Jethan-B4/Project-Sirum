@@ -11,7 +11,7 @@ import { SettingsPage } from './SettingsPage';
 
 const pages = [
   { title: 'Import and files', questions: [
-    ['Which books can I import?', 'Choose a DRM-free EPUB, unlocked PDF, TXT or Markdown (.md) file in Import. Review your selection and tap More → Add to library. On Android, choose file types before scanning, or use Open with → Sirum in your file manager.'],
+    ['Which books can I import?', 'Choose a DRM-free EPUB, unlocked PDF, TXT or Markdown (.md) file in Import. On Android, tap More beside File types to filter both scan pages. Swipe between Shared storage and Scan folder. Check the files you want and tap Add to library. You can also use Open with → Sirum in your file manager.'],
     ['Why did an import fail?', 'Open Import history below the scan or file picker controls to see the filename, time, outcome and reason. For a cloud file, download a local copy first.'],
     ['How do I read Markdown or plain text?', 'Use UTF-8 or UTF-16 with a byte order mark. Save as .md for formatted headings, lists and emphasis, or .txt to keep the original punctuation. Linked images show their description.'],
     ['Can I search or highlight a PDF?', 'On Android 15 or later, search a PDF with embedded text or choose Aa → Text to select and highlight passages. Aa → Original returns to the printed page. Scans and older Android devices keep the original view and zoom.'],

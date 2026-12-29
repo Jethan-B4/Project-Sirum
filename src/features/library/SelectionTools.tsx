@@ -39,9 +39,7 @@ export function SelectionButton({ icon, label, crossed, disabled, onPress }: {
 
 type Action = { label: string; icon: IconName; disabled?: boolean; onPress(): void };
 
-export function SelectionTools({ onChange, actions, count, selected }: {
-  onChange(action: SelectionAction): void; actions: Action[]; count: number; selected: number;
-}) {
+export function MoreMenu({ children }: { children(close: () => void): React.ReactNode }) {
   const t = useTranslate();
   const anchor = useRef<React.ComponentRef<typeof View>>(null);
   const [top, setTop] = useState<number>();
@@ -49,13 +47,7 @@ export function SelectionTools({ onChange, actions, count, selected }: {
   const { bottom, right, top: inset } = useSafeAreaInsets();
   const { reduced } = useMotion();
   const close = () => setTop(undefined);
-  const menu: Action[] = [
-    { icon: 'swap-vertical', label: 'Invert selection', disabled: !count, onPress: () => onChange('invert') },
-    ...actions,
-  ];
-  return <View className="flex-row items-center">
-    <SelectionButton icon="checkbox-outline" label="Select all" disabled={selected === count} onPress={() => onChange('all')} />
-    <SelectionButton icon="square-outline" crossed label="Unselect all" disabled={!selected} onPress={() => onChange('none')} />
+  return <>
     <View ref={anchor} collapsable={false}>
       <SelectionButton icon="ellipsis-vertical" label="More"
         onPress={() => anchor.current?.measureInWindow((_, y, _w, h) => setTop(y + h))} />
@@ -65,15 +57,30 @@ export function SelectionTools({ onChange, actions, count, selected }: {
         <Pressable accessibilityRole="button" accessibilityLabel={t('Close')} onPress={close} className="absolute inset-0 bg-black/30" />
         <ScrollView style={{ maxWidth: 320, width: '90%', flexGrow: 0, elevation: 8 }}
           className="rounded-2xl border border-line bg-surface" contentContainerStyle={{ paddingVertical: 6 }}>
-          {menu.map(action => <RippleButton key={action.label} accessibilityRole="button" disabled={action.disabled}
-            accessibilityState={{ disabled: action.disabled }} accessibilityLabel={t(action.label)}
-            onPress={() => { close(); action.onPress(); }}
-            className="flex-row items-center gap-3 min-h-12 px-4 py-3" style={{ opacity: action.disabled ? 0.44 : 1 }}>
-            <Icon name={action.icon} size={21} />
-            <Text className="font-ui text-tx flex-1 text-base">{t(action.label)}</Text>
-          </RippleButton>)}
+          {children(close)}
         </ScrollView>
       </View>
     </Modal>
+  </>;
+}
+
+export function SelectionTools({ onChange, actions, count, selected }: {
+  onChange(action: SelectionAction): void; actions: Action[]; count: number; selected: number;
+}) {
+  const t = useTranslate();
+  const menu: Action[] = [
+    { icon: 'swap-vertical', label: 'Invert selection', disabled: !count, onPress: () => onChange('invert') },
+    ...actions,
+  ];
+  return <View className="flex-row items-center">
+    <SelectionButton icon="checkbox-outline" label="Select all" disabled={selected === count} onPress={() => onChange('all')} />
+    <SelectionButton icon="square-outline" crossed label="Unselect all" disabled={!selected} onPress={() => onChange('none')} />
+    <MoreMenu>{close => menu.map(action => <RippleButton key={action.label} accessibilityRole="button" disabled={action.disabled}
+      accessibilityState={{ disabled: action.disabled }} accessibilityLabel={t(action.label)}
+      onPress={() => { close(); action.onPress(); }}
+      className="flex-row items-center gap-3 min-h-12 px-4 py-3" style={{ opacity: action.disabled ? 0.44 : 1 }}>
+      <Icon name={action.icon} size={21} />
+      <Text className="font-ui text-tx flex-1 text-base">{t(action.label)}</Text>
+    </RippleButton>)}</MoreMenu>
   </View>;
 }

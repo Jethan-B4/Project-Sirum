@@ -1,4 +1,10 @@
-import type { DocumentFormat } from '../../lib/settingsKeys';
+import { documentFormats, type DocumentFormat } from '../../lib/settingsKeys.ts';
+
+/** Both scan sources treat an empty selection as All. Keep the summary in chip order. */
+export function toggleScanFormat(selected: readonly DocumentFormat[], type: DocumentFormat) {
+  const next = documentFormats.filter(item => item === type ? !selected.includes(item) : selected.includes(item));
+  return next.length === documentFormats.length ? [] : next;
+}
 
 const types: Record<string, DocumentFormat> = {
   'text/markdown': 'md', 'text/x-markdown': 'md',
