@@ -36,7 +36,8 @@ internal object DeviceBooks {
   }
 
   // Walk lazily on the module queue. Never follow symlinks or inspect app-private trees.
-  class Scan(context: Context) {
+  class Scan(context: Context, requested: List<String>) {
+    private val accepted = formats.intersect(requested.toSet())
     private val volumes = roots(context)
     private var skipped = 0
     private val entries = volumes.asSequence().flatMap { root ->
@@ -52,7 +53,7 @@ internal object DeviceBooks {
       while (inspected++ < 1024 && files.size < 200 && entries.hasNext()) {
         val file = entries.next()
         val ext = file.extension.lowercase()
-        if (ext !in formats || !file.isFile || !file.canRead() ||
+        if (ext !in accepted || !file.isFile || !file.canRead() ||
           !runCatching { file.canonicalFile == file }.getOrDefault(false)) continue
         files.add(mapOf("name" to file.name, "ext" to ext, "size" to file.length(),
           "path" to Uri.fromFile(file).toString()))

@@ -7,10 +7,10 @@ import { BottomSheet } from '@/components/ui/sheet';
 import { PrimaryButton } from '@/components/ui/controls';
 import { useChrome } from '@/components/chrome/app-bar';
 import type { LibraryDocument } from '@/db/repositories/documents';
-import { SelectionButton } from './SelectionTools';
 import { editCover } from './editCover';
 
-export function CoverButton({ book, refresh }: { book: LibraryDocument; refresh(): void | Promise<void> }) {
+export function useCoverEditor(refresh: () => void | Promise<void>) {
+  const [book, setBook] = useState<LibraryDocument>();
   const [uri, setUri] = useState('');
   useEffect(() => () => {
     if (uri && uri.startsWith(Paths.cache.uri + (Paths.cache.uri.endsWith('/') ? '' : '/'))) {
@@ -21,17 +21,17 @@ export function CoverButton({ book, refresh }: { book: LibraryDocument; refresh(
   const lock = useRef(false);
   const [error, setError] = useState('');
   const { toast } = useChrome();
-  async function choose() {
+  async function choose(target: LibraryDocument) {
     if (lock.current) return;
     lock.current = true;
     try {
       const pick = await getDocumentAsync({ type: 'image/*', copyToCacheDirectory: true });
-      if (!pick.canceled) { setUri(pick.assets[0].uri); setError(''); }
+      if (!pick.canceled) { setBook(target); setUri(pick.assets[0].uri); setError(''); }
     } catch { toast('Could not open the image picker'); }
     finally { lock.current = false; }
   }
   async function save(portable: boolean) {
-    if (lock.current || !uri) return;
+    if (lock.current || !uri || !book) return;
     lock.current = true;
     setBusy(true);
     setError('');
@@ -46,9 +46,7 @@ export function CoverButton({ book, refresh }: { book: LibraryDocument; refresh(
       if (!/cancel|did not select/i.test(message)) setError(message);
     } finally { lock.current = false; setBusy(false); }
   }
-  return <>
-    <SelectionButton icon="image-outline" label="Edit book cover" disabled={!book.local_uri} onPress={choose} />
-    <BottomSheet visible={!!uri} title="Save book cover" onClose={() => { if (!lock.current) setUri(''); }}>
+  return { choose, editor: book && <BottomSheet visible={!!uri} title="Save book cover" onClose={() => { if (!lock.current) setUri(''); }}>
       <View className="gap-3">
         {!!uri && <Image cachePolicy="memory" source={{ uri }} contentFit="contain" accessibilityLabel="New book cover" style={{ height: 160 }} />}
         <Text className="font-ui text-tx">{book.title}</Text>
@@ -58,6 +56,5 @@ export function CoverButton({ book, refresh }: { book: LibraryDocument; refresh(
         <PrimaryButton disabled={busy} label={busy ? 'Saving cover…' : 'Save in Sirum'} onPress={() => save(false)} />
         {book.format !== 'pdf' && <PrimaryButton ghost disabled={busy} label="Save in Sirum and export EPUB" onPress={() => save(true)} />}
       </View>
-    </BottomSheet>
-  </>;
+    </BottomSheet> };
 }

@@ -18,6 +18,10 @@
 4. Add the exact mobile return URL `sirum:///settings-sync` to **Authentication → URL Configuration → Redirect URLs**. Keep all three slashes. [Native redirects](https://supabase.com/docs/guides/auth/native-mobile-deep-linking)
 5. Supply `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` for that project. Keep service-role keys and the Google client secret out of the app. Use a native Sirum build registered for the `sirum` scheme. The browser flow uses [PKCE](https://supabase.com/docs/guides/auth/sessions/pkce-flow) with S256. Signed-in sessions use chunked SecureStore entries.
 
+## Completion tags
+
+After v1.9.1, a book may include `completion_tag` and `completion_at` in the existing snapshot. Tag changes merge by the most recent completion timestamp, independently of visits and progress. A timestamp with a null tag restores automatic status. Older snapshots without these fields leave local tags intact on restore. No SQL change is needed on Supabase.
+
 ## Why one snapshot per account
 
 The app and migration use **reading_snapshots**. A single **payload** JSONB column holds a versioned reading-data document. The owner, revision and update time are separate columns. This makes a manual merge one consistent read and at most one conditional write. The client validates and remaps the document locally. See [Supabase JSON guidance](https://supabase.com/docs/guides/database/json) for the tradeoffs.

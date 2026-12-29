@@ -303,3 +303,26 @@ test('restore batches per-book preferences and skips unchanged remapped settings
     assert.equal(writes, 3);
   } finally { source.db.close(); target.db.close(); }
 });
+
+test('completion tags and clears follow their own timestamp across reimports and older snapshots', async () => {
+  const source = await library('source');
+  const target = await library('target');
+  try {
+    source.db.exec("UPDATE documents SET completion_tag='finished',completion_at='2026-12-12'");
+    const remote = await snapshot(source);
+    target.db.exec("UPDATE documents SET last_opened_at='2026-12-13'");
+    const local = await snapshot(target);
+    const merged = combineReadingData(local, remote, 'local');
+    assert.equal(merged.books[0].completion_tag, 'finished');
+    assert.equal(merged.books[0].last_opened_at, '2026-12-13');
+    await mergeSnapshot(target, merged, () => 'unused', local);
+    assert.equal((await snapshot(target)).books[0].completion_tag, 'finished');
+    target.db.exec("UPDATE documents SET completion_tag=NULL,completion_at='2026-12-14'");
+    assert.equal(combineReadingData(await snapshot(target), remote, 'cloud').books[0].completion_tag, null);
+    delete remote.books[0].completion_at;
+    assert.throws(() => parseSnapshot(JSON.stringify(remote)));
+    delete remote.books[0].completion_tag;
+    await mergeSnapshot(target, parseSnapshot(JSON.stringify(remote)), () => 'unused');
+    assert.equal((await snapshot(target)).books[0].completion_at, '2026-12-14');
+  } finally { source.db.close(); target.db.close(); }
+});

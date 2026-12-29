@@ -27,7 +27,7 @@ export interface PickedFile {
 }
 
 export type ImportResult =
-  | { status: 'added'; title: string; linked: boolean }
+  | { status: 'added'; title: string; linked: boolean; documentId: string }
   | { status: 'duplicate'; title: string; documentId: string }
   | { status: 'unsupported'; title: string; reason: string }
   | { status: 'error'; title: string; reason: string };
@@ -435,7 +435,7 @@ async function runImport(picked: PickedFile, stage?: (label: string) => void): P
       if (existing.format === 'epub') await repairCover(existing, originalUri, bookDir).catch(() => {});
       await cleanup(bookDir);
       return active ? { status: 'duplicate', title: existing.title, documentId: existing.id }
-        : { status: 'added', title: existing.title, linked: isLinkedBook(kept) };
+        : { status: 'added', documentId: existing.id, title: existing.title, linked: isLinkedBook(kept) };
     }
 
     const book = await indexBook(format);
@@ -491,7 +491,7 @@ async function runImport(picked: PickedFile, stage?: (label: string) => void): P
       );
     }));
 
-    return { status: 'added', title: book.title, linked };
+    return { status: 'added', documentId, title: book.title, linked };
   } catch (err) {
     await cleanup(bookDir);
     if (contentHash && /UNIQUE constraint failed: documents\.content_hash/i.test(String(err))) {

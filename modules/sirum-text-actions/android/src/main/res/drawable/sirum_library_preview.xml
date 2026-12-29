@@ -1,0 +1,8 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/sirum_widget_panel" />
+    <item android:top="15dp" android:left="12dp" android:width="112dp" android:height="10dp" android:gravity="top|left">
+        <shape><solid android:color="#7BDD96" /><corners android:radius="5dp" /></shape>
+    </item>
+    <item android:top="38dp" android:bottom="6dp" android:left="12dp" android:right="12dp"
+        android:drawable="@drawable/sirum_preview_books" />
+</layer-list>

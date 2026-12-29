@@ -81,7 +81,24 @@ class LibraryWidget : AppWidgetProvider() {
       return bitmap
     }
 
+    // One static, private preview. Never send titles or covers to the picker.
+    private var previewAttempted = false
+    private fun preview(context: Context) {
+      if (Build.VERSION.SDK_INT < 35 || previewAttempted) return
+      previewAttempted = true
+      runCatching {
+        val manager = AppWidgetManager.getInstance(context)
+        val provider = ComponentName(context, LibraryWidget::class.java)
+        val home = android.appwidget.AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN
+        val info = manager.installedProviders.firstOrNull { it.provider == provider }
+        if (info != null && (info.generatedPreviewCategories and home) == 0) {
+          manager.setWidgetPreview(provider, home, RemoteViews(context.packageName, R.layout.sirum_library_preview))
+        }
+      }
+    }
+
     fun publish(context: Context, json: String) {
+      preview(context)
       val books = JSONArray(json)
       val prefs = context.getSharedPreferences("sirum_launcher", 0)
       val changed = prefs.getString("books", null) != json

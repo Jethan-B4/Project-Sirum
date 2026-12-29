@@ -38,7 +38,8 @@ export async function snapshot(tx: SQLiteDatabase, cloudOnly = false): Promise<S
     'AND c.chapter_index=a.chapter_index WHERE a.deleted_at IS NULL AND d.deleted_at IS NULL');
   return validateSnapshot({
     format: 'sirum-reading-data', version: 1, created: new Date().toISOString(),
-    books: await select('books', 'documents a WHERE a.deleted_at IS NULL'),
+    books: await tx.getAllAsync<Row>('SELECT ' + columns.books.join(',') +
+      ', completion_tag, completion_at FROM documents WHERE deleted_at IS NULL'),
     reading_progress: await marked('reading_progress'),
     bookmarks: await marked('bookmarks'),
     highlights: await marked('highlights'),
@@ -135,7 +136,12 @@ export function validateSnapshot(data: Snapshot): Snapshot {
       }
       if (row.chapter_base != null) check(typeof row.chapter_base === 'number' && Number.isSafeInteger(row.chapter_base) && row.chapter_base >= 0);
       if (row.chapter_href != null) check(typeof row.chapter_href === 'string');
-      if (table === 'books') check(/^[0-9a-f]{64}$/i.test(String(row.content_hash)));
+      if (table === 'books') {
+        check(/^[0-9a-f]{64}$/i.test(String(row.content_hash)));
+        check(row.completion_tag == null || row.completion_tag === 'finished' || row.completion_tag === 'unfinished');
+        if (row.completion_tag != null || row.completion_at != null)
+          check(typeof row.completion_at === 'string' && Number.isFinite(Date.parse(row.completion_at)));
+      }
       if (table === 'highlights') check(Number(row.end_offset) > Number(row.start_offset));
       if (table === 'preferences') validatePreference(String(row.key), JSON.parse(String(row.value)));
     }
@@ -169,6 +175,10 @@ export async function mergeSnapshot(tx: SQLiteDatabase, data: Snapshot, newId: (
     if (!local) continue;
     ids.set(String(book.id), local);
     const existing = existingBooks.get(local);
+    if (book.completion_at && existing?.completion_at !== book.completion_at) {
+      await tx.runAsync('UPDATE documents SET completion_tag=?, completion_at=? WHERE id=?',
+        book.completion_tag ?? null, book.completion_at, local);
+    }
     if (existing && existing.last_opened_at === book.last_opened_at && existing.history_hidden_at === book.history_hidden_at) continue;
     updates.push([local, book.last_opened_at, book.history_hidden_at]);
   }

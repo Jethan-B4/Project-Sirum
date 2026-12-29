@@ -112,7 +112,7 @@ export function BookCover({
           colors={[color1, color2]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
-          style={[StyleSheet.absoluteFill, styles.fallbackGradient, { borderRadius: radius }]}>
+          style={[StyleSheet.absoluteFill, styles.fallbackGradient, compact && { padding: 4 }, { borderRadius: radius }]}>
           {/* Spine 3D illusion */}
           <LinearGradient
             colors={['rgba(0,0,0,0.5)', 'rgba(255,255,255,0.08)', 'transparent']}
@@ -163,6 +163,9 @@ function BookBadges({ book, showProgressBadge }: { book: LibraryDocument; showPr
         </View>
       )}
 
+      {book.completion_tag && <View style={styles.badgePill}>
+        <Icon name={book.completion_tag === 'finished' ? 'checkmark-done-circle' : 'time-outline'} tone="#ffffff" size={14} />
+      </View>}
       {showProgressBadge && p > 0 && (
         <View style={[styles.badgePill, styles.badgeProgressPill]}>
           <Text style={styles.badgeProgressText}>{p}%</Text>
@@ -198,8 +201,9 @@ export function BookCard({ book, gridSize, showDetails, showProgressBadge, showP
   const { isDark, accent, colors } = useAppTheme();
   const isLocal = book.local_uri != null;
   const authorText = book.author?.trim() || 'Unknown author';
-  const progressText = p > 0 ? `${p}% read` : 'Unread';
-  const remoteText = isLocal ? '' : ', Not on this device';
+  const progressText = p > 0 || book.completion_tag ? `${p}% read` : t('Unread');
+  const remoteText = (isLocal ? '' : ', Not on this device') +
+    (book.completion_tag ? ', ' + t(book.completion_tag === 'finished' ? 'Finished' : 'Unfinished') : '');
   const accessibilityLabel = `${book.title}, by ${authorText}, ${book.format.toUpperCase()} format, ${progressText}${remoteText}`;
 
   return (
@@ -233,7 +237,8 @@ export function BookCard({ book, gridSize, showDetails, showProgressBadge, showP
           compact={overlay}
         />
         <BookBadges book={book} showProgressBadge={showProgressBadge} />
-        {selected && <View className="absolute left-1 top-1 rounded-full bg-surface p-1"><Icon name="checkmark-circle" tone="accent" size={22} /></View>}
+
+        {selected && <View className="absolute right-1 top-1 rounded-full bg-surface p-1" style={{ zIndex: 6 }}><Icon name="checkmark-circle" tone="accent" size={22} /></View>}
 
         {/* Compact overlay details (3x3 or 4x4) */}
         {overlay && showDetails && (
@@ -294,8 +299,9 @@ export function BookRow({ book, position, simplified = false, onPress, onLongPre
     : 'Unknown date';
   const isLocal = book.local_uri != null;
   const authorText = book.author?.trim() || 'Unknown author';
-  const progressText = p > 0 ? `${p}% read` : 'Unread';
-  const remoteText = isLocal ? '' : ', Not on this device';
+  const progressText = p > 0 || book.completion_tag ? `${p}% read` : t('Unread');
+  const remoteText = (isLocal ? '' : ', Not on this device') +
+    (book.completion_tag ? ', ' + t(book.completion_tag === 'finished' ? 'Finished' : 'Unfinished') : '');
   const pages = Math.max(book.chapter_count, Math.ceil((book.char_count ?? 0) / 1500));
   const length = book.format === 'pdf'
     ? book.chapter_count.toLocaleString() + ' ' + t(book.chapter_count === 1 ? 'page' : 'pages')
@@ -327,6 +333,7 @@ export function BookRow({ book, position, simplified = false, onPress, onLongPre
         <Text numberOfLines={2} className="font-ui text-tx text-base font-semibold">{book.title}</Text>
         <Text numberOfLines={1} className="font-ui text-mu text-sm mt-0.5">{book.author?.trim() || t('Unknown author')}</Text>
         {!simplified && <Text className="font-ui text-mu text-[13px] mt-1">{details}</Text>}
+        {book.completion_tag && <Text className="font-ui text-tx text-xs mt-1">{t(book.completion_tag === 'finished' ? 'Finished' : 'Unfinished')}</Text>}
         {position && <Text numberOfLines={2} className="font-ui text-tx text-sm mt-2">{position}</Text>}
         <Text className="font-ui text-mu text-[12px] mt-1">{t(position ? 'Last read' : 'Added')} {date}</Text>
         {book.local_uri == null && <Text className="font-ui text-mu text-xs">Not on this device</Text>}

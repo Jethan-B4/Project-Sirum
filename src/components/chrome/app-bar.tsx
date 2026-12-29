@@ -13,7 +13,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, IconButton, type IconName } from '@/components/ui/icon';
 import { useScrollIndicator, useSettings } from '@/features/settings/SettingsProvider';
-import { SettingKeys } from '@/lib/settingsKeys';
+import { categories, type LibraryCategory } from '@/db/repositories/categories';
+import { countVisible, SettingKeys } from '@/lib/settingsKeys';
 import { contrastText } from '@/lib/color';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { RippleButton } from '@/components/ui/RippleButton';
@@ -153,11 +154,13 @@ export interface ToastAction {
 }
 
 interface ChromeContextValue {
+  libraryVisit: number;
   openDrawer(): void;
   toast(message: string, action?: ToastAction, durationMs?: number): void;
 }
 
 const ChromeContext = React.createContext<ChromeContextValue>({
+  libraryVisit: 0,
   openDrawer: () => {},
   toast: () => {},
 });
@@ -170,6 +173,7 @@ type ToastData = { id: number; durationMs: number; message: string; action?: Toa
 
 export function ChromeProvider({ children }: { children: React.ReactNode }) {
   const sequence = React.useRef(0);
+  const [libraryVisit, visitLibrary] = React.useReducer(value => value + 1, 0);
   const [drawerOpen, setDrawerOpen] = React.useState(false);
   const [toastData, setToastData] = React.useState<ToastData | null>(null);
   const dismiss = React.useCallback((id: number) => setToastData(current => current?.id === id ? null : current), []);
@@ -182,9 +186,9 @@ export function ChromeProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <ChromeContext.Provider value={{ openDrawer: () => setDrawerOpen(true), toast }}>
+    <ChromeContext.Provider value={{ libraryVisit, openDrawer: () => setDrawerOpen(true), toast }}>
       {children}
-      <SideDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
+      <SideDrawer visitLibrary={visitLibrary} open={drawerOpen} onClose={() => setDrawerOpen(false)} />
       {toastData && <Toast key={toastData.id} toastData={toastData}
         dismiss={dismiss} />}
     </ChromeContext.Provider>
@@ -296,7 +300,19 @@ function Toast({ toastData, dismiss }: { toastData: ToastData; dismiss(id: numbe
 
 // --- Side drawer (prototype `.dr`) -------------------------------------------
 
-function SideDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
+function SideDrawer({ open, onClose, visitLibrary }: { open: boolean; onClose: () => void; visitLibrary(): void }) {
+  const { get, setMany } = useSettings();
+  const { toast } = useChrome();
+  const current = get(SettingKeys.activeCategory);
+  const [expanded, setExpanded] = React.useState(false);
+  const [groups, setGroups] = React.useState<LibraryCategory[]>([]);
+  React.useEffect(() => {
+    if (!open) return;
+    let active = true;
+    categories.list().then(rows => { if (active) setGroups(rows.filter(group => group.id !== 'all')); })
+      .catch(() => { if (active) { setGroups([]); toast('Could not load categories.'); } });
+    return () => { active = false; };
+  }, [open, toast]);
   const showScrollbar = useScrollIndicator('main');
   const pathname = usePathname();
   const router = useRouter();
@@ -317,6 +333,14 @@ function SideDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
     router.navigate(route as never);
   };
 
+  const library = async (id: string) => {
+    try {
+      await setMany({ [SettingKeys.activeCategory]: id, [SettingKeys.libraryFilters]: {} });
+      visitLibrary();
+      go('/');
+    } catch { toast('Could not open your library.'); }
+  };
+
   const onLibrary = pathname === '/' || pathname === '/index';
 
   const item = (
@@ -333,7 +357,7 @@ function SideDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
       style={activeItem ? { backgroundColor: accent.acb } : undefined}>
       <Icon name={icon} size={22} tone={activeItem ? contrastText(accent.acb) : 'default'} />
       <Text
-        className="font-ui text-base text-tx"
+        className="flex-1 font-ui text-base text-tx"
         style={activeItem ? { color: contrastText(accent.acb) } : undefined}>
         {t(label)}
       </Text>
@@ -346,10 +370,29 @@ function SideDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
       <View {...swipe}
         className="absolute top-0 bottom-0 left-0 w-[78%] max-w-[320px] bg-surface border-r border-line"
         style={{ paddingTop: insets.top }}>
-        <ScrollView showsVerticalScrollIndicator={showScrollbar}>
+        <ScrollView showsVerticalScrollIndicator={showScrollbar} contentContainerStyle={{ paddingBottom: insets.bottom + 8 }}>
           <View className="px-2 pt-4 pb-3"><SirumWordmark /></View>
-          {item('library', 'My Books', () => go('/'), onLibrary)}
-          {item('pricetags-outline', 'Categories', () => go('/settings-categories'), pathname === '/settings-categories')}
+          {item('library', 'My Books', () => library('all'), onLibrary && !groups.some(group => group.id === current))}
+          <RippleButton accessibilityRole="button" accessibilityState={{ expanded }}
+            onPress={() => setExpanded(value => !value)} className="flex-row items-center gap-5 px-5 py-3.5">
+            <Icon name="pricetags-outline" size={22} />
+            <Text className="flex-1 font-ui text-base text-tx">{t('Categories')}</Text>
+            <Icon name={expanded ? 'chevron-up' : 'chevron-down'} size={18} />
+          </RippleButton>
+          {expanded && <View className="ml-5 border-l border-line">
+            {groups.map(group => {
+              const selected = onLibrary && current === group.id;
+              const color = selected ? contrastText(accent.acb) : undefined;
+              return <RippleButton key={group.id} accessibilityRole="button" accessibilityState={{ selected }}
+                onPress={() => library(group.id)} className="flex-row items-center gap-2 min-h-12 px-5 py-2"
+                style={selected ? { backgroundColor: accent.acb } : undefined}>
+                <Text style={{ color }} className="flex-1 font-ui text-base text-tx">{group.name}</Text>
+                {countVisible(get(SettingKeys.categoryCount), selected) &&
+                  <Text style={{ color }} className="font-ui text-mu">{group.total}</Text>}
+              </RippleButton>;
+            })}
+            {item('options-outline', 'Manage categories', () => go('/settings-categories'), pathname === '/settings-categories')}
+          </View>}
           <View className="border-t border-line my-2" />
           {item('time-outline', 'History', () => go('/history'), pathname === '/history')}
           {item('add', 'Import', () => go('/import'), pathname === '/import')}

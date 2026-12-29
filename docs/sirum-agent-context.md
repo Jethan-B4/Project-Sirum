@@ -15,6 +15,8 @@
 | **User features** | [Reader Guide](../guide/reader-guide.md) · [Current changes](./development-progress.md#v191-release-checks) · [Optional Google sync](./cloud-sync.md) |
 | **Distribution** | The updater reads the latest stable GitHub release. [Publication instructions](./android-releases.md#publish-through-github) |
 
+**Development after v1.9.1** · [Library, file opening and widget changes](./development-progress.md#library-and-android-integration-after-v191) require a new Android development build. Keep the signed release unchanged. Migration 007 stores completion labels independently of reading positions. Search the web for supporting ideas and verify them against primary sources and a small device before refining features.
+
 ## 2. Owner's working rules (follow these)
 
 1. **Read the `.md` files first** (`AGENTS.md`, `README.md`, `docs/*.md`) before touching code.

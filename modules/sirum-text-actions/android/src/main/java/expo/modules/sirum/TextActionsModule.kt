@@ -45,10 +45,13 @@ class TextActionsModule : Module() {
         }
       }
     }.runOnQueue(Queues.MAIN)
-    AsyncFunction("scanDevice") { restart: Boolean ->
+    AsyncFunction("takeOpenBook") { token: String ->
+      OpenBookActivity.take(requireNotNull(appContext.reactContext), token)
+    }
+    AsyncFunction("scanDevice") { restart: Boolean, formats: List<String> ->
       val context = requireNotNull(appContext.reactContext)
       check(DeviceBooks.granted(context)) { "Storage permission is required for device scans." }
-      if (restart) deviceScan = DeviceBooks.Scan(context)
+      if (restart) deviceScan = DeviceBooks.Scan(context, formats)
       requireNotNull(deviceScan).next().also { if (it["done"] == true) deviceScan = null }
     }
     AsyncFunction("stopDeviceScan") { deviceScan = null }

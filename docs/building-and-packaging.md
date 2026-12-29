@@ -26,6 +26,13 @@ node --test scripts/*.test.mjs
 node scripts/verify-migrations.js
 ~~~
 
+**Post-v1.9.1 development checks** · Use a fresh Android debug build. The native scan accepts an extension list, and the local module contributes the Open with activity and widget preview resources. On Windows, pass `-I ../scripts/windows-android-link.gradle` from the generated Android directory. The [Gradle helper](../scripts/windows-android-link.gradle) provides the tested CMake flags `-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--no-as-needed,-lc++_shared,--as-needed` and `-DCMAKE_OBJECT_PATH_MAX=245`. Keep generated Android sources untouched.
+
+- Test Android Files → Open with for supported MIME types, an unsupported image, a canceled open, a duplicate, and a fresh book with temporary read permission. Try both cold and warm launches.
+- Filter folder and shared storage scans by one and several types. Search the review list from More, invert matches and check the hidden count before adding.
+- Check the three placeholder rows in the widget picker with launcher titles disabled, then verify that enabling real titles affects the placed widget only. Check legacy launchers separately.
+- Verify selection on Library, Categories, History and Import at 140% text. Check both swipe directions, cancellation, empty categories and ordering. In side navigation verify that My Books clears filters and Categories expands and collapses.
+
 Start interactive development with **npx expo start**. Use a native build for the Android widget, shortcuts, device colors, storage reporting, image recovery, PDFs, foreground transfers and scheduled backups.
 
 ### Check the integrated features

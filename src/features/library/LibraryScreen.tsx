@@ -1,8 +1,9 @@
 import { SearchHeader } from '@/components/ui/SearchTransition';
 import { ClearPlacements } from '@/features/library/LibraryActions';
-import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler';
+import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useReducedMotion } from 'react-native-reanimated';
-import { shouldTurn } from '../reader/swipe';
+import { categoryPages } from './categoryPages';
+import { useCategoryTurn } from './useCategoryTurn';
 import { MotionModal } from '@/components/ui/MotionModal';
 import { useTranslate } from '@/features/settings/useTranslate';
 import { ThemedScrollView as ScrollView } from '@/components/ui/ThemedScrollView';
@@ -12,27 +13,23 @@ import { useWelcomeTour } from '@/features/settings/WelcomeTour';
 import { ContentTransition } from '@/components/ui/ContentTransition';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useDeferredValue, useMemo, useRef, useState } from 'react';
-import { BackHandler, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { Animated, BackHandler, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppBar, Screen, useChrome } from '@/components/chrome/app-bar';
 import { BookCard, BookCover, BookRow } from '@/components/ui/book';
 import { SirumIllustration } from '@/components/ui/sirum-art';
-import { BookSelection } from './BookSelection';
-import { SelectionButton, SelectionToolbar, SelectionTools, type SelectionAction } from './SelectionTools';
-import { removeDeviceFiles } from './removeFiles';
+import { BookSelection, useBookSelection } from './BookSelection';
 import { BookListPlaceholder } from './BookListPlaceholder';
 import { Icon, IconButton } from '@/components/ui/icon';
 import { RippleButton } from '@/components/ui/RippleButton';
-import { Chip, PrimaryButton, SectionDivider, SectionLabel, SegmentedControl, ToggleRow } from '@/components/ui/controls';
-import { CoverButton } from './CoverButton';
+import { Chip, SectionDivider, SectionLabel, SegmentedControl, ToggleRow } from '@/components/ui/controls';
 import { BottomSheet } from '@/components/ui/sheet';
 import { categories, type LibraryCategory } from '@/db/repositories/categories';
 import { documents, type LibraryDocument, type LibrarySortEntry } from '@/db/repositories/documents';
 import { useScrollIndicator, useSettings } from '@/features/settings/SettingsProvider';
 import { type AppTheme, useAppTheme } from '@/theme/ThemeProvider';
 import { contrastText } from '@/lib/color';
-import { haptics } from '@/lib/haptics';
 import { logger } from '@/lib/logger';
 import {
   SettingKeys,
@@ -55,7 +52,7 @@ export default function LibraryScreen() {
   const router = useRouter();
   const t = useTranslate();
   const { get, set, has } = useSettings();
-  const { toast, openDrawer } = useChrome();
+  const { openDrawer, libraryVisit } = useChrome();
   const { isDark, accent, colors } = useAppTheme();
   const styles = useLibraryStyles();
   const { width, fontScale } = useWindowDimensions();
@@ -80,66 +77,58 @@ export default function LibraryScreen() {
   const [categoryTabs, setCategoryTabs] = useState<LibraryCategory[]>([]);
   const [search, setSearch] = useState('');
   const searchTerm = useDeferredValue(search.trim());
-  const queryKey = useMemo(() => JSON.stringify([tab, searchTerm, filterKey, orderMode, sort, sortDirection]),
-    [tab, searchTerm, filterKey, orderMode, sort, sortDirection]);
+  const queryKey = useMemo(() => JSON.stringify([searchTerm, filterKey, orderMode, sort, sortDirection]),
+    [searchTerm, filterKey, orderMode, sort, sortDirection]);
   const [findOpen, setFindOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [memberships, setMemberships] = useState<Awaited<ReturnType<typeof categories.memberships>>>([]);
   const [books, setBooks] = useState<LibraryDocument[]>([]);
   const [baseRows, setBaseRows] = useState<LibrarySortEntry[]>([]);
   const [loadedQuery, setLoadedQuery] = useState('');
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'failed'>('loading');
-  const [selection, setSelection] = useState<Set<string> | null>(null);
+  const bulk = useBookSelection();
+  const { ids: selection, setIds: setSelection, toggle: toggleBook } = bulk;
+  const selecting = selection !== null;
   const setTab = useCallback((key: string) => {
     setSelection(null);
     void set(SettingKeys.activeCategory, key).catch(() => setLoadState('failed'));
-  }, [set]);
+  }, [set, setSelection]);
+  const [lastVisit, setLastVisit] = useState(libraryVisit);
+  if (libraryVisit !== lastVisit) {
+    setLastVisit(libraryVisit);
+    setSearch(''); setFindOpen(false); setSelection(null);
+  }
   const reload = useRef<(() => void) | null>(null);
   const [orderPrompt, setOrderPrompt] = useState(false);
   const [orderPromptDismissed, setOrderPromptDismissed] = useState(false);
   const [alwaysUseChoice, setAlwaysUseChoice] = useState(true);
   const { active: tourActive } = useWelcomeTour();
-  const [action, setAction] = useState<'delete' | 'category' | null>(null);
-  const [purge, setPurge] = useState(false);
-  const [originals, setOriginals] = useState(false);
-  const [move, setMove] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const lock = useRef(false);
-  const selectedBooks = useMemo(() => selection?.size ? books.filter(book => selection.has(book.id)) : [], [books, selection]);
-  const selecting = selection !== null;
-
   useFocusEffect(useCallback(() => {
-    if (!selecting && !findOpen) return;
+    if (selecting || !findOpen) return;
     const back = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (!selecting) { setFindOpen(false); setSearch(''); }
-      else if (!lock.current) setSelection(null);
-      return true;
+      setFindOpen(false); setSearch(''); return true;
     });
     return () => back.remove();
   }, [selecting, findOpen]));
-  useFocusEffect(useCallback(() => () => { setAction(null); setSelection(null); setSheetOpen(false); }, []));
+  useFocusEffect(useCallback(() => () => setSheetOpen(false), []));
 
   const load = useCallback(async (active: () => boolean) => {
-    const filtered = tab !== 'all' || !!(searchTerm || filters.formats?.length || filters.status?.length);
+    const filtered = !!(searchTerm || filters.formats?.length || filters.status?.length);
     const sorting = { orderMode, sort, sortDirection };
-    const [list, groups, allRows] = await Promise.all([
+    const [list, groups, links, allRows] = await Promise.all([
       documents.list({
-        categoryId: tab,
         search: searchTerm || undefined,
         ...sorting,
         formats: filters.formats,
         status: filters.status,
       }),
       categories.list(),
+      categories.memberships(),
       filtered ? documents.listOrderRows(sorting) : null,
     ]);
     if (!active()) return;
     setCategoryTabs(groups);
-    if (!groups.some(group => group.id === tab)) {
-      setLoadState('loading');
-      setTab('all');
-      return;
-    }
+    setMemberships(links);
     setLoadedQuery(queryKey);
     setBooks(list);
     setBaseRows(allRows ?? list);
@@ -149,7 +138,7 @@ export default function LibraryScreen() {
     if (groups[0].total >= 2 && !hasOrder && !orderPromptDismissed && onboardingSeen) {
       setOrderPrompt(true);
     }
-  }, [queryKey, setTab, tab, searchTerm, orderMode, sort, sortDirection, filters, hasOrder, orderPromptDismissed, onboardingSeen]);
+  }, [queryKey, searchTerm, orderMode, sort, sortDirection, filters, hasOrder, orderPromptDismissed, onboardingSeen]);
 
   useFocusEffect(
     useCallback(() => {
@@ -188,114 +177,35 @@ export default function LibraryScreen() {
   );
 
   const { ids: orderedIds, move: moveBook } = useLibraryOrder(baseRows);
-  const displayed = useMemo(() => {
-    const visible = new Map(books.map(book => [book.id, book]));
-    return orderedIds.flatMap(id => visible.get(id) ?? []);
-  }, [books, orderedIds]);
+  const pages = useMemo(() => categoryPages(books, orderedIds, memberships), [books, orderedIds, memberships]);
+  const tabIds = useMemo(() => categoryTabs.map(group => group.id), [categoryTabs]);
+  const active = categoryTabs.find(group => group.id === tab);
+  const currentTab = active?.id ?? 'all';
+  const turn = useCategoryTurn(tabIds, currentTab, contentWidth,
+    navMode !== 'side' && tabIds.length > 1 && !selecting && !sheetOpen && !findOpen &&
+    loadState === 'ready' && loadedQuery === queryKey, setTab);
   function reorder(_items: LibraryDocument[], moved: LibraryDocument, target: LibraryDocument) {
     moveBook(moved.id, target.id);
-  }
-
-  const filtered = !!(searchTerm || filters.status?.length || filters.formats?.length || tab !== 'all');
-  const emptyCategory = tab !== 'all' && categoryTabs.find(category => category.id === tab)?.total === 0;
-
-  function toggleBook(book: LibraryDocument) {
-    setSelection(previous => {
-      const next = new Set(previous);
-      if (next.has(book.id)) next.delete(book.id);
-      else next.add(book.id);
-      return next;
-    });
-  }
-
-  function selectVisible(mode: SelectionAction) {
-    setSelection(new Set(books.filter(book => mode === 'all' || (mode === 'invert' && !selection?.has(book.id))).map(book => book.id)));
-  }
-
-  function openAction(value: 'delete' | 'category') {
-    setError('');
-    setPurge(false);
-    setOriginals(false);
-    setMove(false);
-    setAction(value);
-  }
-
-  async function applyAction(category?: string) {
-    if (lock.current || !selectedBooks.length) return;
-    lock.current = true;
-    setBusy(true);
-    setError('');
-    const ids = selectedBooks.map(book => book.id);
-    try {
-      if (category) {
-        await categories.assignBooks(category, ids, move);
-        toast(move ? 'Books moved' : 'Books added to category');
-      } else if (purge) {
-        const result = await removeDeviceFiles(selectedBooks, originals);
-        if (result.errors.length) {
-          const removed = new Set(result.removed);
-          setSelection(current => current && new Set(ids.filter(id => !removed.has(id))));
-          setError(result.errors.join('\n'));
-          reload.current?.();
-          return;
-        }
-        toast('Deleted ' + ids.length + ' from this device');
-      } else {
-        await documents.setRemoved(ids, true);
-        toast('Removed from library (' + ids.length + ')', { label: 'Undo', onPress: async () => {
-          try { await documents.setRemoved(ids, false); reload.current?.(); }
-          catch { toast('Could not undo removal'); }
-        } }, 5000);
-      }
-      haptics.success();
-      setSelection(current => current && new Set());
-      setAction(null);
-      reload.current?.();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not complete this action.');
-    } finally {
-      lock.current = false;
-      setBusy(false);
-    }
   }
 
   const tabStrip = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const tabCenters = useRef(new Map<string, number>());
   const reduced = useReducedMotion();
   const revealTab = useCallback(() => {
-    const center = tabCenters.current.get(tab);
+    const center = tabCenters.current.get(currentTab);
     if (center != null) tabStrip.current?.scrollTo({ x: Math.max(0, center - contentWidth / 2), animated: !reduced });
-  }, [contentWidth, reduced, tab]);
+  }, [contentWidth, reduced, currentTab]);
   React.useEffect(revealTab, [revealTab, selecting]);
 
-  const swipeOptions = {
-    enabled: categoryTabs.length > 1 && !busy && !selecting && !sheetOpen && !findOpen && loadState === 'ready',
-    activeOffsetX: [-14, 14] as [number, number], failOffsetY: [-12, 12] as [number, number],
-    maxPointers: 1, runOnJS: true,
-    onDeactivate: (event: { translationX: number; translationY: number; velocityX: number; canceled: boolean }) => {
-      if (!shouldTurn(contentWidth, event.translationX, event.translationY, event.velocityX, event.canceled)) return;
-      const index = categoryTabs.findIndex(group => group.id === tab);
-      const next = categoryTabs[index + (event.translationX < 0 ? 1 : -1)];
-      if (index >= 0 && next) { setLoadState('loading'); setTab(next.id); }
-    },
-  };
-  const categorySwipe = usePanGesture(swipeOptions);
-  const headerSwipe = usePanGesture(swipeOptions);
-  const header = selecting ? <SelectionToolbar><View className="px-3 py-1">
-    <View className="flex-row items-center">
-      <SelectionButton icon="close" label="Exit selection" onPress={() => setSelection(null)} />
-      <Text className="flex-1 font-ui text-tx font-semibold">{selectedBooks.length} selected</Text>
-      <SelectionTools onChange={selectVisible} />
-    </View>
-    <View className="flex-row justify-end">
-      {selectedBooks.length === 1 && <CoverButton key={selectedBooks[0].id} book={selectedBooks[0]} refresh={() => reload.current?.()} />}
-      <SelectionButton disabled={!selectedBooks.length} icon="pricetags-outline" label="Add or move to category" onPress={() => openAction('category')} />
-      <SelectionButton disabled={!selectedBooks.length} icon="trash-outline" label="Delete selected books" onPress={() => openAction('delete')} />
-    </View>
-  </View></SelectionToolbar> : <SearchHeader open={findOpen} inset={58} toolbar={
-    <GestureDetector gesture={headerSwipe}><View collapsable={false}><AppBar
-      title={navMode === 'side' ? 'My Books' : 'Library'}
-      count={countVisible(get(SettingKeys.headerCount), tab === 'all') ? categoryTabs[0]?.total : undefined}
+  const sideCategory = navMode === 'side' && currentTab !== 'all';
+  const count = sideCategory
+    ? (countVisible(get(SettingKeys.categoryCount), true) ? active?.total : undefined)
+    : (countVisible(get(SettingKeys.headerCount), currentTab === 'all') ? categoryTabs[0]?.total : undefined);
+  const header = <SearchHeader open={findOpen} inset={58} toolbar={
+    <GestureDetector gesture={turn.headerSwipe}><View collapsable={false}><AppBar
+      title={navMode !== 'side' ? 'Library' : currentTab === 'all' ? 'My Books' :
+        <Text numberOfLines={1} className="font-ui text-tx text-[22px] font-semibold flex-shrink">{active?.name}</Text>}
+      count={count}
       leading={navMode === 'side' ? 'menu' : 'none'}
       actions={[
         { icon: 'search', label: 'Search', onPress: () => setFindOpen(true) },
@@ -337,7 +247,7 @@ export default function LibraryScreen() {
       <View style={styles.tabBarWrapper}>
         <ScrollView ref={tabStrip} horizontal onContentSizeChange={revealTab} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabBarContent}>
           {categoryTabs.map(({ id: key, name: label, total: count }) => {
-            const on = tab === key;
+            const on = currentTab === key;
             return (
               <RippleButton
                 key={key}
@@ -347,7 +257,7 @@ export default function LibraryScreen() {
                 }}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: on }}
-                onPress={() => { if (key !== tab) { setLoadState('loading'); setTab(key); } }}
+                onPress={() => turn.go(key)}
                 style={[styles.tabButton, on && styles.tabButtonActive]}>
                 <Text style={[styles.tabButtonText, on && styles.tabButtonTextActive]}>{key === 'all' ? t(label) : label}</Text>
                 {countVisible(get(SettingKeys.categoryCount), on) && <View style={[styles.tabCountBadge, on && styles.tabCountBadgeActive]}>
@@ -363,86 +273,96 @@ export default function LibraryScreen() {
   return (
     <Screen>
       <GestureHandlerRootView style={{ flex: 1 }}>
-      {selecting && tab !== 'all' ? <BookSelection selection={{ ids: selection, setIds: setSelection, toggle: toggleBook }}
-        visible={books} category={tab} refresh={() => { reload.current?.(); }} /> : header}
-      {!selecting && tabs}
+      {selecting ? <BookSelection selection={bulk} visible={pages.get(currentTab) ?? []}
+        category={currentTab} refresh={() => reload.current?.()} /> : header}
+      {!selecting && navMode !== 'side' && tabs}
 
-      <GestureDetector gesture={categorySwipe} touchAction="pan-y">
-      <View collapsable={false} style={{ flex: 1 }}>
-      <ContentTransition key={tab} keepContent={loadState === 'ready'} loading={loadState === 'loading' || (loadState === 'ready' && loadedQuery !== queryKey)}
+      <GestureDetector gesture={turn.categorySwipe} touchAction="pan-y">
+      <View collapsable={false} style={{ flex: 1, overflow: 'hidden' }}>
+      <ContentTransition keepContent={loadState === 'ready'} loading={loadState === 'loading' || (loadState === 'ready' && loadedQuery !== queryKey)}
         placeholder={<BookListPlaceholder details={showDetails} columns={viewMode === 'grid' ? gridSize : undefined} />}>
-      {loadState === 'failed' ? (
-        <Text className="font-ui text-mu text-center mt-10">Could not load your library.</Text>
-      ) : books.length === 0 ? (
-        <ScrollView showsVerticalScrollIndicator={showScrollbar} contentContainerStyle={styles.emptyContainer}>
-          <View style={{ marginBottom: 16 }}><SirumIllustration name={filtered ? 'search' : 'library'} /></View>
-          <Text style={styles.emptyTitle}>
-            {t(emptyCategory ? 'This category is empty' : filtered
-              ? 'No matching books found'
-              : 'Your library is empty')}
-          </Text>
-          <Text style={styles.emptySubtitle}>
-            {emptyCategory ? 'Choose books from your library to add here.' : filtered
-              ? 'Try adjusting your search terms or clearing filters.'
-              : 'Import an EPUB, PDF, TXT or Markdown file to start reading offline.'}
-          </Text>
+      {turn.pages.map(({ id, offset }) => {
+        const displayed = pages.get(id) ?? [];
+        const filtered = !!(searchTerm || filters.status?.length || filters.formats?.length || id !== 'all');
+        const emptyCategory = id !== 'all' && categoryTabs.find(group => group.id === id)?.total === 0;
+        const hidden = id !== currentTab;
+        return <Animated.View key={id} pointerEvents={hidden ? 'none' : 'auto'}
+          accessibilityElementsHidden={hidden} importantForAccessibility={hidden ? 'no-hide-descendants' : 'auto'}
+          style={[StyleSheet.absoluteFill, { left: offset, right: -offset, transform: [{ translateX: turn.x }] }]}>
+            {loadState === 'failed' ? (
+              <Text className="font-ui text-mu text-center mt-10">Could not load your library.</Text>
+            ) : displayed.length === 0 ? (
+              <ScrollView showsVerticalScrollIndicator={showScrollbar} contentContainerStyle={styles.emptyContainer}>
+                <View style={{ marginBottom: 16 }}><SirumIllustration name={filtered ? 'search' : 'library'} /></View>
+                <Text style={styles.emptyTitle}>
+                  {t(emptyCategory ? 'This category is empty' : filtered
+                    ? 'No matching books found'
+                    : 'Your library is empty')}
+                </Text>
+                <Text style={styles.emptySubtitle}>
+                  {emptyCategory ? 'Choose books from your library to add here.' : filtered
+                    ? 'Try adjusting your search terms or clearing filters.'
+                    : 'Import an EPUB, PDF, TXT or Markdown file to start reading offline.'}
+                </Text>
 
-          {emptyCategory && <RippleButton accessibilityRole="button" rippleColor={contrastText(accent.hex)} style={styles.emptyPrimaryButton}
-            onPress={() => router.push({ pathname: '/settings-categories', params: { category: tab } })}>
-            <Text style={[styles.emptyPrimaryButtonText, { color: contrastText(accent.hex) }]}>Manage category</Text>
-          </RippleButton>}
-          {!search && !(filters.status?.length || filters.formats?.length) && tab === 'all' && (
-            <View style={styles.emptyActionsRow}>
-              <RippleButton
-                rippleColor={contrastText(accent.hex)} style={styles.emptyPrimaryButton}
-                onPress={() => router.navigate('/import')}>
-                <Icon name="add" size={18} tone="onAccent" />
-                <Text style={[styles.emptyPrimaryButtonText, { color: contrastText(accent.hex) }]}>{t('Import Books')}</Text>
-              </RippleButton>
-            </View>
-          )}
-        </ScrollView>
-      ) : viewMode === 'list' ? (
-        <SortableEntries label={book => book.title} disabled={busy} onEntryLift={() => setSelection(null)} onDrop={reorder} showsVerticalScrollIndicator={showScrollbar}
-          data={displayed}
-          keyExtractor={(b) => b.id}
-          renderItem={({ item }, moveBy) => (
-            <BookRow
-              book={item}
-              {...progressIndicators}
-              selected={selecting ? selection.has(item.id) : undefined}
-              onPress={selecting ? toggleBook : openBook}
-              onLongPress={toggleBook} moveBy={moveBy}
-            />
-          )}
-          contentContainerStyle={styles.listContent}
-        />
-      ) : (
-        <SortableEntries label={book => book.title} disabled={busy} onEntryLift={() => setSelection(null)} onDrop={reorder} showsVerticalScrollIndicator={showScrollbar}
-          data={displayed}
-          renderCover={(book, width, height) => <BookCover title={book.title} author={book.author} coverUri={book.cover_uri}
-            width={width} height={height} />}
-          key={`grid-${gridSize}`}
-          keyExtractor={(b) => b.id}
-          numColumns={gridSize}
-          columnWrapperStyle={gridSize > 1 ? { gap: 12 } : undefined}
-          contentContainerStyle={styles.gridContent}
-          renderItem={({ item }, moveBy) => (
-            <View style={{ width: cardWidth }}>
-              <BookCard
-                book={item}
-                {...progressIndicators}
-                gridSize={gridSize}
-                showDetails={showDetails}
-                selected={selecting ? selection.has(item.id) : undefined}
-                onPress={selecting ? toggleBook : openBook}
-                onLongPress={toggleBook} moveBy={moveBy}
+                {emptyCategory && <RippleButton accessibilityRole="button" rippleColor={contrastText(accent.hex)} style={styles.emptyPrimaryButton}
+                  onPress={() => router.push({ pathname: '/settings-categories', params: { category: id } })}>
+                  <Text style={[styles.emptyPrimaryButtonText, { color: contrastText(accent.hex) }]}>Manage category</Text>
+                </RippleButton>}
+                {!search && !(filters.status?.length || filters.formats?.length) && id === 'all' && (
+                  <View style={styles.emptyActionsRow}>
+                    <RippleButton
+                      rippleColor={contrastText(accent.hex)} style={styles.emptyPrimaryButton}
+                      onPress={() => router.navigate('/import')}>
+                      <Icon name="add" size={18} tone="onAccent" />
+                      <Text style={[styles.emptyPrimaryButtonText, { color: contrastText(accent.hex) }]}>{t('Import Books')}</Text>
+                    </RippleButton>
+                  </View>
+                )}
+              </ScrollView>
+            ) : viewMode === 'list' ? (
+              <SortableEntries label={book => book.title} disabled={hidden} windowSize={5} onEntryLift={() => setSelection(null)} onDrop={reorder} showsVerticalScrollIndicator={showScrollbar}
+                data={displayed}
+                keyExtractor={(b) => b.id}
+                renderItem={({ item }, moveBy) => (
+                  <BookRow
+                    book={item}
+                    {...progressIndicators}
+                    selected={selecting ? selection.has(item.id) : undefined}
+                    onPress={selecting ? toggleBook : openBook}
+                    onLongPress={toggleBook} moveBy={moveBy}
+                  />
+                )}
+                contentContainerStyle={styles.listContent}
               />
-            </View>
-          )}
-        />
-      )}
+            ) : (
+              <SortableEntries label={book => book.title} disabled={hidden} windowSize={5} onEntryLift={() => setSelection(null)} onDrop={reorder} showsVerticalScrollIndicator={showScrollbar}
+                data={displayed}
+                renderCover={(book, width, height) => <BookCover title={book.title} author={book.author} coverUri={book.cover_uri}
+                  width={width} height={height} />}
+                key={`grid-${gridSize}`}
+                keyExtractor={(b) => b.id}
+                numColumns={gridSize}
+                columnWrapperStyle={gridSize > 1 ? { gap: 12 } : undefined}
+                contentContainerStyle={styles.gridContent}
+                renderItem={({ item }, moveBy) => (
+                  <View style={{ width: cardWidth }}>
+                    <BookCard
+                      book={item}
+                      {...progressIndicators}
+                      gridSize={gridSize}
+                      showDetails={showDetails}
+                      selected={selecting ? selection.has(item.id) : undefined}
+                      onPress={selecting ? toggleBook : openBook}
+                      onLongPress={toggleBook} moveBy={moveBy}
+                    />
+                  </View>
+                )}
+              />
+            )}
 
+        </Animated.View>;
+      })}
       </ContentTransition>
       </View>
       </GestureDetector>
@@ -456,28 +376,6 @@ export default function LibraryScreen() {
         sort={sort}
         sortDirection={sortDirection}
       />
-
-      <BottomSheet visible={action != null} onClose={() => { if (!lock.current) setAction(null); }}
-        title={action === 'category' ? 'Organize selected books' : 'Remove from library?'}>
-        <Text className="font-ui text-mu my-2">{selectedBooks.length === 1 ? selectedBooks[0].title : selectedBooks.length + ' books selected'}</Text>
-        {action === 'category' ? <>
-          <SegmentedControl options={[[false, 'Add to'], [true, 'Move to']]} value={move} disabled={busy} onChange={setMove} />
-          <Text className="font-ui text-mu my-2">{move ? 'Replace existing category memberships with the chosen category.' : 'Keep existing categories and add the books to another.'}</Text>
-          {categoryTabs.filter(group => group.id !== 'all').map(group =>
-            <PrimaryButton key={group.id} ghost disabled={busy} literal label={group.name} onPress={() => void applyAction(group.id)} />)}
-          {categoryTabs.length <= 1 && <PrimaryButton ghost label="Create a category in Settings" onPress={() => {
-            setAction(null); router.push('/settings-categories');
-          }} />}
-        </> : <>
-          <Text className="font-ui text-mu">Library removal can be undone. Choose which files to erase below.</Text>
-          <ToggleRow label="Permanently delete Sirum’s copies from this device" value={purge} disabled={busy} onChange={setPurge} />
-          {purge && <ToggleRow label="Also delete matching originals from a folder I choose" value={originals} disabled={busy} onChange={setOriginals} />}
-          <PrimaryButton disabled={busy || !selectedBooks.length} label={busy ? 'Removing…' : purge && originals ? 'Choose folder and delete' : purge ? 'Permanently delete' : 'Remove from library'}
-            onPress={() => void applyAction()} />
-        </>}
-        {!!error && <Text accessibilityLiveRegion="polite" className="font-ui text-tx py-2">{error}</Text>}
-        <PrimaryButton ghost disabled={busy} label="Close" onPress={() => setAction(null)} />
-      </BottomSheet>
 
       {/* Ask-once: library order (plan 5.9) */}
       <MotionModal

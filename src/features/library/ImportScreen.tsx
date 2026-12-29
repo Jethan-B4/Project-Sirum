@@ -34,16 +34,13 @@ import { SCAN_URI_KEY } from '../backup/files';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { AppBar, Screen, useChrome } from '@/components/chrome/app-bar';
-import { ButtonRow, Section, SegmentedControl, PrimaryButton } from '@/components/ui/controls';
+import { Chip, ButtonRow, Section, SegmentedControl, PrimaryButton } from '@/components/ui/controls';
 import { useScrollIndicator, useSettings } from '@/features/settings/SettingsProvider';
 import type { ImportResult, PickedFile } from './importer';
-import { SettingKeys, type ImportMethod } from '@/lib/settingsKeys';
+import { documentFormats, SettingKeys, type DocumentFormat, type ImportMethod } from '@/lib/settingsKeys';
 
-const ACCEPTED_RE = /\.(txt|epub|pdf|md)$/i;
-const MIME_EXTENSIONS: Record<string, string> = {
-  'text/markdown': 'md', 'text/x-markdown': 'md',
-  'application/epub+zip': 'epub', 'text/plain': 'txt', 'application/pdf': 'pdf',
-};
+import { bookFile } from './bookFormats';
+
 const MAX_DEPTH = 12;
 
 interface ScanFile {
@@ -90,6 +87,7 @@ async function scanTree(
   depth: number,
   visited: Set<string>,
   errors: string[],
+  formats: readonly DocumentFormat[],
 ): Promise<ScanFile[]> {
   if (depth > MAX_DEPTH || visited.has(uri)) return [];
   visited.add(uri);
@@ -103,14 +101,13 @@ async function scanTree(
   const out: ScanFile[] = [];
   for (const entry of entries) {
     if (entry instanceof Directory) {
-      const nested = await scanTree(entry.uri, depth + 1, visited, errors);
+      const nested = await scanTree(entry.uri, depth + 1, visited, errors, formats);
       for (const file of nested) out.push(file);
     } else {
       const name = nameFromUri(entry.uri);
-      const suffix = name.match(ACCEPTED_RE)?.[1].toLowerCase();
-      const ext = suffix ?? MIME_EXTENSIONS[entry.type];
-      if (ext) out.push({ name: suffix ? name : name + '.' + ext, originalName: suffix ? name : null,
-        path: entry.uri, ext, size: entry.size, selected: true });
+      const file = bookFile(name, entry.type);
+      if (file.ext && formats.includes(file.ext)) out.push({ name: file.name, originalName: name === file.name ? name : null,
+        path: entry.uri, ext: file.ext, size: entry.size, selected: true });
     }
   }
   return out;
@@ -137,6 +134,8 @@ export default function ImportScreen() {
   const [entryView, setEntryView] = useState<EntryView>('book');
   const [reviewMethod, setReviewMethod] = useState<ImportMethod>(method);
   const [filter, setFilter] = useState<string | null>(null);
+  const [types, setTypes] = useState<DocumentFormat[]>([]);
+  const scanFormats = types.length ? types : documentFormats;
   const [scanUri, setScanUri] = useState<string | null>(null);
   const [scan, setScan] = useState<ScanState | null>(null);
   const [run, setRun] = useState<ReturnType<typeof summarizeImport<RunItem>> | null>(null);
@@ -188,7 +187,7 @@ export default function ImportScreen() {
       try {
         let first = true;
         while (ticket === reviewGeneration.current) {
-          const batch = await access.scanDevice(first);
+          const batch = await access.scanDevice(first, scanFormats);
           first = false;
           if (ticket !== reviewGeneration.current) break;
           for (const file of batch.files) files.push({ ...file, selected: false, reviewId: String(files.length) });
@@ -228,7 +227,7 @@ export default function ImportScreen() {
       const errors: string[] = [];
       await requestNotices();
       notify('import', 'Scanning folder', 'Looking for books…', -1);
-      const files = await scanTree(folder, 0, new Set(), errors).then(found => {
+      const files = await scanTree(folder, 0, new Set(), errors, scanFormats).then(found => {
         notify('import', 'Scan finished', found.length + ' files found. Review them in Import.');
         return found;
       }, error => {
@@ -313,10 +312,9 @@ export default function ImportScreen() {
       setReviewMethod('manual');
       setRun(null);
       const files = res.assets.map((asset, index) => {
-        const suffix = asset.name.match(ACCEPTED_RE)?.[1].toLowerCase();
-        const ext = suffix ?? MIME_EXTENSIONS[asset.mimeType ?? ''];
+        const { ext, name } = bookFile(asset.name, asset.mimeType);
         return {
-          name: !suffix && ext ? asset.name + '.' + ext : asset.name, originalName: asset.name,
+          name, originalName: asset.name,
           reviewId: String(index), path: asset.uri, size: asset.size, ext: ext ?? '', selected: true,
         };
       });
@@ -385,7 +383,13 @@ export default function ImportScreen() {
     <Screen>
       <SelectionToolbar>
         <AppBar title="Import" leading={navMode === 'side' ? 'menu' : 'none'}
-          customAction={reviewing && !busy ? <SelectionTools onChange={changeSelection} /> : undefined} />
+          customAction={reviewing && !busy ? <SelectionTools onChange={changeSelection}
+            count={matches.length} selected={selected.length - hiddenCount} actions={[
+              { icon: 'search', label: 'Search files', disabled: searching, onPress: () => setFilter('') },
+              { icon: 'add', label: 'Add to library', disabled: !selected.length,
+                onPress: () => perform('Importing books…', () => importFiles(selected.map(file =>
+                  ({ uri: file.path, name: file.name, size: file.size, originalName: file.originalName })))) },
+            ]} /> : undefined} />
       </SelectionToolbar>
       {/* The picker and scan controls can render while ImportHistory reads the recent log. */}
       <View className="flex-1 px-3 pt-2 pb-3">
@@ -428,7 +432,6 @@ export default function ImportScreen() {
                   <Text className="flex-1 font-ui text-tx text-base font-semibold">
                     {t(effectiveTab === 'scan' ? 'Scanned books' : 'Chosen files')} ({scan.files.length})
                   </Text>
-                  <SelectionButton icon="search" label="Search files" disabled={busy} onPress={() => setFilter('')} />
               </View>}>
                 <View className="flex-row items-center justify-between gap-3 mb-1">
                   <SelectionButton icon="arrow-back" label="Back" onPress={() => setFilter(null)} />
@@ -483,18 +486,7 @@ export default function ImportScreen() {
                 </RippleButton>
               )}
             />
-            <View className="flex-row flex-wrap items-center justify-between gap-2 pt-2">
-              <Text className="font-ui text-mu">{selected.length} {t('selected')}{hiddenCount ? ' · ' + hiddenCount + ' ' + t('hidden') : ''}</Text>
-              <PrimaryButton
-                label="Add to library"
-                disabled={busy || !selected.length}
-                onPress={() =>
-                  perform('Importing books…', () =>
-                    importFiles(selected.map((file) => ({ uri: file.path, name: file.name, size: file.size, originalName: file.originalName }))),
-                  )
-                }
-              />
-            </View>
+            {!searching && <Text className="font-ui text-mu pt-2">{selected.length} {t('selected')} · {t('More')} → {t('Add to library')}</Text>}
           </>
         ) : run ? (
           <>
@@ -553,12 +545,21 @@ export default function ImportScreen() {
           <ScrollView showsVerticalScrollIndicator={showScrollbar} style={{ flex: 1 }}>
             {effectiveTab === 'scan' ? (
               <>
-                {supportsDeviceScan && <Section title="Shared storage" description="Find EPUB, PDF, TXT and Markdown files across mounted volumes. Select which files to import.">
+                <Text className="font-ui text-tx font-semibold mb-2">{t('File types')}</Text>
+                <View className="flex-row flex-wrap mb-1">
+                  <Chip label="All" selected={!types.length} disabled={busy} onPress={() => setTypes([])} />
+                  {documentFormats.map(type => <Chip key={type} label={type.toUpperCase()} disabled={busy}
+                    selected={types.includes(type)} onPress={() => setTypes(current => {
+                      const next = current.includes(type) ? current.filter(t => t !== type) : [...current, type];
+                      return next.length === documentFormats.length ? [] : next;
+                    })} />)}
+                </View>
+                {supportsDeviceScan && <Section title="Shared storage" description="Search mounted storage for the selected file types.">
                   <DeviceAccess disabled={busy} onScan={scanDevice} />
                 </Section>}
                 <Section
                   title={scanUri ? 'Scan folder' : 'Choose a folder'}
-                  description="Scan a folder for EPUB, PDF, TXT and Markdown (.md) files."
+                  description="Search this folder and its subfolders for the selected file types."
                 >
                   <ButtonRow>
                     <PrimaryButton

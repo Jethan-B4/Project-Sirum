@@ -1,6 +1,22 @@
 # Sirum development progress
 
-*Last updated December 28, 2026* · [Development plan](./offline-reader-dev-plan.md) · [Reader Guide](../guide/reader-guide.md)
+*Last updated December 29, 2026* · [Development plan](./offline-reader-dev-plan.md) · [Reader Guide](../guide/reader-guide.md)
+
+## Library and Android integration after v1.9.1
+
+Development on `testing` · The release version and signing configuration are unchanged.
+
+- Library, category management, History and Import review share **Select all**, **Unselect all** and **More**. The menu labels actions, dims unavailable ones and closes on Back or an outside tap. File search and adding checked files are in More. Inverting a filtered selection leaves hidden choices intact.
+- Migration 007 adds optional completion tags with their own edit timestamps. Library and History use the same 99% threshold. A manual override leaves the actual reading percentage, offsets and visit history untouched. A mixed selection changes only the entries that need it. [Backup and sync details](./cloud-sync.md#completion-tags).
+- Library loads filtered documents, category memberships and ordering together. Each category references the same ordered records. Only the active page and up to two neighbors mount during normal browsing. The header and list follow horizontal drags, with reduced motion and cancellation support. Side navigation places categories inside an expandable drawer group. My Books clears filters and search.
+- Android shared storage and folder scans filter by extension before review. The native module registers a content-only VIEW activity for EPUB, PDF, TXT and Markdown. The activity forwards temporary read access and a one-use request ID to the router. The user confirms before the usual hash-based importer adds a private copy or opens the matching book.
+- The widget picker uses three illustrated placeholder rows, a preview layout on Android 12+, a drawable fallback and a generated preview on Android 15+ when available. The picker never needs the user's library or launcher opt-in.
+
+**Checks on December 29** · A fresh x86-64 debug build in `C:/sr192qa` ran on a disposable API 37 emulator. A combined EPUB/PDF scan excluded TXT and Markdown. More imported three entries. Selecting a finished entry reversed the two completion controls. Adding the book to a category preserved its tag. A mid-drag capture showed both pages. The first committed turn left a stale transform, so adjacent pages now share one continuous position. Short canceled, forward and reverse turns passed after the fix. The drawer expanded to a one-book category and My Books restored four entries with no tab strip.
+
+Android resolved the four supported types and excluded PNG. A content URI opened a new TXT book in a running app and reopened the same book from a cold launch without adding a duplicate. Markdown displayed its test headings, and a PDF opened on page 1. A repeat open initially reused an Android task without delivering the file. Giving the short-lived activity its own empty task affinity corrected this. The fresh debug build handled cold and repeat EPUB intents and switched between incoming TXT and PDF confirmations. At 360 dp and 140% text the Library and History selection menus displayed all six commands, and the drawer category header showed its actual one-book count. The Android widget picker displayed a 3 × 3 sample with three colored covers and text placeholders. Expo lint, TypeScript, 161 Node tests, migration checks through version 7 and the whitespace check passed. Remaining checks include physical devices, legacy widget hosts, the folder picker, additional file providers and live multi-device sync.
+
+**References** · Search the web for platform guidance and supporting ideas when refining interactions, then check the result on a small device with enlarged text. See [Android widget preview guidance](https://developer.android.com/develop/ui/views/appwidgets/previews), [Android intent filters](https://developer.android.com/training/basics/intents/filters), [file metadata](https://developer.android.com/training/secure-file-sharing/retrieve-info), [Expo Router for SDK 58](https://docs.expo.dev/versions/v58.0.0/sdk/router/) and [React Native Animated](https://reactnative.dev/docs/animated).
 
 ## v1.9.1 release checks
 

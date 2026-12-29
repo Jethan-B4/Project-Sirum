@@ -34,14 +34,17 @@ const hook = registerHooks({
   },
 });
 
-test('category removal, history hiding and reading-data erasure preserve their distinct scopes', async () => {
-  const { documents } = await import('../src/db/repositories/documents.ts');
-  const { progress } = await import('../src/db/repositories/progress.ts');
-  const { categories } = await import('../src/db/repositories/categories.ts');
+test.before(async () => {
   const { migrations } = await import('../src/db/migrations/index.ts');
-  hook.deregister();
   sqlite.exec('PRAGMA foreign_keys=ON');
   for (const migration of migrations) sqlite.exec(migration.sql);
+});
+test.after(() => { hook.deregister(); sqlite.close(); });
+
+test('category removal, history hiding and reading-data erasure preserve their distinct scopes', async () => {
+  const { documents, isFinished } = await import('../src/db/repositories/documents.ts');
+  const { progress } = await import('../src/db/repositories/progress.ts');
+  const { categories } = await import('../src/db/repositories/categories.ts');
   sqlite.exec(`
     INSERT INTO documents (id, title, content_hash, local_uri, created_at, updated_at)
       VALUES ('a','Example','hash','file:///book.epub','2020','2020');
@@ -53,6 +56,14 @@ test('category removal, history hiding and reading-data erasure preserve their d
     INSERT INTO reading_progress (document_id,char_offset,percent,last_read_at,created_at,updated_at)
       VALUES ('a',4,.25,'2020','2020','2020');
   `);
+  assert.equal((await categories.memberships()).length, 2);
+  const [book] = await documents.list();
+  assert.equal(isFinished(book), false);
+  assert.equal(await documents.markFinished([book], true), 1);
+  assert.equal((await documents.list({ status: ['finished'] }))[0].id, 'a');
+  assert.equal((await documents.list({ status: ['inProgress'] })).length, 0);
+  assert.equal((await progress.get('a')).percent, .25);
+  assert.equal(isFinished((await documents.listHistory())[0]), true);
   await categories.removeBooks('one', ['a']);
   assert.equal((await categories.books('one'))[0].included, 0);
   assert.equal((await categories.books('two'))[0].included, 1);
@@ -66,10 +77,29 @@ test('category removal, history hiding and reading-data erasure preserve their d
   await documents.clearHistory(['a'], true);
   assert.deepEqual(await documents.listHistory(), []);
   assert.equal(await progress.get('a'), null);
+  assert.equal((await documents.list({ status: ['unread'] }))[0].completion_tag, null);
   for (const table of ['highlights', 'bookmarks']) {
     assert.ok(sqlite.prepare('SELECT deleted_at FROM ' + table).get().deleted_at);
   }
   assert.equal((await documents.list())[0].local_uri, 'file:///book.epub');
   assert.equal((await categories.books('two'))[0].included, 1);
 });
-test.after(() => sqlite.close());
+
+test('mixed completion tags respect actual progress, preserve offsets and do not invent visits', async () => {
+  const { documents, isFinished } = await import('../src/db/repositories/documents.ts');
+  const { progress } = await import('../src/db/repositories/progress.ts');
+  sqlite.exec(`INSERT INTO documents(id,title,content_hash,created_at,updated_at)
+    VALUES ('c','Unopened','ccc','2026','2026'),('d','Complete','ddd','2026','2026')`);
+  await progress.upsert('d', { charOffset: 221, chapterIndex: 1, chapterCharOffset: 21, percent: 1 });
+  const pair = async () => (await documents.list()).filter(book => ['c','d'].includes(book.id));
+  assert.equal((await pair()).filter(isFinished).length, 1);
+  assert.equal(await documents.markFinished(await pair(), true), 1);
+  assert.equal(await documents.markFinished(await pair(), true), 0);
+  assert.equal((await documents.listHistory()).some(book => book.id === 'c'), false);
+  assert.equal(await documents.markFinished(await pair(), false), 2);
+  assert.equal((await pair()).some(isFinished), false);
+  assert.equal((await progress.get('d')).char_offset, 221);
+  assert.equal((await progress.get('d')).percent, 1);
+  assert.equal((await documents.list({ status: ['inProgress'] })).some(book => book.id === 'd'), true);
+  assert.equal((await documents.list({ status: ['unread'] })).some(book => book.id === 'c'), true);
+});

@@ -15,9 +15,9 @@ import { SirumIllustration } from '@/components/ui/sirum-art';
 import { BookListPlaceholder } from './BookListPlaceholder';
 import { SectionLabel, SegmentedControl, ToggleRow } from '@/components/ui/controls';
 import { BottomSheet } from '@/components/ui/sheet';
-import { documents, type HistoryDocument } from '@/db/repositories/documents';
+import { documents, isFinished, type HistoryDocument } from '@/db/repositories/documents';
 import { useScrollIndicator, useSettings } from '@/features/settings/SettingsProvider';
-import { FINISHED_THRESHOLD, SettingKeys } from '@/lib/settingsKeys';
+import { SettingKeys } from '@/lib/settingsKeys';
 
 export default function HistoryScreen() {
   const t = useTranslate();
@@ -69,7 +69,7 @@ export default function HistoryScreen() {
   const visible = useMemo(() => {
     const rows = (books ?? []).filter((book) => {
       if (term && ![book.title, book.author, book.chapter_title].some((value) => value?.toLocaleLowerCase().includes(term))) return false;
-      const finished = (book.percent ?? 0) >= FINISHED_THRESHOLD;
+      const finished = isFinished(book);
       return filter === 'all' || (filter === 'finished' ? finished : !finished);
     });
     return order === 'oldest' ? rows.reverse() : rows;

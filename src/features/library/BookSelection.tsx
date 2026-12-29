@@ -1,12 +1,14 @@
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, Switch, Text, View } from 'react-native';
-import { CoverButton } from './CoverButton';
+import { useTranslate } from '@/features/settings/useTranslate';
+import { haptics } from '@/lib/haptics';
+import { useCoverEditor } from './CoverButton';
 import { BottomSheet } from '@/components/ui/sheet';
 import { PrimaryButton, SegmentedControl } from '@/components/ui/controls';
 import { useChrome } from '@/components/chrome/app-bar';
 import { categories, type LibraryCategory } from '@/db/repositories/categories';
-import { documents, type LibraryDocument } from '@/db/repositories/documents';
+import { documents, isFinished, type LibraryDocument } from '@/db/repositories/documents';
 import { SelectionButton, SelectionTools, SelectionToolbar } from './SelectionTools';
 import { removeDeviceFiles } from './removeFiles';
 
@@ -40,6 +42,9 @@ export function BookSelection({ selection, visible, category, history, refresh }
 }) {
   const { ids, setIds } = selection;
   const { toast } = useChrome();
+  const t = useTranslate();
+  const router = useRouter();
+  const { choose, editor } = useCoverEditor(refresh);
   const [sheet, setSheet] = useState<'remove' | 'organize'>();
   const [mode, setMode] = useState<Removal>('library');
   const [originals, setOriginals] = useState(false);
@@ -64,7 +69,10 @@ export function BookSelection({ selection, visible, category, history, refresh }
     lock.current = true; setBusy(true); setError('');
     const keys = selected.map(book => book.id);
     try {
-      if (destination) await categories.assignBooks(destination, keys, move);
+      if (destination) {
+        await categories.assignBooks(destination, keys, move);
+        toast(move ? 'Books moved' : 'Books added to category');
+      }
       else if (mode === 'category' && category) await categories.removeBooks(category, keys);
       else if (mode === 'library') {
         await documents.setRemoved(keys, true);
@@ -78,6 +86,7 @@ export function BookSelection({ selection, visible, category, history, refresh }
           setIds(current => current && new Set(keys.filter(key => !removed.has(key)))); setError(result.errors.join('\n')); await refresh(); return;
         }
       } else await documents.clearHistory(keys, mode === 'reset');
+      haptics.success();
       setIds(current => current && new Set()); setSheet(undefined); await refresh();
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'The change could not be saved.'); }
     finally { lock.current = false; setBusy(false); }
@@ -85,15 +94,34 @@ export function BookSelection({ selection, visible, category, history, refresh }
   function open(which: 'remove' | 'organize') {
     setMode(modes[0]); setOriginals(false); setMove(false); setError(''); setSheet(which);
   }
+  async function mark(finished: boolean) {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    try {
+      const changed = await documents.markFinished(selected, finished);
+      setIds(null);
+      await refresh();
+      toast(t(finished ? 'Finished' : 'Unfinished') + ' · ' + changed);
+    } catch { toast('Could not update reading status.'); }
+    finally { lock.current = false; setBusy(false); }
+  }
+
   return <>
     <SelectionToolbar><View className="flex-row items-center px-2 flex-wrap">
       <SelectionButton icon="close" label="Exit selection" onPress={() => setIds(null)} />
-      <Text className="font-ui text-tx flex-1">{selected.length} selected</Text>
-      <SelectionTools onChange={action => setIds(new Set(visible.filter(b => action === 'all' || (action === 'invert' && !ids?.has(b.id))).map(b => b.id)))} />
-      {selected.length === 1 && <CoverButton key={selected[0].id} book={selected[0]} refresh={refresh} />}
-      <SelectionButton icon="pricetags-outline" label="Add or move to category" disabled={!selected.length} onPress={() => open('organize')} />
-      <SelectionButton icon="trash-outline" label="Remove selected entries" disabled={!selected.length} onPress={() => open('remove')} />
+      <Text className="font-ui text-tx flex-1">{selected.length} {t('selected')}</Text>
+      <SelectionTools count={visible.length} selected={selected.length}
+        onChange={action => setIds(new Set(visible.filter(b => action === 'all' || (action === 'invert' && !ids?.has(b.id))).map(b => b.id)))}
+        actions={[
+          { icon: 'checkmark-done-circle-outline', label: 'Mark as finished', disabled: busy || selected.every(isFinished), onPress: () => mark(true) },
+          { icon: 'time-outline', label: 'Mark as unfinished', disabled: busy || !selected.some(isFinished), onPress: () => mark(false) },
+          { icon: 'pricetags-outline', label: 'Add or move to category', disabled: busy || !selected.length, onPress: () => open('organize') },
+          { icon: 'image-outline', label: 'Edit book cover', disabled: busy || selected.length !== 1 || !selected[0].local_uri, onPress: () => choose(selected[0]) },
+          { icon: 'trash-outline', label: 'Remove selected entries', disabled: busy || !selected.length, onPress: () => open('remove') },
+        ]} />
     </View></SelectionToolbar>
+    {editor}
     <BottomSheet visible={!!sheet} onClose={() => { if (!busy) setSheet(undefined); }}
       title={sheet === 'organize' ? 'Organize selected books' : 'Remove selected entries?'}>
       <Text className="font-ui text-mu py-2">{selected.length} selected</Text>
@@ -102,11 +130,14 @@ export function BookSelection({ selection, visible, category, history, refresh }
         <Text className="font-ui text-mu py-2">{move ? 'Replace existing memberships with the chosen category.' : 'Keep existing category memberships.'}</Text>
         {groups.map(g => <PrimaryButton key={g.id} ghost disabled={busy} literal label={g.name} onPress={() => void apply(g.id)} />)}
         {!groups.length && <Text className="font-ui text-mu">Create a category in Settings to organize books.</Text>}
+        {!groups.length && <PrimaryButton ghost label="Categories" onPress={() => {
+          setSheet(undefined); router.push('/settings-categories');
+        }} />}
       </> : <>
         <SegmentedControl options={modes.map(m => [m,labels[m]] as const)} value={mode} onChange={setMode} disabled={busy} />
         <Text className="font-ui text-mu py-2">{{ category: 'The books stay in your library and other categories.', library: 'Your reading data and local files are kept.',
           device: 'Permanently erase Sirum’s copies and remove these books from the library.', history: 'Keep progress, bookmarks, highlights and notes. Reading again returns the book to History.',
-          reset: 'Permanently reset progress and remove bookmarks, highlights and notes for these books. The book files stay in your library.' }[mode]}</Text>
+          reset: 'Permanently reset progress and completion tags and remove bookmarks, highlights and notes for these books. The book files stay in your library.' }[mode]}</Text>
         {mode === 'device' && <View className="flex-row items-center"><Text className="font-ui text-tx flex-1">Also erase matching originals in a folder I choose</Text>
           <Switch accessibilityLabel="Delete matching originals" disabled={busy} value={originals} onValueChange={setOriginals} /></View>}
         <PrimaryButton label={busy ? 'Saving…' : labels[mode]} disabled={busy || !selected.length} onPress={() => void apply()} />

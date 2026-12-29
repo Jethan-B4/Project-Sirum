@@ -1,0 +1,10 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:paddingHorizontal="12dp" android:paddingVertical="6dp"
+    android:background="@drawable/sirum_widget_panel">
+    <TextView android:layout_width="match_parent" android:layout_height="32dp"
+        android:maxLines="1" android:ellipsize="end" android:text="Sirum  ·  Open Library" android:textColor="#7BDD96"
+        android:textSize="16sp" android:gravity="center_vertical" android:textStyle="bold" />
+    <ImageView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:scaleType="fitXY" android:src="@drawable/sirum_preview_books" android:importantForAccessibility="no" />
+</LinearLayout>

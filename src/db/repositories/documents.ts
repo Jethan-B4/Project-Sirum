@@ -33,6 +33,7 @@ export interface DocumentRow {
 export interface LibraryDocument extends DocumentRow {
   /** Book-wide progress 0–1, or null when the book has never been opened. */
   percent: number | null;
+  completion_tag: 'finished' | 'unfinished' | null;
   last_read_at: string | null;
 }
 
@@ -106,7 +107,29 @@ export function libraryOrderClause(opts?: ListDocumentsOptions) {
   return orderBy + ', d.id ASC';
 }
 
+export function isFinished(book: Pick<LibraryDocument, 'percent' | 'completion_tag'>) {
+  return book.completion_tag != null ? book.completion_tag === 'finished' : (book.percent ?? 0) >= FINISHED_THRESHOLD;
+}
+
+const finishedSql = `COALESCE(d.completion_tag = 'finished', COALESCE(p.percent, 0) >= ${FINISHED_THRESHOLD})`;
+
 export const documents = {
+  async markFinished(books: LibraryDocument[], finished: boolean) {
+    const changes = books.filter(book => isFinished(book) !== finished);
+    if (!changes.length) return 0;
+    const db = await getDb();
+    const now = new Date().toISOString();
+    await db.withExclusiveTransactionAsync(async tx => {
+      for (const book of changes) {
+        const automatic = (book.percent ?? 0) >= FINISHED_THRESHOLD;
+        const tag = automatic === finished ? null : finished ? 'finished' : 'unfinished';
+        await tx.runAsync('UPDATE documents SET completion_tag=?, completion_at=? WHERE id=? AND deleted_at IS NULL',
+          tag, now, book.id);
+      }
+    });
+    return changes.length;
+  },
+
   /**
    * Library listing. Always LEFT JOINs reading_progress so each row carries the
    * book-wide `percent` and `last_read_at` used for display, sorting, and filters.
@@ -139,13 +162,12 @@ export const documents = {
       const statusClauses: string[] = [];
       for (const s of status) {
         if (s === 'unread') {
-          statusClauses.push('p.document_id IS NULL');
+          statusClauses.push(`(p.document_id IS NULL AND NOT ${finishedSql})`);
         } else if (s === 'finished') {
-          statusClauses.push(`COALESCE(p.percent, 0) >= ${FINISHED_THRESHOLD}`);
+          statusClauses.push(finishedSql);
         } else {
           // 'inProgress': a progress row exists but the book is not finished.
-          statusClauses.push('p.document_id IS NOT NULL AND COALESCE(p.percent, 0) < ?');
-          params.push(FINISHED_THRESHOLD);
+          statusClauses.push(`(p.document_id IS NOT NULL AND NOT ${finishedSql})`);
         }
       }
       conditions.push(`(${statusClauses.join(' OR ')})`);
@@ -195,6 +217,7 @@ export const documents = {
       for (const id of ids) {
         await tx.runAsync('UPDATE documents SET history_hidden_at=(SELECT last_read_at FROM reading_progress WHERE document_id=?) WHERE id=?', id, id);
         if (resetReadingData) {
+          await tx.runAsync('UPDATE documents SET completion_tag=NULL, completion_at=? WHERE id=?', now, id);
           for (const table of ['reading_progress', 'bookmarks', 'highlights']) {
             await tx.runAsync(`UPDATE ${table} SET deleted_at=?, updated_at=?, dirty=1 WHERE document_id=? AND deleted_at IS NULL`, now, now, id);
           }

@@ -19,6 +19,11 @@ export const categories = {
         GROUP BY c.id
       ) ORDER BY position, id`);
   },
+  async memberships() {
+    const db = await getDb();
+    return db.getAllAsync<{ category_id: string; document_id: string }>(
+      'SELECT category_id, document_id FROM category_books');
+  },
   async create(name: string) {
     const db = await getDb();
     await db.runAsync(`INSERT INTO library_categories (id, name, position)

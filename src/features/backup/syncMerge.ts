@@ -27,7 +27,11 @@ export function combineReadingData(local: Snapshot, remote: Snapshot | null, sou
       const previous = books.get(hash);
       const id = previous?.id ?? row.id;
       ids.set(row.id, id);
-      if (!previous || recent(row) > recent(previous)) books.set(hash, { ...row, id });
+      const latest = !previous || recent(row) > recent(previous) ? row : previous;
+      // A more recent open on another device must not undo a tag or its removal.
+      const tag = !previous || stamp(row.completion_at) > stamp(previous.completion_at) ? row : previous;
+      books.set(hash, tag.completion_at ? { ...latest, id, completion_at: tag.completion_at, completion_tag: tag.completion_tag ?? null }
+        : { ...latest, id });
     }
     for (const table of ['reading_progress', 'bookmarks', 'highlights'] as const) {
       for (const row of snapshot[table]) {

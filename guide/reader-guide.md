@@ -7,16 +7,20 @@
 ## Open your first book
 
 1. Open **Import → Manual import → Choose files**.
-2. Select EPUB, TXT, Markdown (.md) or unlocked PDF files. Check the selection and tap **Add to library**.
+2. Select EPUB, TXT, Markdown (.md) or unlocked PDF files. Check the selection and tap **More (⋮) → Add to library**.
 3. Tap a cover in **Library**. Sirum saves your place automatically.
 
 > **Keep linked files in place.** Android normally reads originals. Turn off **Read local books in place** before importing to keep private copies. Sirum also copies files when lasting access is unavailable.
 
 **TXT and Markdown** open as a single chapter. Use UTF-8 or UTF-16 with a byte order mark. Large Markdown files may open as plain text.
 
+### Open from Android Files
+
+Choose an EPUB, unlocked PDF, TXT or Markdown file, then **Open with → Sirum**. Check the name and tap **Open book**. Sirum opens a matching library entry at your saved place or adds a private copy. Cancel to leave the library unchanged. If the file manager reports a generic file type and Sirum is missing, use **Manual import**.
+
 ### Scan a folder or device
 
-Under **Import → Scan device**, choose how much access to give Sirum.
+Under **Import → Scan device**, choose one or more **File types** or tap **All**. The choice applies to both kinds of scan. Choose how much access to give Sirum.
 
 - **One folder** — Tap **Allow access and scan**. Later, use **Scan now** to refresh or **Forget folder** to choose another. Existing books stay linked.
 - **Shared storage** — Tap **Allow device scan**, grant access, return and tap **Scan device now**. Results start unchecked. Pick books before adding them.
@@ -27,8 +31,8 @@ Android 11+ grants broad read and write access through **All files access**. The
 
 ### Review files
 
-- Tap **Search** beside **Scanned books** or **Chosen files**. Try a filename, folder or format such as `epub`. Combine words to narrow the list.
-- **Select all**, **Invert** and **Unselect all** affect matches. Check the hidden count before adding. **Add to library** includes every checked file.
+- Tap **More → Search files** in the selection toolbar. Try a filename, folder or format such as `epub`. Combine words to narrow the list.
+- **Select all**, **Unselect all** and **More → Invert selection** affect matches. Check the hidden count before adding. **More → Add to library** includes every checked file.
 - Go back to see all files, switch between **Book View** and **File View**, or drag a grip to reorder. Leaving review clears pending choices.
 
 ## Reading flow
@@ -91,13 +95,19 @@ Open **Contents → Annotations**. Tap the chapter title to jump, **Note** to ex
 
 Hold a book and release to select it. Tap others to include them. Hold an icon to see its action. Leave the view or tap **×** to clear selection.
 
+Use **Select all** and **Unselect all** for the visible list. Tap **More (⋮)** to invert the selection, organize books, change a cover or remove entries. In History the removal choices let you hide visits or erase reading data.
+
+Choose **More → Mark as finished** or **Mark as unfinished** to change how a book appears in reading status filters. Only books that need the change are affected. An unavailable action is dimmed. The percentage and saved place stay accurate. Sirum normally counts 99% or higher as finished. Choosing the status that matches your progress restores automatic tracking.
+
 Keep holding until a book lifts to drag it into place. To undo manual placements, choose **View, sort and filter → Refresh order and clear placements**.
 
 ### Library categories
 
-Swipe between tabs. **All** contains every book. Create and reorder tabs in **Settings → Categories**, then open one and choose **Edit books**.
+With bottom navigation, drag sideways to preview an adjacent category. Release to switch or drag back to cancel. **All** contains every book. Create and reorder tabs in **Settings → Categories**, then open one and choose **Edit books**.
 
-Set header and category counts under **Settings → Library → Indicators → Book counts**. The header counts the whole library.
+With side navigation, open the menu and expand **Categories**. Tap a category to see its books, or **Manage categories** to edit them. Tap **My Books** to clear the search and filters and return to the whole library. There are no category tabs in this layout.
+
+Set header and category counts under **Settings → Library → Indicators → Book counts**. The Library and My Books headers count the whole library. A category opened from the drawer shows its own count.
 
 **Add to** keeps other memberships. **Move to** replaces them. Deleting a category leaves its books in **All**.
 
@@ -105,14 +115,16 @@ Set header and category counts under **Settings → Library → Indicators → B
 
 - **View, sort and filter** changes format filters, order and layout. List view can show chapter counts or estimated pages.
 - **History → Simplified** keeps the chapter, date and percentage. Hiding a book from History preserves its data.
-- **Erase reading data** clears progress, bookmarks, highlights and notes. The book stays in Library.
+- **Erase reading data** clears progress, manual completion tags, bookmarks, highlights and notes. The book stays in Library.
 - **Remove from Library** offers Undo. Check the confirmation before permanently deleting copies or matching originals.
 
 ### Change a book cover
 
-Select one book and tap **Edit book cover**. **Save in Sirum** updates that entry. **Save in Sirum and export EPUB** also writes a new EPUB for EPUB, TXT or Markdown. Importing the export creates a separate entry.
+Select one book and tap **More → Edit book cover**. **Save in Sirum** updates that entry. **Save in Sirum and export EPUB** also writes a new EPUB for EPUB, TXT or Markdown. Importing the export creates a separate entry.
 
 ### Android home screen
+
+The widget picker shows a sample layout with three placeholder covers and text lines. Your book details stay out of the preview.
 
 Enable **Settings → Library → Order → Show book shortcuts and widget titles**. Hold the app icon or add the **Sirum Library** widget to resume one of the first three books. Turn the option off to hide details and remove shortcuts.
 
