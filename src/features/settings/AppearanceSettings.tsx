@@ -24,6 +24,10 @@ export default function AppearanceSettings() {
           value={getJson<'auto' | 'bottom' | 'side'>(SettingKeys.deviceNavMode) ?? 'bottom'}
           onChange={v => set(SettingKeys.deviceNavMode, v)} />
       </Section>
+      <Section title="Button size" description="Adjust action buttons and toolbar icons.">
+        <SegmentedControl options={[[ 'compact','Compact'], ['standard','Standard'], ['large','Large']]}
+          value={get(SettingKeys.buttonSize)} onChange={v => set(SettingKeys.buttonSize, v)} />
+      </Section>
       <Section title="Date format" description={formatDate(sample, false)}>
         <SegmentedControl options={[[ 'system','System'], ['day','Day first'], ['month','Month first']]}
           value={get(SettingKeys.dateFormat)} onChange={v => set(SettingKeys.dateFormat, v)} />

@@ -8,6 +8,7 @@ import { Switch, Text, View, useWindowDimensions } from 'react-native';
 import { contrastText } from '@/lib/color';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { Icon } from './icon';
+import { useButtonSize } from './useButtonSize';
 
 export function ToggleRow({ label, value, onChange, disabled = false }: {
   label: string; value: boolean; onChange(value: boolean): void; disabled?: boolean;
@@ -23,37 +24,16 @@ export function ToggleRow({ label, value, onChange, disabled = false }: {
   </RippleButton>;
 }
 
-/** Selectable chip (prototype `.chip`). */
-export function Chip({
-  label,
-  selected,
-  onPress,
-  disabled,
-}: {
-  label: string;
-  selected?: boolean;
-  onPress?: () => void;
-  disabled?: boolean;
+/** Independent options can be checked in any combination. */
+export function CheckboxRow({ label, checked, onPress }: {
+  label: string; checked: boolean; onPress(): void;
 }) {
   const t = useTranslate();
-  const { accent, colors } = useAppTheme();
-  return (
-    <RippleButton
-      accessibilityRole="button"
-      accessibilityState={{ selected, disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      className={`border min-h-12 justify-center rounded-2xl px-3 py-1.5 mr-1.5 mb-1.5 ${
-        selected ? 'border-accent' : 'border-line'
-      } ${disabled ? 'opacity-40' : ''}`}
-      style={{ borderColor: selected ? accent.hex : colors.ln, backgroundColor: selected ? accent.acb : colors.sf }}>
-      <Text
-        className="font-ui text-tx"
-        style={selected ? { color: contrastText(accent.acb) } : undefined}>
-        {t(label)}
-      </Text>
-    </RippleButton>
-  );
+  return <RippleButton accessibilityRole="checkbox" accessibilityLabel={t(label)} accessibilityState={{ checked }}
+    onPress={onPress} className="flex-row items-center min-h-[48px] gap-2 py-1 pr-3 rounded-lg">
+    <Icon name={checked ? 'checkbox' : 'square-outline'} size={22} tone={checked ? 'accent' : 'muted'} />
+    <Text className="font-ui text-tx shrink">{t(label)}</Text>
+  </RippleButton>;
 }
 
 /** Keep short choices inline and present longer lists above the current screen. */
@@ -206,28 +186,35 @@ export function ButtonRow({ children }: { children: React.ReactNode }) {
 /** Primary button (prototype `.btn`). */
 export function PrimaryButton({
   label, literal,
+  destructive,
   onPress,
   disabled,
   ghost,
 }: {
   label: string; literal?: boolean;
+  destructive?: boolean;
   onPress?: () => void;
   disabled?: boolean;
   ghost?: boolean;
 }) {
   const t = useTranslate();
-  const { accent } = useAppTheme();
+  const { accent, colors } = useAppTheme();
+  const size = useButtonSize();
+  const fill = destructive ? '#b3261e' : accent.hex;
   return (
     <RippleButton
       accessibilityRole="button"
+      accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      className={`min-h-12 max-w-full justify-center self-start mt-1 py-2 rounded-full ${ghost ? 'px-2' : 'px-5'} ${disabled ? 'opacity-40' : ''}`}
-      rippleColor={ghost ? undefined : contrastText(accent.hex)}
-      style={{ backgroundColor: ghost ? 'transparent' : accent.hex }}>
+      hitSlop={{ top: (size.target - size.height) / 2, bottom: (size.target - size.height) / 2 }}
+      className="max-w-full justify-center self-start my-1 py-1 rounded-lg"
+      rippleColor={ghost ? undefined : contrastText(fill)}
+      style={{ minHeight: size.height, paddingHorizontal: ghost ? 8 : size.padding,
+        backgroundColor: ghost ? 'transparent' : disabled ? colors.sf2 : fill }}>
       <Text
-        className={ghost ? 'font-ui text-accent font-semibold underline' : 'font-ui font-semibold'}
-        style={ghost ? undefined : { color: contrastText(accent.hex) }}>
+        className={ghost && !disabled ? 'font-ui font-semibold underline' : 'font-ui font-semibold'}
+        style={{ color: disabled ? colors.mu : ghost ? accent.hex : contrastText(fill) }}>
         {literal ? label : t(label)}
       </Text>
     </RippleButton>

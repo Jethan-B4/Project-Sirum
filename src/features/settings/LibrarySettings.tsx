@@ -2,7 +2,7 @@ import { ClearPlacements } from '@/features/library/LibraryActions';
 import { Platform } from 'react-native';
 import React from 'react';
 
-import { Section, SectionLabel, SegmentedControl, ToggleRow } from '@/components/ui/controls';
+import { CheckboxRow, Section, SectionLabel, SegmentedControl, ToggleRow } from '@/components/ui/controls';
 import { useSettings } from './SettingsProvider';
 import { SettingKeys } from '@/lib/settingsKeys';
 import { SettingsPage } from './SettingsPage';
@@ -18,15 +18,15 @@ export default function LibrarySettings() {
           <SectionLabel>Columns</SectionLabel>
           <SegmentedControl options={[[2, '2'], [3, '3'], [4, '4']]}
             value={get(SettingKeys.deviceGridSize)} onChange={v => set(SettingKeys.deviceGridSize, v)} />
-          <ToggleRow label="Show title and author" value={get(SettingKeys.deviceShowDetails)}
-            onChange={v => set(SettingKeys.deviceShowDetails, v)} />
+          <CheckboxRow label="Show title and author" checked={get(SettingKeys.deviceShowDetails)}
+            onPress={() => set(SettingKeys.deviceShowDetails, !get(SettingKeys.deviceShowDetails))} />
         </> : <>
           <SectionLabel>Book length</SectionLabel>
           <SegmentedControl options={[[ 'chapters', 'Chapters'], ['pages', 'Estimated pages']]}
             value={get(SettingKeys.listLength)} onChange={v => set(SettingKeys.listLength, v)} />
         </>}
-        <ToggleRow label="Show file type" value={get(SettingKeys.deviceShowFormatBadge)}
-          onChange={v => set(SettingKeys.deviceShowFormatBadge, v)} />
+        <CheckboxRow label="Show file type" checked={get(SettingKeys.deviceShowFormatBadge)}
+          onPress={() => set(SettingKeys.deviceShowFormatBadge, !get(SettingKeys.deviceShowFormatBadge))} />
       </Section>
       <Section title="Book counts">
         <SectionLabel>Library total</SectionLabel>

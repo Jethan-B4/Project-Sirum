@@ -20,7 +20,7 @@ Choose an EPUB, unlocked PDF, TXT or Markdown file, then **Open with → Sirum**
 
 ### Scan a folder or device
 
-Open **Import → Scan device**. Tap **More (⋮)** beside **File types**, select one or more formats or **All**, then tap **Done**. The summary shows which formats both scans will look for. Swipe across the card or tap a heading to switch between scans.
+Open **Import → Scan device**. Tap **More (⋮)** beside **File types**, check the formats you want, then tap **Done**. Use **Clear filters** to include all supported types. The summary shows which formats both scans will look for. Swipe across the card or tap a heading to switch between scans.
 
 - **Scan folder** — Tap **Allow access and scan**. Later, use **Scan now** to refresh or **Forget folder** to choose another. Existing books stay linked.
 - **Shared storage** — Tap **Allow device scan**, grant access, return and tap **Scan device now**. Results start unchecked. Pick books before adding them.
@@ -33,7 +33,8 @@ Android 11+ grants broad read and write access through **All files access**. The
 
 - Tap **More → Search files** in the selection toolbar. Try a filename, folder or format such as `epub`. Combine words to narrow the list.
 - **Select all**, **Unselect all** and **More → Invert selection** affect matches. Check the hidden count before adding. **Add to library** includes every checked file.
-- Go back to see all files. Tap the book icon for covers and titles or the folder icon for filenames, sizes and paths. Switching views keeps your choices. Drag a grip to reorder. Tap **Add to library** on the left to import. Leaving review clears pending choices.
+- Go back to see all files. Beside the file count, tap the book icon for covers and titles or the folder icon for filenames, sizes and paths. Hold a row until it lifts, then drag to reorder. Your checkmarks stay with the files.
+- Review the selected count at the bottom and tap **Add to library** on the right. Closing review discards pending choices.
 
 ## Reading flow
 
@@ -95,6 +96,8 @@ Open **Contents → Annotations**. Tap the chapter title to jump, **Note** to ex
 
 Hold a book and release to select it. Tap others to include them. Hold an icon to see its action. Leave the view or tap **×** to clear selection.
 
+Open **View, sort and filter** (⋮ with side navigation). Check formats and reading statuses to narrow the library. **Clear filters** removes both restrictions. Hold a toolbar icon to see its name without moving the list.
+
 Use **Select all** and **Unselect all** for the visible list. Tap **More (⋮)** to invert the selection, organize books, change a cover or remove entries. In History the removal choices let you hide visits or erase reading data.
 
 Choose **More → Mark as finished** or **Mark as unfinished** to change how a book appears in reading status filters. Only books that need the change are affected. An unavailable action is dimmed. The percentage and saved place stay accurate. Sirum normally counts 99% or higher as finished. Choosing the status that matches your progress restores automatic tracking.
@@ -105,7 +108,9 @@ Keep holding until a book lifts to drag it into place. To undo manual placements
 
 With bottom navigation, drag sideways to preview an adjacent category. Release to switch or drag back to cancel. **All** contains every book. Create and reorder tabs in **Settings → Categories**, then open one and choose **Edit books**.
 
-With side navigation, open the menu and expand **Categories**. Tap a category to see its books, or **Manage categories** to edit them. Tap **My Books** to clear the search and filters and return to the whole library. There are no category tabs in this layout.
+With side navigation, tap the menu button or drag right from it. Hold the grip on the drawer’s right edge and drag to adjust its width. Sirum remembers the width on this device. Swipe left to close.
+
+Expand **Categories**. Tap a category to see its books, or **Manage categories** to edit them. Tap **My Books** to clear the search and filters and return to the whole library. There are no category tabs in this layout.
 
 Set header and category counts under **Settings → Library → Indicators → Book counts**. The Library and My Books headers count the whole library. A category opened from the drawer shows its own count.
 
@@ -133,7 +138,7 @@ Enable **Settings → Library → Order → Show book shortcuts and widget title
 Tap a tab or swipe across the header in **Settings → Appearance**, **Library** or **Reader**. Settings search opens the matching tab.
 
 - **Theme** changes colors and app fonts. **Pure black dark mode** affects the interface. For black pages too, choose **Black** in **Aa**.
-- **Layout** changes language, navigation and date formats. Some help and messages remain in English.
+- **Layout** changes language, navigation and date formats. Choose **Button size** to set action buttons and toolbar icons to Compact, Standard or Large. Some help and messages remain in English.
 - **Motion** defaults to **Slide left**. Try **Slide up**, **Fade**, **Zoom** or **None**. Back reverses the slide. System reduced motion takes priority.
 - **Loading animation** controls the shimmer in menus and the reader. Quick loads skip the placeholders.
 - **Page turn** follows a chapter swipe. Choose it and adjust its speed in **Settings → Reader → Navigation**.
@@ -192,7 +197,9 @@ Import the same book files first. Under **Settings → Backups**, choose the fol
 
 1. Back up locally and import identical books on both devices. Sign in with the same Google account under **Settings → Sync**.
 2. Choose **Cloud** or **This device** for conflicting preferences.
-3. Tap **Sync now** on each device, then repeat on the first to collect later changes.
+3. Tap **Sync now** and confirm the account and preference choice on each device. Repeat on the first device to collect later changes.
+
+Progress shows the current stage of cloud sync. Sirum checks the cloud copy and uploads changes when needed. **Applying cloud changes on this device** means Sirum is merging updates from the cloud into your local library. Wait for **Sync complete** or **Reading data is up to date.**
 
 The newest position wins. Bookmarks, highlights, notes and categories merge. Deletions can reappear. **Remove cloud data** keeps local data.
 

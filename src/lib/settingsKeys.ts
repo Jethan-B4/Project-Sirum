@@ -54,6 +54,7 @@ export const SettingKeys = {
 
   // Device-local (prefixed `device.` — stored with dirty = 0, never pushed)
   activeCategory: 'device.activeCategory',
+  buttonSize: 'device.buttonSize',
   deviceNavMode: 'device.navMode',
   deviceScrollbars: 'device.scrollbars',
   deviceLibraryLayout: 'device.libraryLayout',
@@ -228,6 +229,7 @@ export interface SettingValues {
   [SettingKeys.activeCategory]: string;
   [SettingKeys.pageLabel]: 'fraction' | 'words';
   [SettingKeys.pageScope]: PercentageMode;
+  [SettingKeys.buttonSize]: 'compact' | 'standard' | 'large';
   [SettingKeys.deviceNavMode]: NavMode;
   [SettingKeys.deviceScrollbars]: 'both' | 'main' | 'reader' | 'none';
   [SettingKeys.deviceLibraryLayout]: LibraryLayout;
@@ -328,6 +330,7 @@ export const SettingDefaults: SettingValues = {
   [SettingKeys.activeCategory]: 'all',
   [SettingKeys.pageLabel]: 'fraction',
   [SettingKeys.pageScope]: 'chapter',
+  [SettingKeys.buttonSize]: 'compact',
   [SettingKeys.deviceNavMode]: 'bottom',
   [SettingKeys.deviceScrollbars]: 'both',
   [SettingKeys.deviceLibraryLayout]: 'cols2',

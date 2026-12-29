@@ -9,7 +9,7 @@ import { PrimaryButton, SegmentedControl } from '@/components/ui/controls';
 import { useChrome } from '@/components/chrome/app-bar';
 import { categories, type LibraryCategory } from '@/db/repositories/categories';
 import { documents, isFinished, type LibraryDocument } from '@/db/repositories/documents';
-import { SelectionButton, SelectionTools, SelectionToolbar } from './SelectionTools';
+import { SelectionButton, SelectionTools } from './SelectionTools';
 import { removeDeviceFiles } from './removeFiles';
 
 export function useBookSelection() {
@@ -108,7 +108,7 @@ export function BookSelection({ selection, visible, category, history, refresh }
   }
 
   return <>
-    <SelectionToolbar><View className="flex-row items-center px-2 flex-wrap">
+    <View className="flex-row items-center px-2 flex-wrap">
       <SelectionButton icon="close" label="Exit selection" onPress={() => setIds(null)} />
       <Text className="font-ui text-tx flex-1">{selected.length} {t('selected')}</Text>
       <SelectionTools count={visible.length} selected={selected.length}
@@ -120,7 +120,7 @@ export function BookSelection({ selection, visible, category, history, refresh }
           { icon: 'image-outline', label: 'Edit book cover', disabled: busy || selected.length !== 1 || !selected[0].local_uri, onPress: () => choose(selected[0]) },
           { icon: 'trash-outline', label: 'Remove selected entries', disabled: busy || !selected.length, onPress: () => open('remove') },
         ]} />
-    </View></SelectionToolbar>
+    </View>
     {editor}
     <BottomSheet visible={!!sheet} onClose={() => { if (!busy) setSheet(undefined); }}
       title={sheet === 'organize' ? 'Organize selected books' : 'Remove selected entries?'}>

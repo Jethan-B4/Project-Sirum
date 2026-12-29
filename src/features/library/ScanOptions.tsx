@@ -1,6 +1,6 @@
 import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ScrollView, Text, View } from 'react-native';
-import { Chip, PrimaryButton } from '@/components/ui/controls';
+import { CheckboxRow, PrimaryButton } from '@/components/ui/controls';
 import { RippleButton } from '@/components/ui/RippleButton';
 import { useMotion } from '@/components/ui/useMotion';
 import { useTranslate } from '@/features/settings/useTranslate';
@@ -8,7 +8,7 @@ import { documentFormats, type DocumentFormat } from '@/lib/settingsKeys';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { DeviceAccess, supportsDeviceScan } from './DeviceAccess';
 import { toggleScanFormat } from './bookFormats';
-import { MoreMenu, SelectionToolbar } from './SelectionTools';
+import { MoreMenu } from './SelectionTools';
 
 export function ScanOptions({ types, onTypes, folder, onFolder, onScan, busy, children }: {
   types: DocumentFormat[]; onTypes(types: DocumentFormat[]): void;
@@ -23,22 +23,20 @@ export function ScanOptions({ types, onTypes, folder, onFolder, onScan, busy, ch
   const summary = types.length ? types.map(type => type.toUpperCase()).join(' · ') : t('All');
 
   return <View className="rounded-2xl border border-line bg-surface px-3.5 pb-3.5 mb-3">
-    <SelectionToolbar>
-      <View className="flex-row items-center gap-2">
-        <Text className="flex-1 font-ui text-mu py-2" accessibilityLiveRegion="polite">
-          {t('File types')} · {summary}
-        </Text>
-        {!busy && <MoreMenu>{close => <View className="px-4 py-2">
-          <Text accessibilityRole="header" className="font-ui text-tx font-semibold text-base mb-3">{t('File types')}</Text>
-          <View className="flex-row flex-wrap">
-            <Chip label="All" selected={!types.length} onPress={() => onTypes([])} />
-            {documentFormats.map(type => <Chip key={type} label={type.toUpperCase()}
-              selected={types.includes(type)} onPress={() => onTypes(toggleScanFormat(types, type))} />)}
-          </View>
-          <View className="self-end"><PrimaryButton label="Done" ghost onPress={close} /></View>
-        </View>}</MoreMenu>}
-      </View>
-    </SelectionToolbar>
+    <View className="flex-row items-center gap-2 -mr-2">
+      <Text className="flex-1 font-ui text-mu py-2" accessibilityLiveRegion="polite">
+        {t('File types')} · {summary}
+      </Text>
+      {!busy && <MoreMenu>{close => <View className="px-4 py-2">
+        <Text accessibilityRole="header" className="font-ui text-tx font-semibold text-base mb-3">{t('File types')}</Text>
+        {documentFormats.map(type => <CheckboxRow key={type} label={type.toUpperCase()}
+          checked={types.includes(type)} onPress={() => onTypes(toggleScanFormat(types, type))} />)}
+        <View className="flex-row justify-between items-center flex-wrap mt-2">
+          <PrimaryButton label="Clear filters" ghost disabled={!types.length} onPress={() => onTypes([])} />
+          <PrimaryButton label="Done" onPress={close} />
+        </View>
+      </View>}</MoreMenu>}
+    </View>
     {supportsDeviceScan ? <View onLayout={e => setWidth(e.nativeEvent.layout.width)}>
       <View className="flex-row mb-3">
         {['Shared storage', 'Scan folder'].map((title, i) => {

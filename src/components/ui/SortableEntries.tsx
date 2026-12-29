@@ -16,10 +16,11 @@ type Props<T> = Omit<FlatListProps<T>, 'data' | 'renderItem' | 'keyExtractor'> &
   renderCover?(item: T, width: number, height: number): React.ReactNode;
   disabled?: boolean;
   filtering?: boolean;
+  dragFromRow?: boolean;
   onEntryLift?(): void;
 };
 
-export function SortableEntries<T>({ data, renderItem, onDrop, label, renderCover, keyExtractor, disabled, filtering, onEntryLift, numColumns = 1, ...list }: Props<T>) {
+export function SortableEntries<T>({ data, renderItem, onDrop, label, renderCover, keyExtractor, disabled, filtering, onEntryLift, dragFromRow = !!onEntryLift, numColumns = 1, ...list }: Props<T>) {
   const { accent, colors } = useAppTheme();
   const held = useRef<T | null>(null);
   const extractor = useRef(keyExtractor);
@@ -41,11 +42,11 @@ export function SortableEntries<T>({ data, renderItem, onDrop, label, renderCove
   }
   return <GestureHandlerRootView style={{ flex: 1 }}><DraxProvider>
     <DraxList renderScrollComponent={renderThemedScroll} {...list} containerStyle={{ flex: 1 }} data={data} keyExtractor={stableKey} numColumns={numColumns}
-      removeClippedSubviews={false} longPressDelay={onEntryLift ? 720 : 260} lockToMainAxis={!grid}
+      removeClippedSubviews={false} longPressDelay={dragFromRow ? 720 : 260} lockToMainAxis={!grid}
       onReorder={({ data: ordered, fromItem, toIndex }) => {
         if (canDrag && data[toIndex] !== undefined) onDrop(ordered, fromItem, data[toIndex]);
       }}
-      itemDraxViewProps={{ accessible: false, dragHandle: !onEntryLift, draggable: canDrag,
+      itemDraxViewProps={{ accessible: false, dragHandle: !dragFromRow, draggable: canDrag,
         onDragStart: ({ dragged }) => {
           held.current = (dragged.payload as { item: T }).item;
           onEntryLift?.();
@@ -62,10 +63,10 @@ export function SortableEntries<T>({ data, renderItem, onDrop, label, renderCove
           </View>;
         } }}
       renderItem={info => (
-        <View style={grid || onEntryLift ? undefined : { flexDirection: 'row', alignItems: 'center' }}>
-          <View style={grid || onEntryLift ? undefined : { flex: 1 }}>{renderItem(info,
-            canDrag && onEntryLift ? step => move(info.index, info.index + step) : undefined)}</View>
-          {canDrag && !onEntryLift && <DraxHandle style={grid ? { position: 'absolute', bottom: 4, right: 3 } : undefined}>
+        <View style={grid || dragFromRow ? undefined : { flexDirection: 'row', alignItems: 'center' }}>
+          <View style={grid || dragFromRow ? undefined : { flex: 1 }}>{renderItem(info,
+            canDrag && dragFromRow ? step => move(info.index, info.index + step) : undefined)}</View>
+          {canDrag && !dragFromRow && <DraxHandle style={grid ? { position: 'absolute', bottom: 4, right: 3 } : undefined}>
             <View accessible accessibilityRole="adjustable" accessibilityLabel={'Reorder ' + label(info.item)}
               accessibilityHint="Hold and drag to move this entry" accessibilityValue={{ min: 1, max: data.length, now: info.index + 1 }}
               accessibilityActions={[{ name: 'decrement', label: 'Move earlier' }, { name: 'increment', label: 'Move later' }]}

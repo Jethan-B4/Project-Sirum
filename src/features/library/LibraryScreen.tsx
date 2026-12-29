@@ -16,14 +16,14 @@ import React, { useCallback, useDeferredValue, useMemo, useRef, useState } from 
 import { Animated, BackHandler, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppBar, Screen, useChrome } from '@/components/chrome/app-bar';
+import { AppBar, MenuButton, Screen, useChrome } from '@/components/chrome/app-bar';
 import { BookCard, BookCover, BookRow } from '@/components/ui/book';
 import { SirumIllustration } from '@/components/ui/sirum-art';
 import { BookSelection, useBookSelection } from './BookSelection';
 import { BookListPlaceholder } from './BookListPlaceholder';
 import { Icon, IconButton } from '@/components/ui/icon';
 import { RippleButton } from '@/components/ui/RippleButton';
-import { Chip, SectionDivider, SectionLabel, SegmentedControl, ToggleRow } from '@/components/ui/controls';
+import { CheckboxRow, PrimaryButton, SectionDivider, SectionLabel, SegmentedControl, ToggleRow } from '@/components/ui/controls';
 import { BottomSheet } from '@/components/ui/sheet';
 import { categories, type LibraryCategory } from '@/db/repositories/categories';
 import { documents, type LibraryDocument, type LibrarySortEntry } from '@/db/repositories/documents';
@@ -52,7 +52,7 @@ export default function LibraryScreen() {
   const router = useRouter();
   const t = useTranslate();
   const { get, set, has } = useSettings();
-  const { openDrawer, libraryVisit } = useChrome();
+  const { libraryVisit } = useChrome();
   const { isDark, accent, colors } = useAppTheme();
   const styles = useLibraryStyles();
   const { width, fontScale } = useWindowDimensions();
@@ -209,12 +209,12 @@ export default function LibraryScreen() {
       leading={navMode === 'side' ? 'menu' : 'none'}
       actions={[
         { icon: 'search', label: 'Search', onPress: () => setFindOpen(true) },
-        { icon: 'options-outline', label: 'View, sort and filter', onPress: () => setSheetOpen(true) },
+        { icon: navMode === 'side' ? 'ellipsis-vertical' : 'options-outline', label: 'View, sort and filter', onPress: () => setSheetOpen(true) },
       ]}
     /></View></GestureDetector>
   }>
     <View style={styles.searchHeader}>
-      {navMode === 'side' && <IconButton icon="menu" label="Menu" onPress={openDrawer} />}
+      {navMode === 'side' && <MenuButton />}
       <View style={styles.searchInputWrapper}>
         <Icon name="search" size={18} tone="muted" />
         <TextInput
@@ -514,9 +514,8 @@ function FilterSheet({
       />
 
       </>}
-      <ToggleRow label="Show book type label"
-        value={get(SettingKeys.deviceShowFormatBadge)}
-        onChange={value => set(SettingKeys.deviceShowFormatBadge, value)} />
+      <CheckboxRow label="Show book type label" checked={get(SettingKeys.deviceShowFormatBadge)}
+        onPress={() => set(SettingKeys.deviceShowFormatBadge, !get(SettingKeys.deviceShowFormatBadge))} />
 
       <SectionDivider>Library order</SectionDivider>
       <SegmentedControl options={[['recent', 'Recent'], ['fixed', 'Sort by field']]} value={orderMode}
@@ -547,29 +546,30 @@ function FilterSheet({
       </>}
       <SectionDivider>Filter books</SectionDivider>
       <SectionLabel>Format</SectionLabel>
-      <View style={styles.chipRow}>
+      <View style={styles.checkboxRow}>
         {documentFormats.map((f) => (
-          <Chip
+          <CheckboxRow
             key={f}
             label={f.toUpperCase()}
-            selected={(filters.formats ?? []).includes(f)}
+            checked={(filters.formats ?? []).includes(f)}
             onPress={() => applyFilters({ formats: toggle(filters.formats, f) as DocumentFormat[] })}
           />
         ))}
       </View>
 
       <SectionLabel>Reading status</SectionLabel>
-      <View style={styles.chipRow}>
+      <View style={styles.checkboxRow}>
         {STATUS_OPTIONS.map(([v, label]) => (
-          <Chip
+          <CheckboxRow
             key={v}
             label={label}
-            selected={(filters.status ?? []).includes(v)}
+            checked={(filters.status ?? []).includes(v)}
             onPress={() => applyFilters({ status: toggle(filters.status, v) as ReadingStatus[] })}
           />
         ))}
       </View>
-
+      <PrimaryButton ghost label="Clear filters" disabled={!filters.formats?.length && !filters.status?.length}
+        onPress={() => set(SettingKeys.libraryFilters, {})} />
     </BottomSheet>
   );
 }
@@ -711,7 +711,7 @@ const createStyles = ({ colors, accent, isPureBlack }: AppTheme) => StyleSheet.c
     fontSize: 15,
     fontWeight: '600',
   },
-  chipRow: {
+  checkboxRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,

@@ -3,13 +3,13 @@ import test from 'node:test';
 import { categoryPages } from '../src/features/library/categoryPages.ts';
 import { bookFile, toggleScanFormat } from '../src/features/library/bookFormats.ts';
 
-test('scan presets keep chip order and return to All on the last toggle in either direction', () => {
+test('scan checkboxes keep format order and retain the last check until cleared', () => {
   const pdf = toggleScanFormat([], 'pdf');
   const formats = toggleScanFormat(pdf, 'epub');
   assert.deepEqual(formats, ['epub', 'pdf']);
   assert.deepEqual(toggleScanFormat(formats, 'epub'), ['pdf']);
   assert.deepEqual(toggleScanFormat(pdf, 'pdf'), []);
-  assert.deepEqual(toggleScanFormat(toggleScanFormat(formats, 'txt'), 'md'), []);
+  assert.deepEqual(toggleScanFormat(toggleScanFormat(formats, 'txt'), 'md'), ['epub', 'txt', 'pdf', 'md']);
 });
 
 test('category previews share entries, apply manual ordering and omit hidden books', () => {

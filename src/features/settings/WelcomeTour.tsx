@@ -11,7 +11,7 @@ import { useSettings } from './SettingsProvider';
 
 const stops = [
   ['/', 'Library', 'Your books live here. Open one to read, or use the filter button to change the view and order.'],
-  ['/import', 'Import', 'Choose an EPUB, PDF, TXT or Markdown (.md) file, review the selected entries, then tap Add to library beside the book and folder icons.'],
+  ['/import', 'Import', 'Choose an EPUB, PDF, TXT or Markdown (.md) file, review the selected entries, then tap Add to library beside the selected count at the bottom.'],
   ['/history', 'History', 'Return to a recent book at its saved position. Search or filter this list to find an earlier read.'],
   ['/settings', 'Settings', 'Set your reading defaults, organize categories, or open Help to replay this tour.'],
 ] as const;

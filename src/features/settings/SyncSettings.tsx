@@ -28,7 +28,7 @@ function AccountSync() {
   const [running, setBusy] = useState(false);
   const step = useSyncExternalStore(observeSync, syncProgress);
   const busy = running || !!step;
-  const confirm = useConfirmation();
+  const confirm = useConfirmation('cloud-outline');
   const lock = useRef(false);
   const user = session?.user.id;
   const generation = useRef(0);
@@ -78,17 +78,17 @@ function AccountSync() {
         onChange={setSource} disabled={busy} />
       {step && <View accessibilityRole="progressbar" accessibilityLabel={t(step.label)}
         accessibilityValue={{ min: 0, max: 100, now: step.percent }} className="my-3 gap-2">
-        <Text accessibilityLiveRegion="polite" className="font-ui text-tx">{t(step.label)} · {step.percent}%</Text>
+        <Text accessibilityLiveRegion="polite" className="font-ui text-tx">{t('Syncing reading data')} · {step.percent}%{'\n'}{t(step.label)}</Text>
         <View className="rounded-full h-2 overflow-hidden bg-line">
           <View className="h-full bg-accent" style={{ width: (step.percent + '%') as import('react-native').DimensionValue }} />
         </View>
       </View>}
       <ButtonRow>
         <PrimaryButton label="Sync now" disabled={busy} onPress={() => confirm(
-          'Sync reading data?', 'Merge positions, notes, bookmarks, categories and preferences with ' +
-            (session?.user.email ?? 'your Google account') + '. Newer edits win. ' +
+          'Sync reading data?', 'Sync with ' + (session?.user.email ?? 'your Google account') +
+            '\n\nUpload and download changes to positions, notes, bookmarks and categories. Newer edits win. ' +
             (source === 'cloud' ? 'Cloud preferences take priority.' : 'This device’s preferences take priority.') +
-            ' Book files stay on this device.', 'Sync now', () => void run(async () => {
+            '\n\nBook files stay on this device.', 'Sync now', () => void run(async () => {
               const result = await syncReadingData(user, source, t);
               if (!result.unchanged) await reload();
               setStatus(result.status);

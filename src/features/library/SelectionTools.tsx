@@ -1,5 +1,7 @@
 import { useTranslate } from '@/features/settings/useTranslate';
-import React, { createContext, useContext, useRef, useState } from 'react';
+import { useButtonHint } from '@/components/ui/ButtonHint';
+import { useButtonSize } from '@/components/ui/useButtonSize';
+import React, { useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RippleButton } from '@/components/ui/RippleButton';
@@ -7,31 +9,18 @@ import { useMotion } from '@/components/ui/useMotion';
 import { Icon, IconPressable, type IconName } from '@/components/ui/icon';
 
 export type SelectionAction = 'all' | 'invert' | 'none';
-const HintContext = createContext<(hint: string) => void>(() => {});
-
-export function SelectionToolbar({ children }: { children: React.ReactNode }) {
-  const [hint, setHint] = useState('');
-  return <HintContext.Provider value={setHint}>
-    <View>{children}
-      {!!hint && <Text accessibilityLiveRegion="polite" className="font-ui text-mu text-center py-1">{hint}</Text>}
-    </View>
-  </HintContext.Provider>;
-}
 
 export function SelectionButton({ icon, label, crossed, disabled, onPress }: {
   icon: IconName; label: string; crossed?: boolean; disabled?: boolean; onPress(): void;
 }) {
   const t = useTranslate();
-  const hint = useContext(HintContext);
-  const held = useRef(false);
-  return <IconPressable accessibilityRole="button" accessibilityLabel={t(label)} accessibilityState={{ disabled }}
-    className="h-12 w-12 items-center justify-center" delayLongPress={360}
-    onPressIn={() => { held.current = false; }}
-    onLongPress={() => { held.current = true; hint(t(label)); }}
-    onPressOut={() => hint('')}
-    onPress={() => { if (!held.current && !disabled) onPress(); }}>
+  const size = useButtonSize();
+  const hint = useButtonHint(t(label));
+  return <IconPressable {...hint} accessibilityRole="button" accessibilityLabel={t(label)} accessibilityState={{ disabled }}
+    className="items-center justify-center" style={{ width: size.target, height: size.target }}
+    onPress={() => { if (!disabled) onPress(); }}>
     <View style={{ opacity: disabled ? 0.45 : 1, alignItems: 'center', justifyContent: 'center' }}>
-      <Icon name={icon} />
+      <Icon name={icon} size={size.icon} />
       {crossed && <View className="absolute"><Icon name="close" size={14} /></View>}
     </View>
   </IconPressable>;

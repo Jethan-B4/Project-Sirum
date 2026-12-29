@@ -3,6 +3,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import { RippleButton } from './RippleButton';
+import { useButtonSize } from './useButtonSize';
+import { useButtonHint } from './ButtonHint';
 
 import { contrastText } from '@/lib/color';
 import { useAppTheme } from '@/theme/ThemeProvider';
@@ -49,7 +51,7 @@ export function IconButton({
   label,
   onPress,
   tone = 'default',
-  size = 24, expanded,
+  size, expanded,
 }: {
   icon: IconName;
   expanded?: boolean;
@@ -60,15 +62,18 @@ export function IconButton({
 }) {
   const color = useIconColor(tone);
   const t = useTranslate();
+  const metrics = useButtonSize();
+  const hint = useButtonHint(t(label));
   return (
     <IconPressable
+      {...hint}
       accessibilityRole="button"
       aria-expanded={expanded}
       accessibilityLabel={t(label)}
       onPress={onPress}
-      hitSlop={4}
-      className="min-w-11 min-h-11 items-center justify-center">
-      <Ionicons name={icon} size={size} color={color} />
+      style={{ width: metrics.target, height: metrics.target }}
+      className="items-center justify-center">
+      <Ionicons name={icon} size={size ?? metrics.icon} color={color} />
     </IconPressable>
   );
 }

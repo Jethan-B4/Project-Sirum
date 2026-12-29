@@ -68,6 +68,9 @@ test('manual sync skips unchanged transfers, handles cloud edits and releases pr
   const first = sync();
   await assert.rejects(sync(), /already running/);
   await first;
+  assert.ok(notices.some(([, , body]) => body === 'Uploading changes to the cloud · 65%'));
+  assert.equal(notices.at(-2)[2], 'Finalizing cloud sync · 85%');
+  assert.ok(!notices.some(([, , body]) => body.includes('on this device')));
   assert.deepEqual(stages, [0,10,30,50,65,85,100,undefined]);
   assert.deepEqual([reads,writes,merges], [1,1,0]);
   local = { ...local, preferences: [{key:'device.language',value:'"fil"'}] };
@@ -77,6 +80,8 @@ test('manual sync skips unchanged transfers, handles cloud edits and releases pr
   remote.payload.categories = [{ position: 0, name: 'Stories', id: 'cloud' }];
   await sync();
   assert.deepEqual([reads,writes,merges], [2,1,1]);
+  assert.equal(notices.at(-2)[2], 'Applying cloud changes on this device · 90%');
+  assert.equal(notices.filter(([, , , percent]) => percent === 65).length, 1);
   assert.equal((await sync()).unchanged, true);
   local = { ...local, categories: [...local.categories, {position: 1, name:'New', id:'local'}] };
   const before = marker;
@@ -119,5 +124,9 @@ test('language choices translate navigation, preserve unknown text and validate 
     validateSnapshot({ ...await snapshot(), preferences: [{key:'device.language',value:JSON.stringify(language)}] });
   }
   const data = await snapshot();
+  for (const size of ['compact', 'standard', 'large']) {
+    validateSnapshot({ ...data, preferences: [{ key: 'device.buttonSize', value: JSON.stringify(size) }] });
+  }
+  assert.throws(() => validateSnapshot({ ...data, preferences: [{ key: 'device.buttonSize', value: '"invalid"' }] }));
   assert.throws(() => validateSnapshot({ ...data, preferences: [{key:'device.language',value:'"bogus"'}] }));
 });

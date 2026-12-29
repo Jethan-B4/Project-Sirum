@@ -15,6 +15,7 @@ const entries: Entry[] = [
   { page: 'Appearance', section: 'App language', keywords: 'locale English Filipino Español Français 中文 简体中文 Português Deutsch 日本語 Bahasa Indonesia' },
   { page: 'Appearance', section: 'Theme', labels: ['Pure black dark mode', 'Sepia theme', 'Light', 'Dark', 'System'], keywords: 'accent color colour palette OLED AMOLED dynamic teal rose plum amber' },
   { page: 'Appearance', section: 'Navigation layout', labels: ['Bottom bar', 'Side drawer'], keywords: 'menu tabs' },
+  { page: 'Appearance', section: 'Button size', labels: ['Compact', 'Standard', 'Large'], keywords: 'controls toolbar icons smaller larger' },
   { page: 'Appearance', section: 'Date format', labels: ['Day first', 'Month first'] },
   { page: 'Appearance', section: 'Time format', keywords: 'clock 12 24 hour' },
   { page: 'Appearance', section: 'Screen transitions', labels: ['Transition style', 'Quick', 'Balanced', 'Relaxed', 'Fade', 'Slide left', 'Slide up', 'Zoom'], keywords: 'motion animation speed opening closing sliding popping' },

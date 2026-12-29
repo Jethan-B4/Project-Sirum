@@ -1,6 +1,23 @@
 # Sirum development progress
 
-*Last updated December 29, 2026* · [Development plan](./offline-reader-dev-plan.md) · [Reader Guide](../guide/reader-guide.md)
+*Last updated December 30, 2026* · [Development plan](./offline-reader-dev-plan.md) · [Reader Guide](../guide/reader-guide.md)
+
+## Filters, confirmations and import review after v1.9.1
+
+Development on `testing` · December 29–30, 2026
+
+- Library formats and reading status, scan formats, book details and annotation visibility use checkboxes. A filter group with no checks imposes no restriction. Clear filters resets the relevant groups. Single-choice controls still allow just one sort, layout or preference source.
+- Confirmation prompts use the current theme and motion settings. Backup shows the destination or the next folder step. Sync identifies the account and which preferences win. Destructive actions have a warning icon and distinct action color. [Cloud progress and notifications](./cloud-sync.md) now distinguish uploads, final checks and applying remote changes.
+- Drag right from Menu to open the drawer. Swipe left to close. Hold the right grip to resize. Width persists locally and stays within the available space. The Library menu uses vertical dots in side navigation.
+- Appearance → Layout → Button size controls action buttons and toolbar icons. Compact is the default. The two larger options are Standard and Large. Hold labels float over the current screen. Import review places the view icons in the header and Add to library in the footer. A long hold on the row starts reordering outside search. Screen readers retain move actions.
+
+**Android checks** · On a disposable API 37 emulator, the Library sheet accepted EPUB, PDF and Unread together. The Import menu selected EPUB and PDF and the scan returned three matching files. Holding Select all displayed its label with the rows in place. Dragging the checked PDF from second to first preserved its checkmark. Add to library imported just that PDF. The menu drag opened the drawer, the resize grip changed its width from 320 to 366 points and reopening preserved the width. At 360 dp the drawer clamped to 332 points. Back and the backdrop canceled backup export. Confirming opened the Android folder picker.
+
+At 140% text and Large button size, Import kept the close action, file count and view icons together. The selected count and action fit the footer during a file search. Disabled buttons now use muted theme colors for readability. Both backup actions fit the confirmation card. The isolated x86-64 debug build succeeded and the embedded guide matched the source text exactly.
+
+**Automated checks** · Expo lint, TypeScript, 163 Node tests, seven migrations and the whitespace check passed. Simulated sync covered uploads, cloud edits, unchanged revisions and conflicts. A signed-in live sync, Android sync notification delivery, physical devices and iOS remain unverified. No release was built or published.
+
+**References** · Always search the web for relevant examples and supporting ideas before refining features. Verify behavior against primary sources and test on a narrow screen. See [Android checkboxes](https://developer.android.com/develop/ui/compose/components/checkbox), [touch targets](https://developer.android.com/develop/ui/compose/accessibility/api-defaults), [confirmation dialogs](https://developer.android.com/develop/ui/compose/components/dialog), [drawer gestures](https://developer.android.com/develop/ui/compose/components/drawer) and [React Native Modal](https://reactnative.dev/docs/modal).
 
 ## Import controls, guide navigation and drawer after v1.9.1
 

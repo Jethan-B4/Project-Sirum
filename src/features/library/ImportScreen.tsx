@@ -24,7 +24,7 @@ import {
 } from 'react-native';
 import { useFocusEffect, useIsFocused, useRouter } from 'expo-router';
 import { ImportEntryDetails, ViewChoice, type EntryView } from './EntryView';
-import { SelectionButton, SelectionToolbar, SelectionTools, type SelectionAction } from './SelectionTools';
+import { SelectionButton, SelectionTools, type SelectionAction } from './SelectionTools';
 import { Icon } from '@/components/ui/icon';
 import { RippleButton } from '@/components/ui/RippleButton';
 import { contrastText } from '@/lib/color';
@@ -385,13 +385,11 @@ export default function ImportScreen() {
 
   return (
     <Screen>
-      <SelectionToolbar>
-        <AppBar title="Import" leading={navMode === 'side' ? 'menu' : 'none'}
-          customAction={reviewing && !busy ? <SelectionTools onChange={changeSelection}
-            count={matches.length} selected={selected.length - hiddenCount} actions={[
-              { icon: 'search', label: 'Search files', disabled: searching, onPress: () => setFilter('') },
-            ]} /> : undefined} />
-      </SelectionToolbar>
+      <AppBar title="Import" leading={navMode === 'side' ? 'menu' : 'none'}
+        customAction={reviewing && !busy ? <SelectionTools onChange={changeSelection}
+          count={matches.length} selected={selected.length - hiddenCount} actions={[
+            { icon: 'search', label: 'Search files', disabled: searching, onPress: () => setFilter('') },
+          ]} /> : undefined} />
       {/* The picker and scan controls can render while ImportHistory reads the recent log. */}
       <View className="flex-1 px-3 pt-2 pb-3">
         {scanSupported && !reviewing && (
@@ -427,33 +425,26 @@ export default function ImportScreen() {
 
         {reviewing ? (
           <>
-            <SelectionToolbar>
-              <SearchHeader open={searching} toolbar={<View className="flex-row items-center justify-between gap-3 mb-1">
-                  <SelectionButton icon="close" label="Close import selection" disabled={busy} onPress={() => setScan(null)} />
-                  <Text className="flex-1 font-ui text-tx text-base font-semibold">
-                    {t(effectiveTab === 'scan' ? 'Scanned books' : 'Chosen files')} ({scan.files.length})
-                  </Text>
-              </View>}>
-                <View className="flex-row items-center justify-between gap-3 mb-1">
-                  <SelectionButton icon="arrow-back" label="Back" onPress={() => setFilter(null)} />
-                  <TextInput autoFocus autoCorrect={false} value={filter ?? ''} onChangeText={setFilter} returnKeyType="search"
-                    placeholder={t('Search files')} accessibilityLabel={t('Search files')}
-                    className="flex-1 min-h-11 rounded-full border border-line bg-surface text-tx font-ui text-base px-4 py-2" />
-                  {!!filter && <SelectionButton icon="close" label="Clear search" onPress={() => setFilter('')} />}
-                </View>
-              </SearchHeader>
-            </SelectionToolbar>
+            <SearchHeader open={searching} toolbar={<ViewChoice value={entryView} onChange={setEntryView}>
+              <SelectionButton icon="close" label="Close import selection" disabled={busy} onPress={() => setScan(null)} />
+              <Text className="flex-1 font-ui text-tx text-base font-semibold">
+                {t(effectiveTab === 'scan' ? 'Scanned books' : 'Chosen files')} ({scan.files.length})
+              </Text>
+            </ViewChoice>}>
+              <View className="flex-row items-center justify-between gap-3 mb-1">
+                <SelectionButton icon="arrow-back" label="Back" onPress={() => setFilter(null)} />
+                <TextInput autoFocus autoCorrect={false} value={filter ?? ''} onChangeText={setFilter} returnKeyType="search"
+                  placeholder={t('Search files')} accessibilityLabel={t('Search files')}
+                  className="flex-1 min-h-11 rounded-full border border-line bg-surface text-tx font-ui text-base px-4 py-2" />
+                {!!filter && <SelectionButton icon="close" label="Clear search" onPress={() => setFilter('')} />}
+              </View>
+            </SearchHeader>
             {searching ? <View className="mb-2">
               <Text className="font-ui text-mu" accessibilityLiveRegion="polite">
-                {matches.length} / {scan.files.length} · {selected.length} {t('selected')}{hiddenCount ? ' · ' + hiddenCount + ' ' + t('hidden') : ''}
-                {'\n'}{t('Selection tools apply to matches')}
+                {matches.length} / {scan.files.length} · {t('Selection tools apply to matches')}
               </Text>
-              {addButton}
-            </View> : <>
-              <LinkBooksOption compact />
-              <ViewChoice value={entryView} onChange={setEntryView}>{addButton}</ViewChoice>
-            </>}
-            <SortableEntries keyboardShouldPersistTaps="handled" label={file => file.name} disabled={busy} filtering={searching}
+            </View> : <View className="mb-2"><LinkBooksOption compact /></View>}
+            <SortableEntries dragFromRow keyboardShouldPersistTaps="handled" label={file => file.name} disabled={busy} filtering={searching}
               onDrop={files => setScan(previous => previous && files.length === previous.files.length ? { ...previous, files } : previous)}
               showsVerticalScrollIndicator={showScrollbar}
               style={{ flex: 1 }}
@@ -470,7 +461,7 @@ export default function ImportScreen() {
                   {accepts ? t('No matches found.') : 'No supported books found.'}
                 </Text>
               }
-              renderItem={({ item }) => (
+              renderItem={({ item }, moveBy) => (
                 <RippleButton
                   accessibilityRole="checkbox"
                   accessibilityLabel={item.name}
@@ -478,7 +469,9 @@ export default function ImportScreen() {
                   disabled={busy}
                   className="flex-row items-center gap-3 px-4 py-3 border-b border-line"
                   onPress={() => toggleCandidate(item.reviewId)}
-                  onLongPress={() => toggleCandidate(item.reviewId)}
+                  accessibilityHint={moveBy ? 'Hold and drag to reorder' : undefined}
+                  accessibilityActions={moveBy ? [{ name: 'decrement', label: 'Move earlier' }, { name: 'increment', label: 'Move later' }] : undefined}
+                  onAccessibilityAction={event => moveBy?.(event.nativeEvent.actionName === 'increment' ? 1 : -1)}
                   style={item.selected ? { backgroundColor: accent.hex + '18' } : undefined}
                 >
                   <Icon
@@ -490,7 +483,12 @@ export default function ImportScreen() {
                 </RippleButton>
               )}
             />
-            {!searching && <Text accessibilityLiveRegion="polite" className="font-ui text-mu pt-2">{selected.length} {t('selected')}</Text>}
+            <View className="flex-row items-center justify-between gap-2 pt-2">
+              <Text accessibilityLiveRegion="polite" className="font-ui text-mu flex-1">
+                {selected.length} {t('selected')}{hiddenCount ? ' · ' + hiddenCount + ' ' + t('hidden') : ''}
+              </Text>
+              <View style={{ maxWidth: '62%' }}>{addButton}</View>
+            </View>
           </>
         ) : run ? (
           <>

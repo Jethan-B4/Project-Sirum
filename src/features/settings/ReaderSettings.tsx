@@ -2,7 +2,7 @@ import { BrightnessControl } from '@/features/reader/BrightnessControl';
 import { useReaderBrightness } from '@/features/reader/useReaderBrightness';
 import React from 'react';
 
-import { Section, SectionLabel, SegmentedControl, ToggleRow } from '@/components/ui/controls';
+import { CheckboxRow, Section, SectionLabel, SegmentedControl, ToggleRow } from '@/components/ui/controls';
 import { ReadingStyleEditor, StylePreview } from '@/features/reader/ReadingStyleEditor';
 import { DEFAULT_READING_STYLE, brightnessPreference, normalizeStylePatch, SettingKeys, readerTransitions } from '@/lib/settingsKeys';
 import { useSettings } from './SettingsProvider';
@@ -22,10 +22,10 @@ export default function ReaderSettings() {
   return (
     <SettingsPage title="Reader">
       <Section title="Contents panel" description="Choose what opens expanded in Annotations each time you open Contents.">
-        <ToggleRow label="Show highlighted text" value={get(SettingKeys.expandHighlight)}
-          onChange={value => set(SettingKeys.expandHighlight, value)} />
-        <ToggleRow label="Show attached notes" value={get(SettingKeys.expandNote)}
-          onChange={value => set(SettingKeys.expandNote, value)} />
+        <CheckboxRow label="Show highlighted text" checked={get(SettingKeys.expandHighlight)}
+          onPress={() => set(SettingKeys.expandHighlight, !get(SettingKeys.expandHighlight))} />
+        <CheckboxRow label="Show attached notes" checked={get(SettingKeys.expandNote)}
+          onPress={() => set(SettingKeys.expandNote, !get(SettingKeys.expandNote))} />
       </Section>
       <Section title="Chapter navigation">
         <ToggleRow label="Turn with edge taps" value={get(SettingKeys.readerEdgeTaps)}

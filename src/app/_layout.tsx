@@ -9,6 +9,7 @@ import { useMotion, stackMotion } from '@/components/ui/useMotion';
 
 import '../../global.css';
 import { ChromeProvider } from '@/components/chrome/app-bar';
+import { ConfirmationProvider } from '@/components/ui/useConfirmation';
 import { watchBackupSchedule } from '@/features/backup/schedule';
 import { getDb } from '@/db/client';
 import { AuthProvider } from '@/auth/session';
@@ -57,7 +58,7 @@ export default function RootLayout() {
       <AppThemeProvider>
         <AuthProvider>
           <ChromeProvider>
-            <RootNavigation />
+            <ConfirmationProvider><RootNavigation /></ConfirmationProvider>
           </ChromeProvider>
         </AuthProvider>
       </AppThemeProvider>

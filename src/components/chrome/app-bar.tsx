@@ -4,7 +4,7 @@ import { ThemedScrollView as ScrollView } from '@/components/ui/ThemedScrollView
 import { useGlobalSearchParams, usePathname, useRouter } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import React from 'react';
-import { AccessibilityInfo, BackHandler, useWindowDimensions, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated as Native, AccessibilityInfo, BackHandler, useWindowDimensions, Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import { toastDestination } from './toastMotion';
@@ -19,7 +19,8 @@ import { contrastText } from '@/lib/color';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { RippleButton } from '@/components/ui/RippleButton';
 import { SlideReveal } from '@/components/ui/SlideReveal';
-import { useDismissSwipe } from '@/components/ui/useDismissSwipe';
+import { ButtonHints } from '@/components/ui/ButtonHint';
+import { useDrawerMotion } from './useDrawerMotion';
 import { SirumWordmark } from '@/components/ui/sirum-art';
 
 /** Top app bar (prototype `.bar`): optional leading control, title + count pill, actions. */
@@ -75,9 +76,11 @@ export function AppBar({
   );
 }
 
-function MenuButton() {
-  const { openDrawer } = useChrome();
-  return <IconButton icon="menu" label="Menu" onPress={openDrawer} />;
+export function MenuButton() {
+  const { openDrawer, pullDrawer } = useChrome();
+  return <View {...pullDrawer} style={{ marginLeft: -10, paddingLeft: 10 }}>
+    <IconButton icon="menu" label="Menu" onPress={openDrawer} />
+  </View>;
 }
 
 // --- Bottom navigation (prototype `.bn`) ------------------------------------
@@ -157,6 +160,7 @@ export interface ToastAction {
 interface ChromeContextValue {
   libraryVisit: number;
   openDrawer(): void;
+  pullDrawer?: ReturnType<typeof useDrawerMotion>['pull'];
   toast(message: string, action?: ToastAction, durationMs?: number): void;
 }
 
@@ -175,7 +179,7 @@ type ToastData = { id: number; durationMs: number; message: string; action?: Toa
 export function ChromeProvider({ children }: { children: React.ReactNode }) {
   const sequence = React.useRef(0);
   const [libraryVisit, visitLibrary] = React.useReducer(value => value + 1, 0);
-  const [drawerOpen, setDrawerOpen] = React.useState(false);
+  const drawer = useDrawerMotion();
   const [toastData, setToastData] = React.useState<ToastData | null>(null);
   const dismiss = React.useCallback((id: number) => setToastData(current => current?.id === id ? null : current), []);
 
@@ -187,9 +191,12 @@ export function ChromeProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <ChromeContext.Provider value={{ libraryVisit, openDrawer: () => setDrawerOpen(true), toast }}>
-      {children}
-      <SideDrawer visitLibrary={visitLibrary} open={drawerOpen} onClose={() => setDrawerOpen(false)} />
+    <ChromeContext.Provider value={{ libraryVisit, openDrawer: drawer.open, pullDrawer: drawer.pull, toast }}>
+      <View className="flex-1" accessibilityElementsHidden={drawer.visible}
+        importantForAccessibility={drawer.visible ? 'no-hide-descendants' : 'auto'}>
+        <ButtonHints>{children}</ButtonHints>
+      </View>
+      <SideDrawer visitLibrary={visitLibrary} drawer={drawer} />
       {toastData && <Toast key={toastData.id} toastData={toastData}
         dismiss={dismiss} />}
     </ChromeContext.Provider>
@@ -301,7 +308,8 @@ function Toast({ toastData, dismiss }: { toastData: ToastData; dismiss(id: numbe
 
 // --- Side drawer (prototype `.dr`) -------------------------------------------
 
-function SideDrawer({ open, onClose, visitLibrary }: { open: boolean; onClose: () => void; visitLibrary(): void }) {
+function SideDrawer({ drawer, visitLibrary }: { drawer: ReturnType<typeof useDrawerMotion>; visitLibrary(): void }) {
+  const { visible: open, close: onClose } = drawer;
   const { get, setMany } = useSettings();
   const { toast } = useChrome();
   const current = get(SettingKeys.activeCategory);
@@ -319,7 +327,7 @@ function SideDrawer({ open, onClose, visitLibrary }: { open: boolean; onClose: (
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { accent } = useAppTheme();
-  const swipe = useDismissSwipe('left', onClose);
+
   React.useEffect(() => {
     if (!open) return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => { onClose(); return true; });
@@ -366,43 +374,56 @@ function SideDrawer({ open, onClose, visitLibrary }: { open: boolean; onClose: (
   );
 
   return (
-    <View className="absolute inset-0 z-20">
-      <Pressable accessibilityRole="button" accessibilityLabel="Close navigation" className="absolute inset-0 bg-black/55" onPress={onClose} />
-      <View {...swipe}
-        className="absolute top-0 bottom-0 left-0 w-[78%] max-w-[320px] bg-surface border-r border-line"
-        style={{ paddingTop: insets.top }}>
-        <ScrollView showsVerticalScrollIndicator={showScrollbar} contentContainerStyle={{ paddingBottom: insets.bottom + 8 }}>
-          <View className="px-2 pt-4 pb-3"><SirumWordmark /></View>
-          {item('library', 'My Books', () => library('all'), onLibrary && !groups.some(group => group.id === current))}
-          <RippleButton accessibilityRole="button" accessibilityState={{ expanded }}
-            onPress={() => setExpanded(value => !value)} className="flex-row items-center gap-5 px-5 py-3.5">
-            <Icon name="pricetags-outline" size={22} />
-            <Text className="flex-1 font-ui text-base text-tx">{t('Categories')}</Text>
-            <Icon name={expanded ? 'chevron-up' : 'chevron-down'} size={18} />
-          </RippleButton>
-          <SlideReveal expanded={expanded}>
-            <View className="ml-5 border-l border-line">
-              {groups.map(group => {
-                const selected = onLibrary && current === group.id;
-                const activeText = selected ? { color: contrastText(accent.acb) } : undefined;
-                return <RippleButton key={group.id} accessibilityRole="button" accessibilityState={{ selected }}
-                  onPress={() => library(group.id)} className="flex-row items-center gap-2 min-h-12 px-5 py-2"
-                  style={selected ? { backgroundColor: accent.acb } : undefined}>
-                  <Text style={activeText} className="flex-1 font-ui text-base text-tx">{group.name}</Text>
-                  {countVisible(get(SettingKeys.categoryCount), selected) &&
-                    <Text style={activeText} className="font-ui text-mu">{group.total}</Text>}
-                </RippleButton>;
-              })}
-              {item('options-outline', 'Manage categories', () => go('/settings-categories'), pathname === '/settings-categories')}
-            </View>
-          </SlideReveal>
-          <View className="border-t border-line my-2" />
-          {item('time-outline', 'History', () => go('/history'), pathname === '/history')}
-          {item('add', 'Import', () => go('/import'), pathname === '/import')}
-          {item('settings-outline', 'Settings', () => go('/settings'), pathname.startsWith('/settings'))}
-        </ScrollView>
-      </View>
-    </View>
+    <GestureHandlerRootView style={[StyleSheet.absoluteFill, { zIndex: 20 }]} accessibilityViewIsModal onAccessibilityEscape={onClose}>
+      <Native.View className="absolute inset-0 bg-black/55" style={{ opacity: drawer.position }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Close navigation')} className="flex-1" onPress={onClose} />
+      </Native.View>
+      <Native.View className="absolute top-0 bottom-0 left-0 bg-surface border-r border-line"
+        style={{ paddingTop: insets.top, paddingLeft: insets.left, width: drawer.width, transform: [{ translateX: drawer.slide }] }}>
+        <View {...drawer.push} className="flex-1">
+          <ScrollView showsVerticalScrollIndicator={showScrollbar} contentContainerStyle={{ paddingBottom: insets.bottom + 8 }}>
+            <View className="px-2 pt-4 pb-3"><SirumWordmark /></View>
+            {item('library', 'My Books', () => library('all'), onLibrary && !groups.some(group => group.id === current))}
+            <RippleButton accessibilityRole="button" accessibilityState={{ expanded }}
+              onPress={() => setExpanded(value => !value)} className="flex-row items-center gap-5 px-5 py-3.5">
+              <Icon name="pricetags-outline" size={22} />
+              <Text className="flex-1 font-ui text-base text-tx">{t('Categories')}</Text>
+              <Icon name={expanded ? 'chevron-up' : 'chevron-down'} size={18} />
+            </RippleButton>
+            <SlideReveal expanded={expanded}>
+              <View className="ml-5 border-l border-line">
+                {groups.map(group => {
+                  const selected = onLibrary && current === group.id;
+                  const activeText = selected ? { color: contrastText(accent.acb) } : undefined;
+                  return <RippleButton key={group.id} accessibilityRole="button" accessibilityState={{ selected }}
+                    onPress={() => library(group.id)} className="flex-row items-center gap-2 min-h-12 px-5 py-2"
+                    style={selected ? { backgroundColor: accent.acb } : undefined}>
+                    <Text style={activeText} className="flex-1 font-ui text-base text-tx">{group.name}</Text>
+                    {countVisible(get(SettingKeys.categoryCount), selected) &&
+                      <Text style={activeText} className="font-ui text-mu">{group.total}</Text>}
+                  </RippleButton>;
+                })}
+                {item('options-outline', 'Manage categories', () => go('/settings-categories'), pathname === '/settings-categories')}
+              </View>
+            </SlideReveal>
+            <View className="border-t border-line my-2" />
+            {item('time-outline', 'History', () => go('/history'), pathname === '/history')}
+            {item('add', 'Import', () => go('/import'), pathname === '/import')}
+            {item('settings-outline', 'Settings', () => go('/settings'), pathname.startsWith('/settings'))}
+          </ScrollView>
+        </View>
+        <GestureDetector gesture={drawer.resize}>
+          <View collapsable={false} accessible accessibilityRole="adjustable"
+            accessibilityLabel={t('Drawer width')} accessibilityHint="Hold and drag the right edge to resize"
+            accessibilityValue={{ text: Math.round(drawer.width) + ' points' }}
+            accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+            onAccessibilityAction={e => void drawer.save(drawer.width + (e.nativeEvent.actionName === 'increment' ? 24 : -24))}
+            style={{ position: 'absolute', right: 0, top: '35%', bottom: '35%', width: 24, justifyContent: 'center', alignItems: 'center' }}>
+            <View className="rounded-full bg-line" style={[{ width: 4, height: 48 }, drawer.resizing && { backgroundColor: accent.hex }]} />
+          </View>
+        </GestureDetector>
+      </Native.View>
+    </GestureHandlerRootView>
   );
 }
 

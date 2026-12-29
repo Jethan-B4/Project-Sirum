@@ -52,6 +52,7 @@ export async function snapshot(tx: SQLiteDatabase, cloudOnly = false): Promise<S
 const enums: Record<string, string[]> = {
   'reader.pageLabel': ['fraction','words'], 'reader.pageScope': ['book','chapter'],
   'device.theme': ['dark','light','sepia','system'], 'device.accent': accentChoices.map(([code]) => code),
+  [SettingKeys.buttonSize]: ['compact','standard','large'],
   'device.appFont': ['system','serif','humanist','mono'], 'device.navMode': ['bottom','side','auto'],
   'device.dateFormat': ['system','day','month'], 'device.timeFormat': ['system','12','24'],
   'device.scrollbars': ['both','main','reader','none'], 'device.libraryLayout': ['cols2','cols3'],

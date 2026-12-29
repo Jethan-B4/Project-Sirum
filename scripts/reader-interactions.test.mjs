@@ -6,6 +6,19 @@ import { findSettings } from '../src/features/settings/settingsSearch.ts';
 import { summarizeImport } from '../src/features/library/importSummary.ts';
 import { isLinkedBook, shouldReconnect } from '../src/formats/bookLocation.ts';
 import { SettingKeys, resolveSetting } from '../src/lib/settingsKeys.ts';
+import { drawerDestination, drawerWidth } from '../src/components/chrome/drawerGeometry.ts';
+
+test('drawer drag commits only in the intended direction and clamps saved widths after rotation', () => {
+  assert.equal(drawerWidth(360, 180), 228);
+  assert.equal(drawerWidth(360, 540), 332);
+  assert.equal(drawerWidth(900, 420), 420);
+  assert.equal(drawerWidth(900, NaN), 320);
+  assert.equal(drawerDestination(false, 300, 40, 0.1), false);
+  assert.equal(drawerDestination(false, 300, 40, 0.8), true);
+  assert.equal(drawerDestination(true, 300, -120, 0), false);
+  assert.equal(drawerDestination(true, 300, -10, -1), true);
+  assert.equal(drawerDestination(true, 300, 60, 0.9), true);
+});
 
 test('each tabbed settings card appears exactly once and search routes to its tab', () => {
   for (const [page, tabs] of Object.entries(settingsTabs)) {
@@ -18,7 +31,7 @@ test('each tabbed settings card appears exactly once and search routes to its ta
     assert.equal(tabForSection(tabs, 'Unknown'), 0);
   }
   for (const [query, expected] of [['show attached notes', 'Notes'], ['font size', 'Reading style'],
-    ['category count', 'Indicators'], ['loading animation', 'Motion'], ['page turn', 'Navigation']]) {
+    ['category count', 'Indicators'], ['button size', 'Layout'], ['loading animation', 'Motion'], ['page turn', 'Navigation']]) {
     const [hit] = findSettings(query, 'android', s => s);
     const tabs = settingsTabs[hit.page];
     assert.equal(tabs[tabForSection(tabs, hit.section)].label, expected);

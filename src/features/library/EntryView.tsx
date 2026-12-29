@@ -2,6 +2,8 @@ import { formatBytes } from '@/lib/formatBytes';
 import { useEffect, useState, type ComponentProps } from 'react';
 import { Text, View } from 'react-native';
 import { BookCover } from '@/components/ui/book';
+import { useButtonSize } from '@/components/ui/useButtonSize';
+import { useButtonHint } from '@/components/ui/ButtonHint';
 import { Icon } from '@/components/ui/icon';
 import { RippleButton } from '@/components/ui/RippleButton';
 import { useTranslate } from '@/features/settings/useTranslate';
@@ -14,17 +16,24 @@ export function ViewChoice({ value, onChange, children }: {
 }) {
   const t = useTranslate();
   const { accent } = useAppTheme();
-  return <View className="flex-row items-center gap-2 my-2">
-    <View className="flex-1">{children}</View>
-    <View className="flex-row rounded-full border border-line bg-surface overflow-hidden">
+  const size = useButtonSize();
+  const bookHint = useButtonHint(t('Book View'));
+  const fileHint = useButtonHint(t('File View'));
+  return <View className="flex-row items-center gap-1 my-1">
+    <View className="flex-1 flex-row items-center">{children}</View>
+    <View className="flex-row gap-1">
       {(['book', 'file'] as const).map(mode => {
         const selected = value === mode;
-        return <RippleButton key={mode} accessibilityRole="button" accessibilityState={{ selected }}
+        return <RippleButton key={mode} {...(mode === 'book' ? bookHint : fileHint)}
+          accessibilityRole="button" accessibilityState={{ selected }}
           accessibilityLabel={t(mode === 'book' ? 'Book View' : 'File View')} onPress={() => onChange(mode)}
-          className="w-[48px] h-[48px] items-center justify-center"
-          style={selected ? { backgroundColor: accent.acb } : undefined}>
-          <Icon name={mode === 'book' ? (selected ? 'book' : 'book-outline') : (selected ? 'folder' : 'folder-outline')}
-            size={22} tone={selected ? contrastText(accent.acb) : 'default'} />
+          className="items-center justify-center"
+          style={{ width: size.target, height: size.target }}>
+          <View className="rounded-lg items-center justify-center border border-line"
+            style={{ width: size.height, height: size.height, backgroundColor: selected ? accent.acb : undefined }}>
+            <Icon name={mode === 'book' ? (selected ? 'book' : 'book-outline') : (selected ? 'folder' : 'folder-outline')}
+              size={size.icon} tone={selected ? contrastText(accent.acb) : 'default'} />
+          </View>
         </RippleButton>;
       })}
     </View>

@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useState } from 'react';
 import { Animated, Easing, Modal, type ModalProps } from 'react-native';
+import { ButtonHints } from './ButtonHint';
 import { useMotion } from './useMotion';
 
 // Preserve the outgoing contents while a panel fades, even if the caller clears its data.
@@ -31,8 +32,9 @@ export function MotionModal({ visible, children, motion, onShow, ...props }: Mod
     animation.start(({ finished }) => { if (finished && !visible) setMounted(false); });
     return () => animation.stop();
   }, [visible, mounted, duration, opacity, shown, motion]);
-  if (!mounted) return null;
-  return <Modal {...props} visible transparent animationType="none" onShow={event => {
+  // Keep the native host alive for iOS callbacks that launch another presentation.
+  if (!mounted && !props.onDismiss) return null;
+  return <Modal {...props} visible={mounted} transparent animationType="none" onShow={event => {
     if (motion) setShown(true);
     onShow?.(event);
   }}>
@@ -42,7 +44,7 @@ export function MotionModal({ visible, children, motion, onShow, ...props }: Mod
         style === 'up' ? [{ translateY: opacity.interpolate({ inputRange: [0, 1], outputRange: [32, 0] }) }] : undefined }} pointerEvents={visible ? 'auto' : 'none'}
       accessibilityElementsHidden={!visible} importantForAccessibility={visible ? 'auto' : 'no-hide-descendants'}>
       <ModalProgress.Provider value={motion && duration ? opacity : null}>
-        <RetainedContent visible={visible}>{children}</RetainedContent>
+        <ButtonHints><RetainedContent visible={visible}>{children}</RetainedContent></ButtonHints>
       </ModalProgress.Provider>
     </Animated.View>
   </Modal>;

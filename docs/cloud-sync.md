@@ -46,7 +46,7 @@ Sync excludes device preferences at the SQLite query. Folder backups continue to
 
 A successful local transaction stores a per-account SHA-256 fingerprint, server revision, preference choice and missing count in SQLite. The fingerprint excludes the export timestamp and device-only preferences. A repeat sync still reads local data but requests only revision and update time when the fingerprint and preference match. A missing or changed revision triggers the full merge. An identical merged cloud payload skips the upload. Unchanged local records can skip relocation and writes. No server migration is needed for this patch.
 
-The progress bar and optional Android notification show stages of the sync operation. Percentages advance as each step starts and can pause while data transfers. Sync remains manual. Notification permission does not control access to sync.
+The progress bar and optional Android notification share the stage name and percentage. Percentages mark steps and can pause during a transfer. The 65% upload appears only when a cloud write is needed. At 85% Sirum finalizes cloud sync and verifies that local data has not changed. The 90% step appears only when the merged cloud data needs to be applied locally. An unchanged revision can finish after the initial checks. Sync remains manual. Notification permission does not control access to sync.
 
 ## What Sync now does
 

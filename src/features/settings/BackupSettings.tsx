@@ -29,7 +29,7 @@ export function BackupSettings() {
   const [saved, setSaved] = useState<Awaited<ReturnType<typeof lastBackup>>>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [report, setReport] = useState('');
-  const confirm = useConfirmation();
+  const confirm = useConfirmation('archive-outline');
   const [busy, setBusy] = useState(false);
   const locked = useRef(false);
   useFocusEffect(useCallback(() => {
@@ -114,7 +114,9 @@ export function BackupSettings() {
       </ButtonRow>
     </> : <ButtonRow>
       <PrimaryButton label="Export backup" disabled={busy} onPress={() => confirm(
-        'Export reading data?', 'Save positions, bookmarks, notes, highlights, categories and preferences. This updates the same device backup file. Book files and covers are excluded.',
+        'Export reading data?', (folder ? 'Update this device’s backup in ' + directoryPath(folder.uri) + '.'
+          : 'Choose a folder to save this device’s backup.') +
+          '\n\nIncludes reading positions, bookmarks, notes, highlights, categories and preferences. Keep book files and covers separately.',
         'Export backup', () => void run(async () => {
           if (!await backupDirectory() && !await chooseBackupDirectory()) return;
           await exportBackup(); setReport('Backup saved and verified.');

@@ -67,7 +67,7 @@ export async function syncReadingData(user: string, preference: PreferenceSource
   if (progress) throw new Error('Sync is already running');
   function stage(percent: number, label: string) {
     report(percent, label);
-    if (percent < 100) notify('sync', t('Syncing reading data'), t(label), percent);
+    if (percent < 100) notify('sync', t('Syncing reading data'), t(label) + ' · ' + percent + '%', percent);
   }
   report(0, 'Preparing sync');
   try {
@@ -88,11 +88,11 @@ export async function syncReadingData(user: string, preference: PreferenceSource
       await checkAccount(user);
       if (status && status.revision === previous.revision) {
         stage(100, 'Sync complete');
-        notify('sync', t('Sync complete'), t('Reading data is up to date.'));
+        notify('sync', t('Sync complete'), t(previous.missing ? 'Some books are missing on this device.' : 'Reading data is up to date.'));
         return { status, missing: Number(previous.missing), unchanged: true };
       }
     }
-    stage(30, 'Downloading cloud data');
+    stage(30, 'Checking for cloud changes');
     const data = await download(user, local, previous?.hash === hash ? undefined : previous);
     const remote = data ? validateSnapshot(data.payload) : null;
     stage(50, 'Matching books and annotations');
@@ -102,8 +102,8 @@ export async function syncReadingData(user: string, preference: PreferenceSource
     if (data && remote && sameContents(payload, remote)) {
       status = { revision: data.revision, updated_at: data.updated_at };
     } else {
-      stage(65, 'Uploading changes');
       if (new TextEncoder().encode(JSON.stringify(payload)).length > 33554432) throw new Error('Snapshot too large');
+      stage(65, 'Uploading changes to the cloud');
       // Compare and swap. Concurrent first uploads conflict on the owner primary key.
       const write = data
         ? supabase.from(table).update({ payload }).eq('user_id', user).eq('revision', data.revision)
@@ -113,13 +113,16 @@ export async function syncReadingData(user: string, preference: PreferenceSource
       status = saved.data;
     }
     await checkAccount(user);
-    stage(85, 'Saving to this device');
+    stage(85, 'Finalizing cloud sync');
     let missing = 0;
     await db.withExclusiveTransactionAsync(async tx => {
       const current = await snapshot(tx, true);
       if (!sameContents(cloudCopy(local), cloudCopy(current))) throw new Error('Local data changed');
       const apply = !sameContents(payload, cloudCopy(current));
-      if (apply) missing = (await mergeSnapshot(tx, payload, uuid, current)).missing;
+      if (apply) {
+        stage(90, 'Applying cloud changes on this device');
+        missing = (await mergeSnapshot(tx, payload, uuid, current)).missing;
+      }
       const saved = apply ? await snapshot(tx, true) : current;
       const other = withoutReadingActivity(saved);
       const marker: Checkpoint = { hash: apply ? await signature(saved) : hash, revision: status.revision, preference, missing };
