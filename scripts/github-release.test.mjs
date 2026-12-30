@@ -18,7 +18,7 @@ const release = { tag_name: 'v1.10.0', assets: [asset] };
 
 test('Android releases update the original Sirum installation', () => {
   assert.equal(applicationId, 'com.jethan44.sirum');
-  assert.ok(config.expo.android.versionCode > 15);
+  assert.ok(config.expo.android.versionCode > 16);
   const version = config.expo.version;
   const filename = 'sirum-' + version + '.apk';
   const download = 'https://github.com/Jethan-B4/Project-Sirum/releases/download/v' + version + '/' + filename;
@@ -29,6 +29,7 @@ test('Android releases update the original Sirum installation', () => {
   assert.equal(availableApk(candidate, '1.8.2')?.version, version);
   assert.equal(availableApk(candidate, '1.8.3')?.version, version);
   assert.equal(availableApk(candidate, '1.9.0')?.version, version);
+  assert.equal(availableApk(candidate, '1.9.1')?.version, version);
   assert.equal(availableApk(candidate, version), null);
 });
 
@@ -131,6 +132,8 @@ test('APK inspection checks every CPU and counts only the selected CPU’s extra
   const apk = zipSync(files);
   assert.equal(inspectUniversalApk(apk)['arm64-v8a'], apk.length + libs.length * 1024);
   assert.throws(() => inspectUniversalApk(zipSync(files, { level: 0 })), /uncompressed/);
+  const partial = { ...files, 'lib/arm64-v8a/libreader.so': new Uint8Array(128) };
+  assert.throws(() => inspectUniversalApk(zipSync(partial)), /libreader.so for armeabi-v7a/);
   delete files['lib/x86/libhermesvm.so'];
   assert.throws(() => inspectUniversalApk(zipSync(files)), /libhermesvm.so for x86/);
   const armOnly = Object.fromEntries(Object.entries(files).filter(([path]) => path.startsWith('lib/arm64-v8a/')));

@@ -1,12 +1,12 @@
 # Building and packaging Sirum for Android
 
-*Android v1.9.1 · version code 16 · Node 24 · Expo SDK 58*
+*Android v1.10.0 · version code 17 · Node 24 · Expo SDK 58*
 
-[Release record](./android-releases.md#v191-signed-android-build) · [Release notes](./changelog-v1.9.1.md) · [Upgrade steps](#check-installation-and-distribute)
+[Release record](./android-releases.md#v1100-signed-android-build) · [Release notes](./changelog-v1.10.0.md) · [Upgrade steps](#check-installation-and-distribute)
 
 ## During development
 
-Sirum v1.9.1 requires a native build for device scanning and branded notifications. Keep the repository layout intact. The Android module copies the transparent mask from `assets/images/brand/logo-monochrome.png` during preBuild. Verify the merged manifest, notification icon, denial path, and reconnecting linked books on Android. Check the [Android shared storage rules](https://developer.android.com/training/data-storage/manage-all-files) and [Google Play access restrictions](https://support.google.com/googleplay/android-developer/answer/10467955) before considering a Play submission. The GitHub APK workflow remains unchanged. Play restricts all-files access and may require removing it and keeping only picker-based imports for distribution there.
+Sirum v1.10.0 requires a native build for device scanning and branded notifications. Keep the repository layout intact. The Android module copies the transparent mask from `assets/images/brand/logo-monochrome.png` during preBuild. Verify the merged manifest, notification icon, denial path, and reconnecting linked books on Android. Check the [Android shared storage rules](https://developer.android.com/training/data-storage/manage-all-files) and [Google Play access restrictions](https://support.google.com/googleplay/android-developer/answer/10467955) before considering a Play submission. The GitHub APK workflow remains unchanged. Play restricts all-files access and may require removing it and keeping only picker-based imports for distribution there.
 
 Rebuild after changing the foreground service or the embedded Reader Guide. Test a small local folder several times with **Scan now**. Close review each time, confirm the completion notification replaces progress, then check the app is still running and no work service remains. Test with a large import in the background too. Verify the Guide opens directly to the topic links and **Find text** jumps to the search instructions.
 
@@ -33,7 +33,7 @@ Review each audit finding against the lockfile and SDK compatibility before pack
 
 The [release preparation checks](./development-progress.md#release-preparation-after-v191) use Expo 58.1.5 and React Native 0.88.2. Regenerate the native project in a clean build workspace. Check that Expo writes the WorkManager constructor and four exact Expo enum rules to `android/app/proguard-rules.pro`. Keep the rules in the [Expo build properties plugin](https://docs.expo.dev/versions/v58.0.0/sdk/build-properties/) in `app.json`. Check cold startup, haptic feedback and SQLite writes with R8 enabled on the next signed build. Reassess the rules if the installed SDK changes its enum handling.
 
-**Post-v1.9.1 development checks** · Use a fresh Android debug build. The native scan accepts an extension list, and the local module contributes the Open with activity and widget preview resources. On Windows, pass `-I ../scripts/windows-android-link.gradle` from the generated Android directory. The [Gradle helper](../scripts/windows-android-link.gradle) provides the tested CMake flags `-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--no-as-needed,-lc++_shared,--as-needed` and `-DCMAKE_OBJECT_PATH_MAX=245`. Keep generated Android sources untouched.
+**v1.10.0 development checks** · Use a fresh Android debug build. The native scan accepts an extension list, and the local module contributes the Open with activity and widget preview resources. On Windows, pass `-I ../scripts/windows-android-link.gradle` from the generated Android directory. The [Gradle helper](../scripts/windows-android-link.gradle) provides the tested CMake flags `-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--no-as-needed,-lc++_shared,--as-needed` and `-DCMAKE_OBJECT_PATH_MAX=245`. Keep generated Android sources untouched.
 
 - Test Android Files → Open with for supported MIME types, an unsupported image, a canceled open, a duplicate, and a fresh book with temporary read permission. Try both cold and warm launches.
 - Tap More beside File types. Filter by one and several formats, swipe between Shared storage and Scan folder and tap their headings. Verify the same summary and matching files on both pages. Close review and check the last page is still visible. Test a folder-only Android configuration separately.
@@ -78,7 +78,7 @@ Runtime images live in **assets/images/**. Find [original artwork](../assets/des
 3. For the authorized version, update `expo.version` and increment `expo.android.versionCode` in `app.json`. Match the version in `package.json` and the root entries of `package-lock.json`. Write the versioned release notes in `docs/changelog-v<version>.md` and update `guide/reader-guide.md` before running Expo. Include both files in a short-path checkout. The app configuration embeds both documents for offline use. Rebuild after changes to either file, since Metro alone cannot refresh the installed configuration.
 4. Use the project’s existing release signing identity. [Release signing](./android-releases.md#preserve-the-release-identity)
 
-**Upgrade baseline** · In signed v1.9.0, import a PDF with embedded text, a TXT, a Markdown file and an illustrated EPUB. Add at least two more books for list paging. Open a later EPUB chapter, save a note and bookmark, and record the reading percentage. Exit with the toolbar arrow to preserve that position. Android Back can retrace a chapter jump. Under **Settings → Backups** export and verify a folder backup. Confirm the chapter in the export matches the one you left. Record the installation, cache and book sizes separately.
+**Upgrade baseline** · In signed v1.9.1, import a PDF with embedded text, a TXT, a Markdown file and an illustrated EPUB. Add at least two more books for list paging. Open a later EPUB chapter, save a note and bookmark, and record the reading percentage. Exit with the toolbar arrow to preserve that position. Android Back can retrace a chapter jump. Under **Settings → Backups** export and verify a folder backup. Confirm the chapter in the export matches the one you left. Record the installation, cache and book sizes separately.
 
 **Check a cold launch of the optimized release.** Scheduled backups use WorkManager. Room creates `androidx.work.impl.WorkDatabase_Impl` through reflection during Android startup. Keep its public no-argument constructor through `expo-build-properties` in `app.json`. After prebuild, verify the generated rule in `android/app/proguard-rules.pro`. If the app fails before the splash screen, check AndroidRuntime in Logcat and the R8 reports under `android/app/build/outputs/mapping/release/`. Debug builds can miss this failure.
 
@@ -88,8 +88,8 @@ Build exactly **one universal APK** per version, named `sirum-<version>.apk`. In
 
 - Target **50 MB or less for App installation** on Android. Measure the installed app separately from user data and cache. The updater’s 100 MB download ceiling is a different check.
 - Keep R8, resource shrinking, native library compression and JavaScript bundle compression enabled. The standard React Native image component does not need optional Fresco GIF and WebP decoders. Sirum uses Expo Image and its Glide decoders. Check GIF and WebP covers, EPUB illustrations and the auto-brightness control after packaging.
-- For smaller downloads, use the Android SDK’s [zipalign compression and alignment options](https://developer.android.com/tools/zipalign) **before signing**. Zopfli (`-z`) is CPU-intensive. For v1.9.1, try large deflated libraries, fonts, DEX and the JavaScript bundle. Reuse compressed streams only when the source hash matches and every decompressed byte is identical. Keep the original stream if it is smaller. Never change the signed file. For a fresh run without a compression cache, the SDK can process an entire unsigned APK with `zipalign -z -P 16 4 input.apk aligned.apk`. Compare every ZIP entry’s name, compression method and decompressed bytes against Gradle’s output, then pass the aligned input to the signing script. Keep one signed output.
-- Run `npm run check:package-size -- <path-to-apk>`. The check requires core native libraries in all four ABIs and reports APK bytes plus each CPU’s extracted libraries. Android adds compilation and filesystem overhead. Confirm the result under **Settings → Import and storage → Storage usage** on a cold launch. A smaller download alone cannot establish the installation size.
+- For smaller downloads, use the Android SDK’s [zipalign compression and alignment options](https://developer.android.com/tools/zipalign) **before signing**. Zopfli (`-z`) is CPU-intensive. For v1.10.0, try large deflated libraries, fonts, DEX and the JavaScript bundle. For an unchanged entry, reuse its compressed stream from the previous verified APK only after comparing the complete decompressed bytes and compression method. For cached ZIP entries, require the matching source hash and compare decompressed bytes again. Preserve the new package's entry order and metadata. Always generate fresh signatures. Keep the original stream if it is smaller. Never change the signed file. For a fresh run without a compression cache, the SDK can process an entire unsigned APK with `zipalign -z -P 16 4 input.apk aligned.apk`. Compare every ZIP entry’s name, compression method and decompressed bytes against Gradle’s output, then pass the aligned input to the signing script. Keep one signed output.
+- Run `npm run check:package-size -- <path-to-apk>`. The check requires the core libraries and the same set of native modules in all four ABIs and reports APK bytes plus each CPU’s extracted libraries. Android adds compilation and filesystem overhead. Confirm the result under **Settings → Import and storage → Storage usage** on a cold launch. A smaller download alone cannot establish the installation size.
 - Verify a multipage PDF, zoom, a page bookmark and resume. Open Annotations with highlights on several PDF pages and close it during loading. Check that the previews continue on reopening. Send a batch import to the background, check service completion and confirm the result notification. Test live sync separately with test accounts.
 
 ## Build a signed APK with EAS
@@ -100,17 +100,20 @@ The `production` profile in `eas.json` builds a signed APK using the version in 
 npx eas-cli@latest build --platform android --profile production
 ~~~
 
-Save the signed artifact as `releases/android/sirum-1.9.1.apk`. Inspect it with Android Build Tools before the upgrade test.
+Save the signed artifact as `releases/android/sirum-1.10.0.apk`. Inspect it with Android Build Tools before the upgrade test.
 
 ~~~powershell
-$apk = 'releases/android/sirum-1.9.1.apk'
+$apk = 'releases/android/sirum-1.10.0.apk'
 $tools = Join-Path $env:ANDROID_HOME 'build-tools/37.0.0'
 & (Join-Path $tools 'aapt2.exe') dump badging $apk | Select-Object -First 1
 & (Join-Path $tools 'apksigner.bat') verify --verbose --print-certs $apk
 & (Join-Path $tools 'zipalign.exe') -c -P 16 4 $apk
 npm run check:package-size -- $apk
 Get-FileHash $apk -Algorithm SHA256
+node scripts/check-android-update.mjs 1.9.1
 ~~~
+
+The offline update check reads both local APKs, verifies the embedded package ID, versions, increasing version code and current release notes, then simulates a GitHub release with the signed artifact's size and digest. It should offer the update once to the prior version and leave the current installation alone. Verify the live endpoint after publication.
 
 Compare the package ID and signing certificate with the last original-package release. Confirm the version code increased. Record the exact size and SHA-256 in the [Android release record](./android-releases.md).
 
@@ -125,13 +128,13 @@ $env:NODE_ENV = 'production'
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\sign-android-release.ps1 -Apk android/app/build/outputs/apk/release/app-release.apk
 ~~~
 
-Prebuild generates the native Android project. On a machine with all dependencies cached, add `--offline` to the Gradle command. Review any tracked changes it proposes. The signing script checks the package ID, version name and code, bundled changelog and Reader Guide, JavaScript bundle, required native libraries for each CPU, certificate, ZIP alignment and 100,000,000-byte limit. It rejects single-CPU and incomplete APKs. It writes the signed file under `releases/android/` and prints its SHA-256. Record the exact size and checksum in the Android release guide.
+Prebuild generates the native Android project. Add `--offline` only when all release artifacts are cached. A successful debug build can still leave the release AAR missing after a React Native update. Review any tracked changes it proposes. The signing script checks the package ID, version name and code, bundled changelog and Reader Guide, JavaScript bundle, required native libraries for each CPU, certificate, ZIP alignment and 100,000,000-byte limit. It rejects single-CPU and incomplete APKs. It writes the signed file under `releases/android/` and prints its SHA-256. Record the exact size and checksum in the Android release guide.
 
 ## Check installation and distribute
 
-1. **Test the signed upgrade.** Install `sirum-1.9.1.apk` over v1.9.0 with `adb -s <serial> install --no-streaming -r releases/android/sirum-1.9.1.apk`. Compare the app ID, first installation time and installed APK checksum. Confirm the linked books, the saved position, bookmark, note, backup folder and offline release notes. Repeat the export and compare the two JSON files before resuming a book.
+1. **Test the signed upgrade.** Install `sirum-1.10.0.apk` over v1.9.1 with `adb -s <serial> install --no-streaming -r releases/android/sirum-1.10.0.apk`. Compare the app ID, first installation time and installed APK checksum. Confirm the linked books, the saved position, bookmark, note, backup folder and offline release notes. Repeat the export and compare the two JSON files before resuming a book.
    - In **Import and storage**, verify the count of older imports. Compare book storage before and after **Reduce book storage**. Reopen the illustrated chapter and check its bookmark.
    - Test **Link existing books** against the originals. Restart and verify the books again. Use the [reader upgrade instructions](../guide/reader-guide.md#updating-on-android) when answering questions about uninstalling, backups and sync.
 2. **After review**, commit the source, version metadata and documentation. Keep the APK as a local release artifact. The repository tracks the initial 1.0.0 APK and ignores subsequent APKs.
-3. **When publication is authorized**, tag the reviewed source, attach the signed universal `sirum-1.9.1.apk` to the v1.9.1 GitHub Release, and use the versioned changelog as the description. Mark the release **Latest**. [Publication command](./android-releases.md#publish-through-github)
-4. After publication, check that **Settings → About → App updates** in v1.9.0 offers the published APK.
+3. **When publication is authorized**, tag the reviewed source, attach the signed universal `sirum-1.10.0.apk` to the v1.10.0 GitHub Release, and use the versioned changelog as the description. Mark the release **Latest**. [Publication command](./android-releases.md#publish-through-github)
+4. After publication, check that **Settings → About → App updates** in v1.9.1 offers the published APK.

@@ -2,9 +2,23 @@
 
 *Last updated December 30, 2026* · [Development plan](./offline-reader-dev-plan.md) · [Reader Guide](../guide/reader-guide.md)
 
+## v1.10.0 release checks
+
+December 30, 2026 · `testing` at `36c8199` plus release changes · [Release notes](./changelog-v1.10.0.md) · [Android build and upgrade record](./android-releases.md#v1100-signed-android-build)
+
+- Set the Android version to 1.10.0 and version code to 17. Updated both npm manifests, the Reader Guide, offline notes and the updater regression for the 1.9.1 → 1.10.0 transition.
+- Checked 298 inputs in the isolated Windows workspace against the main checkout. Expo prebuild modified only the npm scripts in its copy of `package.json`. The generated release project retained all four ABIs, WorkManager and Expo enum keep rules, R8, resource shrinking and bundle compression.
+- The packaging check now catches an omitted native module on any supported CPU, even when all four core libraries are present. The new [offline update check](../scripts/check-android-update.mjs) reads both APKs and tests the actual release size, digest and notes with the app's update logic.
+- On the signed v1.9.1 installation, scanned and linked four disposable books. Saved a bookmark, a highlighted word and a note in Part 2 of the EPUB. Verified a folder export with all four books and the reading position at 20%. The previous installation used 80.3 MB, plus 1.1 MB of data and 4.5 MB of cache.
+- The signed upgrade preserved the original installation, all four books and the saved reading data. See the [backup comparison and installation sizes](./android-releases.md#upgrade-test-from-v191). The installation measured 80.4 MB, above the 50 MB goal. Android Open with resumed the existing EPUB, the note opened and marking the book finished preserved the percentage across a restart. Verified the release notes in About and checked Import at 360 dp with 140% text.
+- Expo Doctor passed 20/20 checks. Expo dependency alignment, lint, TypeScript, all 171 tests, seven migrations, whitespace checks, APK validation and the offline update simulation passed.
+- Physical ARM devices, live account sync, actual launcher previews and the published update endpoint remain unverified. The [dependency audit](#verification-and-remaining-checks) still needs follow-up before distribution. No release was published.
+
+**References** · [Expo version management](https://docs.expo.dev/build-reference/app-versions/), [Android ZIP alignment](https://developer.android.com/tools/zipalign), [APK signatures](https://developer.android.com/tools/apksigner) and [16 KB page sizes](https://developer.android.com/guide/practices/page-sizes).
+
 ## Release preparation after v1.9.1
 
-Development on `testing` · December 30, 2026 · Compared with `177e52b` (Android code 16). The release version, signed APK and publishing branch are unchanged.
+Development on `testing` · December 30, 2026 · Compared with `177e52b` (Android code 16). This review preceded the v1.10.0 release changes.
 
 ### Changes and measurements
 
@@ -20,7 +34,7 @@ Development on `testing` · December 30, 2026 · Compared with `177e52b` (Androi
 - An isolated API 37 x86-64 debug build registered the widget provider and the four supported Open with MIME types. PNG was excluded. The embedded guide matched the source. Verified PDF-only scanning, linked import, Library search and tagging at 0% progress, TXT opening through Android and returning to Library. Both books and the tag survived a debug reinstall.
 - At 360 dp and 140% text, checked both Import menus, Book and File views, selection, search, clearing and duplicate detection. Changing density and font scale together caused an Expo Router activity remount warning. Navigation and saved data worked afterward. Recheck unsaved screen state during configuration changes on a physical device.
 - Patched the [ua-parser-js advisory](https://github.com/advisories/GHSA-xmcr-vgrj-vxj8) with 1.0.42. The final `npm audit --omit=dev` flagged seven package entries (three high, four moderate) through react-native-svg and Expo fingerprinting. npm proposed major downgrades to react-native-svg 9 or Expo 52. Track compatible fixes and review exposure before distribution. See the advisories for [domutils](https://github.com/advisories/GHSA-42h4-gpjh-8xhf), [css-what](https://github.com/advisories/GHSA-4x64-245j-54h4) and [minimatch](https://github.com/advisories/GHSA-c859-jr93-m5j4).
-- Still pending are the signed upgrade from v1.9.1 with R8 enabled, real launcher previews, physical-device checks and live account sync. Use the [packaging checklist](./building-and-packaging.md#during-development) when a release is requested.
+- The review left signed upgrade testing for the [v1.10.0 release checks](#v1100-release-checks). Check launcher previews, physical devices and live account sync separately.
 
 **References** · [React Native performance](https://reactnative.dev/docs/0.88/performance), [Expo bundle analysis](https://docs.expo.dev/guides/analyzing-bundles/), [SDK 58 SQLite](https://docs.expo.dev/versions/v58.0.0/sdk/sqlite/), [StatusBar](https://docs.expo.dev/versions/v58.0.0/sdk/status-bar/) and [Android keep rules](https://developer.android.com/topic/performance/app-optimization/add-keep-rules).
 

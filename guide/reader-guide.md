@@ -1,6 +1,6 @@
 # Sirum Reader Guide
 
-*Android v1.9.1*
+*Android v1.10.0*
 
 [First book](#open-your-first-book) · [Find text](#find-a-passage-and-return) · [Notes](#highlights-and-notes) · [Library](#importing-and-organizing-books) · [Reading style](#reading-display) · [Storage](#check-storage) · [Backups](#back-up-your-reading-data) · [Sync](#sync-with-google) · [Updates](#updating-on-android)
 
@@ -226,6 +226,10 @@ Open **Settings → Help** to replay the tour, search this guide or browse commo
 In the Reader Guide, scroll past the opening illustration and tap the up arrow at the bottom right to return to the top.
 
 ## Release history
+
+### Changes in v1.10.0
+
+Open books from Android Files, filter scans by format and search before adding files. In Library, hold a book and use **More** to mark it finished without moving your reading position. Swipe to preview categories or expand **Categories** in the side drawer. Adjust **Button size** in **Settings → Appearance → Layout**.
 
 ### Changes in v1.9.1
 

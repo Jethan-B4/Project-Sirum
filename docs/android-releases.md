@@ -6,6 +6,34 @@ Sirum distributes Android releases as signed APKs. Each release record includes 
 
 Distribute **one universal APK per version**. [Packaging and installation size](./building-and-packaging.md#universal-apk-and-installed-size)
 
+## v1.10.0 signed Android build
+
+**Version code 17** · Original package `com.jethan44.sirum` · [Release notes](./changelog-v1.10.0.md) · [Upgrade instructions](../guide/reader-guide.md#updating-on-android)
+
+Keep Sirum installed and choose **Update**. Export and verify a folder backup first and keep the original books separately. The permission list matches v1.9.1. Migration 007 adds optional completion labels and edit timestamps, separate from reading progress.
+
+The universal APK is **`releases/android/sirum-1.10.0.apk`**. It weighs **45,640,631 bytes**, up 94,376 bytes from v1.9.1. SHA-256 is `8d9168a5346c28e917d25b17e5a16c5001303ec9908fa3ef4639427dde4b18b9`.
+
+- Built locally on December 30, 2026 from `testing` at `36c8199` plus release changes. Expo 58.1.5, React Native 0.88.2, compile SDK 37, minimum API 24 and target API 36. Publication requires separate authorization.
+- R8 retained the WorkManager database class and four Expo haptics and SQLite enums. Resource shrinking and bundle compression are enabled. All four Android architectures contain the same 27 native libraries.
+- Reusing verified compressed entries and [Zopfli compression](https://developer.android.com/tools/zipalign) saved 1,719,612 compressed bytes across 94 entries before signing. All 1,097 application entries matched Gradle’s original content and compression methods after signing.
+- Verified the original certificate, v2 and v3 signatures, ZIP integrity, 16 KB ZIP and 64-bit ELF alignment, public sync configuration, guide, release notes, Open with, widget and background service declarations. The offline updater check offered the signed file to v1.9.1 and skipped it on v1.10.0.
+
+### Upgrade test from v1.9.1
+
+The signed update on a disposable Android API 37 x86-64 emulator preserved the application ID, first installation time and notification permission. The installed APK matched the signed SHA-256.
+
+| Same emulator and four linked books | APK download | App installation | Data excluding cache | Cache | Installed total |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| v1.9.1 | 45.55 MB | 80.3 MB | 1.1 MB | 4.5 MB | 85.9 MB |
+| v1.10.0 | 45.64 MB | 80.4 MB | 1.1 MB | 4.5 MB | 86.0 MB |
+
+**The 50 MB installation goal remains open.** Before Android compilation, the APK and extracted libraries alone total 71.64 MB on ARM64 and 73.29 MB on x86-64.
+
+The verified folder backup still had one file after the upgrade. Canceling export left it byte-for-byte unchanged. The next export kept the four linked EPUB, PDF, Markdown and TXT book records, 20% position in Part 2, bookmark, highlight, attached note, categories, memberships and preferences. Only the export time and two new null completion fields differed.
+
+Android **Open with** reopened the matching EPUB in Part 2 at the saved position. Tapping the highlighted passage displayed the saved note. Library still showed four books. Marking the EPUB finished kept its 20% progress and the tag survived a cold launch. **About** displayed the bundled v1.10.0 release notes. At 360 dp with 140% text, the format menu, scan results header, view switch and Add to library controls fit the screen.
+
 ## v1.9.1 signed Android build
 
 **Version code 16** · Original package `com.jethan44.sirum` · [Release notes](./changelog-v1.9.1.md) · [Upgrade instructions](../guide/reader-guide.md#updating-on-android)
@@ -380,14 +408,14 @@ Follow the [build and packaging guide](./building-and-packaging.md) for the Wind
 
 ## Publish through GitHub
 
-1. Push the reviewed release commit and its version tag (for example `v1.9.1`).
-2. Create a GitHub Release for that tag. Attach only the universal signed APK, use the versioned Markdown changelog as the description, and mark the stable release **Latest**. The update prompt and **About → App updates** display the same formatted notes. To publish v1.9.1 with an authenticated GitHub CLI, run
+1. Push the reviewed release commit and its version tag (for example `v1.10.0`).
+2. Create a GitHub Release for that tag. Attach only the universal signed APK, use the versioned Markdown changelog as the description, and mark the stable release **Latest**. The update prompt and **About → App updates** display the same formatted notes. To publish v1.10.0 with an authenticated GitHub CLI, run
 
    ```sh
-   gh release create v1.9.1 releases/android/sirum-1.9.1.apk --repo Jethan-B4/Project-Sirum --verify-tag --latest --notes-file docs/changelog-v1.9.1.md
+   gh release create v1.10.0 releases/android/sirum-1.10.0.apk --repo Jethan-B4/Project-Sirum --verify-tag --latest --notes-file docs/changelog-v1.10.0.md
    ```
 
    The updater matches the APK by filename and tagged download URL, and verifies its digest. Verify the sole APK’s name, size and SHA-256 against this record. [GitHub Releases API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)
-3. From v1.9.0, install the offered update. Check that Android updated the existing installation and reopen a book to verify its saved position and bookmark.
+3. From v1.9.1, install the offered update. Check that Android updated the existing installation and reopen a book to verify its saved position and bookmark.
 
 Checks run when the standalone Android app starts and when the user taps the settings button. Users can dismiss the prompt, continue reading offline, or retry an interrupted download. The updater only opens files matching the expected GitHub asset URL, size and SHA-256. Android verifies the package signature before replacing the installed app. To roll back a faulty release for devices that already installed it, publish a corrected build with higher version numbers.

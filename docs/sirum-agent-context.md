@@ -8,14 +8,14 @@
 
 | Area | Current reference |
 | --- | --- |
-| **Release** | [v1.9.1](./android-releases.md#v191-signed-android-build) · code 16 · original package `com.jethan44.sirum`. The v1.3.0 reader remains separate. |
+| **Release** | [v1.10.0](./android-releases.md#v1100-signed-android-build) · code 17 · original package `com.jethan44.sirum`. The v1.3.0 reader remains separate. |
 | **Repository** | [Project Sirum](https://github.com/Jethan-B4/Project-Sirum) · develop on `testing`, publish reviewed releases on `master` when requested. |
 | **Runtime** | Expo 58.1.5, React Native 0.88.2, Expo Router 58.1.2, NativeWind v4, SQLite, TypeScript and Node 24. EPUB parsing uses fflate, fast-xml-parser and htmlparser2. |
 | **Environment** | Windows and PowerShell. Find test books and references in `local/`. Use a short path for native builds. |
-| **User features** | [Reader Guide](../guide/reader-guide.md) · [Current changes](./development-progress.md#release-preparation-after-v191) · [Optional Google sync](./cloud-sync.md) |
+| **User features** | [Reader Guide](../guide/reader-guide.md) · [Current changes](./development-progress.md#v1100-release-checks) · [Optional Google sync](./cloud-sync.md) |
 | **Distribution** | The updater reads the latest stable GitHub release. [Publication instructions](./android-releases.md#publish-through-github) |
 
-**Development after v1.9.1** · [Library, file opening and widget changes](./development-progress.md#library-and-android-integration-after-v191) require a new Android development build. Keep the signed release unchanged. Migration 007 stores completion labels independently of reading positions. Search the web for supporting ideas and verify them against primary sources and a small device before refining features.
+**v1.10.0** · The signed Android build includes the [Library, file opening and widget changes](./development-progress.md#library-and-android-integration-after-v191). Migration 007 stores completion labels independently of reading positions. Search the web for supporting ideas and verify them against primary sources and a small device before refining features.
 
 ## 2. Owner's working rules (follow these)
 
@@ -102,14 +102,17 @@ Sirum includes persistent import history, storage measurements and local reading
 
 Follow the [build and packaging guide](./building-and-packaging.md) for EAS or local Windows packaging, signing and verification. Release APKs use `sirum-<version>.apk` regardless of the Android application ID.
 
-The owner requested a local signed **v1.9.1** build. Publish only on request, using the [versioned release notes](./changelog-v1.9.1.md). Keep public instructions in the [Reader Guide](../guide/reader-guide.md).
+The owner requested a local signed **v1.10.0** build. Publish only on request, using the [versioned release notes](./changelog-v1.10.0.md). Keep public instructions in the [Reader Guide](../guide/reader-guide.md).
 
 ## 9. Testing notes
+
+### v1.10.0 Android release
+
+The signed universal APK is `releases/android/sirum-1.10.0.apk` (code 17). The API 37 x86-64 upgrade preserved four linked books, reading data, notes and preferences. The download is 45.64 MB and the installation measured 80.4 MB. Check the [release record and digest](./android-releases.md#v1100-signed-android-build) and [verification notes](./development-progress.md#v1100-release-checks). The Windows build log is `C:/sr1100/build-1.10.0.log`. Keep the local release and signing credentials separate from development. Rerun `node scripts/check-android-update.mjs 1.9.1` with both APKs present before publication.
 
 ### Release preparation after v1.9.1
 
 Use the [December 30 checks](./development-progress.md#release-preparation-after-v191) and [packaging checklist](./building-and-packaging.md#during-development). The disposable x86-64 debug workspace was `C:/sr191review`. Refresh from the current source before reuse. The latest JavaScript ran from the main checkout via Metro. If Metro returns 403 for the emulator host alias, use `adb reverse tcp:8081 tcp:8081` on the target emulator and set the debug server to `127.0.0.1:8081`. Keep the live release workspace separate.
-
 
 ### v1.9.1 Android release
 
