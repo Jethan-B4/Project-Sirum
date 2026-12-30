@@ -1,4 +1,4 @@
-import { SearchHeader } from '@/components/ui/SearchTransition';
+import { SearchField, SearchHeader } from '@/components/ui/SearchTransition';
 import { summarizeImport } from './importSummary';
 import { reviewFilter, selectMatches } from './reviewSearch';
 import { access } from './bookAccess';
@@ -17,15 +17,15 @@ import {
   ActivityIndicator,
   BackHandler,
   FlatList,
+  KeyboardAvoidingView,
   Platform,
   Share,
-  Text, TextInput,
+  Text,
   View,
 } from 'react-native';
 import { useFocusEffect, useIsFocused, useRouter } from 'expo-router';
 import { ImportEntryDetails, ViewChoice, type EntryView } from './EntryView';
 import { SelectionButton, SelectionTools, type SelectionAction } from './SelectionTools';
-import { Icon } from '@/components/ui/icon';
 import { RippleButton } from '@/components/ui/RippleButton';
 import { contrastText } from '@/lib/color';
 import { useAppTheme } from '@/theme/ThemeProvider';
@@ -34,7 +34,7 @@ import { SCAN_URI_KEY } from '../backup/files';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { AppBar, Screen, useChrome } from '@/components/chrome/app-bar';
-import { ButtonRow, Section, SegmentedControl, PrimaryButton } from '@/components/ui/controls';
+import { ButtonRow, Checkmark, Section, SegmentedControl, PrimaryButton } from '@/components/ui/controls';
 import { useScrollIndicator, useSettings } from '@/features/settings/SettingsProvider';
 import type { ImportResult, PickedFile } from './importer';
 import { documentFormats, SettingKeys, type DocumentFormat, type ImportMethod } from '@/lib/settingsKeys';
@@ -88,24 +88,28 @@ async function scanTree(
   visited: Set<string>,
   errors: string[],
   formats: readonly DocumentFormat[],
+  canceled: () => boolean,
+  out: ScanFile[] = [],
 ): Promise<ScanFile[]> {
-  if (depth > MAX_DEPTH || visited.has(uri)) return [];
+  if (canceled() || depth > MAX_DEPTH || visited.has(uri)) return out;
   visited.add(uri);
   let entries: (Directory | File)[];
   try {
     entries = new Directory(uri).list();
   } catch {
     errors.push('Could not read a folder (' + nameFromUri(uri) + ')');
-    return [];
+    return out;
   }
-  const out: ScanFile[] = [];
-  for (const entry of entries) {
+  for (const [index, entry] of entries.entries()) {
+    // Provider metadata calls are synchronous. Give Back and navigation a turn.
+    if (index && index % 64 === 0) await new Promise<void>(resolve => setTimeout(resolve, 0));
+    if (canceled()) break;
     if (entry instanceof Directory) {
-      const nested = await scanTree(entry.uri, depth + 1, visited, errors, formats);
-      for (const file of nested) out.push(file);
+      await scanTree(entry.uri, depth + 1, visited, errors, formats, canceled, out);
     } else {
       const name = nameFromUri(entry.uri);
-      const file = bookFile(name, entry.type);
+      const byName = bookFile(name);
+      const file = byName.ext ? byName : bookFile(name, entry.type);
       if (file.ext && formats.includes(file.ext)) out.push({ name: file.name, originalName: name === file.name ? name : null,
         path: entry.uri, ext: file.ext, size: entry.size, selected: true });
     }
@@ -228,7 +232,12 @@ export default function ImportScreen() {
       const errors: string[] = [];
       await requestNotices();
       notify('import', 'Scanning folder', 'Looking for books…', -1);
-      const files = await scanTree(folder, 0, new Set(), errors, scanFormats).then(found => {
+      const canceled = () => ticket !== reviewGeneration.current;
+      const files = await scanTree(folder, 0, new Set(), errors, scanFormats, canceled).then(found => {
+        if (canceled()) {
+          notify('import', '', '');
+          return found;
+        }
         notify('import', 'Scan finished', found.length + ' files found. Review them in Import.');
         return found;
       }, error => {
@@ -359,7 +368,8 @@ export default function ImportScreen() {
   const reviewing = scan != null;
   const searching = filter !== null;
   if (!reviewing && searching) setFilter(null);
-  const accepts = React.useMemo(() => reviewFilter(filter ?? ''), [filter]);
+  const [searchText] = useState(() => new WeakMap<ScanFile, string>());
+  const accepts = React.useMemo(() => reviewFilter(filter ?? '', searchText), [filter, searchText]);
   const matches = React.useMemo(() => accepts ? scan?.files.filter(accepts) ?? [] : scan?.files ?? [], [accepts, scan]);
   useFocusEffect(useCallback(() => {
     if (!reviewing) return;
@@ -371,7 +381,9 @@ export default function ImportScreen() {
     return () => back.remove();
   }, [reviewing, searching]));
   const selected = React.useMemo(() => scan?.files.filter(file => file.selected) ?? [], [scan]);
-  const hiddenCount = accepts ? selected.length - matches.filter(file => file.selected).length : 0;
+  const hiddenCount = React.useMemo(() => accepts
+    ? selected.length - matches.reduce((count, file) => count + Number(file.selected), 0)
+    : 0, [accepts, matches, selected.length]);
   const addButton = <PrimaryButton label="Add to library" disabled={busy || !selected.length}
     onPress={() => perform('Importing books…', () => importFiles(selected.map(file =>
       ({ uri: file.path, name: file.name, size: file.size, originalName: file.originalName }))))} />;
@@ -384,6 +396,7 @@ export default function ImportScreen() {
   }
 
   return (
+    <KeyboardAvoidingView enabled={searching} behavior="padding" style={{ flex: 1 }}>
     <Screen>
       <AppBar title="Import" leading={navMode === 'side' ? 'menu' : 'none'}
         customAction={reviewing && !busy ? <SelectionTools onChange={changeSelection}
@@ -431,12 +444,9 @@ export default function ImportScreen() {
                 {t(effectiveTab === 'scan' ? 'Scanned books' : 'Chosen files')} ({scan.files.length})
               </Text>
             </ViewChoice>}>
-              <View className="flex-row items-center justify-between gap-3 mb-1">
+              <View className="flex-row items-center gap-1 mb-1">
                 <SelectionButton icon="arrow-back" label="Back" onPress={() => setFilter(null)} />
-                <TextInput autoFocus autoCorrect={false} value={filter ?? ''} onChangeText={setFilter} returnKeyType="search"
-                  placeholder={t('Search files')} accessibilityLabel={t('Search files')}
-                  className="flex-1 min-h-11 rounded-full border border-line bg-surface text-tx font-ui text-base px-4 py-2" />
-                {!!filter && <SelectionButton icon="close" label="Clear search" onPress={() => setFilter('')} />}
+                <SearchField value={filter ?? ''} onChangeText={setFilter} placeholder="Search files" />
               </View>
             </SearchHeader>
             {searching ? <View className="mb-2">
@@ -467,18 +477,14 @@ export default function ImportScreen() {
                   accessibilityLabel={item.name}
                   accessibilityState={{ checked: item.selected, disabled: busy }}
                   disabled={busy}
-                  className="flex-row items-center gap-3 px-4 py-3 border-b border-line"
+                  checkboxInset={8} className="flex-row items-center gap-1 pl-[8px] pr-4 py-3 border-b border-line"
                   onPress={() => toggleCandidate(item.reviewId)}
                   accessibilityHint={moveBy ? 'Hold and drag to reorder' : undefined}
                   accessibilityActions={moveBy ? [{ name: 'decrement', label: 'Move earlier' }, { name: 'increment', label: 'Move later' }] : undefined}
                   onAccessibilityAction={event => moveBy?.(event.nativeEvent.actionName === 'increment' ? 1 : -1)}
                   style={item.selected ? { backgroundColor: accent.hex + '18' } : undefined}
                 >
-                  <Icon
-                    name={item.selected ? 'checkbox' : 'square-outline'}
-                    tone={item.selected ? 'accent' : 'muted'}
-                    size={22}
-                  />
+                  <Checkmark checked={item.selected} />
                   <ImportEntryDetails busy={busy || !focused} view={searching ? 'file' : entryView} name={item.name} path={item.path} size={item.size} format={item.ext} />
                 </RippleButton>
               )}
@@ -567,5 +573,6 @@ export default function ImportScreen() {
         )}
       </View>
     </Screen>
+    </KeyboardAvoidingView>
   );
 }

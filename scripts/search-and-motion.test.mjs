@@ -28,6 +28,15 @@ test('chapter scope preserves original indices, avoids unrelated reads and isola
   assert.deepEqual(reads, [1, 0, 2]);
 });
 
+test('repeated file searches decode each unchanged row once and refresh replaced rows', () => {
+  let reads = 0;
+  const cache = new WeakMap();
+  const row = { name: 'title', ext: 'txt', get path() { reads++; return 'My%20Library'; } };
+  for (const query of ['my', 'my lib', 'my library txt']) assert.ok(reviewFilter(query, cache)(row));
+  assert.equal(reads, 1);
+  assert.equal(reviewFilter('library', cache)({ ...row, path: 'Other' }), false);
+});
+
 test('file review matches paths, names and formats, preserving unrelated checks and sort order', () => {
   const files = [
     { name: 'North_Star.EPUB', path: '/Other/%a', ext: 'epub', selected: true },

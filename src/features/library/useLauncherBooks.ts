@@ -25,8 +25,12 @@ export function useLauncherBooks() {
     let generation = 0;
     async function refresh() {
       const ticket = ++generation;
-      const rows = enabled ? await documents.listOrderRows({ orderMode, sort, sortDirection }) : [];
+      const rows = enabled ? await documents.listLauncherRows({ orderMode, sort, sortDirection }, placements.length > 0) : [];
       if (ticket !== generation) return;
+      if (!placements.length || !rows.length) {
+        await launcher?.publishLibrary?.(JSON.stringify(rows.map(launcherBook)));
+        return;
+      }
       const byId = new Map(rows.map(row => [row.id, row]));
       const books = applyLibraryPlacements([...byId.keys()], placements).slice(0, 3)
         .map(id => launcherBook(byId.get(id)!));

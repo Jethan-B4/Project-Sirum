@@ -2,6 +2,56 @@
 
 *Last updated December 30, 2026* · [Development plan](./offline-reader-dev-plan.md) · [Reader Guide](../guide/reader-guide.md)
 
+## Release preparation after v1.9.1
+
+Development on `testing` · December 30, 2026 · Compared with `177e52b` (Android code 16). The release version, signed APK and publishing branch are unchanged.
+
+### Changes and measurements
+
+- Library keeps category counts, memberships and order for the current focus and sort. Edits, refocusing and sort changes refresh the data. An initial load followed by two searches now calls the repositories five times instead of eleven. A filtered first load fetches only IDs for the full order.
+- Settings reuse unchanged parsed preferences across writes and reloads. Changing category keeps filter and placement references stable. The widget reads six fields and normally requests only three rows. Manual placements still consider books outside the first three.
+- Import reuses normalized search paths while each file entry is alive. A local Node 24 comparison of eight incremental searches over 10,000 generated rows returned the same counts. Median time over seven runs fell from 214.7 ms to 46.9 ms. This measures the filter alone. Folder scans also avoid copying nested results, check cancellation and yield during large directory loops.
+- Aligned SDK 58 dependencies with Expo 58.1.5, React Native 0.88.2 and Router 58.1.2. Registered the status bar plugin and included Expo types for a clean checkout. Both postinstall patches applied. Android logged warnings about Expo enums under R8, so the build configuration keeps the four named haptics and SQLite enums. Verified the generated rules and the existing WorkManager rule.
+- The Android Hermes export grew from 7,347,345 bytes at the start of this review to 7,391,196 bytes with the updated SDK and changes (+0.60%). Both exports include 44 assets. Measure download and installed sizes again on the signed APK.
+
+### Verification and remaining checks
+
+- Expo dependency check, Expo Doctor (20/20), lint, TypeScript, 171 Node tests, seven migrations and whitespace checks passed. The seeded schema 6 → 7 test preserves the linked URI, reading offsets, note, bookmark, hidden history, category membership and navigation choice.
+- An isolated API 37 x86-64 debug build registered the widget provider and the four supported Open with MIME types. PNG was excluded. The embedded guide matched the source. Verified PDF-only scanning, linked import, Library search and tagging at 0% progress, TXT opening through Android and returning to Library. Both books and the tag survived a debug reinstall.
+- At 360 dp and 140% text, checked both Import menus, Book and File views, selection, search, clearing and duplicate detection. Changing density and font scale together caused an Expo Router activity remount warning. Navigation and saved data worked afterward. Recheck unsaved screen state during configuration changes on a physical device.
+- Patched the [ua-parser-js advisory](https://github.com/advisories/GHSA-xmcr-vgrj-vxj8) with 1.0.42. The final `npm audit --omit=dev` flagged seven package entries (three high, four moderate) through react-native-svg and Expo fingerprinting. npm proposed major downgrades to react-native-svg 9 or Expo 52. Track compatible fixes and review exposure before distribution. See the advisories for [domutils](https://github.com/advisories/GHSA-42h4-gpjh-8xhf), [css-what](https://github.com/advisories/GHSA-4x64-245j-54h4) and [minimatch](https://github.com/advisories/GHSA-c859-jr93-m5j4).
+- Still pending are the signed upgrade from v1.9.1 with R8 enabled, real launcher previews, physical-device checks and live account sync. Use the [packaging checklist](./building-and-packaging.md#during-development) when a release is requested.
+
+**References** · [React Native performance](https://reactnative.dev/docs/0.88/performance), [Expo bundle analysis](https://docs.expo.dev/guides/analyzing-bundles/), [SDK 58 SQLite](https://docs.expo.dev/versions/v58.0.0/sdk/sqlite/), [StatusBar](https://docs.expo.dev/versions/v58.0.0/sdk/status-bar/) and [Android keep rules](https://developer.android.com/topic/performance/app-optimization/add-keep-rules).
+
+## Compact actions and hold labels after v1.9.1
+
+Development on `testing` · December 30, 2026
+
+- Hold labels use the measured button and label bounds. A 3 dp gap separates the label from the control. Short labels stay near corner buttons, longer translations wrap within the safe area and the Import More menu hosts its own overlay. Releasing the button cancels pending measurements.
+- The Book / File switch in Import and category editing matches the visible height of Add to library at each button size. Compact uses 36 dp and retains a 48 dp touch target per option. The moving highlight and selected files survive view changes.
+- A circular arrow resets filters, book styling or manual order. A trash icon clears recent searches or temporary files. Hold for the full action name. Confirmations retain explicit labels. Constrained menus use icons at all widths. Adaptive headings switch to icons below 600 dp of effective width, accounting for enlarged text.
+- Reused the current icon font, motion settings and shared buttons. Continue optimizing each integration for the next release and run the [packaging checks](./building-and-packaging.md) before shipping.
+
+**Checks** · Expo lint, TypeScript, 165 Node tests, seven migrations, the Expo guide configuration and whitespace checks passed. On the Android API 37 emulator, holding More and Clear filters displayed nearby labels. Holding kept EPUB checked, tapping reset unchecked it and disabled the button. Switching to File View preserved the selected PDF. At 360 dp and 140% text the switch and Add to library matched in height. Holding File View left Book View selected. In the reading style menu, holding the circular arrow showed Reset Book Styling and tapping it opened the confirmation. Physical devices, iOS and long translations remain unverified.
+
+**References** · [Android tooltips](https://developer.android.com/develop/ui/compose/components/tooltip), [Android window sizes](https://developer.android.com/develop/ui/views/layout/use-window-size-classes), [Carbon icon buttons](https://www.carbondesignsystem.com/building-blocks/core/components/button/guidelines) and [React Native layout measurements](https://reactnative.dev/docs/0.88/the-new-architecture/layout-measurements).
+
+## Search, filters and import controls after v1.9.1
+
+Development on `testing` · December 30, 2026
+
+- The seven search fields share the My Books appearance, with a magnifier and a clear action inside the field. Back or Close exits search. Clear filters sits beside the relevant heading in Library, Import and reader search. Clear history appears beside recent searches. Manual placement and book styling resets follow the controls they affect.
+- App bar actions sit together without extra space between tap targets. Import and category editing share a Book / File switch based on `local/reference_toggle.png`. The highlight stretches as it travels between icons and snaps into place with motion off. More menus size to their contents, respect safe areas and scroll when necessary.
+- Filter checkboxes use one column. Pressing a label triggers feedback over its box. The whole row remains tappable. History, Settings and the removal sheet share explicit switch colors, including an off track on Pure Black.
+- Reused existing controls and native-driven animation. No new packages, schema changes, native changes or release version changes. Refresh the embedded guide in the next requested build.
+
+**Android checks** · The API 37 debug emulator showed a confined checkbox ripple during a held label press. Selecting EPUB and PDF enabled Clear filters, which unchecked all four formats. Switching views kept the checked PDF selected. At 360 dp with 140% text, both Import menus fit, the keyboard left the count and Add to library visible and clearing the Library sheet removed both EPUB and Unread. History showed the full switch in both states on Pure Black. Reader search retained the phrase and results when clearing Match case and Whole words. The circled × then cleared the phrase and returned focus to the field.
+
+**Verification** · Expo lint, TypeScript, 164 Node tests, all seven migrations and the whitespace check passed. The guide matched the Expo config. Physical devices, iOS, landscape, reduced motion and long translations still need visual checks. Changing emulator density and text scale together relaunched the Android activity and returned to Library. Repeat configuration changes on a physical device before release.
+
+**Design references** · [Apple search fields](https://developer.apple.com/design/human-interface-guidelines/search-fields), [Visa filter actions](https://design.visa.com/patterns/filters/), [GOV.UK checkbox labels](https://design-system.service.gov.uk/components/checkboxes/), [Android segmented buttons](https://developer.android.com/develop/ui/compose/components/segmented-button), [Android touch targets](https://developer.android.com/guide/topics/ui/accessibility/apps) and [React Native switch colors](https://reactnative.dev/docs/0.88/switch).
+
 ## Filters, confirmations and import review after v1.9.1
 
 Development on `testing` · December 29–30, 2026

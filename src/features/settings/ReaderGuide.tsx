@@ -1,9 +1,9 @@
-import { SearchHeader } from '@/components/ui/SearchTransition';
+import { SearchField, SearchHeader } from '@/components/ui/SearchTransition';
 import { SirumIllustration, SirumWordmark } from '@/components/ui/sirum-art';
 import Constants from 'expo-constants';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { BackHandler, FlatList, Keyboard, Text, TextInput, View } from 'react-native';
+import { BackHandler, FlatList, Keyboard, Text, View } from 'react-native';
 import { AppBar, Screen } from '@/components/chrome/app-bar';
 import { Icon, IconButton } from '@/components/ui/icon';
 import { useMotion } from '@/components/ui/useMotion';
@@ -49,12 +49,9 @@ export default function ReaderGuide() {
     <SearchHeader open={searching} toolbar={<AppBar title="Reader Guide" leading="back"
       actions={[{ icon: 'search', label: 'Search Reader Guide', onPress: () => setSearching(true) }]} />}>
       <View className="flex-row items-center gap-1 px-2 py-2">
-      <IconButton icon="arrow-back" label="Back" onPress={() => setSearching(false)} />
-      <TextInput autoFocus autoCorrect={false} selectTextOnFocus value={query ?? ''} onChangeText={setQuery}
-        placeholder={t('Search Reader Guide')} accessibilityLabel={t('Search Reader Guide')} returnKeyType="search"
-        className="flex-1 min-h-11 rounded-full border border-line bg-surface text-tx font-ui text-base px-4 py-2" />
-      {!!query && <IconButton icon="close" label="Clear search" onPress={() => setQuery('')} />}
-    </View>
+        <IconButton icon="arrow-back" label="Back" onPress={() => setSearching(false)} />
+        <SearchField selectTextOnFocus value={query} onChangeText={setQuery} placeholder="Search Reader Guide" />
+      </View>
     </SearchHeader>
     <View className="flex-1">
       <View className="flex-1" pointerEvents={showingResults ? 'none' : 'auto'} accessibilityElementsHidden={showingResults}

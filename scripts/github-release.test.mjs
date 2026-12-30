@@ -50,6 +50,15 @@ test('release optimization preserves the Room constructor used at WorkManager st
     /-keep class androidx\.work\.impl\.WorkDatabase_Impl\s*\{\s*public <init>\(\);\s*\}/);
 });
 
+test('release shrinking preserves Expo enum values used across the native bridge', () => {
+  const properties = config.expo.plugins.find(plugin => plugin[0] === 'expo-build-properties');
+  const rules = properties[1].android.extraProguardRules.split('\n');
+  for (const name of ['haptics.arguments.NotificationType', 'haptics.arguments.ImpactStyle',
+    'haptics.arguments.HapticType', 'sqlite.SQLAction']) {
+    assert.ok(rules.includes(`-keep enum expo.modules.${name} { *; }`), name);
+  }
+});
+
 test('compares stable native versions numerically and skips drafts and prereleases', () => {
   assert.deepEqual(availableApk(release, '1.9.20'), { version: '1.10.0', url, size: 5000, digest });
   for (const installed of ['1.10.0', '1.10.1', '2.0.0']) assert.equal(availableApk(release, installed), null);

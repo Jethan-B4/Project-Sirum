@@ -1,5 +1,9 @@
+import { useAppTheme } from '@/theme/ThemeProvider';
+import { useTranslate } from '@/features/settings/useTranslate';
+import { useButtonSize } from './useButtonSize';
+import { Icon, IconButton } from './icon';
 import React, { useContext, useLayoutEffect, useState } from 'react';
-import { Animated, Easing, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Animated, Easing, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
 import { ModalProgress, RetainedContent } from './MotionModal';
 import { useMotion } from './useMotion';
 
@@ -20,12 +24,29 @@ function searchStyles(progress: Animated.Value | null, inset: number) {
   };
 }
 
-export function SearchField({ children }: { children: React.ReactNode }) {
-  const styles = searchStyles(useContext(ModalProgress), 46);
-  return <View className="flex-1">
-    <Animated.View pointerEvents="none" className="absolute inset-0 rounded-full bg-surface-2 border border-line"
-      style={[{ transformOrigin: 'right center' }, styles.surface]} />
-    <Animated.View style={styles.input}>{children}</Animated.View>
+/** My Books search surface. Clear edits the query and leaves the search open. */
+export function SearchField({ value, onChangeText, placeholder, accessibilityLabel = placeholder, autoFocus = true, ...input }: {
+  value: string; onChangeText(text: string): void; placeholder: string; accessibilityLabel?: string;
+} & Pick<React.ComponentProps<typeof TextInput>, 'autoFocus' | 'onFocus' | 'onSubmitEditing' | 'selectTextOnFocus'>) {
+  const t = useTranslate();
+  const { target } = useButtonSize();
+  const ref = React.useRef<React.ComponentRef<typeof TextInput>>(null);
+  const { colors, isPureBlack, appFont } = useAppTheme();
+  const motion = searchStyles(useContext(ModalProgress), 46);
+  return <View className="grow shrink">
+    <Animated.View pointerEvents="none" className="absolute inset-0 rounded-full"
+      style={[{ transformOrigin: 'right center', backgroundColor: colors.sf2,
+        borderWidth: isPureBlack ? 1 : 0, borderColor: colors.ln }, motion.surface]} />
+    <Animated.View className="flex-row items-center pl-3.5 pr-1" style={[{ minHeight: target }, motion.input]}>
+      <Icon name="search" size={18} tone="muted" />
+      <TextInput ref={ref} autoFocus={autoFocus} autoCorrect={false} autoCapitalize="none"
+        returnKeyType="search" value={value} onChangeText={onChangeText}
+        placeholder={t(placeholder)} accessibilityLabel={t(accessibilityLabel)} placeholderTextColor={colors.mu}
+        style={{ flex: 1, fontFamily: appFont, fontSize: 15, color: colors.tx, paddingHorizontal: 8, paddingVertical: 6 }}
+        {...input} />
+      {!!value && <IconButton icon="close-circle" label="Clear search" tone="muted" size={19}
+        onPress={() => { onChangeText(''); ref.current?.focus(); }} />}
+    </Animated.View>
   </View>;
 }
 

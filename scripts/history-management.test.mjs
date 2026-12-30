@@ -41,6 +41,65 @@ test.before(async () => {
 });
 test.after(() => { hook.deregister(); sqlite.close(); });
 
+test('v1.9.1 data survives the completion-tag upgrade without changing history or offsets', async () => {
+  const { migrations } = await import('../src/db/migrations/index.ts');
+  const old = new DatabaseSync(':memory:');
+  try {
+    old.exec('PRAGMA foreign_keys = ON');
+    for (const migration of migrations.filter(m => m.version <= 6)) old.exec(migration.sql);
+    old.exec(`
+      PRAGMA user_version = 6;
+      INSERT INTO documents(id,title,content_hash,local_uri,created_at,updated_at,history_hidden_at)
+        VALUES ('book','Before upgrade','hash','content://books/file','2026','2026','2026');
+      INSERT INTO reading_progress(document_id,char_offset,percent,last_read_at,created_at,updated_at)
+        VALUES ('book',412,0.5,'2026','2026','2026');
+      INSERT INTO highlights(id,document_id,start_offset,end_offset,note,created_at,updated_at)
+        VALUES ('note','book',410,415,'Keep this note','2026','2026');
+      INSERT INTO bookmarks(id,document_id,char_offset,created_at,updated_at)
+        VALUES ('mark','book',401,'2026','2026');
+      INSERT INTO library_categories VALUES ('group','Research',0);
+      INSERT INTO category_books VALUES ('group','book');
+      INSERT INTO settings(key,value,updated_at) VALUES ('device.navMode','"side"','2026');
+    `);
+    const read = () => old.prepare(`
+      SELECT d.local_uri, d.history_hidden_at, p.char_offset, p.percent, h.note,
+             b.char_offset AS bookmark, c.category_id, s.value
+        FROM documents d JOIN reading_progress p ON p.document_id=d.id
+        JOIN highlights h ON h.document_id=d.id JOIN bookmarks b ON b.document_id=d.id
+        JOIN category_books c ON c.document_id=d.id JOIN settings s ON s.key='device.navMode'
+    `).get();
+    const before = read();
+    assert.equal(before.char_offset, 412);
+    for (const { version, sql } of migrations.filter(m => m.version > 6)) {
+      old.exec(`BEGIN; ${sql} PRAGMA user_version = ${version}; COMMIT;`);
+    }
+    assert.deepEqual(read(), before);
+    assert.equal(old.prepare('SELECT completion_tag FROM documents').get().completion_tag, null);
+    assert.throws(() => old.exec("UPDATE documents SET completion_tag='other'"), /CHECK/);
+    assert.deepEqual(old.prepare('PRAGMA foreign_key_check').all(), []);
+    assert.equal(old.prepare('PRAGMA integrity_check').get().integrity_check, 'ok');
+  } finally { old.close(); }
+});
+
+test('launcher limits unpinned results and keeps distant placement candidates available', async () => {
+  const { documents } = await import('../src/db/repositories/documents.ts');
+  const { applyLibraryPlacements } = await import('../src/features/library/manualOrder.ts');
+  sqlite.exec('SAVEPOINT launcher');
+  try {
+    for (const id of ['z1','z2','z3','z4','z5']) {
+      sqlite.prepare('INSERT INTO documents(id,title,content_hash,created_at,updated_at) VALUES (?,?,?,?,?)')
+        .run(id,id,id,'2026','2026');
+    }
+    sqlite.exec("UPDATE documents SET deleted_at='2026' WHERE id='z2'");
+    const sort = { orderMode: 'fixed', sort: 'title', sortDirection: 'asc' };
+    const ids = rows => rows.map(row => row.id);
+    assert.deepEqual(ids(await documents.listLauncherRows(sort, false)), ['z1','z3','z4']);
+    const all = await documents.listLauncherRows(sort, true);
+    assert.deepEqual(ids(await documents.listOrderIds(sort)), ids(all));
+    assert.deepEqual(applyLibraryPlacements(ids(all), [{ id: 'z5', slot: 0 }]).slice(0, 3), ['z5','z1','z3']);
+  } finally { sqlite.exec('ROLLBACK TO launcher; RELEASE launcher'); }
+});
+
 test('category removal, history hiding and reading-data erasure preserve their distinct scopes', async () => {
   const { documents, isFinished } = await import('../src/db/repositories/documents.ts');
   const { progress } = await import('../src/db/repositories/progress.ts');

@@ -1,8 +1,8 @@
-import { SearchHeader } from '@/components/ui/SearchTransition';
+import { SearchField, SearchHeader } from '@/components/ui/SearchTransition';
 import { ClearPlacements } from '@/features/library/LibraryActions';
 import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useReducedMotion } from 'react-native-reanimated';
-import { categoryPages } from './categoryPages';
+import { categoryPages, createLibraryBrowse } from './categoryPages';
 import { useCategoryTurn } from './useCategoryTurn';
 import { MotionModal } from '@/components/ui/MotionModal';
 import { useTranslate } from '@/features/settings/useTranslate';
@@ -13,7 +13,7 @@ import { useWelcomeTour } from '@/features/settings/WelcomeTour';
 import { ContentTransition } from '@/components/ui/ContentTransition';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useDeferredValue, useMemo, useRef, useState } from 'react';
-import { Animated, BackHandler, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { Animated, BackHandler, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppBar, MenuButton, Screen, useChrome } from '@/components/chrome/app-bar';
@@ -23,10 +23,10 @@ import { BookSelection, useBookSelection } from './BookSelection';
 import { BookListPlaceholder } from './BookListPlaceholder';
 import { Icon, IconButton } from '@/components/ui/icon';
 import { RippleButton } from '@/components/ui/RippleButton';
-import { CheckboxRow, PrimaryButton, SectionDivider, SectionLabel, SegmentedControl, ToggleRow } from '@/components/ui/controls';
+import { ActionHeading, CheckboxRow, SectionDivider, SectionLabel, SegmentedControl, ToggleRow } from '@/components/ui/controls';
 import { BottomSheet } from '@/components/ui/sheet';
 import { categories, type LibraryCategory } from '@/db/repositories/categories';
-import { documents, type LibraryDocument, type LibrarySortEntry } from '@/db/repositories/documents';
+import { documents, type LibraryDocument } from '@/db/repositories/documents';
 import { useScrollIndicator, useSettings } from '@/features/settings/SettingsProvider';
 import { type AppTheme, useAppTheme } from '@/theme/ThemeProvider';
 import { contrastText } from '@/lib/color';
@@ -69,21 +69,20 @@ export default function LibraryScreen() {
   const hasOrder = has(SettingKeys.libraryOrderMode);
   const sort = get(SettingKeys.librarySort);
   const sortDirection = get(SettingKeys.librarySortDirection);
-  const filterKey = JSON.stringify(get(SettingKeys.libraryFilters));
-  const filters = useMemo<LibraryFilters>(() => JSON.parse(filterKey), [filterKey]);
+  const filters = get(SettingKeys.libraryFilters);
   const onboardingSeen = get(SettingKeys.deviceOnboardingSeen);
 
   const tab = get(SettingKeys.activeCategory);
   const [categoryTabs, setCategoryTabs] = useState<LibraryCategory[]>([]);
   const [search, setSearch] = useState('');
   const searchTerm = useDeferredValue(search.trim());
-  const queryKey = useMemo(() => JSON.stringify([searchTerm, filterKey, orderMode, sort, sortDirection]),
-    [searchTerm, filterKey, orderMode, sort, sortDirection]);
+  const queryKey = useMemo(() => JSON.stringify([searchTerm, filters, orderMode, sort, sortDirection]),
+    [searchTerm, filters, orderMode, sort, sortDirection]);
   const [findOpen, setFindOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [memberships, setMemberships] = useState<Awaited<ReturnType<typeof categories.memberships>>>([]);
   const [books, setBooks] = useState<LibraryDocument[]>([]);
-  const [baseRows, setBaseRows] = useState<LibrarySortEntry[]>([]);
+  const [baseRows, setBaseRows] = useState<{ id: string }[]>([]);
   const [loadedQuery, setLoadedQuery] = useState('');
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const bulk = useBookSelection();
@@ -112,49 +111,43 @@ export default function LibraryScreen() {
   }, [selecting, findOpen]));
   useFocusEffect(useCallback(() => () => setSheetOpen(false), []));
 
+  const browse = useMemo(() => createLibraryBrowse(documents, categories, { orderMode, sort, sortDirection }),
+    [orderMode, sort, sortDirection]);
+  useFocusEffect(useCallback(() => browse.reset, [browse]));
   const load = useCallback(async (active: () => boolean) => {
-    const filtered = !!(searchTerm || filters.formats?.length || filters.status?.length);
-    const sorting = { orderMode, sort, sortDirection };
-    const [list, groups, links, allRows] = await Promise.all([
-      documents.list({
-        search: searchTerm || undefined,
-        ...sorting,
-        formats: filters.formats,
-        status: filters.status,
-      }),
-      categories.list(),
-      categories.memberships(),
-      filtered ? documents.listOrderRows(sorting) : null,
-    ]);
+    const { rows, tabs: groups, memberships: links, order } = await browse.read({
+      search: searchTerm || undefined, formats: filters.formats, status: filters.status,
+    });
     if (!active()) return;
     setCategoryTabs(groups);
     setMemberships(links);
     setLoadedQuery(queryKey);
-    setBooks(list);
-    setBaseRows(allRows ?? list);
+    setBooks(rows);
+    setBaseRows(order);
     setLoadState('ready');
 
     // Ask-once library order prompt (plan 5.9): two or more books, no stored choice.
     if (groups[0].total >= 2 && !hasOrder && !orderPromptDismissed && onboardingSeen) {
       setOrderPrompt(true);
     }
-  }, [queryKey, searchTerm, orderMode, sort, sortDirection, filters, hasOrder, orderPromptDismissed, onboardingSeen]);
+  }, [queryKey, searchTerm, browse, filters, hasOrder, orderPromptDismissed, onboardingSeen]);
 
   useFocusEffect(
     useCallback(() => {
       let version = 0;
-      reload.current = () => {
+      const requestBooks = () => {
         const request = ++version;
         load(() => version === request).catch(e => {
           logger.error('Library load failed', e);
           if (version === request) setLoadState('failed');
         });
       };
-      reload.current();
+      reload.current = () => { browse.reset(); requestBooks(); };
+      requestBooks();
       // Keep the current list visible during a reader push or pop. A different
       // query still shows its placeholder until its own results arrive.
       return () => { version++; reload.current = null; };
-    }, [load])
+    }, [browse, load])
   );
 
   const openBook = useCallback(
@@ -215,23 +208,7 @@ export default function LibraryScreen() {
   }>
     <View style={styles.searchHeader}>
       {navMode === 'side' && <MenuButton />}
-      <View style={styles.searchInputWrapper}>
-        <Icon name="search" size={18} tone="muted" />
-        <TextInput
-          autoFocus
-          value={search}
-          onChangeText={setSearch}
-          placeholder={t('Search titles or authors…')}
-          placeholderTextColor={colors.mu}
-          style={styles.searchInput}
-        />
-        {search.length > 0 && (
-          <RippleButton circle accessibilityRole="button" accessibilityLabel={t('Clear search')}
-            onPress={() => setSearch('')} hitSlop={8} className="h-9 w-9 items-center justify-center">
-            <Icon name="close-circle" size={18} tone="muted" />
-          </RippleButton>
-        )}
-      </View>
+      <SearchField value={search} onChangeText={setSearch} placeholder="Search titles or authors…" />
       <IconButton
         icon="close"
         label="Close search"
@@ -466,8 +443,8 @@ function FilterSheet({
   sort: 'title' | 'author' | 'added' | 'lastRead' | 'progress';
   sortDirection: 'asc' | 'desc';
 }) {
-  const styles = useLibraryStyles();
   const { get, set } = useSettings();
+  const t = useTranslate();
   const viewMode = get(SettingKeys.deviceViewMode);
   const gridSize = get(SettingKeys.deviceGridSize);
 
@@ -517,10 +494,9 @@ function FilterSheet({
       <CheckboxRow label="Show book type label" checked={get(SettingKeys.deviceShowFormatBadge)}
         onPress={() => set(SettingKeys.deviceShowFormatBadge, !get(SettingKeys.deviceShowFormatBadge))} />
 
-      <SectionDivider>Library order</SectionDivider>
+      <SectionDivider action={<ClearPlacements compact />}>Library order</SectionDivider>
       <SegmentedControl options={[['recent', 'Recent'], ['fixed', 'Sort by field']]} value={orderMode}
         onChange={value => set(SettingKeys.libraryOrderMode, value)} />
-      <ClearPlacements />
       {orderMode === 'fixed' && <>
       <SectionLabel>Sort by</SectionLabel>
       <SegmentedControl
@@ -544,9 +520,10 @@ function FilterSheet({
       />
 
       </>}
-      <SectionDivider>Filter books</SectionDivider>
-      <SectionLabel>Format</SectionLabel>
-      <View style={styles.checkboxRow}>
+      <View className="mt-3 border-t border-line pt-1">
+        <ActionHeading title="Filter books" action="Clear filters"
+          disabled={!filters.formats?.length && !filters.status?.length} onPress={() => set(SettingKeys.libraryFilters, {})} />
+        <Text className="font-ui text-mu text-[13px] font-medium">{t('Format')}</Text>
         {documentFormats.map((f) => (
           <CheckboxRow
             key={f}
@@ -555,10 +532,7 @@ function FilterSheet({
             onPress={() => applyFilters({ formats: toggle(filters.formats, f) as DocumentFormat[] })}
           />
         ))}
-      </View>
-
-      <SectionLabel>Reading status</SectionLabel>
-      <View style={styles.checkboxRow}>
+        <Text className="font-ui text-mu text-[13px] font-medium mt-2">{t('Reading status')}</Text>
         {STATUS_OPTIONS.map(([v, label]) => (
           <CheckboxRow
             key={v}
@@ -568,8 +542,6 @@ function FilterSheet({
           />
         ))}
       </View>
-      <PrimaryButton ghost label="Clear filters" disabled={!filters.formats?.length && !filters.status?.length}
-        onPress={() => set(SettingKeys.libraryFilters, {})} />
     </BottomSheet>
   );
 }
@@ -583,28 +555,10 @@ const createStyles = ({ colors, accent, isPureBlack }: AppTheme) => StyleSheet.c
   searchHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 4,
     paddingTop: 8,
     paddingBottom: 8,
     paddingHorizontal: 12,
-  },
-  searchInputWrapper: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.sf2,
-    borderRadius: 24,
-    borderWidth: isPureBlack ? 1 : 0,
-    borderColor: colors.ln,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    gap: 8,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 15,
-    color: colors.tx,
-    padding: 0,
   },
   tabBarWrapper: {
     borderBottomWidth: 1,
@@ -710,12 +664,6 @@ const createStyles = ({ colors, accent, isPureBlack }: AppTheme) => StyleSheet.c
     color: '#ffffff',
     fontSize: 15,
     fontWeight: '600',
-  },
-  checkboxRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginVertical: 4,
   },
   modalOverlay: {
     flex: 1,

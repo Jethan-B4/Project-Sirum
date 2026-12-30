@@ -10,9 +10,9 @@
 | --- | --- |
 | **Release** | [v1.9.1](./android-releases.md#v191-signed-android-build) · code 16 · original package `com.jethan44.sirum`. The v1.3.0 reader remains separate. |
 | **Repository** | [Project Sirum](https://github.com/Jethan-B4/Project-Sirum) · develop on `testing`, publish reviewed releases on `master` when requested. |
-| **Runtime** | Expo 58.1.0, React Native, Expo Router, NativeWind v4, SQLite, TypeScript and Node 24. EPUB parsing uses fflate, fast-xml-parser and htmlparser2. |
+| **Runtime** | Expo 58.1.5, React Native 0.88.2, Expo Router 58.1.2, NativeWind v4, SQLite, TypeScript and Node 24. EPUB parsing uses fflate, fast-xml-parser and htmlparser2. |
 | **Environment** | Windows and PowerShell. Find test books and references in `local/`. Use a short path for native builds. |
-| **User features** | [Reader Guide](../guide/reader-guide.md) · [Current changes](./development-progress.md#v191-release-checks) · [Optional Google sync](./cloud-sync.md) |
+| **User features** | [Reader Guide](../guide/reader-guide.md) · [Current changes](./development-progress.md#release-preparation-after-v191) · [Optional Google sync](./cloud-sync.md) |
 | **Distribution** | The updater reads the latest stable GitHub release. [Publication instructions](./android-releases.md#publish-through-github) |
 
 **Development after v1.9.1** · [Library, file opening and widget changes](./development-progress.md#library-and-android-integration-after-v191) require a new Android development build. Keep the signed release unchanged. Migration 007 stores completion labels independently of reading positions. Search the web for supporting ideas and verify them against primary sources and a small device before refining features.
@@ -27,7 +27,8 @@
 6. The owner sends numbered change lists. Address every item, state how each was verified, and say plainly what could not be verified (no device, iOS, final visuals). Ask a short question only when a fact is truly missing (for example, the credited development location). The owner answered "just use the GitHub repository".
 7. **Ship a single universal Android APK per release.** The owner wants about 50 MB or less for the installation itself. Keep all four supported CPUs. Measure the APK, installed app, data and cache separately. Do not produce or publish CPU-specific builds unless the owner changes this decision.
 8. Always search the web for relevant references and supporting ideas when refining features, UI and user documentation. Compare those ideas with the actual app on a small screen and at 140% text size. Verify API versions and platform limits against current primary sources. Prefer official platform and accessibility guidance, link the relevant sources in the development notes and record intentional differences.
-9. UI details the owner cares about: compact and consistent controls, theme-aware colors, press and hold feedback, responsive layouts (small screens and 140% text), reduced-motion support, and smooth transitions.
+9. Always optimize each integration for the next release. Reuse shared controls and existing icons, avoid unnecessary dependencies and repeated work, test affected flows at 360 dp and 140% text, and record remaining checks in the build notes. Optimize visual sizes independently of touch targets and check long-press labels near screen edges and inside modals. Keep release builds and publication separate until requested.
+10. UI details the owner cares about: compact and consistent controls, theme-aware colors, press and hold feedback, responsive layouts (small screens and 140% text), reduced-motion support, and smooth transitions.
 
 **Upgrading to v1.9.1** · Recommend a folder export in Settings → Backups. Keep the original installation. **Reduce book storage** is optional for older extracted imports. [Upgrade instructions](../guide/reader-guide.md#updating-on-android). The local **/spine** and **/source** directory suffixes are source-reading markers. Do not assume each document has extracted text files. Preserve local chapter offsets when changing backup or sync code. The native Android module now also owns persisted file access, shortcut artwork and system notifications. Test these features with a native build.
 
@@ -104,6 +105,11 @@ Follow the [build and packaging guide](./building-and-packaging.md) for EAS or l
 The owner requested a local signed **v1.9.1** build. Publish only on request, using the [versioned release notes](./changelog-v1.9.1.md). Keep public instructions in the [Reader Guide](../guide/reader-guide.md).
 
 ## 9. Testing notes
+
+### Release preparation after v1.9.1
+
+Use the [December 30 checks](./development-progress.md#release-preparation-after-v191) and [packaging checklist](./building-and-packaging.md#during-development). The disposable x86-64 debug workspace was `C:/sr191review`. Refresh from the current source before reuse. The latest JavaScript ran from the main checkout via Metro. If Metro returns 403 for the emulator host alias, use `adb reverse tcp:8081 tcp:8081` on the target emulator and set the debug server to `127.0.0.1:8081`. Keep the live release workspace separate.
+
 
 ### v1.9.1 Android release
 

@@ -1,6 +1,6 @@
 # Sirum: Offline-First Reader App (EPUB-First) Development Plan
 
-**Stack:** React Native (Expo 58.1.0, SDK 58, TypeScript), Supabase (Postgres, Auth), Google OAuth, local SQLite, pure-JS EPUB parsing
+**Stack:** React Native 0.88.2 (Expo 58.1.5, SDK 58, TypeScript), Supabase (Postgres, Auth), Google OAuth, local SQLite, pure-JS EPUB parsing
 
 **App name:** Sirum
 
@@ -38,7 +38,7 @@ Implementation tracking lives in `development-progress.md`. Compared with this p
 - **Built and working:** TXT and EPUB import and reading, library (grid/list, filters, order modes, confirmed delete with undo), history, import (manual picker and Android folder scan), first-run onboarding modal, categorized settings hub, app themes and fonts, per-book reading style, ask-once prompts, progress save and restore, reader screen with Aa sheet, text annotations, bookmark/highlight undo, screen-reader accessibility labels, and production crash logging with sensitive-data sanitization.
 - **Differences from the plan:** styling uses NativeWind v4 with CSS-variable theme tokens; routes live in `src/app/`, shared UI in `src/components/`, theming in `src/theme/`, and settings in `src/features/settings/` (see 3.2). Import stages files through a multi-strategy helper (5.1).
 - **Reader and import updates:** Contents, bookmarks, in-book search, cover normalization and import reports are implemented. Books open at the selected chapter and render a moving window of text chunks. Interrupted imports can be retried, and repeat imports can repair a legacy cover.
-- **Adaptive interface.** Library categories show labels and counts, including zero, in both themes. The grid responds to viewport width and text scale. Portrait and landscape layouts use safe-area insets. History supports a local title, author and chapter search alongside its own filters and ordering.
+- **Adaptive interface.** Library categories show labels and counts, including zero, in both themes. The grid responds to viewport width and text scale. Portrait and landscape layouts use safe-area insets. History supports a local title, author and chapter search alongside its own filters and ordering. The Library, History, Import, Settings, guide and reader share the My Books search field. Multi-select filters use vertical checkbox lists and a group-specific Clear filters action.
 - **Links in the reader.** EPUB labels retain their link ranges and target anchors in normalized chapter text. TXT web addresses are also actionable. Tapping a link opens a themed preview of its complete linked passage (or external address), with explicit choices to continue reading, open the link, or navigate to the passage. Linked EPUB footnotes outside the chapter sequence open separately.
 - **Navigation responsiveness.** Adjacent chapters are preloaded for faster swipes and chapter jumps. Standard stack navigation does not animate through an intermediate screen, avoiding the previous transition flash. Shared app controls provide consistent pressed-state feedback.
 - **Release checks.** Run `npm run check:package-size -- <package-path>` on each production binary. The production EAS success hook runs the same check. Exercise a 500+ page book in a release build on a lower-end phone, including continuous scrolling, chapter jumps, search and rotation. Record frame timing and memory alongside release package size.

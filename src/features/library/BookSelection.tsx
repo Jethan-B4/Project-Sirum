@@ -1,11 +1,11 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BackHandler, Switch, Text, View } from 'react-native';
+import { BackHandler, Text, View } from 'react-native';
 import { useTranslate } from '@/features/settings/useTranslate';
 import { haptics } from '@/lib/haptics';
 import { useCoverEditor } from './CoverButton';
 import { BottomSheet } from '@/components/ui/sheet';
-import { PrimaryButton, SegmentedControl } from '@/components/ui/controls';
+import { PrimaryButton, SegmentedControl, ToggleRow } from '@/components/ui/controls';
 import { useChrome } from '@/components/chrome/app-bar';
 import { categories, type LibraryCategory } from '@/db/repositories/categories';
 import { documents, isFinished, type LibraryDocument } from '@/db/repositories/documents';
@@ -138,8 +138,8 @@ export function BookSelection({ selection, visible, category, history, refresh }
         <Text className="font-ui text-mu py-2">{{ category: 'The books stay in your library and other categories.', library: 'Your reading data and local files are kept.',
           device: 'Permanently erase Sirum’s copies and remove these books from the library.', history: 'Keep progress, bookmarks, highlights and notes. Reading again returns the book to History.',
           reset: 'Permanently reset progress and completion tags and remove bookmarks, highlights and notes for these books. The book files stay in your library.' }[mode]}</Text>
-        {mode === 'device' && <View className="flex-row items-center"><Text className="font-ui text-tx flex-1">Also erase matching originals in a folder I choose</Text>
-          <Switch accessibilityLabel="Delete matching originals" disabled={busy} value={originals} onValueChange={setOriginals} /></View>}
+        {mode === 'device' && <ToggleRow label="Also erase matching originals in a folder I choose"
+          disabled={busy} value={originals} onChange={setOriginals} />}
         <PrimaryButton label={busy ? 'Saving…' : labels[mode]} disabled={busy || !selected.length} onPress={() => void apply()} />
       </>}
       {!!error && <Text accessibilityLiveRegion="polite" className="font-ui text-tx py-2">{error}</Text>}

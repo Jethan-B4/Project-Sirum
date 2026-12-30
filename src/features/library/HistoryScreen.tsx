@@ -1,15 +1,14 @@
-import { SlideReveal } from '@/components/ui/SlideReveal';
+import { SearchField, SearchHeader } from '@/components/ui/SearchTransition';
 import { useTranslate } from '@/features/settings/useTranslate';
 import { renderThemedScroll } from '@/components/ui/ThemedScrollView';
 import { BookSelection, useBookSelection } from './BookSelection';
 import { ContentTransition } from '@/components/ui/ContentTransition';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useDeferredValue, useMemo, useState } from 'react';
-import { BackHandler, FlatList, Text, TextInput, View } from 'react-native';
+import { BackHandler, FlatList, Text, View } from 'react-native';
 
 import { AppBar, Screen } from '@/components/chrome/app-bar';
 import { IconButton } from '@/components/ui/icon';
-import { useAppTheme } from '@/theme/ThemeProvider';
 import { BookRow } from '@/components/ui/book';
 import { SirumIllustration } from '@/components/ui/sirum-art';
 import { BookListPlaceholder } from './BookListPlaceholder';
@@ -28,7 +27,6 @@ export default function HistoryScreen() {
   const navMode = get(SettingKeys.deviceNavMode);
   const [books, setBooks] = useState<HistoryDocument[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const { colors } = useAppTheme();
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
   const term = useDeferredValue(query.trim().toLocaleLowerCase());
@@ -77,26 +75,25 @@ export default function HistoryScreen() {
 
   return (
     <Screen>
-      {selection.ids ? <BookSelection history selection={selection} visible={visible} refresh={async () => setBooks(await documents.listHistory())} /> : <AppBar
+      {selection.ids ? <BookSelection history selection={selection} visible={visible} refresh={async () => setBooks(await documents.listHistory())} /> :
+      <SearchHeader open={searchOpen} inset={58} toolbar={<AppBar
         title="History"
         leading={navMode === 'side' ? 'menu' : 'none'}
         actions={[
-          { icon: 'search', label: 'Search reading history', onPress: () => { setSearchOpen(!searchOpen); setQuery(''); } },
+          { icon: 'search', label: 'Search reading history', onPress: () => setSearchOpen(true) },
           {
             icon: 'options-outline',
             label: 'Filter and sort history',
             onPress: () => setShowOptions(true),
           },
         ]}
-      />}
-      <SlideReveal expanded={!selection.ids && searchOpen}>
-        <View className="mx-3 mb-2 px-3 flex-row items-center rounded-xl bg-surface border border-line">
-          <TextInput autoFocus accessibilityLabel="Search reading history" value={query} onChangeText={setQuery}
-            placeholder={t('Title, author or chapter')} placeholderTextColor={colors.mu}
-            className="flex-1 py-2 font-ui text-tx" returnKeyType="search" />
+      />}>
+        <View className="px-3 py-2 gap-1 flex-row items-center">
+          <SearchField value={query} onChangeText={setQuery}
+            accessibilityLabel="Search reading history" placeholder="Title, author or chapter" />
           <IconButton icon="close" label="Close history search" onPress={() => { setQuery(''); setSearchOpen(false); }} />
         </View>
-      </SlideReveal>
+      </SearchHeader>}
       <ContentTransition loading={books === null && !failed} placeholder={<BookListPlaceholder simplified={get(SettingKeys.historySimplified)} />}>
       <FlatList renderScrollComponent={renderThemedScroll} showsVerticalScrollIndicator={showScrollbar}
         data={visible}

@@ -5,7 +5,7 @@ import { settings } from '@/db/repositories';
 import {
   parseSetting,
   resolveLibraryProgress,
-  SettingDefaults,
+  settingsSnapshot,
   SettingKeys,
   type SettingKey,
   type SettingValues,
@@ -40,7 +40,7 @@ export function useScrollIndicator(area: 'main' | 'reader') {
 
 export function SettingsProvider({ children }: { children: React.ReactNode }) {
   const wide = useWindowDimensions().width >= 700;
-  const [raw, setRaw] = useState<Record<string, string>>({});
+  const [{ raw, values }, setSnapshot] = useState(() => settingsSnapshot({}));
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -62,7 +62,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
           catch (err) { logger.error('Could not persist library order migration', err); }
           if (cancelled) return;
         }
-        setRaw(map);
+        setSnapshot(prev => settingsSnapshot(map, prev));
         setReady(true);
       })
       .catch((err) => {
@@ -76,18 +76,12 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
 
   const persist = useCallback(async (key: string, serialized: string) => {
     await settings.setRaw(key, serialized);
-    setRaw((prev) => ({ ...prev, [key]: serialized }));
+    setSnapshot(prev => prev.raw[key] === serialized ? prev :
+      settingsSnapshot({ ...prev.raw, [key]: serialized }, prev));
   }, []);
 
-  // Resolved values are memoized so object-valued settings (e.g. library.filters,
-  // reader.style) keep a stable identity between renders — consumers can safely
-  // use them in hook dependency arrays.
   const resolved = useMemo(() => {
-    const out = {} as SettingValues;
-    const bag = out as unknown as Record<string, unknown>;
-    for (const key of Object.keys(SettingDefaults) as SettingKey[]) {
-      bag[key] = parseSetting(key, raw[key]) ?? SettingDefaults[key];
-    }
+    const out = { ...values };
     // Existing installations can have one explicit choice for both cover badges.
     for (const key of [SettingKeys.deviceShowFormatBadge, SettingKeys.deviceShowProgressBadge] as const) {
       if (raw[key] === undefined) out[key] = out[SettingKeys.deviceShowBadges];
@@ -98,14 +92,15 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     );
     if (out[SettingKeys.deviceNavMode] === 'auto') out[SettingKeys.deviceNavMode] = wide ? 'side' : 'bottom';
     return out;
-  }, [raw, wide]);
+  }, [raw, values, wide]);
 
   const value = useMemo<SettingsContextValue>(
     () => ({
       ready,
       reload: async () => {
         const rows = await settings.listAll();
-        setRaw(Object.fromEntries(rows.map(row => [row.key, row.value])));
+        const next = Object.fromEntries(rows.map(row => [row.key, row.value]));
+        setSnapshot(prev => settingsSnapshot(next, prev));
       },
       has: (key) => raw[key] !== undefined,
       get: <K extends SettingKey>(key: K): SettingValues[K] => resolved[key] as SettingValues[K],
@@ -115,7 +110,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
       setMany: async (values) => {
         const serialized = Object.fromEntries(Object.entries(values).map(([key, val]) => [key, JSON.stringify(val)]));
         await settings.setRawValues(serialized);
-        setRaw(prev => ({ ...prev, ...serialized }));
+        setSnapshot(prev => settingsSnapshot({ ...prev.raw, ...serialized }, prev));
       },
       getJson: <T,>(key: string): T | undefined => {
         const s = raw[key];
@@ -131,10 +126,11 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
       },
       remove: async (key) => {
         await settings.remove(key);
-        setRaw((prev) => {
-          const next = { ...prev };
+        setSnapshot(prev => {
+          if (prev.raw[key] === undefined) return prev;
+          const next = { ...prev.raw };
           delete next[key];
-          return next;
+          return settingsSnapshot(next, prev);
         });
       },
     }),

@@ -6,7 +6,19 @@ import { findSettings } from '../src/features/settings/settingsSearch.ts';
 import { summarizeImport } from '../src/features/library/importSummary.ts';
 import { isLinkedBook, shouldReconnect } from '../src/formats/bookLocation.ts';
 import { SettingKeys, resolveSetting } from '../src/lib/settingsKeys.ts';
+import { hintPosition } from '../src/components/ui/hintPosition.ts';
 import { drawerDestination, drawerWidth } from '../src/components/chrome/drawerGeometry.ts';
+
+test('hold labels follow the measured button and clear the safe edges', () => {
+  const screen = { width: 360, height: 720 };
+  const safe = { left: 12, right: 4, top: 28, bottom: 18 };
+  const button = { x: 185, top: 38, bottom: 86 };
+  const label = { width: 64, height: 32 };
+  assert.deepEqual(hintPosition(button, label, screen, safe), { left: 153, top: 89 });
+  assert.equal(hintPosition({ ...button, x: 335 }, label, screen, safe).left, 284);
+  assert.deepEqual(hintPosition({ x: 31, top: 620, bottom: 668 },
+    { width: 220, height: 72 }, screen, safe), { left: 20, top: 545 });
+});
 
 test('drawer drag commits only in the intended direction and clamps saved widths after rotation', () => {
   assert.equal(drawerWidth(360, 180), 228);

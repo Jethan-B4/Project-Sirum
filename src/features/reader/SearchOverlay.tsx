@@ -4,13 +4,13 @@ import { ThemedScrollView as ScrollView, renderThemedScroll } from '@/components
 import { useScrollIndicator } from '@/features/settings/SettingsProvider';
 import { ReaderOverlay } from './ReaderOverlay';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Animated, FlatList, Keyboard, Text, TextInput, View, useWindowDimensions, type TextStyle } from 'react-native';
+import { Animated, FlatList, Keyboard, Text, View, useWindowDimensions, type TextStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SearchBody, SearchField } from '@/components/ui/SearchTransition';
 import { ModalProgress } from '@/components/ui/MotionModal';
 import { SlideReveal } from '@/components/ui/SlideReveal';
-import { ToggleRow } from '@/components/ui/controls';
+import { ActionHeading, CheckboxRow } from '@/components/ui/controls';
 import { Icon, IconButton } from '@/components/ui/icon';
 import { SirumIllustration } from '@/components/ui/sirum-art';
 import type { ReaderChapter, SearchResult } from './types';
@@ -74,7 +74,7 @@ export function SearchOverlay({
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [local, setLocal] = useState(false);
   const chapterIndex = local ? currentChapter : undefined;
-  const scopeLabel = t(pdf ? 'Current page only' : 'Current chapter only');
+  const scopeLabel = pdf ? 'Current page only' : 'Current chapter only';
   const filtered = local || matchCase || wholeWords;
   const [query, changeQuery] = useState('');
   function setQuery(text: string) {
@@ -137,22 +137,8 @@ export function SearchOverlay({
           }) ?? 1 }} />
           <View className="flex-row items-center gap-1 px-2 py-0.5">
             <IconButton icon="arrow-back" label="Back" size={22} onPress={optionsOpen ? () => setOptionsOpen(false) : onClose} />
-            <SearchField><TextInput
-              autoFocus autoCorrect={false} onFocus={() => setOptionsOpen(false)}
-              value={query}
-              onChangeText={setQuery} accessibilityLabel={t('Search in book')}
-              onSubmitEditing={submit}
-              placeholder={t('Search in book')}
-              returnKeyType="search"
-              className="min-h-11 px-4 py-2 font-ui text-tx text-[16px]"
-            /></SearchField>
-            {query.length > 0 && (
-              <Animated.View style={{ opacity: progress?.interpolate({
-                inputRange: [0, 0.36, 0.8, 1], outputRange: [0, 0, 1, 1],
-              }) ?? 1 }}>
-                <IconButton icon="close" label="Clear search" size={20} tone="muted" onPress={() => setQuery('')} />
-              </Animated.View>
-            )}
+            <SearchField onFocus={() => setOptionsOpen(false)} value={query}
+              onChangeText={setQuery} onSubmitEditing={submit} placeholder="Search in book" />
             <IconButton icon="ellipsis-vertical" size={22} tone={filtered || optionsOpen ? 'accent' : 'default'}
               label="Search options" expanded={optionsOpen}
               onPress={() => { Keyboard.dismiss(); setOptionsOpen(open => !open); }} />
@@ -162,13 +148,15 @@ export function SearchOverlay({
           <View style={{ flex: 1, paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }}>
             <SlideReveal expanded={optionsOpen}>
               <ScrollView className="border-b border-line px-5" style={{ maxHeight: Math.max(88, height - insets.top - insets.bottom - 132) }} keyboardShouldPersistTaps="handled">
-                <ToggleRow label="Match case" value={matchCase} onChange={setMatchCase} />
-                <ToggleRow label="Whole words" value={wholeWords} onChange={setWholeWords} />
-                <ToggleRow label={scopeLabel} value={local} onChange={setLocal} />
+                <ActionHeading title="Search options" action="Clear filters" disabled={!filtered}
+                  onPress={() => { setMatchCase(false); setWholeWords(false); setLocal(false); }} />
+                <CheckboxRow label="Match case" checked={matchCase} onPress={() => setMatchCase(v => !v)} />
+                <CheckboxRow label="Whole words" checked={wholeWords} onPress={() => setWholeWords(v => !v)} />
+                <CheckboxRow label={scopeLabel} checked={local} onPress={() => setLocal(v => !v)} />
               </ScrollView>
             </SlideReveal>
             {!optionsOpen && filtered && <Text className="px-5 pb-1 font-ui text-accent text-sm">
-              {[local && scopeLabel, matchCase && t('Match case'), wholeWords && t('Whole words')].filter(Boolean).join(' · ')}
+              {[local && t(scopeLabel), matchCase && t('Match case'), wholeWords && t('Whole words')].filter(Boolean).join(' · ')}
             </Text>}
             {!!query.trim() && <Text accessibilityLiveRegion="polite" className="px-5 pb-2 font-ui text-mu text-sm">
               {results.length === RESULT_CAP ? 'First ' + RESULT_CAP : results.length} {t(results.length === 1 ? 'result' : 'results')}
@@ -176,6 +164,9 @@ export function SearchOverlay({
             </Text>}
             {!query.trim() ? (
               <ScrollView showsVerticalScrollIndicator={showScrollbar} keyboardShouldPersistTaps="handled">
+                {!!history.length && <View className="mx-5">
+                  <ActionHeading icon="trash-outline" title="Recent searches" action="Clear history" onPress={onClearHistory} />
+                </View>}
                 {history.map((h, i) => (
                   <RippleButton
                     key={`${h}-${i}`}
@@ -186,11 +177,6 @@ export function SearchOverlay({
                     <Text className="font-ui text-tx text-[16px] flex-1">{h}</Text>
                   </RippleButton>
                 ))}
-                {history.length > 0 && (
-                  <RippleButton onPress={onClearHistory}  className="px-5 py-4">
-                    <Text className="font-ui text-mu text-[13px]">{t('Clear history')}</Text>
-                  </RippleButton>
-                )}
               </ScrollView>
             ) : results.length === 0 && status !== 'Searching...' ? (
               <View className="items-center gap-3 px-6 py-8">

@@ -1,6 +1,6 @@
 import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ScrollView, Text, View } from 'react-native';
-import { CheckboxRow, PrimaryButton } from '@/components/ui/controls';
+import { ActionHeading, CheckboxRow, PrimaryButton } from '@/components/ui/controls';
 import { RippleButton } from '@/components/ui/RippleButton';
 import { useMotion } from '@/components/ui/useMotion';
 import { useTranslate } from '@/features/settings/useTranslate';
@@ -27,12 +27,11 @@ export function ScanOptions({ types, onTypes, folder, onFolder, onScan, busy, ch
       <Text className="flex-1 font-ui text-mu py-2" accessibilityLiveRegion="polite">
         {t('File types')} · {summary}
       </Text>
-      {!busy && <MoreMenu>{close => <View className="px-4 py-2">
-        <Text accessibilityRole="header" className="font-ui text-tx font-semibold text-base mb-3">{t('File types')}</Text>
+      {!busy && <MoreMenu>{close => <View className="px-3">
+        <ActionHeading compact title="File types" action="Clear filters" disabled={!types.length} onPress={() => onTypes([])} />
         {documentFormats.map(type => <CheckboxRow key={type} label={type.toUpperCase()}
           checked={types.includes(type)} onPress={() => onTypes(toggleScanFormat(types, type))} />)}
-        <View className="flex-row justify-between items-center flex-wrap mt-2">
-          <PrimaryButton label="Clear filters" ghost disabled={!types.length} onPress={() => onTypes([])} />
+        <View className="flex-row justify-end pt-1 border-t border-line">
           <PrimaryButton label="Done" onPress={close} />
         </View>
       </View>}</MoreMenu>}

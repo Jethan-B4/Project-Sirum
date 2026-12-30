@@ -12,6 +12,14 @@ test('round feedback remains centered inside the hit area, including edge presse
   }
 });
 
+test('checkbox feedback stays on the box even when the label is held', () => {
+  for (const inset of [0, 8]) {
+    for (const x of [0, inset + 18, 155, 320]) {
+      assert.deepEqual(rippleBounds(320, 72, x, 61, true, inset), { diameter: 36, dx: 0, dy: 0 });
+    }
+  }
+});
+
 test('a held ripple covers the furthest corners without moving the button', () => {
   for (const [width, height] of [[320, 48], [64, 64], [113.5, 86], [96, 240]]) {
     const { diameter, dx, dy } = rippleBounds(width, height, -4, height + 5, false);

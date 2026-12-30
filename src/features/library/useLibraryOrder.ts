@@ -1,4 +1,3 @@
-import type { LibrarySortEntry } from '@/db/repositories/documents';
 import { useMemo, useRef, useState } from 'react';
 import { useChrome } from '@/components/chrome/app-bar';
 import { useSettings } from '@/features/settings/SettingsProvider';
@@ -6,7 +5,7 @@ import { SettingKeys, type LibraryPlacement } from '@/lib/settingsKeys';
 import { applyLibraryPlacements, moveLibraryBook } from './manualOrder';
 
 /** A drop updates the list immediately. Serialize saves if another drop follows it. */
-export function useLibraryOrder(rows: LibrarySortEntry[]) {
+export function useLibraryOrder(rows: { id: string }[]) {
   const { get, setMany } = useSettings();
   const baseIds = useMemo(() => rows.map(row => row.id), [rows]);
   const { toast } = useChrome();

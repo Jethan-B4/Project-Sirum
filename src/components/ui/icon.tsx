@@ -51,10 +51,11 @@ export function IconButton({
   label,
   onPress,
   tone = 'default',
-  size, expanded,
+  size, expanded, disabled,
 }: {
   icon: IconName;
   expanded?: boolean;
+  disabled?: boolean;
   label: string;
   onPress?: () => void;
   tone?: Tone;
@@ -70,8 +71,9 @@ export function IconButton({
       accessibilityRole="button"
       aria-expanded={expanded}
       accessibilityLabel={t(label)}
-      onPress={onPress}
-      style={{ width: metrics.target, height: metrics.target }}
+      accessibilityState={{ disabled }}
+      onPress={disabled ? undefined : onPress}
+      style={{ width: metrics.target, height: metrics.target, opacity: disabled ? 0.45 : 1 }}
       className="items-center justify-center">
       <Ionicons name={icon} size={size ?? metrics.icon} color={color} />
     </IconPressable>

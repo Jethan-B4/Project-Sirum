@@ -7,21 +7,30 @@ import { Switch, Text, View, useWindowDimensions } from 'react-native';
 
 import { contrastText } from '@/lib/color';
 import { useAppTheme } from '@/theme/ThemeProvider';
-import { Icon } from './icon';
+import { Icon, IconButton, type IconName } from './icon';
 import { useButtonSize } from './useButtonSize';
 
 export function ToggleRow({ label, value, onChange, disabled = false }: {
   label: string; value: boolean; onChange(value: boolean): void; disabled?: boolean;
 }) {
   const t = useTranslate();
-  const { accent } = useAppTheme();
+  const { accent, colors, isDark } = useAppTheme();
+  const inactive = isDark ? '#73737c' : colors.mu;
   return <RippleButton accessibilityRole="switch" accessibilityLabel={t(label)} accessibilityState={{ checked: value, disabled }}
-    disabled={disabled} onPress={() => onChange(!value)} className="flex-row items-center justify-between gap-3 min-h-12">
+    disabled={disabled} onPress={() => onChange(!value)} className="flex-row items-center justify-between gap-3 min-h-[48px]">
     <Text className="flex-1 font-ui text-tx">{t(label)}</Text>
     <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Switch accessible={false} disabled={disabled} value={value} trackColor={{ true: accent.hex }} />
+      <Switch accessible={false} disabled={disabled} value={value} ios_backgroundColor={inactive}
+        thumbColor={value && isDark ? accent.hexStrong : '#ffffff'}
+        trackColor={{ false: inactive, true: accent.hex }} />
     </View>
   </RippleButton>;
+}
+
+export function Checkmark({ checked }: { checked: boolean }) {
+  return <View pointerEvents="none" className="h-[36px] w-[36px] items-center justify-center">
+    <Icon name={checked ? 'checkbox' : 'square-outline'} size={22} tone={checked ? 'accent' : 'muted'} />
+  </View>;
 }
 
 /** Independent options can be checked in any combination. */
@@ -30,8 +39,8 @@ export function CheckboxRow({ label, checked, onPress }: {
 }) {
   const t = useTranslate();
   return <RippleButton accessibilityRole="checkbox" accessibilityLabel={t(label)} accessibilityState={{ checked }}
-    onPress={onPress} className="flex-row items-center min-h-[48px] gap-2 py-1 pr-3 rounded-lg">
-    <Icon name={checked ? 'checkbox' : 'square-outline'} size={22} tone={checked ? 'accent' : 'muted'} />
+    checkboxInset={0} onPress={onPress} className="flex-row items-center min-h-[48px] gap-1">
+    <Checkmark checked={checked} />
     <Text className="font-ui text-tx shrink">{t(label)}</Text>
   </RippleButton>;
 }
@@ -120,12 +129,35 @@ export function OptionGroup({ title, detail, children }: {
   </View>;
 }
 
+/** Keep a secondary action with the group it affects, wrapping at large text sizes. */
+export function ActionHeading({ title, action, icon = 'refresh-outline', compact, disabled, onPress }: {
+  compact?: boolean; icon?: IconName;
+  title: string; action: string; disabled?: boolean; onPress(): void;
+}) {
+  const t = useTranslate();
+  const { width, fontScale } = useWindowDimensions();
+  if (compact || width / Math.max(1, fontScale) < 600) {
+    return <View className="flex-row items-center justify-between gap-2">
+      <Text accessibilityRole="header" className="shrink font-ui text-tx font-semibold py-1">{t(title)}</Text>
+      <IconButton icon={icon} label={action} disabled={disabled} tone={disabled ? 'muted' : 'accent'} onPress={onPress} />
+    </View>;
+  }
+  return <View className="flex-row flex-wrap items-center justify-between gap-x-2">
+    <Text accessibilityRole="header" className="font-ui text-tx font-semibold py-1">{t(title)}</Text>
+    <RippleButton disabled={disabled} accessibilityRole="button" accessibilityState={{ disabled }}
+      onPress={onPress} className="ml-auto min-h-[48px] max-w-full justify-center rounded-lg px-1">
+      <Text className={disabled ? 'font-ui text-mu font-semibold' : 'font-ui text-accent font-semibold'}>{t(action)}</Text>
+    </RippleButton>
+  </View>;
+}
+
 /** Section heading inside sheets/pages (prototype `h3`). */
-export function SectionDivider({ children }: { children: React.ReactNode }) {
+export function SectionDivider({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
   const t = useTranslate();
   const { colors } = useAppTheme();
-  return <View style={{ borderTopColor: colors.ln, borderTopWidth: 1 }} className="mt-4 pt-3 mb-1">
-    <Text accessibilityRole="header" className="font-ui text-tx font-semibold">{typeof children === 'string' ? t(children) : children}</Text>
+  return <View style={{ borderTopColor: colors.ln, borderTopWidth: 1 }} className="mt-4 pt-3 mb-1 flex-row items-center">
+    <Text accessibilityRole="header" className="flex-1 font-ui text-tx font-semibold">{typeof children === 'string' ? t(children) : children}</Text>
+    {action}
   </View>;
 }
 

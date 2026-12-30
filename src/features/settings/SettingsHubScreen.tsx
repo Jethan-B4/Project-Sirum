@@ -1,4 +1,4 @@
-import { SearchHeader } from '@/components/ui/SearchTransition';
+import { SearchField, SearchHeader } from '@/components/ui/SearchTransition';
 import { RippleButton } from '@/components/ui/RippleButton';
 import { useTranslate } from '@/features/settings/useTranslate';
 import { ThemedScrollView as ScrollView } from '@/components/ui/ThemedScrollView';
@@ -7,7 +7,7 @@ import { version } from '../../../package.json';
 import { SectionDivider } from '@/components/ui/controls';
 import { SirumLogo } from '@/components/ui/sirum-art';
 import React, { useCallback, useState } from 'react';
-import { BackHandler, Keyboard, Platform, Text, TextInput, View } from 'react-native';
+import { BackHandler, Keyboard, Platform, Text, View } from 'react-native';
 
 import { AppBar, Screen } from '@/components/chrome/app-bar';
 import { supportsDeviceScan } from '../library/DeviceAccess';
@@ -57,14 +57,11 @@ export default function SettingsHubScreen() {
     <Screen showNav={!fromReader}>
       <SearchHeader open={searching} toolbar={<AppBar title="Settings" leading={fromReader ? 'back' : navMode === 'side' ? 'menu' : 'none'}
         actions={[{ icon: 'search', label: 'Search settings', onPress: () => setQuery('') }]} />}>
-      <View className="flex-row gap-1 items-center py-2 px-2">
-        <IconButton icon="arrow-back" label="Back" onPress={() => setQuery(null)} />
-        <TextInput autoFocus autoCorrect={false} value={query ?? ''} onChangeText={setQuery}
-          placeholder={t('Search settings')} accessibilityLabel={t('Search settings')} returnKeyType="search"
-          className="flex-1 min-h-11 rounded-full border border-line bg-surface text-tx font-ui text-base px-4 py-2" />
-        {!!query && <IconButton icon="close" label="Clear search" onPress={() => setQuery('')} />}
-      </View>
-    </SearchHeader>
+        <View className="flex-row gap-1 items-center py-2 px-2">
+          <IconButton icon="arrow-back" label="Back" onPress={() => setQuery(null)} />
+          <SearchField value={query ?? ''} onChangeText={setQuery} placeholder="Search settings" />
+        </View>
+      </SearchHeader>
       <ScrollView key={query?.trim() || 'menu'} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={showScrollbar}
         contentContainerStyle={{ padding: 12, paddingBottom: 24 }}>
         {query?.trim() ? <>

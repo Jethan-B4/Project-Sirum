@@ -1,3 +1,35 @@
+import type { categories } from '../../db/repositories/categories';
+import type { documents, ListDocumentsOptions } from '../../db/repositories/documents';
+
+// Category counts and the unfiltered order do not change as a search narrows.
+// Share in-flight reads within one focused Library and invalidate after edits.
+export function createLibraryBrowse(
+  books: Pick<typeof documents, 'list' | 'listOrderIds'>,
+  groups: Pick<typeof categories, 'list' | 'memberships'>,
+  sort: Pick<ListDocumentsOptions, 'orderMode' | 'sort' | 'sortDirection'>,
+) {
+  let index: ReturnType<typeof loadIndex> | undefined;
+  function loadIndex(order: Promise<{ id: string }[]>) {
+    return Promise.all([groups.list(), groups.memberships(), order]);
+  }
+  return {
+    reset() { index = undefined; },
+    async read(filters: Pick<ListDocumentsOptions, 'search' | 'formats' | 'status'>) {
+      const list = books.list({ ...sort, ...filters });
+      const filtered = filters.search || filters.formats?.length || filters.status?.length;
+      const current = index ??= loadIndex(filtered ? books.listOrderIds(sort) :
+        list.then(rows => rows.map(({ id }) => ({ id }))));
+      try {
+        const [rows, [tabs, memberships, order]] = await Promise.all([list, current]);
+        return { rows, tabs, memberships, order };
+      } catch (error) {
+        if (index === current) index = undefined;
+        throw error;
+      }
+    },
+  };
+}
+
 // Share the ordered book objects across categories. Only the membership references repeat.
 export function categoryPages<T extends { id: string }>(rows: T[], order: string[],
   memberships: { category_id: string; document_id: string }[]) {

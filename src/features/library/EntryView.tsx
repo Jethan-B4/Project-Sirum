@@ -1,6 +1,7 @@
 import { formatBytes } from '@/lib/formatBytes';
 import { useEffect, useState, type ComponentProps } from 'react';
-import { Text, View } from 'react-native';
+import { useMotion } from '@/components/ui/useMotion';
+import { Animated, Easing, I18nManager, Text, View } from 'react-native';
 import { BookCover } from '@/components/ui/book';
 import { useButtonSize } from '@/components/ui/useButtonSize';
 import { useButtonHint } from '@/components/ui/ButtonHint';
@@ -16,24 +17,54 @@ export function ViewChoice({ value, onChange, children }: {
 }) {
   const t = useTranslate();
   const { accent } = useAppTheme();
+  const { duration } = useMotion();
+  const [position] = useState(() => new Animated.Value(Number(value === 'file')));
+  useEffect(() => {
+    const toValue = Number(value === 'file');
+    if (!duration) {
+      position.setValue(toValue);
+      return;
+    }
+    const shift = Animated.timing(position, { toValue, duration: Math.round(duration * 0.75),
+      easing: Easing.inOut(Easing.cubic), useNativeDriver: true, isInteraction: false });
+    shift.start();
+    return () => shift.stop();
+  }, [position, value, duration]);
   const size = useButtonSize();
-  const bookHint = useButtonHint(t('Book View'));
-  const fileHint = useButtonHint(t('File View'));
+  // Only the rail shrinks. Each half keeps the toolbar's full touch target.
+  const inset = (size.target - size.height) / 2;
+  const cell = { top: inset + 3, width: size.target - 6, height: size.height - 6, borderRadius: 7 };
+  const bookHint = useButtonHint(t('Book View'), inset);
+  const fileHint = useButtonHint(t('File View'), inset);
   return <View className="flex-row items-center gap-1 my-1">
     <View className="flex-1 flex-row items-center">{children}</View>
-    <View className="flex-row gap-1">
+    <View className="flex-row">
+      <View pointerEvents="none" className="absolute inset-x-0 rounded-xl bg-surface border border-line"
+        style={{ top: inset, height: size.height }} />
+      {(['book', 'file'] as const).map(mode => (
+        <View key={mode} pointerEvents="none" className="absolute bg-surface-2"
+          style={{ ...cell, start: (mode === 'file' ? size.target : 0) + 3 }} />
+      ))}
+      <Animated.View pointerEvents="none" className="absolute"
+        style={{ ...cell, start: 3, backgroundColor: accent.hex,
+          transform: [
+            { translateX: position.interpolate({ inputRange: [0, 1], outputRange: [0, size.target * (I18nManager.isRTL ? -1 : 1)] }) },
+            { scaleX: position.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.36, 1] }) },
+            { scaleY: position.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 0.9, 1] }) },
+          ] }} />
       {(['book', 'file'] as const).map(mode => {
         const selected = value === mode;
         return <RippleButton key={mode} {...(mode === 'book' ? bookHint : fileHint)}
           accessibilityRole="button" accessibilityState={{ selected }}
           accessibilityLabel={t(mode === 'book' ? 'Book View' : 'File View')} onPress={() => onChange(mode)}
-          className="items-center justify-center"
+          circle rippleColor={selected ? contrastText(accent.hex) : undefined} className="items-center justify-center"
           style={{ width: size.target, height: size.target }}>
-          <View className="rounded-lg items-center justify-center border border-line"
-            style={{ width: size.height, height: size.height, backgroundColor: selected ? accent.acb : undefined }}>
-            <Icon name={mode === 'book' ? (selected ? 'book' : 'book-outline') : (selected ? 'folder' : 'folder-outline')}
-              size={size.icon} tone={selected ? contrastText(accent.acb) : 'default'} />
-          </View>
+          <Icon name={mode === 'book' ? 'book-outline' : 'folder-outline'} size={size.icon} tone="muted" />
+          <Animated.View className="absolute" pointerEvents="none" style={{ opacity: position.interpolate({
+            inputRange: [0.35, 0.65], outputRange: mode === 'book' ? [1, 0] : [0, 1], extrapolate: 'clamp',
+          }) }}>
+            <Icon name={mode === 'book' ? 'book' : 'folder'} size={size.icon} tone={contrastText(accent.hex)} />
+          </Animated.View>
         </RippleButton>;
       })}
     </View>

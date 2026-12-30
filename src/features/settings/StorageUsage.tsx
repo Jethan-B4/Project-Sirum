@@ -17,7 +17,7 @@ import { useAppTheme } from '@/theme/ThemeProvider';
 import { useSettings } from './SettingsProvider';
 import { useTranslate } from './useTranslate';
 import { getDb } from '@/db/client';
-import { OptionGroup, Section, PrimaryButton, SegmentedControl, SettingsTarget } from '@/components/ui/controls';
+import { ActionHeading, OptionGroup, Section, PrimaryButton, SegmentedControl, SettingsTarget } from '@/components/ui/controls';
 import { formatBytes } from '@/lib/formatBytes';
 import { storage, storageBreakdown, summarizeBooks, trimTemporaryFiles, type Usage } from './storageMaintenance';
 
@@ -158,7 +158,8 @@ export function StorageUsage() {
       <Metric label="Free device space" value={formatBytes(report.free)} />
       {!!storage?.trimTemporaryFiles && <>
         {!simple && <Text className="font-ui text-mu text-[13px]">Clear cached images, old temporary copies and obsolete installers. Pending updates and your library stay intact.</Text>}
-        <PrimaryButton ghost label={busy === 'clear' ? 'Clearing…' : 'Clear temporary files'} disabled={!!busy} onPress={() => confirm(
+        <ActionHeading compact={simple} title={busy === 'clear' ? 'Clearing…' : 'Temporary files'}
+          action="Clear temporary files" icon="trash-outline" disabled={!!busy} onPress={() => confirm(
           'Clear temporary files?', 'Remove cached images, old temporary files and obsolete installers. Your books, notes and pending updates stay in place.',
           'Clear files', () => void maintain('clear'))} />
       </>}

@@ -1,5 +1,5 @@
 import { useTranslate } from '@/features/settings/useTranslate';
-import { useButtonHint } from '@/components/ui/ButtonHint';
+import { ButtonHints, useButtonHint } from '@/components/ui/ButtonHint';
 import { useButtonSize } from '@/components/ui/useButtonSize';
 import React, { useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
@@ -32,8 +32,9 @@ export function MoreMenu({ children }: { children(close: () => void): React.Reac
   const t = useTranslate();
   const anchor = useRef<React.ComponentRef<typeof View>>(null);
   const [top, setTop] = useState<number>();
-  const { height } = useWindowDimensions();
-  const { bottom, right, top: inset } = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  const { bottom, left, right, top: inset } = useSafeAreaInsets();
+  const available = Math.max(0, width - left - right - 24);
   const { reduced } = useMotion();
   const close = () => setTop(undefined);
   return <>
@@ -41,14 +42,19 @@ export function MoreMenu({ children }: { children(close: () => void): React.Reac
       <SelectionButton icon="ellipsis-vertical" label="More"
         onPress={() => anchor.current?.measureInWindow((_, y, _w, h) => setTop(y + h))} />
     </View>
-    <Modal visible={top != null} transparent statusBarTranslucent animationType={reduced ? 'none' : 'fade'} onRequestClose={close}>
-      <View className="flex-1 items-end" style={{ paddingTop: Math.max(inset, Math.min(top ?? 0, height / 3)), paddingRight: right + 12, paddingBottom: bottom + 12 }}>
+    <Modal visible={top != null} transparent statusBarTranslucent navigationBarTranslucent animationType={reduced ? 'none' : 'fade'} onRequestClose={close}>
+      <ButtonHints>
+      <View className="flex-1 items-end" onAccessibilityEscape={close}
+        style={{ paddingTop: Math.max(inset + 6, Math.min(top ?? 0, height / 3)),
+          paddingLeft: left + 12, paddingRight: right + 12, paddingBottom: bottom + 12 }}>
         <Pressable accessibilityRole="button" accessibilityLabel={t('Close')} onPress={close} className="absolute inset-0 bg-black/30" />
-        <ScrollView style={{ maxWidth: 320, width: '90%', flexGrow: 0, elevation: 8 }}
-          className="rounded-2xl border border-line bg-surface" contentContainerStyle={{ paddingVertical: 6 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" style={{ minWidth: Math.min(184, available),
+          maxWidth: Math.min(360, available), flexGrow: 0, flexShrink: 1, elevation: 8 }}
+          className="rounded-2xl border border-line bg-surface" contentContainerStyle={{ paddingVertical: 4 }}>
           {children(close)}
         </ScrollView>
       </View>
+      </ButtonHints>
     </Modal>
   </>;
 }
@@ -67,9 +73,9 @@ export function SelectionTools({ onChange, actions, count, selected }: {
     <MoreMenu>{close => menu.map(action => <RippleButton key={action.label} accessibilityRole="button" disabled={action.disabled}
       accessibilityState={{ disabled: action.disabled }} accessibilityLabel={t(action.label)}
       onPress={() => { close(); action.onPress(); }}
-      className="flex-row items-center gap-3 min-h-12 px-4 py-3" style={{ opacity: action.disabled ? 0.44 : 1 }}>
+      className="flex-row items-center gap-2 min-h-[48px] px-3 py-2" style={{ opacity: action.disabled ? 0.44 : 1 }}>
       <Icon name={action.icon} size={21} />
-      <Text className="font-ui text-tx flex-1 text-base">{t(action.label)}</Text>
+      <Text className="font-ui text-tx shrink text-base">{t(action.label)}</Text>
     </RippleButton>)}</MoreMenu>
   </View>;
 }

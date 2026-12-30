@@ -404,6 +404,20 @@ export function resolveSetting<K extends keyof SettingValues>(
   return parseSetting(key, raw) ?? SettingDefaults[key];
 }
 
+type SettingsSnapshot = { raw: Record<string, string>; values: SettingValues };
+
+// Keep object settings stable across unrelated writes and full database reloads.
+// Derived values (screen width, legacy badge preferences) belong to the provider.
+export function settingsSnapshot(raw: Record<string, string>, previous?: SettingsSnapshot): SettingsSnapshot {
+  const values = { ...SettingDefaults };
+  for (const key of Object.keys(SettingDefaults) as SettingKey[]) {
+    if (raw[key] === undefined) continue;
+    const value = previous?.raw[key] === raw[key] ? previous.values[key] : resolveSetting(key, raw[key]);
+    (values as Record<SettingKey, unknown>)[key] = value;
+  }
+  return { raw, values };
+}
+
 /** Parse a per-book reading style override (`reader.book.<id>`); `undefined` if absent/invalid. */
 export function parseBookStyle(raw: string | null | undefined): Partial<ReadingStyle> | undefined {
   if (raw == null) return undefined;

@@ -37,7 +37,7 @@ export interface LibraryDocument extends DocumentRow {
   last_read_at: string | null;
 }
 
-export type LibrarySortEntry = Pick<LibraryDocument, 'id' | 'created_at' | 'last_opened_at' | 'last_read_at' | 'percent' | 'title' | 'author' | 'format' | 'cover_uri'>;
+export type LibrarySortEntry = Pick<LibraryDocument, 'id' | 'percent' | 'title' | 'author' | 'format' | 'cover_uri'>;
 
 export interface HistoryDocument extends LibraryDocument {
   chapter_index: number;
@@ -188,12 +188,21 @@ export const documents = {
     );
   },
 
-  async listOrderRows(opts: ListDocumentsOptions) {
+  async listOrderIds(opts: ListDocumentsOptions) {
     const db = await getDb();
+    return db.getAllAsync<{ id: string }>(
+      `SELECT d.id FROM documents d
+       LEFT JOIN reading_progress p ON p.document_id = d.id AND p.deleted_at IS NULL
+       WHERE d.deleted_at IS NULL ${libraryOrderClause(opts)}`);
+  },
+
+  async listLauncherRows(opts: ListDocumentsOptions, hasPlacements: boolean) {
+    const db = await getDb();
+    // Manual slots can pull a book from beyond the first three positions.
     return db.getAllAsync<LibrarySortEntry>(
-      `SELECT d.id, d.created_at, d.last_opened_at, p.last_read_at, p.percent, d.title, d.author, d.format, d.cover_uri FROM documents d
-      LEFT JOIN reading_progress p ON p.document_id = d.id AND p.deleted_at IS NULL
-      WHERE d.deleted_at IS NULL ${libraryOrderClause(opts)}`);
+      `SELECT d.id, p.percent, d.title, d.author, d.format, d.cover_uri FROM documents d
+       LEFT JOIN reading_progress p ON p.document_id = d.id AND p.deleted_at IS NULL
+       WHERE d.deleted_at IS NULL ${libraryOrderClause(opts)} ${hasPlacements ? '' : 'LIMIT 3'}`);
   },
 
   async listHistory(): Promise<HistoryDocument[]> {

@@ -68,10 +68,10 @@ export function AppBar({
           </View>
         )}
       </View>
-      {actions?.map((a) => (
-        <IconButton key={a.label} icon={a.icon} label={a.label} onPress={a.onPress} />
-      ))}
-      {customAction}
+      {(actions?.length || customAction) ? <View className="flex-row items-center">
+        {actions?.map(a => <IconButton key={a.label} icon={a.icon} label={a.label} onPress={a.onPress} />)}
+        {customAction}
+      </View> : null}
     </View>
   );
 }

@@ -11,8 +11,8 @@ import { BookSelection, useBookSelection } from '@/features/library/BookSelectio
 import { EntryDetails, ViewChoice, type EntryView } from '@/features/library/EntryView';
 import { Text, TextInput, View } from 'react-native';
 import { AppBar, Screen, useChrome } from '@/components/chrome/app-bar';
-import { Icon, IconButton } from '@/components/ui/icon';
-import { PrimaryButton } from '@/components/ui/controls';
+import { IconButton } from '@/components/ui/icon';
+import { Checkmark, PrimaryButton } from '@/components/ui/controls';
 import { RippleButton } from '@/components/ui/RippleButton';
 import { categories, type CategoryBook, type LibraryCategory } from '@/db/repositories/categories';
 import { useAppTheme } from '@/theme/ThemeProvider';
@@ -104,7 +104,7 @@ function CategoryPage({ id, from }: { id?: string; from?: string }) {
         renderItem={({ item }) => {
           const checked = selection.ids ? selection.ids.has(item.id) : editingBooks && !!item.included;
           return <RippleButton disabled={busy} accessibilityRole={selection.ids || editingBooks ? 'checkbox' : 'button'}
-            accessibilityState={{ checked }} onLongPress={() => selection.toggle(item)}
+            checkboxInset={selection.ids || editingBooks ? 0 : undefined} accessibilityState={{ checked }} onLongPress={() => selection.toggle(item)}
             onPress={() => {
               if (selection.ids) selection.toggle(item);
               else if (editingBooks) void change(() => categories.setIncluded(id, item.id, !item.included));
@@ -112,7 +112,7 @@ function CategoryPage({ id, from }: { id?: string; from?: string }) {
             }}
             className="min-h-14 flex-row items-center gap-3 border-b border-line py-2"
             style={checked && { backgroundColor: colors.sf2 }}>
-            {(selection.ids || editingBooks) && <Icon name={checked ? 'checkbox' : 'square-outline'} tone={checked ? 'accent' : 'muted'} />}
+            {(selection.ids || editingBooks) && <Checkmark checked={checked} />}
             <EntryDetails view={entryView} title={item.title} author={item.author} cover={item.cover_uri}
               name={item.import_name} path={item.local_uri} size={item.size_bytes} format={item.format} />
           </RippleButton>;

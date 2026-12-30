@@ -20,7 +20,7 @@ Choose an EPUB, unlocked PDF, TXT or Markdown file, then **Open with → Sirum**
 
 ### Scan a folder or device
 
-Open **Import → Scan device**. Tap **More (⋮)** beside **File types**, check the formats you want, then tap **Done**. Use **Clear filters** to include all supported types. The summary shows which formats both scans will look for. Swipe across the card or tap a heading to switch between scans.
+Open **Import → Scan device**. Tap **More (⋮)** beside **File types**, check the formats you want, then tap **Done**. Tap the circular arrow (**Clear filters**) beside **File types** to include all supported types. The summary shows which formats both scans will look for. Swipe across the card or tap a heading to switch between scans.
 
 - **Scan folder** — Tap **Allow access and scan**. Later, use **Scan now** to refresh or **Forget folder** to choose another. Existing books stay linked.
 - **Shared storage** — Tap **Allow device scan**, grant access, return and tap **Scan device now**. Results start unchecked. Pick books before adding them.
@@ -31,9 +31,9 @@ Android 11+ grants broad read and write access through **All files access**. The
 
 ### Review files
 
-- Tap **More → Search files** in the selection toolbar. Try a filename, folder or format such as `epub`. Combine words to narrow the list.
+- Tap **More → Search files** in the selection toolbar. Try a filename, folder or format such as `epub`. Combine words to narrow the list. Tap the circled × inside the search field to clear the words and keep searching.
 - **Select all**, **Unselect all** and **More → Invert selection** affect matches. Check the hidden count before adding. **Add to library** includes every checked file.
-- Go back to see all files. Beside the file count, tap the book icon for covers and titles or the folder icon for filenames, sizes and paths. Hold a row until it lifts, then drag to reorder. Your checkmarks stay with the files.
+- Go back to see all files. Beside the file count, tap the book icon for covers and titles or the folder icon for filenames, sizes and paths. The colored background marks the current view. Hold a row until it lifts, then drag to reorder. Your checkmarks stay with the files.
 - Review the selected count at the bottom and tap **Add to library** on the right. Closing review discards pending choices.
 
 ## Reading flow
@@ -49,9 +49,11 @@ Tap the page to show controls. Open **Aa** to change flow.
 
 ### Find a passage and return
 
-1. Tap **Search in book** in the top bar and type a phrase. Tap **⋮** at the right for **Match case**, **Whole words** or **Current chapter only**. A PDF offers **Current page only**.
+1. Tap **Search in book** in the top bar and type a phrase. Tap **⋮** at the right to check **Match case**, **Whole words** or **Current chapter only**. A PDF offers **Current page only**. **Clear filters** (the circular arrow on compact screens) keeps the search phrase and removes these limits.
 2. Tap a result to jump. The count covers up to 200 matching lines in reading order. Use a longer phrase to narrow results.
 3. Press device **Back** to close a panel or retrace a jump. The toolbar arrow goes straight to Library.
+
+To remove past searches, clear the field and tap **Clear history** beside **Recent searches**. On compact screens, look for the trash icon. This leaves your reading history intact.
 
 > **Find your place** by dragging the progress slider. Choose **Current chapter** for finer control or **Whole book** to cross chapters.
 
@@ -96,13 +98,13 @@ Open **Contents → Annotations**. Tap the chapter title to jump, **Note** to ex
 
 Hold a book and release to select it. Tap others to include them. Hold an icon to see its action. Leave the view or tap **×** to clear selection.
 
-Open **View, sort and filter** (⋮ with side navigation). Check formats and reading statuses to narrow the library. **Clear filters** removes both restrictions. Hold a toolbar icon to see its name without moving the list.
+Open **View, sort and filter** (⋮ with side navigation). Check formats and reading statuses to narrow the library. Tap **Clear filters** (the circular arrow on compact screens) beside **Filter books** to remove both restrictions and keep the current order. Hold a toolbar icon to see its name beside the button. Release to dismiss the label.
 
 Use **Select all** and **Unselect all** for the visible list. Tap **More (⋮)** to invert the selection, organize books, change a cover or remove entries. In History the removal choices let you hide visits or erase reading data.
 
 Choose **More → Mark as finished** or **Mark as unfinished** to change how a book appears in reading status filters. Only books that need the change are affected. An unavailable action is dimmed. The percentage and saved place stay accurate. Sirum normally counts 99% or higher as finished. Choosing the status that matches your progress restores automatic tracking.
 
-Keep holding until a book lifts to drag it into place. To undo manual placements, choose **View, sort and filter → Refresh order and clear placements**.
+Keep holding until a book lifts to drag it into place. To undo manual placements, open **View, sort and filter**, tap the circular arrow beside **Library order** and confirm. The arrow appears after you move a book.
 
 ### Library categories
 
@@ -145,7 +147,7 @@ Tap a tab or swipe across the header in **Settings → Appearance**, **Library**
 
 ## Reading display
 
-**Aa** adjusts this book. **Settings → Reader → Reading style** sets defaults. **Reset Book Styling** returns the book to those defaults.
+**Aa** adjusts this book. **Settings → Reader → Reading style** sets defaults. Tap the circular arrow beside Close in **Aa** and confirm **Reset Book Styling** to return to those defaults.
 
 - **Typography** changes font, weight and line spacing. Try Literata for long sessions or Atkinson Hyperlegible for distinct letter shapes.
 - **Layout → Paragraphs** adjusts spacing and indentation. Zero spacing adjustment preserves the book’s gaps.
@@ -173,7 +175,7 @@ Open **Import history** between batches for the last 200 outcomes and reasons fo
 
 Open **Settings → Import and storage → Storage usage**. **Simple** shows totals. **Comprehensive** breaks down linked files, private copies and recoverable books. Android lists installation, user data and cache separately.
 
-1. **Clear temporary files** removes cached images and obsolete installers.
+1. **Clear temporary files** removes cached images and obsolete installers. In the compact view, tap the trash icon beside **Temporary files** and confirm.
 2. **Reduce book storage** verifies older imports and removes chapters Sirum can recreate. Unverified chapters stay and may be compressed.
 3. **Link existing books** replaces matching private copies with links to originals you choose. Keep those originals accessible.
 

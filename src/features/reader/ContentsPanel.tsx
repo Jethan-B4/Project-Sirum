@@ -1,3 +1,4 @@
+import { SearchField } from '@/components/ui/SearchTransition';
 import { SlideReveal } from '@/components/ui/SlideReveal';
 import { NoteDisclosure } from './Disclosure';
 import { RippleButton } from '@/components/ui/RippleButton';
@@ -231,27 +232,8 @@ export function ContentsPanel({
           {/* Collapsible search / sort tools (tap the active tab icon to toggle) */}
           {toolsOpen && (
             <View className="border-b border-line px-4 py-2.5 gap-2">
-              <View className="flex-row items-center rounded-lg border border-line bg-bg px-3">
-                <Icon name="search" size={16} tone="muted" />
-                <TextInput
-                  value={query}
-                  onChangeText={setQuery}
-                  placeholder={fixedPages && tab === 'toc' ? 'Find page' : t(SEARCH_PLACEHOLDER[tab])}
-                  placeholderTextColor={colors.mu}
-                  autoCorrect={false}
-                  autoCapitalize="none"
-                  className="flex-1 font-ui text-tx text-[14px] py-2 px-2"
-                />
-                {!!query && (
-                  <RippleButton
-                    accessibilityRole="button"
-                    accessibilityLabel="Clear search"
-                    onPress={() => setQuery('')}
-                    className="p-1">
-                    <Icon name="close-circle" size={16} tone="muted" />
-                  </RippleButton>
-                )}
-              </View>
+              <SearchField autoFocus={false} value={query} onChangeText={setQuery}
+                placeholder={fixedPages && tab === 'toc' ? 'Find page' : SEARCH_PLACEHOLDER[tab]} />
               <View className="flex-row gap-1.5">
                 {SORT_LABELS[tab].map(([key, label]) => {
                   const on = sort === key;

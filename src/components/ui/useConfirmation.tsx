@@ -57,7 +57,7 @@ export function ConfirmationProvider({ children }: { children: ReactNode }) {
               <Text accessibilityRole="header" className="flex-1 font-ui font-semibold text-tx text-lg">{t(prompt.title)}</Text>
             </View>
             <Text className="font-ui text-tx text-base my-4">{t(prompt.message)}</Text>
-            <View className="flex-row flex-wrap justify-end gap-3 border-t border-line pt-2">
+            <View className="flex-row flex-wrap justify-end gap-x-1 border-t border-line pt-2">
               <PrimaryButton ghost label="Cancel" onPress={() => dismiss()} />
               <PrimaryButton label={prompt.action} destructive={prompt.destructive} onPress={() => dismiss(true)} />
             </View>

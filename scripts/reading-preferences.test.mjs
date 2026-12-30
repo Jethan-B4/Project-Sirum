@@ -1,10 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { countVisible, SettingDefaults, SettingKeys } from '../src/lib/settingsKeys.ts';
+import { countVisible, SettingDefaults, SettingKeys, settingsSnapshot } from '../src/lib/settingsKeys.ts';
 import { translate } from '../src/lib/translations.ts';
 import { readText } from '../src/formats/txt/readText.ts';
 import { createBookSearch } from '../src/features/reader/searchBook.ts';
 import { findSettings } from '../src/features/settings/settingsSearch.ts';
+
+test('switching categories keeps filters and placements stable until edited or removed', () => {
+  const { libraryFilters, libraryPlacements, activeCategory } = SettingKeys;
+  const first = settingsSnapshot({ [libraryFilters]: '{"formats":["pdf"]}', [libraryPlacements]: '[{"slot":0,"id":"a"}]' });
+  const next = settingsSnapshot({ ...first.raw, [activeCategory]: '"fiction"' }, first);
+  assert.equal(next.values[activeCategory], 'fiction');
+  assert.equal(next.values[libraryFilters], first.values[libraryFilters]);
+  assert.equal(next.values[libraryPlacements], first.values[libraryPlacements]);
+  const edited = settingsSnapshot({ [libraryFilters]: '{"formats":["epub"]}' }, next);
+  assert.deepEqual(edited.values[libraryFilters], { formats: ['epub'] });
+  assert.equal(edited.values[libraryPlacements], SettingDefaults[libraryPlacements]);
+  assert.equal(settingsSnapshot({ [libraryFilters]: '{' }, edited).values[libraryFilters], SettingDefaults[libraryFilters]);
+  assert.deepEqual(first.values[libraryFilters], { formats: ['pdf'] });
+});
 
 test('plain text preserves blank lines, punctuation and UTF-16 offsets in both byte orders', () => {
   const text = '# Café\r\n\r\n' + '📚'.repeat(2300) + '\n\n**word**';

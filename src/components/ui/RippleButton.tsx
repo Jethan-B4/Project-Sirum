@@ -6,13 +6,15 @@ import { rippleBounds } from './ripple';
 
 type Props = Omit<ComponentProps<typeof Pressable>, 'android_ripple'> & {
   circle?: boolean;
+  /** Clip feedback to a 36dp checkbox slot, even when the label receives the tap. */
+  checkboxInset?: number;
   rippleColor?: string;
 };
 type Wave = ReturnType<typeof rippleBounds> & { spread: Animated.Value; opacity: Animated.Value };
 
 /** Clip a child to the actual rounded button. Android foreground drawables
  * can paint square corners even when the Pressable clips its children. */
-export function RippleButton({ circle = false, rippleColor, className, children, onLayout,
+export function RippleButton({ checkboxInset, circle = checkboxInset != null, rippleColor, className, children, onLayout,
   onPressIn, onPressOut, ...props }: Props) {
   const { accent } = useAppTheme();
   const reduced = useReducedMotion();
@@ -36,7 +38,7 @@ export function RippleButton({ circle = false, rippleColor, className, children,
       const { width, height } = bounds.current;
       const { locationX, locationY } = event.nativeEvent;
       if (width && height && !props.accessibilityState?.disabled) {
-        active.current = { ...rippleBounds(width, height, locationX, locationY, circle),
+        active.current = { ...rippleBounds(width, height, locationX, locationY, circle, checkboxInset),
           spread: new Animated.Value(reduced ? 1 : 0), opacity: new Animated.Value(circle ? 0.24 : 0.18) };
         setWave(active.current);
       }
@@ -54,7 +56,7 @@ export function RippleButton({ circle = false, rippleColor, className, children,
     }}>
     {state => <>
       {typeof children === 'function' ? children(state) : children}
-      {wave && <View pointerEvents="none" style={styles.center}>
+      {wave && <View pointerEvents="none" style={[styles.center, checkboxInset != null && { alignItems: 'flex-start', paddingStart: checkboxInset }]}>
         <View style={circle ? { overflow: 'hidden', width: wave.diameter, height: wave.diameter, borderRadius: wave.diameter / 2 } : StyleSheet.absoluteFill}>
           <Animated.View style={{
             position: 'absolute', width: wave.diameter, height: wave.diameter, borderRadius: wave.diameter / 2,

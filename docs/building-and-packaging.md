@@ -20,11 +20,18 @@ Use the npm lockfile. Run these checks from a fresh checkout before packaging.
 
 ~~~powershell
 npm ci
+npx expo install --check
+npx expo-doctor
+npm audit --omit=dev
 npx expo lint
 npx tsc --noEmit
 node --test scripts/*.test.mjs
 node scripts/verify-migrations.js
 ~~~
+
+Review each audit finding against the lockfile and SDK compatibility before packaging. Keep the two postinstall patches working. Compare production JavaScript exports on the same platform and with the same environment using `npx expo export --platform android --output-dir .expo/readiness`. Measure the actual signed APK separately.
+
+The [release preparation checks](./development-progress.md#release-preparation-after-v191) use Expo 58.1.5 and React Native 0.88.2. Regenerate the native project in a clean build workspace. Check that Expo writes the WorkManager constructor and four exact Expo enum rules to `android/app/proguard-rules.pro`. Keep the rules in the [Expo build properties plugin](https://docs.expo.dev/versions/v58.0.0/sdk/build-properties/) in `app.json`. Check cold startup, haptic feedback and SQLite writes with R8 enabled on the next signed build. Reassess the rules if the installed SDK changes its enum handling.
 
 **Post-v1.9.1 development checks** · Use a fresh Android debug build. The native scan accepts an extension list, and the local module contributes the Open with activity and widget preview resources. On Windows, pass `-I ../scripts/windows-android-link.gradle` from the generated Android directory. The [Gradle helper](../scripts/windows-android-link.gradle) provides the tested CMake flags `-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--no-as-needed,-lc++_shared,--as-needed` and `-DCMAKE_OBJECT_PATH_MAX=245`. Keep generated Android sources untouched.
 
@@ -32,6 +39,10 @@ node scripts/verify-migrations.js
 - Tap More beside File types. Filter by one and several formats, swipe between Shared storage and Scan folder and tap their headings. Verify the same summary and matching files on both pages. Close review and check the last page is still visible. Test a folder-only Android configuration separately.
 - Check Close, file count and both view icons in one header at 140% text. Verify Add to library sits opposite the selected count and is disabled with an empty selection. Hold a row to drag, switch views, search from More and check the hidden count before adding.
 - Exercise all three button sizes in Appearance → Layout. Hold toolbar icons and check that showing the label keeps entries in place. In side navigation, drag from the menu, resize with the right grip and reopen. Try a short canceled drag, a fast swipe and vertical scrolling.
+- Before the next release, verify that the embedded guide matches the source and that the shared controls work in the packaged app. Check the off and on tracks in History and Settings on Pure Black. Test clearing a query separately from closing search.
+- At 360 dp and 140% text, check both Import More menus, tap labels in the vertical checkbox lists, switch book and file views repeatedly, then repeat with motion off. Confirm checked files stay selected. Verify that long translations wrap and a short landscape window can scroll to Done.
+- Hold a corner button, the Import filter reset and a view icon. Check that the label appears next to the control, stays inside the safe area and disappears on release without invoking the command. Compare the view switch height with Add to library at each button size.
+- Verify that compact reset and trash icons announce the full action, unavailable controls stay inactive, and clearing history, storage, book styling or manual order still requires confirmation.
 - Check checkbox combinations and Clear filters in Library and Import. Cancel a backup prompt with Back and the backdrop. Check account and preference priority before confirming sync with a test account. Match Android notifications to the visible sync stages.
 - In dark mode, expand Categories, select one category and reopen the drawer. Check inactive names and counts, collapse and reopen with reduced motion. In the guide check that the floating arrow appears past the illustration, disappears in search and returns to the very top when tapped.
 - Check the three placeholder rows in the widget picker with launcher titles disabled, then verify that enabling real titles affects the placed widget only. Check legacy launchers separately.

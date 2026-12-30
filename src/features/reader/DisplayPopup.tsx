@@ -60,6 +60,7 @@ export function DisplayPopup({ pdf, visible, toolbarHeight, onClose, style, page
       <View className="flex-row items-center border-b border-line px-3">
         {page !== 'main' && <IconButton icon="chevron-back" label="Back to reading style" onPress={() => setPage('main')} />}
         <Text accessibilityRole="header" className="flex-1 font-ui text-tx font-semibold text-base">{t(title)}</Text>
+        <IconButton icon="refresh-outline" label="Reset Book Styling" disabled={!hasOverride} onPress={onResetBook} />
         <IconButton icon="close" label="Close reading style" onPress={close} />
       </View>
       <ScrollView showsVerticalScrollIndicator={showScrollbar} key={page} keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, flexShrink: 1 }}
@@ -137,12 +138,6 @@ export function DisplayPopup({ pdf, visible, toolbarHeight, onClose, style, page
           </>}
         </>}
       </ScrollView>
-      <View className="border-t border-line">
-        <RippleButton accessibilityRole="button" disabled={!hasOverride} accessibilityState={{ disabled: !hasOverride }} onPress={onResetBook}
-          className={`min-h-12 flex-row items-center gap-2 px-4 ${hasOverride ? '' : 'opacity-50'}`}>
-          <Icon name="refresh-outline" size={16} tone="muted" /><Text className="shrink font-ui text-mu text-[13px]">{t('Reset Book Styling')}</Text>
-        </RippleButton>
-      </View>
     </ReaderOptionsPopup>
   );
 }
