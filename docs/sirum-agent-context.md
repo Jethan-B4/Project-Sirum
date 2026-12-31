@@ -12,8 +12,10 @@
 | **Repository** | [Project Sirum](https://github.com/Jethan-B4/Project-Sirum) · develop on `testing`, publish reviewed releases on `master` when requested. |
 | **Runtime** | Expo 58.1.5, React Native 0.88.2, Expo Router 58.1.2, NativeWind v4, SQLite, TypeScript and Node 24. EPUB parsing uses fflate, fast-xml-parser and htmlparser2. |
 | **Environment** | Windows and PowerShell. Find test books and references in `local/`. Use a short path for native builds. |
-| **User features** | [Reader Guide](../guide/reader-guide.md) · [Current changes](./development-progress.md#v1100-release-checks) · [Optional Google sync](./cloud-sync.md) |
+| **User features** | [Reader Guide](../guide/reader-guide.md) · [Current changes](./development-progress.md#profiles-appearance-and-reading-progress-after-v1100) · [Optional Google sync](./cloud-sync.md) |
 | **Distribution** | The updater reads the latest stable GitHub release. [Publication instructions](./android-releases.md#publish-through-github) |
+
+**Development after v1.10.0** · The completion commands now move progress to 100% or 0% after confirmation. Keep existing labels and positions intact on upgrade. Local profile and theme preferences are intentionally absent from the backup and sync allowlists. Check [development notes](./development-progress.md#profiles-appearance-and-reading-progress-after-v1100) and always optimize each integration before the next release build.
 
 **v1.10.0** · The signed Android build includes the [Library, file opening and widget changes](./development-progress.md#library-and-android-integration-after-v191). Migration 007 stores completion labels independently of reading positions. Search the web for supporting ideas and verify them against primary sources and a small device before refining features.
 

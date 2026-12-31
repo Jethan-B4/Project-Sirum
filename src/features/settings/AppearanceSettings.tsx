@@ -1,5 +1,6 @@
 import { languages } from '@/lib/translations';
 import { useDates } from './useDates';
+import { PersonalTheme } from './PersonalTheme';
 import { ThemeOptions } from './ThemeOptions';
 import React from 'react';
 
@@ -19,6 +20,7 @@ export default function AppearanceSettings() {
         <SegmentedControl options={languages} value={get(SettingKeys.language)} onChange={v => set(SettingKeys.language, v)} />
       </Section>
       <ThemeOptions title="Theme" />
+      <PersonalTheme title="Personalize" />
       <Section title="Navigation layout" description="Auto uses the side drawer on wide screens.">
         <SegmentedControl options={[[ 'auto','Auto'], ['bottom','Bottom bar'], ['side','Side drawer']]}
           value={getJson<'auto' | 'bottom' | 'side'>(SettingKeys.deviceNavMode) ?? 'bottom'}

@@ -168,7 +168,7 @@ function BookBadges({ book, showProgressBadge }: { book: LibraryDocument; showPr
       {book.completion_tag && <View style={styles.badgePill}>
         <Icon name={book.completion_tag === 'finished' ? 'checkmark-done-circle' : 'time-outline'} tone="#ffffff" size={14} />
       </View>}
-      {showProgressBadge && p > 0 && (
+      {showProgressBadge && (p > 0 || book.completion_tag === 'unfinished') && (
         <View style={[styles.badgePill, styles.badgeProgressPill]}>
           <Text style={styles.badgeProgressText}>{p}%</Text>
         </View>

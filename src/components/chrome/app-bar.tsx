@@ -1,3 +1,4 @@
+import { Backdrop } from '@/theme/Backdrop';
 import { useMotion } from '@/components/ui/useMotion';
 import { useTranslate } from '@/features/settings/useTranslate';
 import { ThemedScrollView as ScrollView } from '@/components/ui/ThemedScrollView';
@@ -33,6 +34,7 @@ export function AppBar({
   backLabel = 'Back',
   actions,
   customAction,
+  beforeTitle,
 }: {
   compact?: boolean;
   title: React.ReactNode;
@@ -42,6 +44,7 @@ export function AppBar({
   backLabel?: string;
   actions?: { icon: IconName; label: string; onPress: () => void }[];
   /** Arbitrary trailing control (e.g. the reader's "Aa" button). */
+  beforeTitle?: React.ReactNode;
   customAction?: React.ReactNode;
 }) {
   const router = useRouter();
@@ -54,6 +57,7 @@ export function AppBar({
         <IconButton icon="arrow-back" label={backLabel} onPress={onBack ?? (() => router.back())} />
       )}
       {showMenu && <MenuButton />}
+      {beforeTitle}
       <View className="flex-1 min-w-0 flex-row items-center gap-2.5">
         {typeof title === 'string' ? (
           <Text className="font-ui text-tx text-[22px] font-semibold flex-shrink" numberOfLines={1}>
@@ -436,6 +440,7 @@ export function Screen({ children, showNav = true }: { children: React.ReactNode
   return (
     <View className="flex-1 bg-bg" style={{ paddingTop: insets.top, paddingLeft: insets.left,
       paddingRight: insets.right, paddingBottom: !showNav || get(SettingKeys.deviceNavMode) === 'side' ? insets.bottom : 0 }}>
+      <Backdrop />
       {children}
     </View>
   );

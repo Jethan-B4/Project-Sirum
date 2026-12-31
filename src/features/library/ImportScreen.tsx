@@ -33,6 +33,7 @@ import { ImportHistory } from './ImportHistory';
 import { SCAN_URI_KEY } from '../backup/files';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { ProfileButton } from '../profile/ProfileButtons';
 import { AppBar, Screen, useChrome } from '@/components/chrome/app-bar';
 import { ButtonRow, Checkmark, Section, SegmentedControl, PrimaryButton } from '@/components/ui/controls';
 import { useScrollIndicator, useSettings } from '@/features/settings/SettingsProvider';
@@ -398,7 +399,7 @@ export default function ImportScreen() {
   return (
     <KeyboardAvoidingView enabled={searching} behavior="padding" style={{ flex: 1 }}>
     <Screen>
-      <AppBar title="Import" leading={navMode === 'side' ? 'menu' : 'none'}
+      <AppBar beforeTitle={<ProfileButton />} title="Import" leading={navMode === 'side' ? 'menu' : 'none'}
         customAction={reviewing && !busy ? <SelectionTools onChange={changeSelection}
           count={matches.length} selected={selected.length - hiddenCount} actions={[
             { icon: 'search', label: 'Search files', disabled: searching, onPress: () => setFilter('') },

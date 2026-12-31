@@ -7,7 +7,23 @@ import { summarizeImport } from '../src/features/library/importSummary.ts';
 import { isLinkedBook, shouldReconnect } from '../src/formats/bookLocation.ts';
 import { SettingKeys, resolveSetting } from '../src/lib/settingsKeys.ts';
 import { hintPosition } from '../src/components/ui/hintPosition.ts';
+import { swipePreviewStyle } from '../src/features/reader/swipe.ts';
 import { drawerDestination, drawerWidth } from '../src/components/chrome/drawerGeometry.ts';
+
+test('a staged chapter never drops the native transform during a motion change', () => {
+  for (const travel of [-360, 360]) {
+    for (const motion of ['fade', 'turn', 'slide', 'pop', 'none']) {
+      for (const part of [0, 0.5, 1]) {
+        const progress = { interpolate: ({ outputRange: [a, b] }) => a + (b - a) * part };
+        const style = swipePreviewStyle(progress, travel, motion === 'slide', motion === 'pop', motion === 'turn');
+        const [{ translateX }, { scale }] = style.transform;
+        assert.equal(translateX, motion === 'slide' && part < 1 ? travel * (1 - part) : 0);
+        assert.equal(scale, motion === 'pop' ? 0.94 + 0.06 * part : 1);
+        assert.equal(style.opacity, motion === 'slide' || motion === 'turn' ? 1 : progress);
+      }
+    }
+  }
+});
 
 test('hold labels follow the measured button and clear the safe edges', () => {
   const screen = { width: 360, height: 720 };
@@ -35,7 +51,7 @@ test('drawer drag commits only in the intended direction and clamps saved widths
 test('each tabbed settings card appears exactly once and search routes to its tab', () => {
   for (const [page, tabs] of Object.entries(settingsTabs)) {
     const source = readFileSync(new URL('../src/features/settings/' + page + 'Settings.tsx', import.meta.url), 'utf8');
-    const sections = Array.from(source.matchAll(/<(?:Section|ThemeOptions)\s+title="([^"]+)"/g), m => m[1]);
+    const sections = Array.from(source.matchAll(/<(?:Section|ThemeOptions|PersonalTheme)\s+title="([^"]+)"/g), m => m[1]);
     assert.deepEqual(tabs.flatMap(t => t.sections).sort(), sections.sort());
     for (const [i, tab] of tabs.entries()) {
       for (const section of tab.sections) assert.equal(tabForSection(tabs, section), i);
@@ -43,7 +59,7 @@ test('each tabbed settings card appears exactly once and search routes to its ta
     assert.equal(tabForSection(tabs, 'Unknown'), 0);
   }
   for (const [query, expected] of [['show attached notes', 'Notes'], ['font size', 'Reading style'],
-    ['category count', 'Indicators'], ['button size', 'Layout'], ['loading animation', 'Motion'], ['page turn', 'Navigation']]) {
+    ['category count', 'Indicators'], ['button size', 'Layout'], ['loading animation', 'Motion'], ['page turn', 'Navigation'], ['wallpaper', 'Theme']]) {
     const [hit] = findSettings(query, 'android', s => s);
     const tabs = settingsTabs[hit.page];
     assert.equal(tabs[tabForSection(tabs, hit.section)].label, expected);

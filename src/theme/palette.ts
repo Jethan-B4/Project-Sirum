@@ -24,7 +24,7 @@ export interface ThemePalette {
   ln: Rgb;
 }
 
-const hexToRgb = (hex: string): Rgb => {
+export const hexToRgb = (hex: string): Rgb => {
   const h = hex.replace('#', '');
   const n = parseInt(h.length === 3 ? h.split('').map((c) => c + c).join('') : h, 16);
   return `${(n >> 16) & 255} ${(n >> 8) & 255} ${n & 255}`;
@@ -147,11 +147,10 @@ export function themeVars(
   theme: ResolvedThemeName,
   accent: AccentChoice,
   appFont: AppFontChoice,
-  pureBlack = true
+  pureBlack = true,
+  p = themePalette(theme, pureBlack, accent),
+  a = resolveAccent(accent, theme !== 'dark')
 ): Record<string, string> {
-  const p = themePalette(theme, pureBlack, accent);
-  const isLight = theme !== 'dark';
-  const a = resolveAccent(accent, isLight);
   return {
     '--bg': p.bg,
     '--sf': p.sf,

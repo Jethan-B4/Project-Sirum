@@ -16,6 +16,7 @@ import React, { useCallback, useDeferredValue, useMemo, useRef, useState } from 
 import { Animated, BackHandler, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ProfileButton } from '../profile/ProfileButtons';
 import { AppBar, MenuButton, Screen, useChrome } from '@/components/chrome/app-bar';
 import { BookCard, BookCover, BookRow } from '@/components/ui/book';
 import { SirumIllustration } from '@/components/ui/sirum-art';
@@ -185,9 +186,9 @@ export default function LibraryScreen() {
   const tabCenters = useRef(new Map<string, number>());
   const reduced = useReducedMotion();
   const revealTab = useCallback(() => {
-    const center = tabCenters.current.get(currentTab);
+    const center = tabCenters.current.get(turn.indicated);
     if (center != null) tabStrip.current?.scrollTo({ x: Math.max(0, center - contentWidth / 2), animated: !reduced });
-  }, [contentWidth, reduced, currentTab]);
+  }, [contentWidth, reduced, turn.indicated]);
   React.useEffect(revealTab, [revealTab, selecting]);
 
   const sideCategory = navMode === 'side' && currentTab !== 'all';
@@ -195,7 +196,7 @@ export default function LibraryScreen() {
     ? (countVisible(get(SettingKeys.categoryCount), true) ? active?.total : undefined)
     : (countVisible(get(SettingKeys.headerCount), currentTab === 'all') ? categoryTabs[0]?.total : undefined);
   const header = <SearchHeader open={findOpen} inset={58} toolbar={
-    <GestureDetector gesture={turn.headerSwipe}><View collapsable={false}><AppBar
+    <GestureDetector gesture={turn.headerSwipe}><View collapsable={false}><AppBar beforeTitle={<ProfileButton />}
       title={navMode !== 'side' ? 'Library' : currentTab === 'all' ? 'My Books' :
         <Text numberOfLines={1} className="font-ui text-tx text-[22px] font-semibold flex-shrink">{active?.name}</Text>}
       count={count}
@@ -224,7 +225,7 @@ export default function LibraryScreen() {
       <View style={styles.tabBarWrapper}>
         <ScrollView ref={tabStrip} horizontal onContentSizeChange={revealTab} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabBarContent}>
           {categoryTabs.map(({ id: key, name: label, total: count }) => {
-            const on = currentTab === key;
+            const on = turn.indicated === key;
             return (
               <RippleButton
                 key={key}
@@ -235,7 +236,8 @@ export default function LibraryScreen() {
                 accessibilityRole="tab"
                 accessibilityState={{ selected: on }}
                 onPress={() => turn.go(key)}
-                style={[styles.tabButton, on && styles.tabButtonActive]}>
+                style={styles.tabButton}>
+                <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.tabButtonActive, { opacity: turn.indicator(key) }]} />
                 <Text style={[styles.tabButtonText, on && styles.tabButtonTextActive]}>{key === 'all' ? t(label) : label}</Text>
                 {countVisible(get(SettingKeys.categoryCount), on) && <View style={[styles.tabCountBadge, on && styles.tabCountBadgeActive]}>
                   <Text style={[styles.tabCountText, on && styles.tabCountTextActive]}>{count}</Text>
@@ -580,7 +582,8 @@ const createStyles = ({ colors, accent, isPureBlack }: AppTheme) => StyleSheet.c
     gap: 6,
   },
   tabButtonActive: {
-    backgroundColor: colors.sf2,
+    borderRadius: 20,
+    backgroundColor: isPureBlack ? colors.ln : colors.sf2,
   },
   tabButtonText: {
     fontSize: 14,

@@ -1,5 +1,5 @@
-import { shouldTurn } from './swipe';
-import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { shouldTurn, swipePreviewStyle } from './swipe';
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing } from 'react-native';
 import { usePanGesture } from 'react-native-gesture-handler';
 import { ReaderMotion } from './ReaderOverlay';
@@ -21,19 +21,25 @@ export function useSwipeTurn(width: number, enabled: boolean,
   const fraction = useRef(0);
   useEffect(() => () => { drag.current = null; progress.stopAnimation(); }, [progress]);
 
-  function clear() {
+  const clear = useCallback(() => {
     drag.current?.destination.present?.(null);
     drag.current = null;
     fraction.current = 0;
     progress.stopAnimation();
     progress.setValue(0);
     setPreview(null);
-  }
+  }, [progress]);
+  // A new motion style cannot inherit a partially faded or translated page.
+  useLayoutEffect(() => {
+    if (drag.current) clear();
+  }, [duration, slide, pop, turn, width, paged, clear]);
+
   function settle(current: Drag, commit: boolean) {
     const toValue = commit ? 1 : 0;
     Animated.timing(progress, { toValue, duration: Math.round(duration * Math.abs(toValue - fraction.current)),
       easing: Easing.out(Easing.cubic), useNativeDriver: true, isInteraction: false }).start(({ finished }) => {
-      if (!finished || drag.current !== current) return;
+      if (drag.current !== current) return;
+      if (!finished) { clear(); return; }
       if (!commit) { clear(); return; }
       // The destination remounts the passage on success. Keep its preview visible until then.
       const dismiss = () => { if (drag.current === current) clear(); };
@@ -65,22 +71,14 @@ export function useSwipeTurn(width: number, enabled: boolean,
       const step = e.translationX < 0 ? 1 : -1;
       const current = drag.current;
       if (current) settle(current, commit && current.step === step);
-      else if (commit && (paged || !duration)) immediate(step);
+      else if (commit) immediate(step);
     },
   });
   const travel = (preview?.step ?? 1) * width;
   const activeStyle = !preview || turn ? undefined : slide
-    ? { transform: [{ translateX: Animated.multiply(progress, -travel) }] }
-    : { opacity: Animated.subtract(1, progress) };
+    ? { opacity: 1, transform: [{ translateX: Animated.multiply(progress, -travel) }] }
+    : { opacity: Animated.subtract(1, progress), transform: [{ translateX: 0 }] };
   return { pan, preview, activeStyle, fold: preview && turn ? { progress, travel } : undefined,
     previewStyle: swipePreviewStyle(progress, travel, slide, pop, turn),
     cancel: clear, suppressTap: () => Date.now() - lastSwipe.current < 150 };
-}
-
-export function swipePreviewStyle(progress: Animated.Value, travel: number, slide: boolean, pop: boolean, turn: boolean) {
-  if (turn) return undefined;
-  return slide
-    ? { transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [travel, 0] }) }] }
-    : { opacity: progress, transform: pop
-      ? [{ scale: progress.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }] : undefined };
 }

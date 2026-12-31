@@ -26,9 +26,9 @@ export function PageFold({ progress, travel, paper }: Turn) {
 // Counter-translate the destination inside a moving clip. Keep native text,
 // images and the scroll offset intact when a prepared chapter becomes active.
 export function TurnFace({ turn, children }: { turn?: Turn; children: ReactNode }) {
-  const move = (sign: number) => turn && { transform: [{ translateX: turn.progress.interpolate({
+  const move = (sign: number) => ({ transform: [{ translateX: turn ? turn.progress.interpolate({
     inputRange: [0, 1], outputRange: [sign * turn.travel, 0],
-  }) }] };
+  }) : 0 }] });
   return <>
     <Animated.View style={[styles.clip, turn && { backgroundColor: turn.paper }, move(1)]}>
       <Animated.View style={[styles.page, move(-1)]}>{children}</Animated.View>

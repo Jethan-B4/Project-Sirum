@@ -111,23 +111,82 @@ export function isFinished(book: Pick<LibraryDocument, 'percent' | 'completion_t
   return book.completion_tag != null ? book.completion_tag === 'finished' : (book.percent ?? 0) >= FINISHED_THRESHOLD;
 }
 
+export function needsCompletion(book: LibraryDocument, finished: boolean) {
+  return isFinished(book) !== finished || (book.percent ?? 0) !== Number(finished);
+}
+
 const finishedSql = `COALESCE(d.completion_tag = 'finished', COALESCE(p.percent, 0) >= ${FINISHED_THRESHOLD})`;
 
+export interface ReadingStats {
+  total: number;
+  finished: number;
+  reading: number;
+  average: number;
+  bookmarks: number;
+  highlights: number;
+  notes: number;
+  formats: { format: string; total: number }[];
+}
+
 export const documents = {
+  async readingStats(): Promise<ReadingStats> {
+    const db = await getDb();
+    // Aggregate on demand. Never load book contents, note text or covers into the profile.
+    const [books, marks, saved, formats] = await Promise.all([
+      db.getFirstAsync<Pick<ReadingStats, 'total' | 'finished' | 'reading' | 'average'>>(
+        `SELECT COUNT(*) AS total, COUNT(CASE WHEN ${finishedSql} THEN 1 END) AS finished,
+          COUNT(CASE WHEN p.percent > 0 AND NOT ${finishedSql} THEN 1 END) AS reading,
+          COALESCE(AVG(COALESCE(p.percent, 0)), 0) AS average
+         FROM documents d LEFT JOIN reading_progress p ON d.id=p.document_id AND p.deleted_at IS NULL
+         WHERE d.deleted_at IS NULL`),
+      db.getFirstAsync<{ highlights: number; notes: number }>(
+        `SELECT COUNT(*) AS highlights, COUNT(NULLIF(TRIM(h.note), '')) AS notes
+         FROM highlights h JOIN documents d ON d.id=h.document_id WHERE h.deleted_at IS NULL AND d.deleted_at IS NULL`),
+      db.getFirstAsync<{ bookmarks: number }>(
+        `SELECT COUNT(*) AS bookmarks FROM bookmarks b JOIN documents d ON d.id=b.document_id
+         WHERE b.deleted_at IS NULL AND d.deleted_at IS NULL`),
+      db.getAllAsync<{ format: string; total: number }>(
+        'SELECT format, COUNT(*) AS total FROM documents WHERE deleted_at IS NULL GROUP BY format ORDER BY total DESC, format'),
+    ]);
+    if (!books || !marks || !saved) throw new Error('Reading statistics unavailable');
+    return { ...books, ...marks, ...saved, formats };
+  },
+
   async markFinished(books: LibraryDocument[], finished: boolean) {
-    const changes = books.filter(book => isFinished(book) !== finished);
+    const changes = books.filter(book => needsCompletion(book, finished));
     if (!changes.length) return 0;
     const db = await getDb();
     const now = new Date().toISOString();
+    let count = 0;
     await db.withExclusiveTransactionAsync(async tx => {
-      for (const book of changes) {
-        const automatic = (book.percent ?? 0) >= FINISHED_THRESHOLD;
-        const tag = automatic === finished ? null : finished ? 'finished' : 'unfinished';
-        await tx.runAsync('UPDATE documents SET completion_tag=?, completion_at=? WHERE id=? AND deleted_at IS NULL',
-          tag, now, book.id);
+      // Two statements per batch. Stay below the 999-parameter limit on older SQLite.
+      for (let i = 0; i < changes.length; i += 300) {
+        const ids = changes.slice(i, i + 300).map(book => book.id);
+        const placeholders = ids.map(() => '?').join(',');
+        // Preserve existing visits and hidden entries. Hide a newly created
+        // position until a real reading visit changes the timestamp.
+        const result = await tx.runAsync(`UPDATE documents SET completion_tag=?, completion_at=?,
+          history_hidden_at=CASE WHEN EXISTS (SELECT 1 FROM reading_progress
+            WHERE document_id=documents.id AND deleted_at IS NULL) THEN history_hidden_at ELSE ? END
+          WHERE id IN (${placeholders}) AND deleted_at IS NULL`, finished ? 'finished' : 'unfinished', now, now, ...ids);
+        count += result.changes;
+
+        const local = "CASE WHEN d.format='pdf' THEN 0 ELSE COALESCE(c.char_count,0) END";
+        const endpoint = finished ? `COALESCE(c.start_offset,0) + ${local}, COALESCE(c.chapter_index,0), ${local}` : '0, 0, 0';
+        const last = finished ? `LEFT JOIN document_chapters c ON c.document_id=d.id AND c.chapter_index=(
+          SELECT MAX(chapter_index) FROM document_chapters WHERE document_id=d.id)` : '';
+        await tx.runAsync(`INSERT INTO reading_progress (document_id, char_offset, chapter_index, chapter_char_offset,
+          percent, last_read_at, created_at, updated_at, dirty)
+          SELECT d.id, ${endpoint}, ?, ?, ?, ?, 1 FROM documents d ${last}
+          WHERE d.id IN (${placeholders}) AND d.deleted_at IS NULL
+          ON CONFLICT(document_id) DO UPDATE SET char_offset=excluded.char_offset, chapter_index=excluded.chapter_index,
+          chapter_char_offset=excluded.chapter_char_offset, percent=excluded.percent, snippet=NULL,
+          last_read_at=CASE WHEN deleted_at IS NULL THEN last_read_at ELSE excluded.last_read_at END,
+          updated_at=excluded.updated_at, deleted_at=NULL, dirty=1, sync_error=NULL`,
+          Number(finished), now, now, now, ...ids);
       }
     });
-    return changes.length;
+    return count;
   },
 
   /**
@@ -162,12 +221,11 @@ export const documents = {
       const statusClauses: string[] = [];
       for (const s of status) {
         if (s === 'unread') {
-          statusClauses.push(`(p.document_id IS NULL AND NOT ${finishedSql})`);
+          statusClauses.push(`(COALESCE(p.percent, 0) = 0 AND NOT ${finishedSql})`);
         } else if (s === 'finished') {
           statusClauses.push(finishedSql);
         } else {
-          // 'inProgress': a progress row exists but the book is not finished.
-          statusClauses.push(`(p.document_id IS NOT NULL AND NOT ${finishedSql})`);
+          statusClauses.push(`(p.percent > 0 AND NOT ${finishedSql})`);
         }
       }
       conditions.push(`(${statusClauses.join(' OR ')})`);
@@ -235,9 +293,9 @@ export const documents = {
     });
   },
 
-  async getById(id: string): Promise<DocumentRow | null> {
+  async getById(id: string) {
     const db = await getDb();
-    return db.getFirstAsync<DocumentRow>(
+    return db.getFirstAsync<DocumentRow & Pick<LibraryDocument, 'completion_tag'>>(
       'SELECT * FROM documents WHERE id = ?',
       [id]
     );

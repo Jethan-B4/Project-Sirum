@@ -107,6 +107,7 @@ test('category removal, history hiding and reading-data erasure preserve their d
   sqlite.exec(`
     INSERT INTO documents (id, title, content_hash, local_uri, created_at, updated_at)
       VALUES ('a','Example','hash','file:///book.epub','2020','2020');
+    INSERT INTO document_chapters(document_id,chapter_index,start_offset,char_count) VALUES ('a',0,0,16);
     INSERT INTO library_categories VALUES ('one','First',1),('two','Second',2);
     INSERT INTO category_books VALUES ('one','a'),('two','a');
     INSERT INTO bookmarks (id,document_id,char_offset,created_at,updated_at) VALUES ('b','a',4,'2020','2020');
@@ -121,14 +122,14 @@ test('category removal, history hiding and reading-data erasure preserve their d
   assert.equal(await documents.markFinished([book], true), 1);
   assert.equal((await documents.list({ status: ['finished'] }))[0].id, 'a');
   assert.equal((await documents.list({ status: ['inProgress'] })).length, 0);
-  assert.equal((await progress.get('a')).percent, .25);
+  assert.equal((await progress.get('a')).percent, 1);
   assert.equal(isFinished((await documents.listHistory())[0]), true);
   await categories.removeBooks('one', ['a']);
   assert.equal((await categories.books('one'))[0].included, 0);
   assert.equal((await categories.books('two'))[0].included, 1);
   await documents.clearHistory(['a'], false);
   assert.deepEqual(await documents.listHistory(), []);
-  assert.equal((await progress.get('a')).char_offset, 4);
+  assert.equal((await progress.get('a')).char_offset, 16);
   assert.equal(sqlite.prepare('SELECT note FROM highlights WHERE deleted_at IS NULL').get().note, 'My note');
   assert.equal(sqlite.prepare('SELECT id FROM bookmarks WHERE deleted_at IS NULL').get().id, 'b');
   await progress.upsert('a', { charOffset: 6, chapterIndex: 0, chapterCharOffset: 6, percent: .4 });
@@ -144,21 +145,73 @@ test('category removal, history hiding and reading-data erasure preserve their d
   assert.equal((await categories.books('two'))[0].included, 1);
 });
 
-test('mixed completion tags respect actual progress, preserve offsets and do not invent visits', async () => {
+test('completion moves to the actual endpoints without inventing visits or disturbing notes', async () => {
   const { documents, isFinished } = await import('../src/db/repositories/documents.ts');
   const { progress } = await import('../src/db/repositories/progress.ts');
   sqlite.exec(`INSERT INTO documents(id,title,content_hash,created_at,updated_at)
-    VALUES ('c','Unopened','ccc','2026','2026'),('d','Complete','ddd','2026','2026')`);
+    VALUES ('c','Unopened','ccc','2026','2026'),('d','Complete','ddd','2026','2026');
+    INSERT INTO document_chapters(document_id,chapter_index,start_offset,char_count)
+      VALUES ('c',0,0,200),('c',1,200,21),('d',0,0,200),('d',1,200,21)`);
   await progress.upsert('d', { charOffset: 221, chapterIndex: 1, chapterCharOffset: 21, percent: 1 });
   const pair = async () => (await documents.list()).filter(book => ['c','d'].includes(book.id));
   assert.equal((await pair()).filter(isFinished).length, 1);
   assert.equal(await documents.markFinished(await pair(), true), 1);
   assert.equal(await documents.markFinished(await pair(), true), 0);
   assert.equal((await documents.listHistory()).some(book => book.id === 'c'), false);
+  const end = await progress.get('c');
+  assert.deepEqual([end.char_offset, end.chapter_index, end.chapter_char_offset, end.percent], [221, 1, 21, 1]);
   assert.equal(await documents.markFinished(await pair(), false), 2);
   assert.equal((await pair()).some(isFinished), false);
-  assert.equal((await progress.get('d')).char_offset, 221);
-  assert.equal((await progress.get('d')).percent, 1);
+  const start = await progress.get('d');
+  assert.deepEqual([start.char_offset, start.chapter_index, start.chapter_char_offset, start.percent], [0, 0, 0, 0]);
+  assert.equal(await documents.markFinished(await pair(), false), 0);
+  assert.equal((await documents.listHistory()).some(book => book.id === 'c'), false);
+  await progress.upsert('d', { charOffset: 87, chapterIndex: 0, chapterCharOffset: 87, percent: .4 }, true);
+  assert.equal((await pair()).find(book => book.id === 'd').completion_tag, null);
   assert.equal((await documents.list({ status: ['inProgress'] })).some(book => book.id === 'd'), true);
-  assert.equal((await documents.list({ status: ['unread'] })).some(book => book.id === 'c'), true);
+  assert.equal((await progress.get('c')).percent, 0);
+  assert.ok((await documents.list({ status: ['unread'] })).some(book => book.id === 'c'));
+});
+
+test('PDF completion uses page indexes and profile totals ignore deleted books and notes', async () => {
+  const { documents } = await import('../src/db/repositories/documents.ts');
+  const { progress } = await import('../src/db/repositories/progress.ts');
+  const before = await documents.readingStats();
+  sqlite.exec(`
+    INSERT INTO documents(id,title,format,content_hash,created_at,updated_at)
+      VALUES ('pdf','Preview','pdf','pdfhash','2026','2026');
+    INSERT INTO document_chapters(document_id,chapter_index,start_offset,char_count)
+      VALUES ('pdf',0,0,1),('pdf',1,1,1);
+    INSERT INTO highlights (id,document_id,start_offset,end_offset,note,created_at,updated_at)
+      VALUES ('pdfnote','pdf',1,3,'Saved','2026','2026'),('empty','pdf',3,5,'  ','2026','2026');
+    INSERT INTO bookmarks(id,document_id,char_offset,created_at,updated_at) VALUES ('page','pdf',1,'2026','2026');
+  `);
+  const pdf = () => documents.list({ formats: ['pdf'] });
+  await documents.markFinished(await pdf(), true);
+  const end = await progress.get('pdf');
+  assert.deepEqual([end.char_offset, end.chapter_index, end.chapter_char_offset, end.percent], [1, 1, 0, 1]);
+  const after = await documents.readingStats();
+  assert.equal(after.total, before.total + 1);
+  assert.equal(after.finished, before.finished + 1);
+  assert.equal(after.notes, before.notes + 1);
+  assert.equal(after.highlights, before.highlights + 2);
+  assert.equal(after.bookmarks, before.bookmarks + 1);
+  await documents.markFinished(await pdf(), false);
+  assert.equal((await progress.get('pdf')).chapter_index, 0);
+  await documents.setRemoved(['pdf'], true);
+  assert.deepEqual(await documents.readingStats(), before);
+});
+
+test('select all completion handles multiple batches and a book removed during confirmation', async () => {
+  const { documents } = await import('../src/db/repositories/documents.ts');
+  sqlite.exec(`WITH RECURSIVE seq(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM seq WHERE i<302)
+    INSERT INTO documents(id,title,content_hash,created_at,updated_at)
+      SELECT 'qa-'||i,'Group '||i,'qa-'||i,'2026','2026' FROM seq;
+    INSERT INTO document_chapters(document_id,chapter_index,start_offset,char_count)
+      SELECT id,0,0,99 FROM documents WHERE id LIKE 'qa-%'`);
+  const books = await documents.list({ search: 'Group ' });
+  await documents.setRemoved([books[0].id], true);
+  assert.equal(await documents.markFinished(books, true), 301);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM reading_progress WHERE document_id LIKE 'qa-%' AND percent=1 AND char_offset=99").get().n, 301);
+  assert.equal((await documents.listHistory()).some(book => book.id.startsWith('qa-')), false);
 });

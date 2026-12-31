@@ -129,7 +129,7 @@ function CategoryPage({ id, from }: { id?: string; from?: string }) {
         </View>
           <RippleButton accessibilityRole="button" onPress={() => router.push({ pathname: '/settings-categories', params: { category: 'all', ...(from && { from }) } })}
             className="min-h-14 justify-center border-b border-line">
-            <Text className="font-ui text-base text-tx">All</Text><Text className="font-ui text-sm text-mu">{groups[0]?.total ?? 0} books</Text>
+            <Text className="font-ui text-base text-tx">All</Text><Text className="font-ui text-sm text-mu">{groups[0]?.total ?? 0} {groups[0]?.total === 1 ? 'book' : 'books'}</Text>
           </RippleButton></View>}
         renderItem={({ item: group, index }) => {
           const i = index + 1;

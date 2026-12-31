@@ -2,7 +2,7 @@ export type SettingsTab = { label: string; sections: string[]; horizontalControl
 
 export const settingsTabs: Record<string, SettingsTab[]> = {
   Appearance: [
-    { label: 'Theme', sections: ['Theme', 'App font'], horizontalControls: true },
+    { label: 'Theme', sections: ['Personalize', 'Theme', 'App font'], horizontalControls: true },
     { label: 'Layout', sections: ['Navigation layout', 'Button size', 'Show scrollbars', 'App language', 'Date format', 'Time format'] },
     { label: 'Motion', sections: ['Screen transitions', 'Loading animation'] },
   ],

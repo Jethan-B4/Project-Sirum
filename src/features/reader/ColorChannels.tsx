@@ -21,7 +21,8 @@ function Channel({ label, value, max, display, tint, onChange }: {
   </View>;
 }
 
-export function ColorChannels({ color, onColor, onValid, onDrag }: {
+export function ColorChannels({ color, onColor, onValid, onDrag, opaque = false }: {
+  opaque?: boolean;
   color: string; onColor(color: string): void; onValid(valid: boolean): void; onDrag(dragging: boolean): void;
 }) {
   const { accent, colors } = useAppTheme();
@@ -53,7 +54,7 @@ export function ColorChannels({ color, onColor, onValid, onDrag }: {
     const text = await Clipboard.getStringAsync().catch(() => '');
     if (!mounted.current) return;
     const hex = parseHex(text);
-    if (hex) update(hex);
+    if (hex && (!opaque || hex.length === 7)) update(hex);
     else setPasteMessage('Copy a hex color, then tap Paste.');
   }
   function changeSquare(next: typeof hsv) {
@@ -83,19 +84,21 @@ export function ColorChannels({ color, onColor, onValid, onDrag }: {
     <Text className="font-ui text-tx">Hex color</Text>
     <View className="flex-row items-center gap-1">
       <TextInput accessibilityLabel="Hex color" autoCapitalize="none" autoCorrect={false} spellCheck={false}
-        value={input} placeholder="#RRGGBB or #RRGGBBAA" placeholderTextColor={colors.mu}
+        value={input} placeholder={opaque ? '#RRGGBB' : '#RRGGBB or #RRGGBBAA'} placeholderTextColor={colors.mu}
         className="flex-1 font-ui text-tx border border-line rounded-lg px-3 min-h-11" returnKeyType="done"
         onChangeText={text => {
           setPasteMessage('');
           setInput(text);
           const hex = parseHex(text);
-          onValid(!!hex);
-          if (hex) { onColor(hex); setHsv(toHsv(hex)); }
+          const valid = !!hex && (!opaque || hex.length === 7);
+          onValid(valid);
+          if (valid) { onColor(hex); setHsv(toHsv(hex)); }
         }} />
       <IconButton icon="clipboard-outline" label="Paste hex color" onPress={paste} />
     </View>
     {!!pasteMessage && <Text accessibilityLiveRegion="polite" className="font-ui text-mu">{pasteMessage}</Text>}
-    {!parseHex(input) && <Text accessibilityLiveRegion="polite" className="font-ui text-mu">Enter 3, 4, 6 or 8 hex digits.</Text>}
+    {(!parseHex(input) || (opaque && parseHex(input)?.length !== 7)) && <Text accessibilityLiveRegion="polite" className="font-ui text-mu">
+      {opaque ? 'Enter 3 or 6 hex digits.' : 'Enter 3, 4, 6 or 8 hex digits.'}</Text>}
     <SegmentedControl options={[['square', 'Color square'], ['rgb', 'RGB sliders']]} value={mode} onChange={setMode} />
     <View style={{ flexDirection: mode === 'square' && sideBySide ? 'row' : 'column', gap: 8 }}>
       {mode === 'square' && <View style={sideBySide ? { flex: 1 } : undefined}>
@@ -124,8 +127,8 @@ export function ColorChannels({ color, onColor, onValid, onDrag }: {
           : (['Red', 'Green', 'Blue'] as const).map((name, i) => <Channel key={name} label={name} value={rgbChannels(color)[i]}
               max={255} tint={['#cc5050', '#469063', '#4c82ce'][i]}
               onChange={n => update(color.slice(0, 1 + 2 * i) + byteHex(n) + color.slice(3 + 2 * i))} />)}
-        <Channel label="Opacity" max={100} value={opacity} display={opacity + '%'} tint={accent.hex}
-          onChange={n => update(color.slice(0, 7) + byteHex(255 * n / 100), true)} />
+        {!opaque && <Channel label="Opacity" max={100} value={opacity} display={opacity + '%'} tint={accent.hex}
+          onChange={n => update(color.slice(0, 7) + byteHex(255 * n / 100), true)} />}
       </View>
     </View>
   </View>;

@@ -17,9 +17,11 @@ const pages = [
     ['Can I search or highlight a PDF?', 'On Android 15 or later, search a PDF with embedded text or choose Aa → Text to select and highlight passages. Aa → Original returns to the printed page. Scans and older Android devices keep the original view and zoom.'],
   ] },
   { title: 'Library and reading', questions: [
-    ['How do I organize several books?', 'Hold a book, then tap more entries. Open More to change completion status or organize your selection. Changing status keeps your reading position. Add to keeps other categories. Move to replaces them.'],
+    ['How do I organize several books?', 'Hold a book, then tap more entries. Open More to change completion status or organize your selection. Mark as finished moves to 100%. Mark as unfinished moves to 0%. Bookmark your place before confirming. Add to keeps other categories. Move to replaces them.'],
     ['How do I hide book counts?', 'Open Settings → Library → Indicators → Book counts. The Library total counts every book once across categories. Show it on All, always or never. Category counts have a separate setting.'],
     ['How do I open books from the home screen?', 'Enable Show book shortcuts and widget titles in Settings → Library → Order and add the Sirum Library widget or hold the app icon. The widget shows up to three covers with titles, progress, format and author. Turn it off to hide them.'],
+    ['Where is my reading profile?', 'Tap your picture in Library or your name in Settings. Profile shows the books, progress and saved passages on this device. You can change the picture even as Guest.'],
+    ['Can I use a background picture?', 'Open Settings → Appearance → Theme → Personalize. Choose a look, a custom color or an image from your device. Switch Main menu and Reader independently. Turn Reader off to restore your saved page colors.'],
     ['How do I change the reading layout?', 'Tap the passage, then Aa. Choose Typography or Layout for per-book settings. Settings → Reader controls the defaults.'],
   ] },
   { title: 'Backups and sync', questions: [

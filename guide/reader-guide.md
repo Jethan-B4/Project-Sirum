@@ -2,7 +2,9 @@
 
 *Android v1.10.0*
 
-[First book](#open-your-first-book) · [Find text](#find-a-passage-and-return) · [Notes](#highlights-and-notes) · [Library](#importing-and-organizing-books) · [Reading style](#reading-display) · [Storage](#check-storage) · [Backups](#back-up-your-reading-data) · [Sync](#sync-with-google) · [Updates](#updating-on-android)
+> **Development preview** · Profiles, custom menu themes, background pictures and the new completion actions are in development after v1.10.0. The signed v1.10.0 build keeps your reading position when you change a completion label.
+
+[First book](#open-your-first-book) · [Find text](#find-a-passage-and-return) · [Notes](#highlights-and-notes) · [Library](#importing-and-organizing-books) · [Profile](#reading-profile) · [Appearance](#appearance) · [Reading style](#reading-display) · [Storage](#check-storage) · [Backups](#back-up-your-reading-data) · [Sync](#sync-with-google) · [Updates](#updating-on-android)
 
 ## Open your first book
 
@@ -102,7 +104,7 @@ Open **View, sort and filter** (⋮ with side navigation). Check formats and rea
 
 Use **Select all** and **Unselect all** for the visible list. Tap **More (⋮)** to invert the selection, organize books, change a cover or remove entries. In History the removal choices let you hide visits or erase reading data.
 
-Choose **More → Mark as finished** or **Mark as unfinished** to change how a book appears in reading status filters. Only books that need the change are affected. An unavailable action is dimmed. The percentage and saved place stay accurate. Sirum normally counts 99% or higher as finished. Choosing the status that matches your progress restores automatic tracking.
+**More → Mark as finished** moves the saved position to the end (100%). **Mark as unfinished** returns it to the beginning (0%). Check the number of affected books before confirming. Add a bookmark first if you want to keep your place. These actions keep your bookmarks, highlights and notes. You can resume reading normally from another position. Existing labels from v1.10.0 stay where you left them until you make a change.
 
 Keep holding until a book lifts to drag it into place. To undo manual placements, open **View, sort and filter**, tap the circular arrow beside **Library order** and confirm. The arrow appears after you move a book.
 
@@ -116,7 +118,7 @@ Expand **Categories**. Tap a category to see its books, or **Manage categories**
 
 Set header and category counts under **Settings → Library → Indicators → Book counts**. The Library and My Books headers count the whole library. A category opened from the drawer shows its own count.
 
-**Add to** keeps other memberships. **Move to** replaces them. Deleting a category leaves its books in **All**.
+Open **More → Add or move to category**. Choose **Add to** to keep other categories or **Move to** to replace them. Tap a destination, check the membership count and confirm with **Add books** or **Move books**. Search appears when there are more than five categories. A category that already includes your full selection is dimmed under **Add to**. Deleting a category leaves its books in **All**.
 
 ### Sort, filter and remove books
 
@@ -135,7 +137,21 @@ The widget picker shows a sample layout with three placeholder covers and text l
 
 Enable **Settings → Library → Order → Show book shortcuts and widget titles**. Hold the app icon or add the **Sirum Library** widget to resume one of the first three books. Turn the option off to hide details and remove shortcuts.
 
+## Reading profile
+
+Tap the picture next to **Library**, **History** or **Import**, then choose **Profile**. In **Settings**, tap your name or picture above **Reading and appearance**. The separate **Login** and **Logout** buttons manage your Google session. Signing in does not start a sync.
+
+You appear as **Guest** when signed out. Sirum uses your Google account picture when available. **Change picture** sets a local override for this profile. **Reset picture** brings back the account picture or the default silhouette. Guest and each account have separate pictures.
+
+The counts describe the current device library, which stays available when you sign out. Average progress includes unread books as zero and gives each book the same weight. Notes count highlights with a saved note.
+
 ## Appearance
+
+Open **Settings → Appearance → Theme → Personalize**. Swipe through Nature, Halloween, Ocean, Robotic, Space and Snowy, or tap **Pick a custom color**. Preview the color with the square, RGB sliders or hex input and tap **Use color**. Sirum adjusts the accent for contrast. The **Custom** tile remembers the last color you saved.
+
+**Use image from device** saves a smaller copy and starts with the main menu. Switch **Main menu** and **Reader** independently. Turn both off to keep the image for later. The reader temporarily uses matching page and text colors. Turn **Reader** off to see the saved colors for each book again. PDF artwork stays intact. **Remove image** leaves the original alone.
+
+For the standard colors, choose **Classic** and turn off the main picture. Custom looks, backgrounds and profile pictures stay on the device and are excluded from Sirum’s reading backups and cloud sync.
 
 Tap a tab or swipe across the header in **Settings → Appearance**, **Library** or **Reader**. Settings search opens the matching tab.
 
@@ -229,7 +245,7 @@ In the Reader Guide, scroll past the opening illustration and tap the up arrow a
 
 ### Changes in v1.10.0
 
-Open books from Android Files, filter scans by format and search before adding files. In Library, hold a book and use **More** to mark it finished without moving your reading position. Swipe to preview categories or expand **Categories** in the side drawer. Adjust **Button size** in **Settings → Appearance → Layout**.
+Open books from Android Files, filter scans by format and search before adding files. In v1.10.0, completion labels did not move your saved position. See [Select and rearrange](#select-and-rearrange) for the updated behavior. Swipe to preview categories or expand **Categories** in the side drawer. Adjust **Button size** in **Settings → Appearance → Layout**.
 
 ### Changes in v1.9.1
 

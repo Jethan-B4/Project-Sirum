@@ -867,7 +867,7 @@ export function ChunkedChapter(props: ChapterProps) {
       backgroundColor: props.pageColor, height: mask }} />}
     </View>
   );
-  const scrubStyle = { transform: [{ translateX: scrubShift }] };
+  const scrubStyle = { opacity: 1, transform: [{ translateX: scrubShift }] };
   if (!interactivePassage) return props.preview && paged
     ? <Animated.View style={[{ flex: 1 }, scrubStyle]}>{content}</Animated.View> : content;
   return (

@@ -13,6 +13,7 @@ type Entry = {
 
 const entries: Entry[] = [
   { page: 'Appearance', section: 'App language', keywords: 'locale English Filipino Español Français 中文 简体中文 Português Deutsch 日本語 Bahasa Indonesia' },
+  { page: 'Appearance', section: 'Personalize', labels: ['Pick a custom color', 'Use image from device'], keywords: 'theme wallpaper background picture photo nature halloween ocean robotic space snowy' },
   { page: 'Appearance', section: 'Theme', labels: ['Pure black dark mode', 'Sepia theme', 'Light', 'Dark', 'System'], keywords: 'accent color colour palette OLED AMOLED dynamic teal rose plum amber' },
   { page: 'Appearance', section: 'Navigation layout', labels: ['Bottom bar', 'Side drawer'], keywords: 'menu tabs' },
   { page: 'Appearance', section: 'Button size', labels: ['Compact', 'Standard', 'Large'], keywords: 'controls toolbar icons smaller larger' },

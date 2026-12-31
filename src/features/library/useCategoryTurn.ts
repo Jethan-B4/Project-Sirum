@@ -9,9 +9,11 @@ export function useCategoryTurn(ids: string[], active: string, width: number, en
   const index = ids.indexOf(active);
   const [jump, setJump] = useState<{ from: string; to: string }>();
   const settling = useRef(false);
+  const [destination, setDestination] = useState<string>();
   // Keep a single native transform. Neighboring pages retain their coordinates across a turn.
   const origin = -Math.max(0, index) * width;
   const [x] = useState(() => new Animated.Value(origin));
+  if (destination && (destination === active || !enabled || !ids.includes(destination))) setDestination(undefined);
   if (jump && (jump.from !== active || !enabled || !ids.includes(jump.to))) setJump(undefined);
   useLayoutEffect(() => {
     settling.current = false;
@@ -24,11 +26,12 @@ export function useCategoryTurn(ids: string[], active: string, width: number, en
     const step = target ? Math.sign(ids.indexOf(target) - index) : 0;
     if (!duration) { if (target) select(target); return; }
     settling.current = true;
+    setDestination(target);
     const toValue = -step * width;
     Animated.timing(x, { toValue: origin + toValue, duration: Math.round(duration * Math.min(1, Math.abs(toValue - distance) / width)),
       easing: Easing.out(Easing.cubic), useNativeDriver: true, isInteraction: false }).start(({ finished }) => {
         if (finished && target) select(target);
-        else settling.current = false;
+        else { settling.current = false; setDestination(undefined); }
       });
   }
   function drag(distance: number) {
@@ -56,5 +59,13 @@ export function useCategoryTurn(ids: string[], active: string, width: number, en
   const pages = (enabled && duration && index >= 0 ? neighbors : [active]).map(id => ({
     id, offset: Math.sign(ids.indexOf(id) - index) * width - origin,
   }));
-  return { categorySwipe, headerSwipe, go, pages, x };
+  // The pill follows the same native value as the page, including canceled drags.
+  function indicator(id: string) {
+    if (!enabled || !duration || index < 0 || !width) return id === active ? 1 : 0;
+    const page = pages.find(item => item.id === id);
+    if (!page) return 0;
+    const center = -page.offset;
+    return x.interpolate({ inputRange: [center - width, center, center + width], outputRange: [0, 1, 0], extrapolate: 'clamp' });
+  }
+  return { categorySwipe, headerSwipe, go, pages, x, indicator, indicated: destination ?? active };
 }

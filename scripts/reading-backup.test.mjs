@@ -64,6 +64,9 @@ test('loading and screen choices stay in folder backups and legacy lazy transiti
   try {
     tx.db.exec(`INSERT INTO settings(key,value,updated_at) VALUES
       ('device.motionStyle','"fromLeft"','2026'),('device.loadingAnimation','"reader"','2026'),
+      ('device.personalTheme','{"look":"nature","photo":{"file":"wallpaper-123.jpg"}}','2026'),
+      ('device.avatar.guest','{"file":"avatar-456.jpg"}','2026'),
+      ('device.avatar.account-id','{"file":"avatar-789.jpg"}','2026'),
       ('reader.transition','"lazy"','2026')`);
     const backup = await snapshot(tx);
     assert.equal(backup.preferences.length, 3);
@@ -75,6 +78,8 @@ test('loading and screen choices stay in folder backups and legacy lazy transiti
     assert.doesNotThrow(() => change('reader.popupNotes', false));
     assert.throws(() => change('reader.popupNotes', 'true'));
     assert.throws(() => change('device.loadingAnimation', 'lazy'));
+    assert.throws(() => change('device.avatar.guest', { file: 'avatar-123.jpg' }));
+    assert.throws(() => change('device.personalTheme', { look: 'nature' }));
   } finally { tx.db.close(); }
 });
 

@@ -33,10 +33,10 @@ export const progress = {
     );
   },
 
-  async upsert(documentId: string, input: ProgressInput): Promise<void> {
+  async upsert(documentId: string, input: ProgressInput, clearCompletion = false): Promise<void> {
     const db = await getDb();
     const now = new Date().toISOString();
-    await db.runAsync(
+    const save = (tx: typeof db) => tx.runAsync(
       `INSERT OR REPLACE INTO reading_progress (
         document_id, char_offset, chapter_index, chapter_char_offset, percent,
         snippet, last_read_at, created_at, updated_at, deleted_at, dirty,
@@ -59,6 +59,11 @@ export const progress = {
         now,
       ]
     );
+    if (!clearCompletion) { await save(db); return; }
+    await db.withExclusiveTransactionAsync(async tx => {
+      await save(tx);
+      await tx.runAsync('UPDATE documents SET completion_tag=NULL, completion_at=? WHERE id=? AND completion_tag IS NOT NULL', now, documentId);
+    });
   },
 
   async softDelete(documentId: string): Promise<void> {

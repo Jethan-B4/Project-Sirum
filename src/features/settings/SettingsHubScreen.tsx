@@ -1,3 +1,4 @@
+import { ProfileRow } from '../profile/ProfileButtons';
 import { SearchField, SearchHeader } from '@/components/ui/SearchTransition';
 import { RippleButton } from '@/components/ui/RippleButton';
 import { useTranslate } from '@/features/settings/useTranslate';
@@ -91,6 +92,7 @@ export default function SettingsHubScreen() {
             </RippleButton>;
           })}
         </> : <>
+          <ProfileRow />
           {CATEGORIES.filter(c => Platform.OS !== 'web' || c.route !== '/settings-backups').map((c) => (
             <React.Fragment key={c.route}>
               {c.route === '/settings-appearance' && <SectionDivider>Reading and appearance</SectionDivider>}

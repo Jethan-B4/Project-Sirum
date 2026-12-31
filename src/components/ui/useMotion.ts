@@ -10,7 +10,7 @@ export function useMotion() {
   const style = get(SettingKeys.motionStyle);
   const reduced = useReducedMotion() || style === 'none';
   const duration = reduced ? 0 : { fast: 180, balanced: 300, relaxed: 460 }[mode];
-  const bookDuration = reduced ? 0 : { fast: 340, balanced: 510, relaxed: 740 }[mode];
+  const bookDuration = reduced ? 0 : { fast: 220, balanced: 320, relaxed: 460 }[mode];
   return { duration, bookDuration, reduced, style };
 }
 

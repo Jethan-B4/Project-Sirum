@@ -28,25 +28,31 @@ export function SelectionButton({ icon, label, crossed, disabled, onPress }: {
 
 type Action = { label: string; icon: IconName; disabled?: boolean; onPress(): void };
 
-export function MoreMenu({ children }: { children(close: () => void): React.ReactNode }) {
+export function MoreMenu({ children, trigger, triggerLabel }: {
+  triggerLabel?: string;
+  children(close: () => void): React.ReactNode;
+  trigger?: React.ReactNode;
+}) {
   const t = useTranslate();
   const anchor = useRef<React.ComponentRef<typeof View>>(null);
-  const [top, setTop] = useState<number>();
+  const [position, setPosition] = useState<{ top: number; left: number }>();
+  const open = () => anchor.current?.measureInWindow((x, y, _w, h) => setPosition({ top: y + h, left: x }));
   const { width, height } = useWindowDimensions();
   const { bottom, left, right, top: inset } = useSafeAreaInsets();
   const available = Math.max(0, width - left - right - 24);
   const { reduced } = useMotion();
-  const close = () => setTop(undefined);
+  const close = () => setPosition(undefined);
   return <>
     <View ref={anchor} collapsable={false}>
-      <SelectionButton icon="ellipsis-vertical" label="More"
-        onPress={() => anchor.current?.measureInWindow((_, y, _w, h) => setTop(y + h))} />
+      {trigger ? <RippleButton accessibilityRole="button" accessibilityLabel={triggerLabel}
+        className="w-11 h-12 items-center justify-center" onPress={open}>{trigger}</RippleButton> : <SelectionButton icon="ellipsis-vertical" label="More" onPress={open} />}
     </View>
-    <Modal visible={top != null} transparent statusBarTranslucent navigationBarTranslucent animationType={reduced ? 'none' : 'fade'} onRequestClose={close}>
+    <Modal visible={position != null} transparent statusBarTranslucent navigationBarTranslucent animationType={reduced ? 'none' : 'fade'} onRequestClose={close}>
       <ButtonHints>
-      <View className="flex-1 items-end" onAccessibilityEscape={close}
-        style={{ paddingTop: Math.max(inset + 6, Math.min(top ?? 0, height / 3)),
-          paddingLeft: left + 12, paddingRight: right + 12, paddingBottom: bottom + 12 }}>
+      <View className={trigger ? 'flex-1 items-start' : 'flex-1 items-end'} onAccessibilityEscape={close}
+        style={{ paddingTop: Math.max(inset + 6, Math.min(position?.top ?? 0, height / 3)),
+          paddingLeft: trigger ? Math.max(left + 12, Math.min(position?.left ?? 0, width - right - 224)) : left + 12,
+          paddingRight: right + 12, paddingBottom: bottom + 12 }}>
         <Pressable accessibilityRole="button" accessibilityLabel={t('Close')} onPress={close} className="absolute inset-0 bg-black/30" />
         <ScrollView keyboardShouldPersistTaps="handled" style={{ minWidth: Math.min(184, available),
           maxWidth: Math.min(360, available), flexGrow: 0, flexShrink: 1, elevation: 8 }}

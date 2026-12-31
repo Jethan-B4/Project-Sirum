@@ -13,11 +13,12 @@ const rgb = (value: string) => 'rgb(' + value.replace(/ /g, ',') + ')';
 export function ThemeOptions({ title }: { title: string }) {
   const t = useTranslate();
   const { get, set } = useSettings();
-  const { name, isDark } = useAppTheme();
+  const { name, isDark, personal } = useAppTheme();
   const mode = get(SettingKeys.deviceTheme);
   const pureBlack = get(SettingKeys.pureBlack);
   const current = get(SettingKeys.deviceAccent);
-  return <Section title={title}>
+  return <Section title={title} description={personal.main || personal.look !== 'classic'
+    ? 'Choose Classic and switch off the main picture to use these accent, sepia and pure black colors.' : undefined}>
     <SegmentedControl options={[[ 'system', 'System'], ['light', 'Light'], ['dark', 'Dark']]}
       value={mode} onChange={v => set(SettingKeys.deviceTheme, v)} />
     <ScrollView horizontal showsHorizontalScrollIndicator={false}

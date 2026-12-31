@@ -1,9 +1,10 @@
+import { Backdrop } from '@/theme/Backdrop';
 import { isLinkedBook } from '@/formats/bookLocation';
 import { useConfirmation } from '@/components/ui/useConfirmation';
 import { useTranslate } from '@/features/settings/useTranslate';
 import { fromSource, sourceBook } from '@/formats/sourceBook';
 import { prepareImages } from '@/formats/epub/bookImages';
-import { useLoadingAnimation } from '@/components/ui/useMotion';
+import { useLoadingAnimation, useMotion } from '@/components/ui/useMotion';
 import { SkeletonWave } from '@/components/ui/SkeletonWave';
 import { ReadingDim, ReadingDimmer } from '@/components/ui/ReadingDimmer';
 import { resolvePageColors } from './themeColor';
@@ -15,7 +16,8 @@ import { LinkPreview } from './LinkPreview';
 import { createChapterCache, canPromoteNeighbor } from './chapterCache';
 import { consumePassage, rememberPassage, type ReaderLocation } from './readerHistory';
 import { PageFold, TurnFace } from './PageFold';
-import { swipePreviewStyle, type Direction } from './useSwipeTurn';
+import { swipePreviewStyle } from './swipe';
+import type { Direction } from './useSwipeTurn';
 import { StatusBar } from 'expo-status-bar';
 import { useIsFocused, useFocusEffect, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from 'react';
@@ -131,7 +133,7 @@ function BookReader({ id }: { id: string }) {
   const [viewportHeight, setViewportHeight] = useState(winHeight);
   const { get, getJson, setJson, has, set, remove } = useSettings();
   const { toast } = useChrome();
-  const { accent, colors, name: themeName } = useAppTheme();
+  const { accent, colors, name: themeName, paper } = useAppTheme();
   useKeepAwake();
 
   const percentageMode = get(SettingKeys.readerPercentageMode);
@@ -212,7 +214,7 @@ function BookReader({ id }: { id: string }) {
   const bookOverride = pendingBookStyle ? pendingBookStyle.value : storedBookOverride;
   const hasOverride = !!bookOverride && Object.keys(bookOverride).length > 0;
   const chosenStyle: ReadingStyle = { ...defaultStyle, ...(bookOverride ?? {}) };
-  const style = { ...chosenStyle, ...resolvePageColors(chosenStyle, ThemePalettes[themeName].bg) };
+  const style = { ...chosenStyle, ...(paper ? { bg: paper.bg, tx: paper.tx } : resolvePageColors(chosenStyle, ThemePalettes[themeName].bg)) };
   const turnByViewport = pdf || !screenReader && (style.flow === 'paged' || (style.flow === 'auto' && winWidth >= 700));
 
   const [searchMark, setSearchMark] = useState<{ ticket: number; result: SearchResult; presented?: boolean }>();
@@ -231,6 +233,7 @@ function BookReader({ id }: { id: string }) {
   const sources = useMemo(() => chs.map((row) => row.source_href), [chs]);
   const ch = chs[chIdx];
   const charCount = doc?.char_count ?? 0;
+  const markedPosition = useRef<Pick<ProgressInput, 'chapterIndex' | 'chapterCharOffset'> | null>(null);
   const pending = useRef<ProgressInput | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const lastOffset = useRef(0);
@@ -239,7 +242,12 @@ function BookReader({ id }: { id: string }) {
     const value = pending.current;
     if (value) {
       pending.current = null;
-      void progressRepo.upsert(id, value).catch(() => toast('Reading position could not be saved'));
+      const mark = markedPosition.current;
+      const moved = !!mark && (value.chapterIndex !== mark.chapterIndex || value.chapterCharOffset !== mark.chapterCharOffset);
+      if (mark && !moved) return;
+      void progressRepo.upsert(id, value, moved).then(() => {
+        if (moved && markedPosition.current === mark) markedPosition.current = null;
+      }).catch(() => toast('Reading position could not be saved'));
     }
   }, [id, toast]);
 
@@ -289,6 +297,7 @@ function BookReader({ id }: { id: string }) {
       if (cancelled) return;
       if (!d) throw new Error('Book could not be found.');
       const { row, index, offset } = resumePosition(rows, saved);
+      if (d.completion_tag && saved) markedPosition.current = { chapterIndex: index, chapterCharOffset: offset };
       lastOffset.current = (row?.start_offset ?? 0) + offset;
       setFrac(row?.char_count ? offset / row.char_count : 0);
       setActiveChapter({ index, page: page?.index === index ? page : null });
@@ -328,6 +337,15 @@ function BookReader({ id }: { id: string }) {
   }, page => doc?.format !== 'epub' || page.nav !== null), [chs, doc, readChapter, source, mediaDir, publisherFont]);
   const loadChapter = chapterCache.load;
 
+  // Decode the requested passage immediately. Keep speculative layout and image
+  // work out of the route animation, even when the JS thread appears idle.
+  const { bookDuration } = useMotion();
+  const [opened, setOpened] = useState(!bookDuration);
+  useEffect(() => {
+    if (opened) return;
+    const timer = setTimeout(() => setOpened(true), bookDuration);
+    return () => clearTimeout(timer);
+  }, [opened, bookDuration]);
   const [neighbors, setNeighbors] = useState<LoadedChapter[]>([]);
   const [dragPreview, setDragPreview] = useState<{ slot: string; progress: Animated.Value } | null>(null);
   const stageNeighbors = !pdf && !screenReader && style.flow !== 'continuous';
@@ -335,7 +353,7 @@ function BookReader({ id }: { id: string }) {
   useEffect(() => {
     source?.focus(chIdx);
     chapterCache.focus(chIdx, loaded?.index === chIdx ? loaded : undefined);
-    if (loaded?.index !== chIdx) return;
+    if (loaded?.index !== chIdx || (!opened && style.flow !== 'continuous')) return;
     let active = true;
     const preload = () => {
       const adjacent = [chIdx + 1, chIdx - 1].filter(index => index >= 0 && index < chs.length);
@@ -353,7 +371,7 @@ function BookReader({ id }: { id: string }) {
     const idle = style.flow === 'continuous' ? undefined : requestIdleCallback(preload, { timeout: 350 });
     if (idle === undefined) preload();
     return () => { active = false; if (idle !== undefined) cancelIdleCallback(idle); };
-  }, [chs.length, chIdx, loaded, chapterCache, loadChapter, source, pdf, style.flow]);
+  }, [opened, chs.length, chIdx, loaded, chapterCache, loadChapter, source, pdf, style.flow]);
 
   useEffect(() => {
     if (missingLocalFile || !ch || loaded?.index === chIdx) return;
@@ -362,6 +380,12 @@ function BookReader({ id }: { id: string }) {
       if (!cancelled) {
         setLoadError(null);
         if (source) {
+          // Spine imports can use estimated chapter lengths until the text is decoded.
+          const mark = markedPosition.current;
+          if (mark && mark.chapterIndex === chIdx && mark.chapterCharOffset === ch.char_count && ch.char_count > 0) {
+            mark.chapterCharOffset = page.text.length;
+            lastOffset.current = ch.start_offset + page.text.length;
+          }
           const local = Math.max(0, lastOffset.current - ch.start_offset);
           setFrac(page.text.length ? Math.min(1, local / page.text.length) : 0);
         }
@@ -485,6 +509,9 @@ function BookReader({ id }: { id: string }) {
         setDirection(backwards ? -1 : 1);
         const reuse = stageNeighbors && neighbors.includes(page) &&
           canPromoteNeighbor(chIdx, index, offset, page.text.length, mode, !!passage);
+        // Unlock with the committed chapter. A promoted or empty passage
+        // may have no further layout or scroll event to signal presentation.
+        setSwipeTarget(null);
         setDragPreview(null);
         setActiveChapter({ index, page, requestedPage: pageNumber, slot: reuse ? slotFor(index) : undefined });
         recordPosition(index, offset, offset, page.text.length);
@@ -939,6 +966,10 @@ function BookReader({ id }: { id: string }) {
   const readerMotion = useMemo(() => ({ duration, slide: transition === 'slide', pop: transition === 'pop', turn: transition === 'turn' }), [duration, transition]);
   const [chromeMotion] = useState(() => new Animated.Value(0));
   const [pageMotion] = useState(() => new Animated.Value(1));
+  useLayoutEffect(() => {
+    pageMotion.stopAnimation();
+    pageMotion.setValue(1);
+  }, [transition, duration, pageMotion]);
   const animatePage = useCallback(() => {
     pageMotion.stopAnimation();
     pageMotion.setValue(duration ? 0 : 1);
@@ -948,10 +979,13 @@ function BookReader({ id }: { id: string }) {
   }, [duration, pageMotion, readerMotion.turn]);
   const lastRevision = useRef(0);
   useLayoutEffect(() => {
-    if (lastRevision.current !== navigationRevision && !skipEntrance.current) animatePage();
+    if (lastRevision.current !== navigationRevision) {
+      if (skipEntrance.current) pageMotion.setValue(1);
+      else animatePage();
+    }
     skipEntrance.current = false;
     lastRevision.current = navigationRevision;
-  }, [animatePage, navigationRevision]);
+  }, [animatePage, navigationRevision, pageMotion]);
   useEffect(() => {
     const toValue = showControls ? 1 : 0;
     if (!duration) { chromeMotion.setValue(toValue); pageMotion.setValue(1); return; }
@@ -1165,7 +1199,7 @@ function BookReader({ id }: { id: string }) {
     const staged = stageNeighbors && cached && neighbors.includes(cached);
     if (turnByViewport && !staged) return null;
     const slot = slotFor(target.index);
-    return { view: staged ? null : chapterTitlePage(target.index, false),
+    return { view: staged ? null : chapterTitlePage(target.index, loadingAnimation && !reducedMotion),
       present: staged ? (progress: Animated.Value | null) => setDragPreview(progress ? { slot, progress } : null) : undefined,
       commit: () => jumpToChapter(target.index, target.fraction, undefined, 'preview') };
   }
@@ -1175,6 +1209,7 @@ function BookReader({ id }: { id: string }) {
       {focused && <StatusBar style={themeName === 'dark' ? 'light' : 'dark'} hidden={hideStatusBar}
           animated={!reducedMotion} hideTransitionAnimation="fade" />}
       <Animated.View pointerEvents={leavingForLibrary ? 'none' : 'auto'} className="flex-1" style={{ backgroundColor: style.bg }} onLayout={e => setViewportHeight(e.nativeEvent.layout.height)}>
+        {paper && <Backdrop reader />}
         <Animated.View className="absolute top-0 left-0 right-0 z-10 bg-surface border-b border-line"
           pointerEvents={showControls ? 'auto' : 'none'} accessibilityElementsHidden={!showControls}
           importantForAccessibility={showControls ? 'auto' : 'no-hide-descendants'}
@@ -1266,9 +1301,9 @@ function BookReader({ id }: { id: string }) {
               importantForAccessibility={swipeTarget ? 'no-hide-descendants' : 'auto'} style={{ flex: 1,
               ...(readerMotion.turn && duration ? {
                 opacity: pageMotion.interpolate({ inputRange: [0, 0.7, 1], outputRange: [0.74, 1, 1] }),
-                transform: [{ translateX: pageMotion.interpolate({ inputRange: [0, 1], outputRange: [direction * 14, 0] }) }],
+                transform: [{ scale: 1 }, { translateX: pageMotion.interpolate({ inputRange: [0, 1], outputRange: [direction * 14, 0] }) }],
               } : {
-              opacity: pageMotion.interpolate({ inputRange: [0, 1], outputRange: [fixedPdf ? 0.8 : 0, 1] }),
+              opacity: pageMotion.interpolate({ inputRange: [0, 1], outputRange: [fixedPdf ? 0.8 : 0.24, 1] }),
               transform: [{ scale: pageMotion.interpolate({ inputRange: [0, 1], outputRange: [transition === 'pop' ? 0.94 : 1, 1] }) },
                 { translateX: pageMotion.interpolate({
               inputRange: [0, 1], outputRange: [transition === 'slide' ? direction * winWidth * 0.35 : 0, 0],
@@ -1285,7 +1320,7 @@ function BookReader({ id }: { id: string }) {
                   importantForAccessibility={active ? 'auto' : 'no-hide-descendants'}
                   style={[StyleSheet.absoluteFill, sliding
                     ? swipePreviewStyle(dragPreview.progress, (page.index - chIdx) * winWidth, readerMotion.slide, readerMotion.pop, readerMotion.turn)
-                    : { opacity: active ? 1 : 0 }]}>
+                    : { opacity: active ? 1 : 0, transform: [{ translateX: 0 }, { scale: 1 }] }]}>
                 <TurnFace turn={sliding && readerMotion.turn ? {
                   progress: dragPreview.progress, travel: (page.index - chIdx) * winWidth, paper: style.bg,
                 } : undefined}>
@@ -1295,14 +1330,12 @@ function BookReader({ id }: { id: string }) {
                 <PassageSlot
                   {...passageProps(loaded!)} selectionLayoutRef={selectionLayoutRef} onImage={pdf ? undefined : setReaderImage} page={loaded!}
                   scrubTarget={target?.index === chIdx ? target : undefined}
-                  onPresented={swipeTarget?.ticket === navigationRevision ? () => {
-                    setSwipeTarget(current => current?.ticket === navigationRevision ? null : current);
-                  } : searchMark?.ticket === navigationRevision && !searchMark.presented ? () => {
+                  onPresented={searchMark?.ticket === navigationRevision && !searchMark.presented ? () => {
                     setSearchMark(mark => mark?.ticket === navigationRevision ? { ...mark, presented: true } : mark);
                   } : undefined}
                   initialOffset={() => Math.max(0, Math.min(activeText.length, lastOffset.current - ch.start_offset))}
                   onDisplayPosition={offset => {
-                    if (scrub === null && navigationRevision === passageRevision.current) showPosition(chIdx, offset);
+                    if (scrub === null && navigationRevision === passageRevision.current && !markedPosition.current) showPosition(chIdx, offset);
                   }}
                   onMove={(offset, displayOffset) => {
                     if (scrub === null && navigationRevision === passageRevision.current) recordPosition(chIdx, offset, displayOffset);
@@ -1492,7 +1525,7 @@ function BookReader({ id }: { id: string }) {
             <Text className="font-ui text-mu mt-2">
               Whole book, or the current chapter. You can change this later in Settings → Reader → Navigation → Progress display.
             </Text>
-            <View className="flex-row justify-end mt-4 gap-2">
+            <View className="flex-row flex-wrap justify-end mt-4 gap-2">
               <RippleButton className="px-4 py-2 rounded-full"
                 onPress={() => { setPmDismissed(true); void set(SettingKeys.readerPercentageMode, 'chapter'); }}>
                 <Text className="font-ui text-accent font-semibold">{t('Current chapter')}</Text>

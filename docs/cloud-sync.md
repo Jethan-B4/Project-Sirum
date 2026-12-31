@@ -22,6 +22,8 @@
 
 After v1.9.1, a book may include `completion_tag` and `completion_at` in the existing snapshot. Tag changes merge by the most recent completion timestamp, independently of visits and progress. A timestamp with a null tag restores automatic status. Older snapshots without these fields leave local tags intact on restore. No SQL change is needed on Supabase.
 
+After v1.10.0, explicit completion changes also write progress at the first or last chapter in the same local transaction. A subsequent change of position resumes automatic tracking. Do not rewrite existing v1.10.0 labels on upgrade. Verify manual changes with matching EPUBs and PDFs before distributing. Guest and account avatars and personalized backgrounds use device-only keys outside the portable preferences allowlist. The profile reads display metadata from the existing session. Its statistics describe the shared device library and require no new hosted tables.
+
 ## Why one snapshot per account
 
 The app and migration use **reading_snapshots**. A single **payload** JSONB column holds a versioned reading-data document. The owner, revision and update time are separate columns. This makes a manual merge one consistent read and at most one conditional write. The client validates and remaps the document locally. See [Supabase JSON guidance](https://supabase.com/docs/guides/database/json) for the tradeoffs.

@@ -7,6 +7,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useDeferredValue, useMemo, useState } from 'react';
 import { BackHandler, FlatList, Text, View } from 'react-native';
 
+import { ProfileButton } from '../profile/ProfileButtons';
 import { AppBar, Screen } from '@/components/chrome/app-bar';
 import { IconButton } from '@/components/ui/icon';
 import { BookRow } from '@/components/ui/book';
@@ -76,7 +77,7 @@ export default function HistoryScreen() {
   return (
     <Screen>
       {selection.ids ? <BookSelection history selection={selection} visible={visible} refresh={async () => setBooks(await documents.listHistory())} /> :
-      <SearchHeader open={searchOpen} inset={58} toolbar={<AppBar
+      <SearchHeader open={searchOpen} inset={58} toolbar={<AppBar beforeTitle={<ProfileButton />}
         title="History"
         leading={navMode === 'side' ? 'menu' : 'none'}
         actions={[
