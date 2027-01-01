@@ -1,7 +1,7 @@
 import { SearchField, SearchHeader } from '@/components/ui/SearchTransition';
 import { ClearPlacements } from '@/features/library/LibraryActions';
 import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
-import { useMotion } from '@/components/ui/useMotion';
+import { CategoryTabs } from './CategoryTabs';
 import { categoryPages, createLibraryBrowse } from './categoryPages';
 import { useCategoryTurn } from './useCategoryTurn';
 import { MotionModal } from '@/components/ui/MotionModal';
@@ -53,7 +53,7 @@ export default function LibraryScreen() {
   const router = useRouter();
   const t = useTranslate();
   const { get, set, has } = useSettings();
-  const { libraryVisit } = useChrome();
+  const { libraryVisit, toast } = useChrome();
   const { isDark, accent, colors } = useAppTheme();
   const styles = useLibraryStyles();
   const { width, fontScale } = useWindowDimensions();
@@ -81,7 +81,7 @@ export default function LibraryScreen() {
     [searchTerm, filters, orderMode, sort, sortDirection]);
   const [findOpen, setFindOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [memberships, setMemberships] = useState<Awaited<ReturnType<typeof categories.memberships>>>([]);
+  const [memberships, setMemberships] = useState(() => new Map<string, string[]>());
   const [books, setBooks] = useState<LibraryDocument[]>([]);
   const [baseRows, setBaseRows] = useState<{ id: string }[]>([]);
   const [loadedQuery, setLoadedQuery] = useState('');
@@ -182,18 +182,21 @@ export default function LibraryScreen() {
     moveBook(moved.id, target.id);
   }
 
-  const tabStrip = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const tabCenters = useRef(new Map<string, number>());
-  const { reduced } = useMotion();
-  const lastCenter = useRef(0);
-  const revealTab = useCallback(() => {
-    const center = tabCenters.current.get(turn.indicated);
-    if (center == null) return;
-    const far = Math.abs(lastCenter.current - center) > contentWidth * 0.7;
-    lastCenter.current = center;
-    tabStrip.current?.scrollTo({ x: Math.max(0, center - contentWidth / 2), animated: !reduced && !far });
-  }, [contentWidth, reduced, turn.indicated]);
-  React.useLayoutEffect(revealTab, [revealTab, selecting]);
+  const [savingOrder, setSavingOrder] = useState(false);
+  async function reorderTabs(custom: LibraryCategory[]) {
+    if (savingOrder || !categoryTabs.length) return;
+    setSavingOrder(true);
+    setCategoryTabs([categoryTabs[0], ...custom]);
+    try {
+      await categories.reorder(custom.map(group => group.id));
+      browse.reset();
+    } catch {
+      toast('Could not save category order.');
+      reload.current?.();
+    } finally {
+      setSavingOrder(false);
+    }
+  }
 
   const sideCategory = navMode === 'side' && currentTab !== 'all';
   const count = sideCategory
@@ -225,39 +228,14 @@ export default function LibraryScreen() {
     </View>
   </SearchHeader>;
 
-  const tabs = (
-      <View style={styles.tabBarWrapper}>
-        <ScrollView ref={tabStrip} horizontal onContentSizeChange={revealTab} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabBarContent}>
-          {categoryTabs.map(({ id: key, name: label, total: count }) => {
-            const on = turn.indicated === key;
-            return (
-              <RippleButton
-                key={key}
-                onLayout={({ nativeEvent: { layout } }) => {
-                  tabCenters.current.set(key, layout.x + layout.width / 2);
-                  if (on) revealTab();
-                }}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: on }}
-                onPress={() => turn.go(key)}
-                style={[styles.tabButton, on && styles.tabButtonActive]}>
-                <Text style={[styles.tabButtonText, on && styles.tabButtonTextActive]}>{key === 'all' ? t(label) : label}</Text>
-                {countVisible(get(SettingKeys.categoryCount), on) && <View style={[styles.tabCountBadge, on && styles.tabCountBadgeActive]}>
-                  <Text style={[styles.tabCountText, on && styles.tabCountTextActive]}>{count}</Text>
-                </View>}
-              </RippleButton>
-            );
-          })}
-        </ScrollView>
-      </View>
-    );
-
   return (
     <Screen>
       <GestureHandlerRootView style={{ flex: 1 }}>
       {selecting ? <BookSelection selection={bulk} visible={pages.get(currentTab) ?? []}
         category={currentTab} refresh={() => reload.current?.()} /> : header}
-      {!selecting && navMode !== 'side' && tabs}
+      {!selecting && navMode !== 'side' && !!categoryTabs.length && <CategoryTabs groups={categoryTabs}
+        indicated={turn.indicated} select={turn.go} width={contentWidth} reorder={reorderTabs}
+        disabled={savingOrder || turn.indicated !== currentTab || loadedQuery !== queryKey} />}
 
       <GestureDetector gesture={turn.categorySwipe} touchAction="pan-y">
       <View collapsable={false} style={{ flex: 1, overflow: 'hidden' }}>
@@ -556,7 +534,7 @@ function useLibraryStyles() {
   return useMemo(() => createStyles(theme), [theme]);
 }
 
-const createStyles = ({ colors, accent, isPureBlack }: AppTheme) => StyleSheet.create({
+const createStyles = ({ colors, accent }: AppTheme) => StyleSheet.create({
   searchHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -564,58 +542,6 @@ const createStyles = ({ colors, accent, isPureBlack }: AppTheme) => StyleSheet.c
     paddingTop: 8,
     paddingBottom: 8,
     paddingHorizontal: 12,
-  },
-  tabBarWrapper: {
-    borderBottomWidth: 1,
-    borderBottomColor: colors.ln,
-    backgroundColor: colors.bg,
-  },
-  tabBarContent: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    gap: 8,
-  },
-  tabButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderRadius: 20,
-    backgroundColor: 'transparent',
-    gap: 6,
-  },
-  tabButtonActive: {
-    borderRadius: 20,
-    backgroundColor: isPureBlack ? colors.ln : colors.sf2,
-  },
-  tabButtonText: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: colors.mu,
-  },
-  tabButtonTextActive: {
-    color: isPureBlack ? accent.hex : colors.tx,
-    fontWeight: '600',
-  },
-  tabCountBadge: {
-    minWidth: 22,
-    alignItems: 'center',
-    backgroundColor: colors.sf2,
-    borderRadius: 12,
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-  },
-  tabCountBadgeActive: {
-    backgroundColor: accent.hex,
-  },
-  tabCountText: {
-    fontVariant: ['tabular-nums'],
-    fontSize: 12,
-    color: colors.mu,
-    fontWeight: '600',
-  },
-  tabCountTextActive: {
-    color: contrastText(accent.hex),
   },
   gridContent: {
     padding: 12,

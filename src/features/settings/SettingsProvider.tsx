@@ -10,6 +10,7 @@ import {
   type SettingKey,
   type SettingValues,
 } from '@/lib/settingsKeys';
+import { createDateFormatter } from './dateFormatter';
 import { logger } from '@/lib/logger';
 
 interface SettingsContextValue {
@@ -32,6 +33,28 @@ interface SettingsContextValue {
 }
 
 const SettingsContext = createContext<SettingsContextValue | null>(null);
+
+// Controls and visible book rows are numerous. Keep their subscriptions stable as the
+// reader saves per-book overrides or the Library changes filters, order or active tab.
+function useDisplayValues(values: SettingValues) {
+  const language = values[SettingKeys.language];
+  const buttonSize = values[SettingKeys.buttonSize];
+  const coverFit = values[SettingKeys.deviceCoverFit];
+  const showFormat = values[SettingKeys.deviceShowFormatBadge];
+  const listLength = values[SettingKeys.listLength];
+  const date = values[SettingKeys.dateFormat];
+  const time = values[SettingKeys.timeFormat];
+  const formatDate = useMemo(() => createDateFormatter(language, date, time), [language, date, time]);
+  return useMemo(() => ({ language, buttonSize, coverFit, showFormat, listLength, formatDate }),
+    [language, buttonSize, coverFit, showFormat, listLength, formatDate]);
+}
+const DisplayContext = createContext<ReturnType<typeof useDisplayValues> | null>(null);
+
+export function useDisplaySettings() {
+  const settings = useContext(DisplayContext);
+  if (!settings) throw new Error('useDisplaySettings must be used inside <SettingsProvider>');
+  return settings;
+}
 
 export function useScrollIndicator(area: 'main' | 'reader') {
   const mode = useSettings().get(SettingKeys.deviceScrollbars);
@@ -137,7 +160,10 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     [raw, ready, persist, resolved]
   );
 
-  return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;
+  const display = useDisplayValues(resolved);
+  return <SettingsContext.Provider value={value}>
+    <DisplayContext.Provider value={display}>{children}</DisplayContext.Provider>
+  </SettingsContext.Provider>;
 }
 
 export function useSettings(): SettingsContextValue {

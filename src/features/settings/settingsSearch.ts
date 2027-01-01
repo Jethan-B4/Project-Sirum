@@ -29,7 +29,7 @@ const entries: Entry[] = [
   { page: 'Library', section: 'Reading progress', labels: ['Badge and bar', 'Hide both'], keywords: 'percentage' },
   { page: 'Library', section: 'Cover fit', labels: ['Show full cover', 'Fill frame'], keywords: 'crop thumbnail image' },
   { page: 'Library', section: 'Android home screen', labels: ['Show book shortcuts and widget titles'], keywords: 'launcher icon covers progress author format', android: true },
-  { page: 'Categories', section: 'Categories', keywords: 'add rename delete edit organize books reorder move' },
+  { page: 'Categories', section: 'Categories', keywords: 'new add delete edit organize books reorder move drag drop grip handle position tabs' },
   { page: 'Reader', section: 'Contents panel', labels: ['Show highlighted text', 'Show attached notes'], keywords: 'annotations expand' },
   { page: 'Reader', section: 'Chapter navigation', labels: ['Turn with edge taps', 'Next chapter button', 'Page and chapter turns', 'Transition speed', 'Slide with turn', 'Page turn', 'Zoom in', 'Fade'], keywords: 'page turn swipe animation transition style sliding pop popping' },
   { page: 'Reader', section: 'Progress display', labels: ['Scrolling percentage', 'Paged progress', 'Page label', 'Chapter count in the progress bar'], keywords: 'number whole book current chapter' },

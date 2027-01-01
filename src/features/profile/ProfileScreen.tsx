@@ -1,5 +1,5 @@
 import { ProfilePassages } from './ProfilePassages';
-import { PagedList } from '@/components/ui/PagedList';
+import { PageFrame } from '@/components/ui/PagedList';
 import { useIsFocused, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, Text, View } from 'react-native';
@@ -12,45 +12,52 @@ import { useAuth } from '@/auth/session';
 import { useChrome } from '@/components/chrome/app-bar';
 import { PrimaryButton, Section } from '@/components/ui/controls';
 import { useConfirmation } from '@/components/ui/useConfirmation';
-import { documents, isFinished, type ProfileBook, type ReadingMetric, type ReadingStats } from '@/db/repositories/documents';
+import { documents, isFinished, type ProfileBook, type ProfilePage, type ReadingMetric, type ReadingStats } from '@/db/repositories/documents';
 import { Motif } from '@/theme/Backdrop';
 import { looks } from '@/theme/personal';
 import { discardPhoto, replacePhoto } from '@/theme/photos';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { SettingsPage } from '../settings/SettingsPage';
 import { useSettings } from '../settings/SettingsProvider';
-import { Avatar, useProfile } from './ProfileButtons';
+import { Avatar, useAvatarFrame, useProfile } from './ProfileButtons';
 
 type OpenBook = (book: ProfileBook, metric: ReadingMetric) => void;
 
 function BookList({ metric, revision, open }: { metric: ReadingMetric; revision: number; open: OpenBook }) {
-  const [books, setBooks] = useState<ProfileBook[] | null>();
+  const [request, setRequest] = useState({ index: 0, step: 0 });
+  const [page, setPage] = useState<ProfilePage | null>();
   const focused = useIsFocused();
   useEffect(() => {
     if (!focused) return;
     let active = true;
-    documents.profileBooks(metric).then(rows => { if (active) setBooks(rows); })
-      .catch(() => { if (active) setBooks(null); });
+    documents.profileBooks(metric, request.index).then(result => {
+      if (!active) return;
+      setPage(result);
+      if (result.index !== request.index) setRequest({ index: result.index, step: 0 });
+    }).catch(() => { if (active) setPage(null); });
     return () => { active = false; };
-  }, [metric, revision, focused]);
-  if (!books?.length) return <Text className="font-ui text-mu py-3">{books === null ? 'Could not load books.' :
+  }, [metric, revision, focused, request.index]);
+  const books = page?.rows;
+  if (!page || !books?.length) return <Text className="font-ui text-mu py-3">{page === null ? 'Could not load books.' :
     books ? 'No matching books.' : 'Loading books…'}</Text>;
   return <View className="bg-surface-2 rounded-xl px-3 mb-2">
-    <PagedList items={books} renderItem={book => <RippleButton key={book.id} accessibilityRole="button"
-      accessibilityHint="View annotations and bookmarks" onPress={() => open(book, metric)}
-      className="border-t border-line py-3 flex-row items-center gap-1">
-      <View className="flex-1 gap-1">
-        <Text numberOfLines={2} className="font-ui text-tx font-semibold">{book.title}</Text>
-        <Text numberOfLines={1} className="font-ui text-sm text-mu">{book.format.toUpperCase()} · {Math.round((book.percent ?? 0) * 100)}%{isFinished(book) ? ' · Finished' : ''}{book.author ? ' · ' + book.author : ''}</Text>
-        <View className="flex-row items-center gap-2 flex-wrap">
-          {(['bookmarks', 'highlights', 'notes'] as const).map(key => <View key={key} className="flex-row items-center gap-1">
-            <Icon size={15} tone="accent" name={key === 'bookmarks' ? 'bookmark-outline' : key === 'notes' ? 'document-text-outline' : 'pencil-outline'} />
-            <Text className="font-ui text-sm text-mu" accessibilityLabel={key + ' ' + book[key]}>{book[key]}</Text>
-          </View>)}
+    <PageFrame index={page.index} total={page.total} step={request.step} onChange={setRequest}>
+      {books.map(book => <RippleButton key={book.id} accessibilityRole="button"
+        accessibilityHint="View annotations and bookmarks" onPress={() => open(book, metric)}
+        className="border-t border-line py-3 flex-row items-center gap-1">
+        <View className="flex-1 gap-1">
+          <Text numberOfLines={2} className="font-ui text-tx font-semibold">{book.title}</Text>
+          <Text numberOfLines={1} className="font-ui text-sm text-mu">{book.format.toUpperCase()} · {Math.round((book.percent ?? 0) * 100)}%{isFinished(book) ? ' · Finished' : ''}{book.author ? ' · ' + book.author : ''}</Text>
+          <View className="flex-row items-center gap-2 flex-wrap">
+            {(['bookmarks', 'highlights', 'notes'] as const).map(key => <View key={key} className="flex-row items-center gap-1">
+              <Icon size={15} tone="accent" name={key === 'bookmarks' ? 'bookmark-outline' : key === 'notes' ? 'document-text-outline' : 'pencil-outline'} />
+              <Text className="font-ui text-sm text-mu" accessibilityLabel={key + ' ' + book[key]}>{book[key]}</Text>
+            </View>)}
+          </View>
         </View>
-      </View>
-      <Icon name="chevron-forward" tone="muted" size={16} />
-    </RippleButton>} />
+        <Icon name="chevron-forward" tone="muted" size={16} />
+      </RippleButton>)}
+    </PageFrame>
   </View>;
 }
 
@@ -98,6 +105,7 @@ function Statistics({ stats, revision, open }: { stats: ReadingStats; revision: 
 
 export default function ProfileScreen() {
   const { name, uri, key, local } = useProfile();
+  const avatarFrame = useAvatarFrame(86);
   const { session } = useAuth();
   const { toast } = useChrome();
   const { setJson, remove } = useSettings();
@@ -156,7 +164,7 @@ export default function ProfileScreen() {
         </View>
       </View>
       <View className="px-4 pb-3" style={{ marginTop: -45 }}>
-        <RippleButton accessibilityRole="button" disabled={saving} accessibilityLabel="View profile picture"
+        <RippleButton rippleFrame={avatarFrame} accessibilityRole="button" disabled={saving} accessibilityLabel="View profile picture"
           onPress={() => setViewing(true)} className="self-start">
           <Avatar size={86} uri={uri} />
           <View className="absolute bottom-0 right-0 p-1 rounded-full bg-surface border border-line">

@@ -1,18 +1,16 @@
 import { isLinkedBook } from '@/formats/bookLocation';
 import { useTranslate } from '@/features/settings/useTranslate';
 import { formatBytes } from '@/lib/formatBytes';
-import { useDates } from '@/features/settings/useDates';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View, type DimensionValue } from 'react-native';
+import { StyleSheet, Text, View, type DimensionValue } from 'react-native';
 
 import { Icon } from '@/components/ui/icon';
 import type { LibraryDocument } from '@/db/repositories/documents';
-import { SettingKeys } from '@/lib/settingsKeys';
-import { useSettings } from '@/features/settings/SettingsProvider';
+import { useDisplaySettings } from '@/features/settings/SettingsProvider';
 import { useAppTheme } from '@/theme/ThemeProvider';
-import { pressFeedback } from './press-feedback';
+import { RippleButton } from './RippleButton';
 
 // Curated luxury book cover palette for titles without cover art
 const COVER_PALETTES: [string, string][] = [
@@ -59,9 +57,10 @@ export function BookCover({
 }) {
   const [failedUri, setFailedUri] = useState<string | null>(null);
   const [color1, color2] = coverPalette(title);
-  const { get } = useSettings();
+  const { coverFit } = useDisplaySettings();
+  const { colors } = useAppTheme();
   const showImage = !!coverUri && coverUri !== failedUri;
-  const fill = get(SettingKeys.deviceCoverFit) === 'crop';
+  const fill = coverFit === 'crop';
 
   return (
     <View
@@ -71,6 +70,7 @@ export function BookCover({
           width,
           ...(height != null ? { height } : {}),
           borderRadius: radius,
+          backgroundColor: colors.sf,
         },
       ]}>
       {showImage ? (
@@ -153,13 +153,13 @@ export function BookCover({
 }
 
 function BookBadges({ book, showProgressBadge }: { book: LibraryDocument; showProgressBadge: boolean }) {
-  const { get } = useSettings();
+  const { showFormat } = useDisplaySettings();
   const isLocal = book.local_uri != null;
   const p = pct(book);
 
   return (
     <View style={styles.badgeContainer} pointerEvents="none">
-      {get(SettingKeys.deviceShowFormatBadge) && (
+      {showFormat && (
         <View style={styles.badgePill}>
           <Text style={styles.badgeFormatText}>{book.format.toUpperCase()}</Text>
         </View>
@@ -209,7 +209,7 @@ export function BookCard({ book, gridSize, showDetails, showProgressBadge, showP
   const accessibilityLabel = `${book.title}, by ${authorText}, ${book.format.toUpperCase()} format, ${progressText}${remoteText}`;
 
   return (
-    <Pressable
+    <RippleButton
       accessibilityRole={selected == null ? 'button' : 'checkbox'}
       accessibilityState={selected == null ? undefined : { checked: selected }}
       accessibilityLabel={accessibilityLabel}
@@ -222,7 +222,7 @@ export function BookCard({ book, gridSize, showDetails, showProgressBadge, showP
       onPress={() => onPress(book)}
       delayLongPress={380}
       onLongPress={() => onLongPress?.(book)}
-      className={pressFeedback} style={[
+      style={[
         styles.cardWrapper,
         {
           backgroundColor: colors.sf,
@@ -274,7 +274,7 @@ export function BookCard({ book, gridSize, showDetails, showProgressBadge, showP
           </Text>
         </View>
       )}
-    </Pressable>
+    </RippleButton>
   );
 }
 
@@ -289,12 +289,10 @@ export function BookRow({ book, position, simplified = false, onPress, onLongPre
   onLongPress?: (book: LibraryDocument) => void;
   moveBy?: (step: number) => void;
 }) {
-  const { get } = useSettings();
+  const { showFormat, listLength, formatDate } = useDisplaySettings();
   const p = pct(book);
   const t = useTranslate();
   const selectedColor = useAppTheme().accent.hex;
-  const showFormat = get(SettingKeys.deviceShowFormatBadge);
-  const formatDate = useDates();
   const timestamp = Date.parse((position ? book.last_read_at : book.created_at) ?? '');
   const date = Number.isFinite(timestamp)
     ? formatDate(timestamp, !!position)
@@ -307,7 +305,7 @@ export function BookRow({ book, position, simplified = false, onPress, onLongPre
   const pages = Math.max(book.chapter_count, Math.ceil((book.char_count ?? 0) / 1500));
   const length = book.format === 'pdf'
     ? book.chapter_count.toLocaleString() + ' ' + t(book.chapter_count === 1 ? 'page' : 'pages')
-    : get(SettingKeys.listLength) === 'pages' && book.char_count
+    : listLength === 'pages' && book.char_count
     ? '≈ ' + pages.toLocaleString() + ' ' + t(pages === 1 ? 'page' : 'pages')
     : book.chapter_count.toLocaleString() + ' ' + t(book.chapter_count === 1 ? 'chapter' : 'chapters');
   const details = [length, book.size_bytes ? formatBytes(book.size_bytes) : '', isLinkedBook(book.local_uri) ? t('Linked') : '']
@@ -316,7 +314,7 @@ export function BookRow({ book, position, simplified = false, onPress, onLongPre
   const accessibilityLabel = `${book.title}, by ${authorText}, ${book.format.toUpperCase()} format, ${simplified ? '' : details + ', '} ${progressText}, ${dateInfo}${remoteText}`;
 
   return (
-    <Pressable
+    <RippleButton
       accessibilityRole={selected == null ? 'button' : 'checkbox'}
       accessibilityState={selected == null ? undefined : { checked: selected }}
       accessibilityLabel={accessibilityLabel}
@@ -330,7 +328,7 @@ export function BookRow({ book, position, simplified = false, onPress, onLongPre
       delayLongPress={380}
       onLongPress={() => onLongPress?.(book)}
       style={selected ? { borderWidth: 2, borderColor: selectedColor } : undefined}
-      className={`mb-2 flex-row items-center gap-3 rounded-xl border border-line bg-surface px-3 py-3.5 ${pressFeedback}`}>
+      className="mb-2 flex-row items-center gap-3 rounded-xl border border-line bg-surface px-3 py-3.5">
       <View className="flex-1 min-w-0">
         <Text numberOfLines={2} className="font-ui text-tx text-base font-semibold">{book.title}</Text>
         <Text numberOfLines={1} className="font-ui text-mu text-sm mt-0.5">{book.author?.trim() || t('Unknown author')}</Text>
@@ -349,7 +347,7 @@ export function BookRow({ book, position, simplified = false, onPress, onLongPre
       </View>
       <View style={{ marginVertical: -6 }}><BookCover key={book.cover_uri} title={book.title} author={book.author} coverUri={book.cover_uri}
         width={72} height={108} radius={6} compact /></View>
-    </Pressable>
+    </RippleButton>
   );
 }
 
@@ -357,7 +355,6 @@ const styles = StyleSheet.create({
   coverContainer: {
     overflow: 'hidden',
     position: 'relative',
-    backgroundColor: '#1e293b',
     aspectRatio: 2 / 3,
   },
   blurScrim: {

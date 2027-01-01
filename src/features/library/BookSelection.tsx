@@ -1,13 +1,14 @@
-import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { BackHandler, Text, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BackHandler, Keyboard, Text, TextInput, View } from 'react-native';
 import { useTranslate } from '@/features/settings/useTranslate';
 import { haptics } from '@/lib/haptics';
 import { useCoverEditor } from './CoverButton';
 import { BottomSheet } from '@/components/ui/sheet';
 import { PrimaryButton, SegmentedControl, ToggleRow } from '@/components/ui/controls';
 import { useChrome } from '@/components/chrome/app-bar';
-import { categories, type LibraryCategory } from '@/db/repositories/categories';
+import { categories, categoryNameError, type CategoryDestination } from '@/db/repositories/categories';
+import { useAppTheme } from '@/theme/ThemeProvider';
 import { Icon } from '@/components/ui/icon';
 import { RippleButton } from '@/components/ui/RippleButton';
 import { SearchField } from '@/components/ui/SearchTransition';
@@ -47,47 +48,46 @@ export function BookSelection({ selection, visible, category, history, refresh }
   const { ids, setIds } = selection;
   const { toast } = useChrome();
   const t = useTranslate();
-  const router = useRouter();
+  const { colors } = useAppTheme();
   const { choose, editor } = useCoverEditor(refresh);
   const [sheet, setSheet] = useState<'remove' | 'organize'>();
   const [mode, setMode] = useState<Removal>('library');
   const [originals, setOriginals] = useState(false);
   const [move, setMove] = useState(false);
-  const [groups, setGroups] = useState<(LibraryCategory & { included: number })[]>();
+  const [groups, setGroups] = useState<Awaited<ReturnType<typeof categories.destinations>>>();
+  const [newName, setNewName] = useState<string>();
   const [destination, setDestination] = useState<string>();
   const [query, setQuery] = useState('');
   const confirm = useConfirmation('book-outline');
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
   const [error, setError] = useState('');
-  const selected = visible.filter(b => ids?.has(b.id));
+  const selected = useMemo(() => visible.filter(b => ids?.has(b.id)), [visible, ids]);
   const custom = category && category !== 'all';
   const modes: Removal[] = history ? ['history','reset'] : custom ? ['category','library','device'] : ['library','device'];
   useEffect(() => {
     if (sheet !== 'organize') return;
     let active = true;
-    Promise.all([categories.list(), categories.memberships()]).then(([rows, memberships]) => {
-      if (!active) return;
-      const counts = new Map<string, number>();
-      for (const m of memberships) if (ids?.has(m.document_id)) {
-        counts.set(m.category_id, (counts.get(m.category_id) ?? 0) + 1);
-      }
-      setGroups(rows.filter(g => g.id !== 'all').map(g => ({ ...g, included: counts.get(g.id) ?? 0 })));
-    })
+    categories.destinations(selected.map(book => book.id)).then(rows => { if (active) setGroups(rows); })
       .catch(() => { if (active) setError('Could not load categories.'); });
     return () => { active = false; };
-  }, [sheet, ids]);
+  }, [sheet, selected]);
+  const canMove = !!custom && groups?.find(g => g.id === category)?.included === selected.length;
+  const moving = move && canMove;
+  const creating = newName !== undefined;
+  const nameError = creating && groups ? categoryNameError(newName, groups) : undefined;
   const matches = groups?.filter(g => g.name.toLowerCase().includes(query.trim().toLowerCase()));
-  const target = groups?.find(group => group.id === destination);
+  const target = matches?.find(g => g.id === destination && (moving ? g.id !== category : g.included < selected.length));
+  const saveLabel = creating ? (moving ? 'Create & move' : 'Create & add') : moving ? 'Move books' : 'Add books';
 
-  async function apply(targetId?: string) {
+  async function apply(to?: CategoryDestination) {
     if (lock.current || !selected.length) return;
     lock.current = true; setBusy(true); setError('');
     const keys = selected.map(book => book.id);
     try {
-      if (targetId) {
-        await categories.assignBooks(targetId, keys, move);
-        toast(move ? 'Books moved' : 'Books added to category');
+      if (to) {
+        await categories.assignBooks(to, keys, moving ? category : undefined);
+        toast(moving ? 'Books moved' : 'Books added to category');
       }
       else if (mode === 'category' && category) await categories.removeBooks(category, keys);
       else if (mode === 'library') {
@@ -103,7 +103,7 @@ export function BookSelection({ selection, visible, category, history, refresh }
         }
       } else await documents.clearHistory(keys, mode === 'reset');
       haptics.success();
-      if (targetId) setIds(null);
+      if (to) setIds(null);
       else setIds(current => current && new Set());
       setSheet(undefined);
       await refresh();
@@ -111,7 +111,7 @@ export function BookSelection({ selection, visible, category, history, refresh }
     finally { lock.current = false; setBusy(false); }
   }
   function open(which: 'remove' | 'organize') {
-    setDestination(undefined); setQuery(''); setGroups(undefined);
+    setDestination(undefined); setQuery(''); setGroups(undefined); setNewName(undefined);
     setMode(modes[0]); setOriginals(false); setMove(false); setError(''); setSheet(which);
   }
   function askToMark(finished: boolean) {
@@ -151,16 +151,40 @@ export function BookSelection({ selection, visible, category, history, refresh }
     {editor}
     <BottomSheet visible={!!sheet} onClose={() => { if (!busy) setSheet(undefined); }}
       title={sheet === 'organize' ? 'Organize selected books' : 'Remove selected entries?'} avoidKeyboard
-      footer={sheet === 'organize' ? <View className="border-t border-line flex-row items-center justify-between px-4 py-1 gap-2">
+      footer={sheet === 'organize' ? <View className="border-t border-line flex-row flex-wrap items-center justify-between px-4 py-1 gap-x-2">
         <PrimaryButton ghost label="Cancel" disabled={busy} onPress={() => setSheet(undefined)} />
-        <PrimaryButton label={busy ? 'Saving…' : move ? 'Move books' : 'Add books'} disabled={!target || busy}
-          onPress={() => { if (target) void apply(target.id); }} />
+        <PrimaryButton label={busy ? 'Saving…' : saveLabel} disabled={busy || !groups || (creating ? !!nameError : !target)}
+          onPress={() => {
+            if (creating && !nameError) void apply({ name: newName });
+            else if (target) void apply({ id: target.id });
+          }} />
       </View> : undefined}>
-      <Text className="font-ui text-mu py-2">{selected.length} selected</Text>
+      <View className="flex-row items-center justify-between gap-2">
+        <Text className="font-ui text-mu py-2 shrink">{selected.length} {t('selected')}</Text>
+        {sheet === 'organize' && groups && <RippleButton accessibilityRole="button" disabled={busy}
+          className="flex-row items-center gap-1 min-h-12 shrink rounded-lg px-1"
+          onPress={() => {
+            Keyboard.dismiss();
+            setError('');
+            setNewName(creating ? undefined : query.trim().slice(0, 80));
+          }}>
+          <Icon name={creating ? 'list-outline' : 'add'} size={21} tone="accent" />
+          <Text className="font-ui font-semibold text-accent shrink">{t(creating ? 'Existing categories' : 'New category')}</Text>
+        </RippleButton>}
+      </View>
       {sheet === 'organize' ? <>
-        <SegmentedControl options={[[false,'Add to'],[true,'Move to']]} value={move} disabled={busy}
-          onChange={value => { setMove(value); setDestination(undefined); }} />
-        <Text className="font-ui text-mu py-2">{move ? 'Remove these books from all other categories.' : 'Keep these books in their current categories.'}</Text>
+        <SegmentedControl options={[[false,'Add to'],[true,'Move to']]} value={moving} disabled={busy}
+          disabledOption={canMove ? undefined : true}
+          onChange={value => { setMove(value); setDestination(undefined); setError(''); }} />
+        <Text className="font-ui text-mu py-2">{moving ? 'Remove these books from all other categories.' :
+          canMove || creating ? 'Keep existing categories.' : 'To move books, select them in a custom category.'}</Text>
+        {creating ? <>
+          <TextInput autoFocus accessibilityLabel="New category name" placeholder="New category name"
+            placeholderTextColor={colors.mu} editable={!busy} returnKeyType="done" maxLength={80}
+            value={newName} onChangeText={text => { setNewName(text); setError(''); }}
+            className="min-h-12 rounded-xl border border-line px-3 font-ui text-tx" />
+          {!!newName && !!nameError && <Text accessibilityLiveRegion="polite" className="font-ui text-tx pt-2">{nameError}</Text>}
+        </> : <>
         {groups && groups.length > 5 && <SearchField autoFocus={false} value={query}
           onChangeText={q => { setQuery(q); setDestination(undefined); }} placeholder="Find a category" />}
         {!groups && !error && <Text className="font-ui text-mu">Loading categories…</Text>}
@@ -168,25 +192,24 @@ export function BookSelection({ selection, visible, category, history, refresh }
           {matches?.map(g => {
             const checked = destination === g.id;
             const full = g.included === selected.length;
-            const disabled = busy || (!move && full);
+            const disabled = busy || (moving ? g.id === category : full);
             return <RippleButton key={g.id} accessibilityRole="radio" accessibilityState={{ checked, disabled }}
-              disabled={disabled} onPress={() => setDestination(g.id)}
+              disabled={disabled} onPress={() => { setDestination(g.id); setError(''); }}
+              style={{ opacity: disabled ? 0.55 : 1 }}
               className={'flex-row items-center gap-3 min-h-14 px-3 py-2 rounded-xl' + (checked ? ' bg-surface-2' : '')}>
               <Icon name="folder-outline" tone={checked ? 'accent' : 'muted'} size={22} />
               <View className="flex-1">
                 <Text className="font-ui text-tx text-base">{g.name}</Text>
                 <Text className="font-ui text-mu text-sm">{g.total} {g.total === 1 ? 'book' : 'books'}
-                  {full ? ' · Already includes all' : g.included ? ' · ' + g.included + ' selected here' : ''}</Text>
+                  {g.id === category && canMove ? ' · Current category' : full ? ' · Already includes all' : g.included ? ' · ' + g.included + ' selected here' : ''}</Text>
               </View>
               <Icon name={checked ? 'radio-button-on' : 'radio-button-off'} tone={checked ? 'accent' : 'muted'} size={22} />
             </RippleButton>;
           })}
         </View>
         {!!groups?.length && !matches?.length && <Text className="font-ui text-mu py-3">No matching categories.</Text>}
-        {groups?.length === 0 && <Text className="font-ui text-mu">Create a category in Settings to organize books.</Text>}
-        {groups?.length === 0 && <PrimaryButton ghost label="Categories" onPress={() => {
-          setSheet(undefined); router.push('/settings-categories');
-        }} />}
+        {groups?.length === 0 && <Text className="font-ui text-mu">Tap New category to create your first one.</Text>}
+        </>}
       </> : <>
         <SegmentedControl options={modes.map(m => [m,labels[m]] as const)} value={mode} onChange={setMode} disabled={busy} />
         <Text className="font-ui text-mu py-2">{{ category: 'The books stay in your library and other categories.', library: 'Your reading data and local files are kept.',

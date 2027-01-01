@@ -12,8 +12,10 @@
 | **Repository** | [Project Sirum](https://github.com/Jethan-B4/Project-Sirum) · develop on `testing`, publish reviewed releases on `master` when requested. |
 | **Runtime** | Expo 58.1.5, React Native 0.88.2, Expo Router 58.1.2, NativeWind v4, SQLite, TypeScript and Node 24. EPUB parsing uses fflate, fast-xml-parser and htmlparser2. |
 | **Environment** | Windows and PowerShell. Find test books and references in `local/`. Use a short path for native builds. |
-| **User features** | [Reader Guide](../guide/reader-guide.md) · [Current changes](./development-progress.md#photo-cropping-profile-books-and-animated-themes) · [Optional Google sync](./cloud-sync.md) |
+| **User features** | [Reader Guide](../guide/reader-guide.md) · [Current changes](./development-progress.md#pre-build-review-after-v1100) · [Optional Google sync](./cloud-sync.md) |
 | **Distribution** | The updater reads the latest stable GitHub release. [Publication instructions](./android-releases.md#publish-through-github) |
+
+**Pre-build review** · Check [verification and remaining device work](./development-progress.md#pre-build-review-after-v1100). Profile loads one five-book page at a time. Preserve the distinction between legacy completion labels and explicit 0% or 100% marks in both restore and sync. Book covers share the photo picker and allow a portrait crop or the full image. Keep the deployed backup format and migrations unchanged for these changes.
 
 **Development after v1.10.0** · Rebuild the development client for Expo ImagePicker. Check [photo cropping, profile books and animated themes](./development-progress.md#photo-cropping-profile-books-and-animated-themes). The completion commands now move progress to 100% or 0% after confirmation. Keep existing labels and positions intact on upgrade. Local profile and theme preferences are intentionally absent from the backup and sync allowlists. Check [development notes](./development-progress.md#profiles-appearance-and-reading-progress-after-v1100) and always optimize each integration before the next release build.
 
@@ -62,7 +64,7 @@ Sirum includes persistent import history, storage measurements and local reading
 
 ## 5. What is built (behavior worth knowing)
 
-- **Library:** grid and list, 2 to 4 columns, search, filters, sort, recent vs fixed order, categories (**All** is built in; **Add to** keeps memberships, **Move to** replaces them). Covers fill the frame by default (cover fit setting). Settings hide format badges, titles, and progress.
+- **Library** · Grid and list, 2 to 4 columns, search, filters, sort, recent vs fixed order. **All** stays first. **Add to** keeps memberships. **Move to** replaces them and requires a custom source. The selection sheet can create and assign a category together. Hold a tab to reorder it or use the handles in Settings → Categories. Keep the tap-to-position alternative. Covers fill the frame by default. Settings can hide format badges, titles and progress.
 - **Bulk selection (Library, Import review, Categories, History)** · Use Select all, Unselect all and More. Invert selection lives under More and respects the current search. Clearing the last choice keeps selection open. Holding a toolbar icon shows a label and releasing the hold must not trigger the action.
 - **Removal semantics:**
   - **Library:** remove with Undo, or permanently delete (optionally the matching original in a user-chosen folder, hash-checked).

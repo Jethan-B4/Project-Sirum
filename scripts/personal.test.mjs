@@ -3,9 +3,23 @@ import test from 'node:test';
 import { coverSize, cropRect } from '../src/theme/crop.ts';
 import { savedPassage } from '../src/features/reader/resume.ts';
 import { identity } from '../src/features/profile/identity.ts';
+import { createDateFormatter } from '../src/features/settings/dateFormatter.ts';
 import { averageColor, contrast, mainTones, mix, preferences, tones, validPhoto } from '../src/theme/personal.ts';
 
+test('shared row formatters respect date order, date-only calls and invalid dates', () => {
+  const input = new Date(2026, 3, 27, 14, 35).getTime();
+  const day = createDateFormatter('en', 'day', '24');
+  const month = createDateFormatter('en', 'month', '12');
+  assert.equal(day('invalid'), 'Unknown date');
+  assert.match(day(input, false), /^27 Apr 2026$/);
+  assert.match(month(input, false), /^Apr 27, 2026$/);
+  assert.ok(day(input).startsWith(day(input, false) + ' · '));
+  assert.equal(day(new Date(input).toISOString()), day(input));
+});
+
 test('crop is the visible portion of the centered cover, including pan, zoom and extreme aspect ratios', () => {
+  assert.deepEqual(cropRect({ width: 900, height: 900 }, { width: 200, height: 300 }, 1, 0, 0),
+    { originX: 150, originY: 0, width: 600, height: 900 });
   const original = { width: 1200, height: 800 };
   const square = { width: 200, height: 200 };
   assert.deepEqual(coverSize(original, square), { width: 300, height: 200 });

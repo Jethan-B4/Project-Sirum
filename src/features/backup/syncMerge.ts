@@ -1,4 +1,4 @@
-import { validateSnapshot, type Row, type Snapshot } from './snapshot.ts';
+import { manualEndpoint, validateSnapshot, type Row, type Snapshot } from './snapshot.ts';
 
 export type PreferenceSource = 'local' | 'cloud';
 const stamp = (v: Row[string]) => Date.parse(String(v)) || 0;
@@ -14,6 +14,7 @@ export function combineReadingData(local: Snapshot, remote: Snapshot | null, sou
   const result: Snapshot = { format: 'sirum-reading-data', version: 1, created: local.created,
     books: [], reading_progress: [], bookmarks: [], highlights: [], categories: [], memberships: [], preferences: [] };
   const books = new Map<string, Row>();
+  const manualMarks = new Map<Row[string], Row[string]>();
   const categories = new Map<string, Row>();
   const prefs = new Map<string, Row>();
   const groups = new Map<string, Row>();
@@ -21,12 +22,14 @@ export function combineReadingData(local: Snapshot, remote: Snapshot | null, sou
   for (const snapshot of [remote, local]) {
     if (!snapshot) continue;
     const ids = new Map<Row[string], Row[string]>();
+    const tagged = new Map<Row[string], Row>();
     const groupIds = new Map<Row[string], Row[string]>();
     for (const row of snapshot.books) {
       const hash = String(row.content_hash).toLowerCase();
       const previous = books.get(hash);
       const id = previous?.id ?? row.id;
       ids.set(row.id, id);
+      if (row.completion_tag) tagged.set(row.id, row);
       const latest = !previous || recent(row) > recent(previous) ? row : previous;
       // A more recent open on another device must not undo a tag or its removal.
       const tag = !previous || stamp(row.completion_at) > stamp(previous.completion_at) ? row : previous;
@@ -36,6 +39,9 @@ export function combineReadingData(local: Snapshot, remote: Snapshot | null, sou
     for (const table of ['reading_progress', 'bookmarks', 'highlights'] as const) {
       for (const row of snapshot[table]) {
         const document = ids.get(row.document_id)!;
+        if (table === 'reading_progress' && manualEndpoint(tagged.get(row.document_id), row)) {
+          manualMarks.set(document, row.updated_at);
+        }
         const key = String(table === 'reading_progress' ? document : row.id);
         const previous = records[table].get(key);
         if (previous && previous.document_id !== document) throw new Error('Annotation ID conflict');
@@ -62,6 +68,16 @@ export function combineReadingData(local: Snapshot, remote: Snapshot | null, sou
     }
   }
   result.books = [...books.values()];
+  // Reading on a device that never saw the mark should clear it just as moving locally would.
+  // Merely opening a book or syncing an older independent label leaves the label alone.
+  for (const book of result.books) {
+    if (!book.completion_tag || manualMarks.get(book.id) !== book.completion_at) continue;
+    const position = records.reading_progress.get(String(book.id));
+    if (position && stamp(position.updated_at) > stamp(book.completion_at)) {
+      book.completion_tag = null;
+      book.completion_at = position.updated_at;
+    }
+  }
   result.categories = [...categories.values()];
   result.memberships = [...groups.values()];
   result.preferences = [...prefs.values()];

@@ -14,7 +14,8 @@ import { AppBar, Screen, useChrome } from '@/components/chrome/app-bar';
 import { IconButton } from '@/components/ui/icon';
 import { Checkmark, PrimaryButton } from '@/components/ui/controls';
 import { RippleButton } from '@/components/ui/RippleButton';
-import { categories, type CategoryBook, type LibraryCategory } from '@/db/repositories/categories';
+import { BottomSheet } from '@/components/ui/sheet';
+import { categories, categoryNameError, type CategoryBook, type LibraryCategory } from '@/db/repositories/categories';
 import { useAppTheme } from '@/theme/ThemeProvider';
 
 export default function CategorySettings() {
@@ -28,6 +29,8 @@ function CategoryPage({ id, from }: { id?: string; from?: string }) {
   const { colors } = useAppTheme();
   const { toast } = useChrome();
   const [groups, setGroups] = useState<LibraryCategory[]>([]);
+  const custom = useMemo(() => groups.slice(1), [groups]);
+  const [positionFor, setPositionFor] = useState<LibraryCategory>();
   const [books, setBooks] = useState<CategoryBook[]>([]);
   const [name, setName] = useState('');
   const selection = useBookSelection();
@@ -76,11 +79,12 @@ function CategoryPage({ id, from }: { id?: string; from?: string }) {
   function add() {
     const trimmed = name.trim();
     if (!trimmed) return;
-    if (groups.some(group => group.name.toLowerCase() === trimmed.toLowerCase())) {
-      toast('A category with that name already exists');
-      return;
-    }
+    const error = categoryNameError(trimmed, groups);
+    if (error) return toast(error);
     void change(async () => { await categories.create(trimmed); setName(''); });
+  }
+  function reorder(items: LibraryCategory[]) {
+    void change(() => categories.reorder(items.map(group => group.id)));
   }
   const { ids, move: moveBook } = useLibraryOrder(books);
   const visible = useMemo(() => {
@@ -117,8 +121,8 @@ function CategoryPage({ id, from }: { id?: string; from?: string }) {
               name={item.import_name} path={item.local_uri} size={item.size_bytes} format={item.format} />
           </RippleButton>;
         }} /> :
-      <SortableEntries data={groups.slice(1)} keyExtractor={group => group.id} label={group => group.name} disabled={busy}
-        onDrop={items => void change(() => categories.reorder(items.map(group => group.id)))}
+      <SortableEntries data={custom} keyExtractor={group => group.id} label={group => group.name} disabled={busy}
+        onDrop={reorder} onHandlePress={group => setPositionFor(group)}
         showsVerticalScrollIndicator={showScrollbar} keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
         ListHeaderComponent={<View><View className="mb-4 flex-row items-center gap-2">
@@ -131,26 +135,38 @@ function CategoryPage({ id, from }: { id?: string; from?: string }) {
             className="min-h-14 justify-center border-b border-line">
             <Text className="font-ui text-base text-tx">All</Text><Text className="font-ui text-sm text-mu">{groups[0]?.total ?? 0} {groups[0]?.total === 1 ? 'book' : 'books'}</Text>
           </RippleButton></View>}
-        renderItem={({ item: group, index }) => {
-          const i = index + 1;
-          return <View key={group.id} className="border-b border-line">
-          <View className="min-h-14 flex-row items-center">
+        renderItem={({ item: group }) => (
+          <View className="min-h-14 flex-row items-center border-b border-line">
             <RippleButton accessibilityRole="button" disabled={busy} className="flex-1 py-3"
               onPress={() => router.push({ pathname: '/settings-categories', params: { category: group.id, ...(from && { from }) } })}>
               <Text className="font-ui text-base text-tx">{group.name}</Text>
               <Text className="font-ui text-sm text-mu">{group.total} {group.total === 1 ? 'book' : 'books'}</Text>
             </RippleButton>
-            {i > 1 && <IconButton icon="arrow-up" label={'Move ' + group.name + ' up'}
-              onPress={() => void change(() => categories.swap(group.id, groups[i - 1].id))} />}
-            {i > 0 && i + 1 < groups.length && <IconButton icon="arrow-down" label={'Move ' + group.name + ' down'}
-              onPress={() => void change(() => categories.swap(group.id, groups[i + 1].id))} />}
-            {i > 0 && <IconButton icon="trash-outline" label={'Delete ' + group.name} onPress={() => {
+            <IconButton icon="trash-outline" label={'Delete ' + group.name} disabled={busy} onPress={() => {
               if (!busy) confirm('Delete category?', 'Remove “' + group.name + '” and its memberships. The books stay in All.',
                 'Delete category', () => void change(() => categories.remove(group.id)), true);
-            }} />}
+            }} />
           </View>
-        </View>;
-        }} />}
+        )} />}
     </ContentTransition>
+    <BottomSheet visible={!!positionFor} title="Choose a position" onClose={() => setPositionFor(undefined)}>
+      {positionFor && <>
+        <Text className="py-2 font-ui text-mu">Move “{positionFor.name}” in the category list. All stays first.</Text>
+        {custom.map((group, index) => (
+          <RippleButton key={group.id} accessibilityRole="button" accessibilityState={{ selected: group.id === positionFor.id }}
+            className="min-h-12 flex-row items-center gap-3 px-2 rounded-lg" onPress={() => {
+              setPositionFor(undefined);
+              if (group.id === positionFor.id) return;
+              const next = custom.filter(item => item.id !== positionFor.id);
+              next.splice(index, 0, positionFor);
+              reorder(next);
+            }}>
+            <Text className="font-ui text-accent font-semibold">{index + 1}</Text>
+            <Text className="flex-1 font-ui text-tx">{group.name}</Text>
+            {group.id === positionFor.id && <Text className="font-ui text-mu">Current</Text>}
+          </RippleButton>
+        ))}
+      </>}
+    </BottomSheet>
   </Screen>;
 }

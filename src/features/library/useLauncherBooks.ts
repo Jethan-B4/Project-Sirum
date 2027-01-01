@@ -25,16 +25,16 @@ export function useLauncherBooks() {
     let generation = 0;
     async function refresh() {
       const ticket = ++generation;
-      const rows = enabled ? await documents.listLauncherRows({ orderMode, sort, sortDirection }, placements.length > 0) : [];
-      if (ticket !== generation) return;
-      if (!placements.length || !rows.length) {
-        await launcher?.publishLibrary?.(JSON.stringify(rows.map(launcherBook)));
-        return;
+      const sortOptions = { orderMode, sort, sortDirection };
+      let ids: string[] | undefined;
+      if (enabled && placements.length) {
+        const order = await documents.listOrderIds(sortOptions);
+        if (ticket !== generation) return;
+        ids = applyLibraryPlacements(order.map(row => row.id), placements);
       }
-      const byId = new Map(rows.map(row => [row.id, row]));
-      const books = applyLibraryPlacements([...byId.keys()], placements).slice(0, 3)
-        .map(id => launcherBook(byId.get(id)!));
-      await launcher?.publishLibrary?.(JSON.stringify(books));
+      const rows = enabled ? await documents.listLauncherRows(sortOptions, ids) : [];
+      if (ticket !== generation) return;
+      await launcher?.publishLibrary?.(JSON.stringify(rows.map(launcherBook)));
     }
     const update = () => { void refresh().catch(() => { /* Retry on the next foreground change. */ }); };
     update();

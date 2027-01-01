@@ -38,8 +38,9 @@ export function Icon({ name, size = 24, tone = 'default', style }: IconProps) {
 
 /** Keep the feedback inside the icon while preserving the full touch target. */
 export function IconPressable({ children, ...props }: Omit<React.ComponentProps<typeof Pressable>, 'children'> & { children: React.ReactNode }) {
-  return <RippleButton {...props} circle>
-    <View pointerEvents="none" style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}>
+  const diameter = useButtonSize().feedback;
+  return <RippleButton {...props} circle rippleFrame={{ width: diameter, height: diameter, borderRadius: diameter / 2 }}>
+    <View pointerEvents="none" style={{ width: diameter, height: diameter, alignItems: 'center', justifyContent: 'center' }}>
       {children}
     </View>
   </RippleButton>;

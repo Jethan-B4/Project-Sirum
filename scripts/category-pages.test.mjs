@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { categoryPages, createLibraryBrowse } from '../src/features/library/categoryPages.ts';
+import { categoryPages, createLibraryBrowse, indexMemberships } from '../src/features/library/categoryPages.ts';
 import { bookFile, toggleScanFormat } from '../src/features/library/bookFormats.ts';
 
 test('scan checkboxes keep format order and retain the last check until cleared', () => {
@@ -37,10 +37,10 @@ test('Library searches reuse category metadata and full ordering until a refresh
 
 test('category previews share entries, apply manual ordering and omit hidden books', () => {
   const list = [{ id: 'a' }, { id: 'b' }];
-  const pages = categoryPages(list, ['b','c','a'], [
+  const pages = categoryPages(list, ['b','c','a'], indexMemberships([
     { document_id: 'a', category_id: '1' }, { document_id: 'b', category_id: '1' },
     { document_id: 'c', category_id: '1' }, { document_id: 'a', category_id: '2' },
-  ]);
+  ]));
   assert.deepEqual(pages.get('all'), [list[1], list[0]]);
   assert.deepEqual(pages.get('1'), pages.get('all'));
   assert.equal(pages.get('2')[0], list[0]);

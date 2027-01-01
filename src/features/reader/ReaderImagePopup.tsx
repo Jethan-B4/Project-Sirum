@@ -1,3 +1,4 @@
+import { RippleButton } from '@/components/ui/RippleButton';
 import { useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { ZoomImage } from '@/components/ui/ZoomImage';
@@ -58,11 +59,11 @@ export function ReaderImagePopup({ image, onClose, onLink, actions, placeholder 
         {message && <Text numberOfLines={2} accessibilityLiveRegion="polite" className="px-3 text-center font-ui text-mu">{message}</Text>}
         <View className="flex-row flex-wrap items-center justify-end gap-x-2 border-t border-line px-3 py-1">
           {actions ?? <>
-          {image.href && <Pressable accessibilityRole="button" className="min-h-11 justify-center" onPress={onLink}><Text className="font-ui text-accent">Open link</Text></Pressable>}
-          <Pressable accessibilityRole="button" disabled={saving} onPress={save} className="min-h-11 flex-row items-center gap-2">
+          {image.href && <RippleButton accessibilityRole="button" className="rounded-lg px-1 min-h-11 justify-center" onPress={onLink}><Text className="font-ui text-accent">Open link</Text></RippleButton>}
+          <RippleButton accessibilityRole="button" disabled={saving} onPress={save} className="rounded-lg px-1 min-h-11 flex-row items-center gap-2">
             {saving && <ActivityIndicator size="small" color={accent.hex} />}
             <Text className="font-ui font-semibold text-accent">{saving ? 'Saving…' : 'Save image'}</Text>
-          </Pressable>
+          </RippleButton>
           </>}
         </View>
       </View>

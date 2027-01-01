@@ -1,5 +1,6 @@
 import { useTranslate } from '@/features/settings/useTranslate';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { RippleButton } from '@/components/ui/RippleButton';
+import { ScrollView, Text, View } from 'react-native';
 import { Section, SegmentedControl, ToggleRow } from '@/components/ui/controls';
 import { Icon } from '@/components/ui/icon';
 import { contrastText } from '@/lib/color';
@@ -27,8 +28,8 @@ export function ThemeOptions({ title }: { title: string }) {
         const active = current === key;
         const tone = resolveAccent(key, !isDark);
         const palette = themePalette(name, pureBlack, key);
-        return <Pressable key={key} accessibilityRole="radio" accessibilityLabel={t(label)} accessibilityState={{ checked: active }}
-          onPress={() => set(SettingKeys.deviceAccent, key)} className="items-center gap-2 active:opacity-75" style={{ width: 86 }}>
+        return <RippleButton key={key} accessibilityRole="radio" accessibilityLabel={t(label)} accessibilityState={{ checked: active }}
+          onPress={() => set(SettingKeys.deviceAccent, key)} className="items-center gap-2 rounded-2xl" style={{ width: 86 }}>
           <View style={{ width: 86, height: 130, borderRadius: 18, overflow: 'hidden', borderWidth: 3,
             borderColor: active ? tone.hex : rgb(palette.ln), backgroundColor: rgb(palette.bg) }}>
             <View style={{ flex: 1, padding: 9, gap: 10 }}>
@@ -45,7 +46,7 @@ export function ThemeOptions({ title }: { title: string }) {
             </View>
           </View>
           <Text className="font-ui text-tx text-center text-[13px]">{t(label)}</Text>
-        </Pressable>;
+        </RippleButton>;
       })}
     </ScrollView>
     {current === 'dynamic' && !dynamicAvailable && <Text className="font-ui text-mu">Using a teal fallback. System colors require a native Android 12 or later build.</Text>}

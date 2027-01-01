@@ -1,6 +1,38 @@
 # Sirum development progress
 
-*Last updated January 1, 2027* · [Development plan](./offline-reader-dev-plan.md) · [Reader Guide](../guide/reader-guide.md)
+*Last updated January 2, 2027* · [Development plan](./offline-reader-dev-plan.md) · [Reader Guide](../guide/reader-guide.md)
+
+## Pre-build review after v1.10.0
+
+January 2, 2027 on `testing` · Compared release `5ab1d01`, the two subsequent commits and the pending category and press-feedback changes. The project stays at v1.10.0, code 17. This review adds no dependencies, migrations or new backup format.
+
+### Integration and performance
+
+- Explicit **Finished** and **Unfinished** actions write a matching label, progress and timestamp. On a different chapter index, restore now resolves these endpoints against the receiving book. Older labels retain their original passage. Newer reading on another device clears a superseded manual mark. The sync tests merge in both directions without sending data to a live account. See [cloud sync](./cloud-sync.md).
+- History, category removal and Library removal use [bound JSON arrays in SQLite](https://www.sqlite.org/json1.html#jeach) instead of issuing writes per title. The 1,001-book fixture takes one data write each for history hiding, category removal or Library removal. Resetting reading data uses four writes in one transaction. A restore of 161 labeled books uses three batched document updates. Tests cover the purge guard, legacy labels and repeat restore.
+- Profile queries the selected metric with a stable title and ID order. SQLite [limits the result](https://www.sqlite.org/lang_select.html#limitoffset) to five books and calculates passage counts for visible titles. Removing the last match on the last page falls back to the previous page. The shared pager keeps gestures, accessibility labels and reduced motion.
+- Search reuses the membership index until the Library refreshes. When manual slots exist, the Android widget resolves the order from IDs and loads book metadata for at most three titles. Shared controls and book rows read a [stable display context](https://react.dev/reference/react/useContext#optimizing-re-renders-when-passing-objects-and-functions). Date and time formatters are created on demand and reused across rows.
+- Covers, avatars and backgrounds share the [SDK 58 photo picker](https://docs.expo.dev/versions/v58.0.0/sdk/imagepicker/) and bounded [native image operations](https://docs.expo.dev/versions/v58.0.0/sdk/imagemanipulator/). Load the picker when requested. Preview the cover as a 2:3 crop or keep the full frame. Encode directly from the preview bitmap. PNG covers retain transparency in the Library and newly generated packages. Existing EPUB image links keep their original JPEG or PNG type.
+
+### Verification
+
+- Expo Doctor passed 20 of 20 checks. Expo dependency compatibility, TypeScript, Expo lint, 189 Node tests and all seven migrations passed. SQL and archive tests cover restore, sync conflict resolution, paging, bulk changes and the cover manifest. Reader regression tests cover swipe boundaries and reuse of adjacent chapters.
+- Repeated `npx expo export --platform android --max-workers 2` with separate output directories under `.expo/`. Both [production exports](https://docs.expo.dev/more/expo-cli/#export) succeeded with 44 assets each. Hermes bytecode increased from 7,505,866 to 7,509,664 bytes during this review (+3,798 bytes, about 0.05%). The baseline includes the pending work after v1.10.0. These measurements exclude the native APK and signing overhead.
+- On an isolated Android API 37 debug emulator at 360 dp and 140% text, opened a local TXT with a saved annotation, chose a photo, checked the crop and full-image paths, saved and replaced the cover. The first save exposed black areas in transparent artwork. After the fix, the transparent preview and saved cover matched, the old file was gone and the original TXT remained. Confirmed Profile pages of 5, 5 and 2 with arrows and a swipe. Verified both completion commands, the disabled finished action at 100%, and the return to 0% with a bookmark and note preserved. Database integrity and foreign-key checks passed.
+- See the [category checks](#category-organization-and-press-feedback) and [earlier photo and appearance checks](#photo-cropping-profile-books-and-animated-themes) for previous emulator coverage. The current run sampled those features. Repeat physical-device animation, background battery, TalkBack, live cross-device sync and native release size checks using the [build checklist](./building-and-packaging.md#during-development). No iOS run, signed build or publication took place.
+
+## Category organization and press feedback
+
+Development on `testing` from `1008430` · January 1, 2027 · No new package, schema or version change.
+
+- The selection sheet offers **New category** in place. It copies the current search as a draft. A single [Expo SQLite transaction](https://docs.expo.dev/versions/v58.0.0/sdk/sqlite/#withexclusivetransactionasynctask) creates the destination, checks the live books and assigns them. Exclusive transactions use their own connection, so the code checks the destination and source memberships explicitly. A failed move rolls back the new category too.
+- **Move to** requires a custom source containing the selection. All, My Books and History allow additive assignment. A move replaces all other memberships. The current category cannot be its own destination. The database returns grouped selection counts and uses a single bound array for bulk assignment.
+- Library tabs and Settings use the existing sortable list. All sits outside the reorderable data. A tab press and a sustained hold have separate actions. A tap on the Settings grip offers numbered positions following [W3C guidance for drag alternatives](https://www.w3.org/WAI/WCAG22/Techniques/general/G219). Retain [accessibility actions](https://reactnative.dev/docs/accessibility#accessibility-actions) for earlier and later positions. Only changed positions need database writes.
+- [Pressable](https://reactnative.dev/docs/pressable) keeps the hit area separate from the visible bounds. Following [Android ripple guidance](https://developer.android.com/reference/kotlin/androidx/compose/material/ripple/package-summary), clip feedback to the control. Long rows and tall cards use a rounded wave sized to the short side to reduce overdraw. Inset controls can supply their visible frame. Checkbox feedback stays in its own slot.
+- On a read-only Android API 37 emulator at 360 dp and 140% text, the initial name field was covered by the keyboard. Enabled [keyboard avoidance](https://reactnative.dev/docs/keyboardavoidingview) for Android form sheets and allowed short viewports to use the available height. Verified the field, duplicate warning and save button above the keyboard. Creating Daylight from All retained the selected book in Day. Dragging a tab changed its saved position without switching away from All. Selecting the reordered Day tab opened the expected two books and enabled Move to.
+- Confirmed in SQLite that moving the same book to Sea removed its other memberships. Dragged Coast from third to first in Settings, then tapped its grip and chose third. Grips stay visible and disabled during the save, keeping the adjacent delete buttons in place. The Library, Settings and drawer share the saved order.
+- Expo lint, TypeScript, 183 Node tests, all seven migrations and the whitespace check passed. The debug emulator was slow under load. Verify frame pacing, TalkBack, iOS, both navigation layouts and the full set of button sizes on devices before release.
+- Always check primary web references and optimize the integration in preparation for the next release build. See the [development checklist](./building-and-packaging.md#during-development).
 
 ## Photo cropping, profile books and animated themes
 

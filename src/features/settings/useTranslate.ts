@@ -1,9 +1,8 @@
 import { useCallback } from 'react';
-import { SettingKeys } from '@/lib/settingsKeys';
 import { translate } from '@/lib/translations';
-import { useSetting } from './SettingsProvider';
+import { useDisplaySettings } from './SettingsProvider';
 
 export function useTranslate() {
-  const language = useSetting(SettingKeys.language);
+  const language = useDisplaySettings().language;
   return useCallback((label: string) => translate(language, label), [language]);
 }

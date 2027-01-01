@@ -21,6 +21,17 @@ test('a coverless package retains ordered metadata, namespace, spine and inline 
   assert.equal(pkg.manifest.item[1]['@_href'], plan.href);
 });
 
+test('new covers can keep PNG transparency and existing JPEG links keep their required type', () => {
+  const xml = '<package version="3.0"><metadata/><manifest><item id="text" href="x.xhtml"/></manifest></package>';
+  const fresh = coverPackage(xml, 'first', true);
+  assert.equal(fresh.href, 'sirum-cover-first.png');
+  assert.match(fresh.xml, /media-type="image\/png"/);
+  const text = textBookEntries('A', 'B', 'test', true);
+  assert.match(text['book.opf'], /href="cover.png" properties="cover-image" media-type="image\/png"/);
+  const existing = textBookEntries('A', 'B', 'test')['book.opf'];
+  assert.deepEqual(coverPackage(existing, 'new', true), { xml: existing, href: 'cover.jpg', png: false });
+});
+
 test('a TXT cover export is a readable EPUB with a stored first mimetype, image and escaped passage', () => {
   const chunks = [];
   const writer = epubWriter(bytes => chunks.push(bytes));

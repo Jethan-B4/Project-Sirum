@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslate } from '@/features/settings/useTranslate';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { RippleButton } from '@/components/ui/RippleButton';
+import { ScrollView, Text, View } from 'react-native';
 import { ThemePalettes } from '@/theme/palette';
 import { ColorChannels } from './ColorChannels';
 import { readingThemes, readingThemeIndex, resolvePageColors, themePageSize } from './themeColor';
@@ -10,6 +11,8 @@ import { PrimaryButton } from '@/components/ui/controls';
 import { contrastText } from '@/lib/color';
 import type { ReadingStyle } from '@/lib/settingsKeys';
 import { useAppTheme } from '@/theme/ThemeProvider';
+
+const swatchFrame = { width: 32, height: 32, borderRadius: 16 };
 
 type PageColors = Pick<ReadingStyle, 'bg' | 'tx'>;
 
@@ -33,12 +36,12 @@ function ColorEditor({ initial, visible, onApply, onClose }: {
     </View>
     <View className="flex-row gap-2">
       {([['bg', 'Page'], ['tx', 'Text']] as const).map(([key, label]) => (
-        <Pressable key={key} accessibilityRole="radio" disabled={!valid && target !== key} accessibilityState={{ checked: target === key, disabled: !valid && target !== key }}
+        <RippleButton key={key} accessibilityRole="radio" disabled={!valid && target !== key} accessibilityState={{ checked: target === key, disabled: !valid && target !== key }}
           onPress={() => { if (target !== key) { setTarget(key); setValid(true); } }} className="flex-1 min-h-11 flex-row gap-2 items-center justify-center rounded-xl border"
           style={{ borderColor: target === key ? accent.hex : colors.ln }}>
           <View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: draft[key], borderWidth: 1, borderColor: colors.mu }} />
           <Text className="font-ui text-tx">{t(label)}</Text>
-        </Pressable>
+        </RippleButton>
       ))}
     </View>
     <ColorChannels key={target} color={draft[target]} onColor={color => setDraft(pair => ({ ...pair, [target]: color }))}
@@ -85,28 +88,28 @@ export function ReadingThemePicker({ value, onChange }: {
             <View key={group} className="flex-row" style={{ width }}>
               {readingThemes.slice(group * perPage, (group + 1) * perPage).map(([label, bg, tx]) => {
                 const selected = active?.[0] === label;
-                return <Pressable key={label} accessibilityRole="radio" accessibilityLabel={t(label)}
+                return <RippleButton circle rippleFrame={swatchFrame} rippleColor={tx} key={label} accessibilityRole="radio" accessibilityLabel={t(label)}
                   accessibilityState={{ checked: selected }} onPress={() => onChange({ bg, tx })}
-                  className="flex-1 items-center justify-center active:opacity-70">
+                  className="flex-1 items-center justify-center">
                   <View className="items-center justify-center rounded-full" style={{ backgroundColor: bg, width: 32, height: 32,
                     borderWidth: selected ? 2 : 1, borderColor: selected ? accent.hex : colors.mu }}>
                     {selected ? <Icon name="checkmark" size={18} tone={tx} /> :
                       <Text allowFontScaling={false} style={{ fontFamily: 'serif', fontSize: 14, color: tx }}>Aa</Text>}
                   </View>
-                </Pressable>;
+                </RippleButton>;
               })}
             </View>
           ))}
         </ScrollView>}
       </View>
       <View className="h-6 w-px bg-line" />
-      <Pressable accessibilityRole="button" accessibilityLabel={t('Customize reading theme')} accessibilityState={{ selected: !active }}
-        className="items-center justify-center active:opacity-70" style={{ width: 44, height: 44 }} onPress={() => { setSession(n => n + 1); setEditing(true); }}>
+      <RippleButton circle rippleFrame={swatchFrame} accessibilityRole="button" accessibilityLabel={t('Customize reading theme')} accessibilityState={{ selected: !active }}
+        className="items-center justify-center" style={{ width: 44, height: 44 }} onPress={() => { setSession(n => n + 1); setEditing(true); }}>
         <View className="items-center justify-center rounded-full" style={{ width: 32, height: 32, backgroundColor: active ? 'transparent' : preview.bg,
           borderWidth: active ? 0 : 2, borderColor: accent.hex }}>
           <Icon name="ellipsis-horizontal" size={21} tone={active ? colors.tx : contrastText(preview.bg)} />
         </View>
-      </Pressable>
+      </RippleButton>
     </View>
     {session > 0 && <ColorEditor key={session} visible={editing} initial={{ bg: value.bg, tx: value.tx }} onApply={onChange} onClose={() => setEditing(false)} />}
   </>;

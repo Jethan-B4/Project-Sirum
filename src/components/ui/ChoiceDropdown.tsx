@@ -15,11 +15,12 @@ export type ChoiceProps<T extends string | number | boolean> = {
   value: T;
   onChange: (value: T) => void;
   disabled?: boolean;
+  disabledOption?: NoInfer<T>;
   fontForOption?: (value: NoInfer<T>) => string;
 };
 
 export function ChoiceDropdown<T extends string | number | boolean>({
-  options, value, onChange, disabled, fontForOption,
+  options, value, onChange, disabled, disabledOption, fontForOption,
 }: ChoiceProps<T>) {
   const trigger = useRef<ComponentRef<typeof View>>(null);
   const [open, setOpen] = useState(false);
@@ -85,10 +86,10 @@ export function ChoiceDropdown<T extends string | number | boolean>({
           borderWidth: 1, borderRadius: 12, overflow: 'hidden', elevation: 8,
         }}>
           <ScrollView keyboardShouldPersistTaps="handled" bounces={false}>
-            {options.map(([key, label]) => <RippleButton key={String(key)} accessibilityRole="radio"
+            {options.map(([key, label]) => <RippleButton key={String(key)} accessibilityRole="radio" disabled={key === disabledOption}
               rippleColor={key === value ? contrastText(accent.hex) : undefined}
-              accessibilityState={{ checked: key === value }} onPress={() => { close(); onChange(key); }}
-              style={{ minHeight: rowHeight, paddingHorizontal: 12, paddingVertical: 6, flexDirection: 'row',
+              accessibilityState={{ checked: key === value, disabled: key === disabledOption }} onPress={() => { close(); onChange(key); }}
+              style={{ minHeight: rowHeight, opacity: key === disabledOption ? 0.45 : 1, paddingHorizontal: 12, paddingVertical: 6, flexDirection: 'row',
                 alignItems: 'center', gap: 8, borderRadius: 8, margin: 3, backgroundColor: key === value ? accent.hex : colors.sf }}>
               <Text style={[textStyle(key), { flex: 1 }, key === value && { color: contrastText(accent.hex), fontWeight: 'bold' }]}>{label}</Text>
               {key === value && <Icon name="checkmark" size={18} tone={contrastText(accent.hex)} />}

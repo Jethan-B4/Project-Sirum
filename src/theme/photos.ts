@@ -1,4 +1,3 @@
-import { launchImageLibraryAsync } from 'expo-image-picker';
 import type { Crop } from './crop';
 import { File, Paths } from 'expo-file-system';
 import { Image } from 'expo-image';
@@ -15,7 +14,9 @@ export function discardPhoto(photo?: Photo) {
   try { new File(Paths.document, photo.file).delete(); } catch { /* Already unavailable. */ }
 }
 
-export type PictureKind = 'avatar' | 'wallpaper';
+type PersonalPhoto = 'avatar' | 'wallpaper';
+export type FramedImage = { image: ImageRef; png: boolean };
+export type PictureKind = PersonalPhoto | 'cover';
 export type FramePicture = (image: ImageRef, kind: PictureKind) => Promise<Crop | undefined>;
 
 async function render(source: string | ImageRef, limit: number, rect?: Crop) {
@@ -38,14 +39,14 @@ async function encode(image: ImageRef, format = SaveFormat.JPEG) {
   } finally { image.release(); }
 }
 
-async function pickPhoto(kind: PictureKind, frame: FramePicture): Promise<Photo | undefined> {
+// Keep the bounded native image in memory until the destination chooses its output format.
+export async function pickFramedImage(kind: PictureKind, frame: FramePicture): Promise<FramedImage | undefined> {
+  const { launchImageLibraryAsync } = await import('expo-image-picker');
   const pick = await launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: false,
     allowsEditing: false, quality: 1, exif: false });
   if (pick.canceled) return;
   const input = new File(pick.assets[0].uri);
   let source: ImageRef | undefined;
-  let scaled: File | undefined;
-  let sample: File | undefined;
   try {
     if (input.size > 32 * 1024 * 1024) throw new Error('Image exceeds 32 MB');
     // Preview and crop the very same oriented, bounded native bitmap.
@@ -53,8 +54,25 @@ async function pickPhoto(kind: PictureKind, frame: FramePicture): Promise<Photo 
     const rect = await frame(source, kind);
     if (!rect) return;
     const png = pick.assets[0].mimeType === 'image/png' || /\.png$/i.test(pick.assets[0].fileName ?? input.uri);
+    const limit = kind === 'avatar' ? 384 : kind === 'cover' ? 1200 : 1600;
+    return { image: await render(source, limit, rect), png };
+  } finally {
+    source?.release();
+    if (input.uri.startsWith(Paths.cache.uri.replace(/\/?$/, '/'))) {
+      try { input.delete(); } catch { /* The picker copy may have been evicted. */ }
+    }
+  }
+}
+
+async function pickPhoto(kind: PersonalPhoto, frame: FramePicture): Promise<Photo | undefined> {
+  const picked = await pickFramedImage(kind, frame);
+  if (!picked) return;
+  const { image, png } = picked;
+  let scaled: File | undefined;
+  let sample: File | undefined;
+  try {
     const format = png ? SaveFormat.PNG : SaveFormat.JPEG;
-    scaled = await encode(await render(source, kind === 'avatar' ? 384 : 1600, rect), format);
+    scaled = await encode(image, format);
     let color = '#587c91';
     if (kind === 'wallpaper') {
       sample = await encode(await render(scaled.uri, 64), format);
@@ -65,8 +83,7 @@ async function pickPhoto(kind: PictureKind, frame: FramePicture): Promise<Photo 
     scaled = undefined;
     return { file, color };
   } finally {
-    source?.release();
-    for (const temp of [input, sample, scaled]) {
+    for (const temp of [sample, scaled]) {
       if (temp?.uri.startsWith(Paths.cache.uri.replace(/\/?$/, '/'))) {
         try { temp.delete(); } catch { /* Cache cleanup is best effort. */ }
       }
@@ -75,7 +92,7 @@ async function pickPhoto(kind: PictureKind, frame: FramePicture): Promise<Photo 
 }
 
 // Keep the previous image until the new preference has been persisted.
-export async function replacePhoto(kind: PictureKind, prior: Photo | undefined, frame: FramePicture,
+export async function replacePhoto(kind: PersonalPhoto, prior: Photo | undefined, frame: FramePicture,
   save: (photo: Photo) => Promise<void>) {
   const photo = await pickPhoto(kind, frame);
   if (!photo) return;

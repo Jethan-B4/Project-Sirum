@@ -23,7 +23,7 @@ function clamp(value: number, limit: number) {
 
 export function ZoomImage({ image, label, view, onSize, crop }: {
   image: string | ImageRef; label: string; view: Size; onSize?(size: Size): void;
-  crop?: { source: Size; avatar: boolean; onApply(rect: Crop): void; onCancel(): void };
+  crop?: { source: Size; avatar: boolean; allowOriginal?: boolean; onApply(rect: Crop): void; onCancel(): void };
 }) {
   const { colors, personal } = useAppTheme();
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
@@ -102,6 +102,8 @@ export function ZoomImage({ image, label, view, onSize, crop }: {
     </View>
     {crop && <View className="flex-row flex-wrap justify-between border-t border-line px-3 py-1">
       <PrimaryButton ghost label="Cancel" onPress={crop.onCancel} />
+      {crop.allowOriginal && <PrimaryButton ghost label="Full image" disabled={status === 'failed'}
+        onPress={() => crop.onApply({ ...crop.source, originX: 0, originY: 0 })} />}
       <PrimaryButton label="Apply" disabled={status === 'failed'} onPress={() =>
         crop.onApply(cropRect(crop.source, view, scale.get(), x.get(), y.get()))} />
     </View>}

@@ -6,6 +6,9 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { DraxHandle, DraxList, DraxProvider } from 'react-native-drax';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { Icon } from './icon';
+import { RippleButton } from './RippleButton';
+
+const grip = { width: 28, height: 28, borderRadius: 8 };
 
 type Props<T> = Omit<FlatListProps<T>, 'data' | 'renderItem' | 'keyExtractor'> & {
   data: T[];
@@ -18,9 +21,10 @@ type Props<T> = Omit<FlatListProps<T>, 'data' | 'renderItem' | 'keyExtractor'> &
   filtering?: boolean;
   dragFromRow?: boolean;
   onEntryLift?(): void;
+  onHandlePress?(item: T): void;
 };
 
-export function SortableEntries<T>({ data, renderItem, onDrop, label, renderCover, keyExtractor, disabled, filtering, onEntryLift, dragFromRow = !!onEntryLift, numColumns = 1, ...list }: Props<T>) {
+export function SortableEntries<T>({ data, renderItem, onDrop, label, renderCover, keyExtractor, disabled, filtering, onEntryLift, onHandlePress, dragFromRow = !!onEntryLift, numColumns = 1, ...list }: Props<T>) {
   const { accent, colors } = useAppTheme();
   const held = useRef<T | null>(null);
   const extractor = useRef(keyExtractor);
@@ -28,6 +32,8 @@ export function SortableEntries<T>({ data, renderItem, onDrop, label, renderCove
   const stableKey = useCallback((item: T) => extractor.current(item), []);
   const grid = numColumns > 1;
   const canDrag = !disabled && data.length > 1;
+  // Keep the grip's space while a position change saves so Delete never slides under the finger.
+  const showHandle = !dragFromRow && data.length > 1 && (!disabled || !!onHandlePress);
   function move(from: number, to: number) {
     if (!canDrag || from < 0 || to < 0 || to >= data.length || from === to) return;
     const next = data.slice();
@@ -66,20 +72,23 @@ export function SortableEntries<T>({ data, renderItem, onDrop, label, renderCove
         <View style={grid || dragFromRow ? undefined : { flexDirection: 'row', alignItems: 'center' }}>
           <View style={grid || dragFromRow ? undefined : { flex: 1 }}>{renderItem(info,
             canDrag && dragFromRow ? step => move(info.index, info.index + step) : undefined)}</View>
-          {canDrag && !dragFromRow && <DraxHandle style={grid ? { position: 'absolute', bottom: 4, right: 3 } : undefined}>
-            <View accessible accessibilityRole="adjustable" accessibilityLabel={'Reorder ' + label(info.item)}
-              accessibilityHint="Hold and drag to move this entry" accessibilityValue={{ min: 1, max: data.length, now: info.index + 1 }}
+          {showHandle && <DraxHandle style={grid ? { position: 'absolute', bottom: 4, right: 3 } : undefined}>
+            <RippleButton accessible rippleFrame={grip} disabled={!canDrag} accessibilityState={{ disabled: !canDrag }}
+              accessibilityRole="adjustable" accessibilityLabel={'Reorder ' + label(info.item)}
+              onPress={onHandlePress ? () => onHandlePress(info.item) : undefined}
+              accessibilityHint={onHandlePress ? 'Tap to choose a position or hold and drag to move' : 'Hold and drag to move this entry'}
+              accessibilityValue={{ min: 1, max: data.length, now: info.index + 1 }}
               accessibilityActions={[{ name: 'decrement', label: 'Move earlier' }, { name: 'increment', label: 'Move later' }]}
               onAccessibilityAction={({ nativeEvent }) => {
                 const to = info.index + (nativeEvent.actionName === 'increment' ? 1 : -1);
                 if (to < 0 || to >= data.length) return;
                 move(info.index, to);
               }}
-              style={{ width: 40, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-              <View style={{ backgroundColor: colors.sf, borderRadius: 8, padding: 3 }}>
+              style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ ...grip, backgroundColor: colors.sf, alignItems: 'center', justifyContent: 'center', opacity: canDrag ? 1 : 0.45 }}>
                 <Icon name="reorder-three-outline" size={22} tone={colors.mu} />
               </View>
-            </View>
+            </RippleButton>
           </DraxHandle>}
         </View>)} />
   </DraxProvider></GestureHandlerRootView>;

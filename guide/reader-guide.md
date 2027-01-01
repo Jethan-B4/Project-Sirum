@@ -110,7 +110,9 @@ Keep holding until a book lifts to drag it into place. To undo manual placements
 
 ### Library categories
 
-With bottom navigation, drag sideways to preview an adjacent category. Release to switch or drag back to cancel. **All** contains every book. Create and reorder tabs in **Settings → Categories**, then open one and choose **Edit books**.
+**All** contains every book and stays first. With bottom navigation, swipe across the books to preview the next category. Release to switch or drag back to cancel. To change the order, hold a custom category tab until it lifts, then drag it left or right and release. A quick swipe along the tabs scrolls the row.
+
+In **Settings → Categories**, hold the three-line handle beside a category and drag it up or down. You can also tap the handle and choose a numbered position. The order applies to both the Library tabs and the side drawer. Open a category and tap **Edit books** to change which books it contains.
 
 With side navigation, tap the menu button or drag right from it. Hold the grip on the drawer’s right edge and drag to adjust its width. Sirum remembers the width on this device. Swipe left to close.
 
@@ -118,7 +120,14 @@ Expand **Categories**. Tap a category to see its books, or **Manage categories**
 
 Set header and category counts under **Settings → Library → Indicators → Book counts**. The Library and My Books headers count the whole library. A category opened from the drawer shows its own count.
 
-Open **More → Add or move to category**. Choose **Add to** to keep other categories or **Move to** to replace them. Tap a destination, check the membership count and confirm with **Add books** or **Move books**. Search appears when there are more than five categories. A category that already includes your full selection is dimmed under **Add to**. Deleting a category leaves its books in **All**.
+Select books and open **More → Add or move to category**.
+
+- **Add to** keeps existing categories. Destinations that already contain every selected book are dimmed.
+- **Move to** replaces all other memberships. Start in a custom category and choose a different destination. In **All**, **My Books** and **History**, only **Add to** is available.
+- For an existing category, tap its name and confirm with **Add books** or **Move books**. With more than five categories you can search by name.
+- To make a category here, tap **+ New category**. If you searched, the search text fills in the name. Edit it and tap **Create & add** or **Create & move**. **Existing categories** returns to the list. **Cancel** leaves the books and categories unchanged.
+
+Deleting a category leaves its books in **All**.
 
 ### Sort, filter and remove books
 
@@ -129,7 +138,9 @@ Open **More → Add or move to category**. Choose **Add to** to keep other categ
 
 ### Change a book cover
 
-Select one book and tap **More → Edit book cover**. **Save in Sirum** updates that entry. **Save in Sirum and export EPUB** also writes a new EPUB for EPUB, TXT or Markdown. Importing the export creates a separate entry.
+Select one book and tap **More → Edit book cover**. Choose a photo up to 32 MB. Drag or pinch to fit the portrait frame, then tap **Apply**. Choose **Full image** to keep the original proportions. If the thumbnail looks cropped, choose **Settings → Library → Layout → Cover fit → Show full cover**. Review the preview before saving. Canceling leaves the current cover in place.
+
+**Save in Sirum** updates that entry. **Save in Sirum and export EPUB** also writes a new EPUB for EPUB, TXT or Markdown. Importing the export creates a separate entry.
 
 ### Android home screen
 
@@ -141,9 +152,9 @@ Enable **Settings → Library → Order → Show book shortcuts and widget title
 
 Tap the picture next to **Library**, **History** or **Import**, then choose **Profile**. In **Settings**, tap your name or picture above **Reading and appearance**. The separate **Login** and **Logout** buttons manage your Google session. Signing in does not start a sync.
 
-You appear as **Guest** when signed out. Sirum uses your Google account picture when available. Tap the large picture on Profile to open the viewer. **Change picture** opens the photo library. Drag to position the picture, pinch to zoom and check the outline before tapping **Use crop**. **Reset picture** brings back the account picture or the default silhouette. Double-tap a picture in the viewer or reader to zoom in or reset. Guest and each account have separate pictures.
+You appear as **Guest** when signed out. Sirum uses your Google account picture when available. Tap the large picture on Profile to open the viewer. **Change picture** opens the photo library. Drag to position the picture, pinch to zoom and check the outline before tapping **Apply**. **Reset picture** brings back the account picture or the default silhouette. Double-tap a picture in the viewer or reader to zoom in or reset. Guest and each account have separate pictures.
 
-Tap a progress, saved passage or format row to see the books it counts. **Average progress** lists the whole library. Use the arrows or swipe across the list for another page. Tap a title for **Annotations** and **Bookmarks**. Tap the active tab again to search or sort. You can expand notes, edit a note, remove a saved item or choose **Undo**. Opening a list keeps your place. Tap a passage to open the book there.
+Tap a progress, saved passage or format row to see the books it counts. **Average progress** lists the whole library. Each page shows up to five books. A book with several bookmarks appears once, with its bookmark count. Use the arrows or swipe across the list for another page. Tap a title for **Annotations** and **Bookmarks**. Tap the active tab again to search or sort. You can expand notes, edit a note, remove a saved item or choose **Undo**. Opening a list keeps your place. Tap a passage to open the book there.
 
 In **Settings → Appearance → Layout → Navigation layout**, switch **Show profile icon in headers** off to hide the shortcut. You can still open Profile from Settings.
 
@@ -155,7 +166,7 @@ Open **Settings → Appearance → Theme → Personalize**. Swipe through Nature
 
 The six illustrated looks add details to buttons and motion to menus. Switch off **Animate themes** for static artwork. System reduced motion also pauses the effects. Reading pages stay still.
 
-**Use image from device** opens the photo library. Some devices offer an image file picker instead. Choose an image up to 32 MB and position it inside the background grid. The frame follows the current screen shape. Rotating the device later can trim the edges. **Use crop** saves a smaller copy and starts with the main menu. Cancel to keep your previous picture. Switch **Main menu** and **Reader** independently. Turn both off to keep the image for later. The reader temporarily uses matching page and text colors. Turn **Reader** off to see the saved colors for each book again. PDF artwork stays intact. **Remove image** leaves the original alone.
+**Use image from device** opens the photo library. Some devices offer an image file picker instead. Choose an image up to 32 MB and position it inside the background grid. The frame follows the current screen shape. Rotating the device later can trim the edges. **Apply** saves a smaller copy and starts with the main menu. Cancel to keep your previous picture. Switch **Main menu** and **Reader** independently. Turn both off to keep the image for later. The reader temporarily uses matching page and text colors. Turn **Reader** off to see the saved colors for each book again. PDF artwork stays intact. **Remove image** leaves the original alone.
 
 For the standard colors, choose **Classic** and turn off the main picture. Custom looks, backgrounds and profile pictures stay on the device and are excluded from Sirum’s reading backups and cloud sync.
 

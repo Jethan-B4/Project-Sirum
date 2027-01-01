@@ -24,10 +24,16 @@ export function useProfile() {
   return { ...profile, local, uri: local ? photoUri(local) : profile.avatar };
 }
 
+export function useAvatarFrame(size: number) {
+  const { personal } = useAppTheme();
+  return { width: size, height: size, borderRadius: personal.look === 'robotic' ? size / 5 : size / 2 };
+}
+
 export function Avatar({ size, uri }: { size: number; uri?: string }) {
-  const { accent, colors, personal } = useAppTheme();
+  const { accent, colors } = useAppTheme();
+  const frame = useAvatarFrame(size);
   const [failed, setFailed] = useState<string>();
-  return <View style={{ width: size, height: size, borderRadius: personal.look === 'robotic' ? size / 5 : size / 2,
+  return <View style={{ ...frame,
     backgroundColor: colors.sf2, borderColor: accent.hex, borderWidth: size > 60 ? 3 : 1.5,
     overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
     {uri && failed !== uri ? <Image key={uri} source={{ uri }} contentFit="cover" cachePolicy="memory"
@@ -70,7 +76,8 @@ export function ProfileButton() {
 function ProfileMenu() {
   const { name, uri } = useProfile();
   const router = useRouter();
-  return <MoreMenu triggerLabel={'Profile menu, ' + name} trigger={<Avatar uri={uri} size={32} />}>
+  const frame = useAvatarFrame(32);
+  return <MoreMenu triggerLabel={'Profile menu, ' + name} triggerFrame={frame} trigger={<Avatar uri={uri} size={32} />}>
     {close => <>
       <RippleButton accessibilityRole="button" accessibilityLabel="Profile" className="flex-row items-center min-h-12 px-3 gap-2"
         onPress={() => { close(); router.push('/profile'); }}>
@@ -85,7 +92,7 @@ function ProfileMenu() {
 export function ProfileRow() {
   const { name, uri } = useProfile();
   const router = useRouter();
-  return <View className="flex-row items-center bg-surface rounded-2xl px-1">
+  return <View className="flex-row items-center bg-surface rounded-2xl overflow-hidden px-1">
     <RippleButton accessibilityRole="button" accessibilityLabel={'Profile, ' + name} className="flex-1 flex-row items-center gap-3 px-2 py-3"
       onPress={() => router.push('/profile')}>
       <Avatar uri={uri} size={42} />

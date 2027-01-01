@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
-import { getDocumentAsync } from 'expo-document-picker';
-import { Directory, File, Paths } from 'expo-file-system';
+import { Directory } from 'expo-file-system';
+import { usePhotoCrop } from '@/theme/usePhotoCrop';
+import { pickFramedImage, type FramedImage } from '@/theme/photos';
 import { Image } from 'expo-image';
 import { BottomSheet } from '@/components/ui/sheet';
 import { PrimaryButton } from '@/components/ui/controls';
@@ -10,13 +11,14 @@ import type { LibraryDocument } from '@/db/repositories/documents';
 import { editCover } from './editCover';
 
 export function useCoverEditor(refresh: () => void | Promise<void>) {
-  const [book, setBook] = useState<LibraryDocument>();
-  const [uri, setUri] = useState('');
-  useEffect(() => () => {
-    if (uri && uri.startsWith(Paths.cache.uri + (Paths.cache.uri.endsWith('/') ? '' : '/'))) {
-      try { new File(uri).delete(); } catch { /* The system may have evicted this picker copy. */ }
-    }
-  }, [uri]);
+  const { frame, editor } = usePhotoCrop();
+  const [preview, setPreview] = useState<{ book: LibraryDocument; picked: FramedImage }>();
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+  useEffect(() => () => preview?.picked.image.release(), [preview]);
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
   const [error, setError] = useState('');
@@ -25,20 +27,25 @@ export function useCoverEditor(refresh: () => void | Promise<void>) {
     if (lock.current) return;
     lock.current = true;
     try {
-      const pick = await getDocumentAsync({ type: 'image/*', copyToCacheDirectory: true });
-      if (!pick.canceled) { setBook(target); setUri(pick.assets[0].uri); setError(''); }
-    } catch { toast('Could not open the image picker'); }
+      const picked = await pickFramedImage('cover', frame);
+      if (!picked) return;
+      if (!mounted.current) { picked.image.release(); return; }
+      setPreview({ book: target, picked });
+      setError('');
+    } catch (cause) {
+      toast(cause instanceof Error && cause.message === 'Image exceeds 32 MB' ? cause.message : 'Could not load this photo');
+    }
     finally { lock.current = false; }
   }
   async function save(portable: boolean) {
-    if (lock.current || !uri || !book) return;
+    if (lock.current || !preview) return;
     lock.current = true;
     setBusy(true);
     setError('');
     try {
       const folder = portable ? await Directory.pickDirectoryAsync() : undefined;
-      const filename = await editCover(book, uri, folder);
-      setUri('');
+      const filename = await editCover(preview.book, preview.picked, folder);
+      setPreview(undefined);
       await refresh();
       toast(filename ? 'Saved ' + filename : 'Library cover updated');
     } catch (cause) {
@@ -46,9 +53,11 @@ export function useCoverEditor(refresh: () => void | Promise<void>) {
       if (!/cancel|did not select/i.test(message)) setError(message);
     } finally { lock.current = false; setBusy(false); }
   }
-  return { choose, editor: book && <BottomSheet visible={!!uri} title="Save book cover" onClose={() => { if (!lock.current) setUri(''); }}>
+  if (!preview) return { choose, editor };
+  const { book, picked } = preview;
+  return { choose, editor: <BottomSheet visible title="Save book cover" onClose={() => { if (!lock.current) setPreview(undefined); }}>
       <View className="gap-3">
-        {!!uri && <Image cachePolicy="memory" source={{ uri }} contentFit="contain" accessibilityLabel="New book cover" style={{ height: 160 }} />}
+        <Image cachePolicy="none" source={picked.image} contentFit="contain" accessibilityLabel="New book cover" style={{ height: 160 }} />
         <Text className="font-ui text-tx">{book.title}</Text>
         <Text className="font-ui text-mu">{book.format === 'pdf' ? 'Save the cover in your library.' :
           'Save the cover in your library, or also embed it in a new EPUB in a folder you choose.'} Your original book and reading progress stay in place.</Text>

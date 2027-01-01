@@ -57,7 +57,7 @@ export function ViewChoice({ value, onChange, children }: {
         return <RippleButton key={mode} {...(mode === 'book' ? bookHint : fileHint)}
           accessibilityRole="button" accessibilityState={{ selected }}
           accessibilityLabel={t(mode === 'book' ? 'Book View' : 'File View')} onPress={() => onChange(mode)}
-          circle rippleColor={selected ? contrastText(accent.hex) : undefined} className="items-center justify-center"
+          rippleFrame={cell} rippleColor={selected ? contrastText(accent.hex) : undefined} className="items-center justify-center"
           style={{ width: size.target, height: size.target }}>
           <Icon name={mode === 'book' ? 'book-outline' : 'folder-outline'} size={size.icon} tone="muted" />
           <Animated.View className="absolute" pointerEvents="none" style={{ opacity: position.interpolate({

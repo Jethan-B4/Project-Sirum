@@ -67,13 +67,16 @@ export function SegmentedControl<T extends string | number | boolean>(props: Cho
       style={{ borderWidth: 1, borderColor: colors.ln, opacity: disabled ? 0.45 : 1 }}>
       {options.map(([key, label], index) => {
         const active = key === value;
+        const unavailable = disabled || key === props.disabledOption;
         return <RippleButton key={String(key)} accessibilityRole="radio" accessibilityLabel={label}
-          accessibilityState={{ checked: active, disabled }} disabled={disabled} onPress={() => onChange(key)}
+          accessibilityState={{ checked: active, disabled: unavailable }} disabled={unavailable} onPress={() => onChange(key)}
+          rippleColor={active ? activeText : undefined}
           className="flex-1 min-h-12 flex-row justify-center items-center px-1 py-1 gap-1"
           style={{ borderStartWidth: index ? 1 : 0, borderColor: colors.ln, backgroundColor: active ? accent.acb : 'transparent' }}>
           {active && <Icon name="checkmark" size={15} tone={activeText} />}
           <Text className="font-ui text-tx text-center text-sm shrink"
-            onTextLayout={e => { if (e.nativeEvent.lines.length > 1) setWrapped(signature); }} style={active && { color: activeText, fontWeight: '600' }}>{label}</Text>
+            onTextLayout={e => { if (e.nativeEvent.lines.length > 1) setWrapped(signature); }}
+            style={[active && { color: activeText, fontWeight: '600' }, key === props.disabledOption && { opacity: 0.45 }]}>{label}</Text>
         </RippleButton>;
       })}
       </View>}

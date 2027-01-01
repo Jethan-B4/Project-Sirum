@@ -133,26 +133,51 @@ export type ProfileBook = Pick<LibraryDocument, 'id' | 'title' | 'author' | 'for
   bookmarks: number; highlights: number; notes: number;
 };
 
+export interface ProfilePage {
+  index: number;
+  total: number;
+  rows: ProfileBook[];
+}
+
+const profilePageSize = 5;
+const bookmarksForBook = 'FROM bookmarks WHERE document_id=d.id AND deleted_at IS NULL';
+const highlightsForBook = 'FROM highlights WHERE document_id=d.id AND deleted_at IS NULL';
+const notesForBook = highlightsForBook + " AND NULLIF(TRIM(note), '') IS NOT NULL";
+
 export const documents = {
-  async profileBooks(metric: ReadingMetric): Promise<ProfileBook[]> {
+  async profileBooks(metric: ReadingMetric, requested = 0): Promise<ProfilePage> {
     const db = await getDb();
     const filters = {
       all: '1', finished: finishedSql,
       reading: `p.percent > 0 AND NOT ${finishedSql}`,
       unread: `COALESCE(p.percent, 0) = 0 AND NOT ${finishedSql}`,
-      bookmarks: 'b.count > 0', highlights: 'h.count > 0', notes: 'h.notes > 0',
+      bookmarks: `EXISTS (SELECT 1 ${bookmarksForBook})`,
+      highlights: `EXISTS (SELECT 1 ${highlightsForBook})`,
+      notes: `EXISTS (SELECT 1 ${notesForBook})`,
     };
     const format = documentFormats.find(f => f === metric);
     const where = format ? 'd.format = ?' : filters[metric as keyof typeof filters];
-    // Group each collection first so bookmarks and highlights never multiply each other.
-    return db.getAllAsync<ProfileBook>(`SELECT d.id, d.title, d.author, d.format, d.completion_tag, p.percent,
-      COALESCE(b.count,0) AS bookmarks, COALESCE(h.count,0) AS highlights, COALESCE(h.notes,0) AS notes
-      FROM documents d LEFT JOIN reading_progress p ON d.id=p.document_id AND p.deleted_at IS NULL
-      LEFT JOIN (SELECT document_id, COUNT(*) AS count FROM bookmarks
-        WHERE deleted_at IS NULL GROUP BY document_id) b ON b.document_id=d.id
-      LEFT JOIN (SELECT document_id, COUNT(*) AS count, COUNT(NULLIF(TRIM(note), '')) AS notes FROM highlights
-        WHERE deleted_at IS NULL GROUP BY document_id) h ON h.document_id=d.id
-      WHERE d.deleted_at IS NULL AND ${where} ORDER BY d.title COLLATE NOCASE, d.id`, format ? [format] : []);
+    // Count books, not passages. Clamp inside the same read if an edit removed the last page.
+    // Only the visible IDs need the author, progress and exact passage counts.
+    const index = Math.max(0, Math.floor(requested));
+    const rows = await db.getAllAsync<ProfileBook & { matches: number }>(`
+      WITH matching AS (
+        SELECT d.id, d.title FROM documents d
+        LEFT JOIN reading_progress p ON d.id=p.document_id AND p.deleted_at IS NULL
+        WHERE d.deleted_at IS NULL AND ${where}
+      ), tally AS (SELECT COUNT(*) AS n FROM matching),
+      page AS (
+        SELECT id FROM matching ORDER BY title COLLATE NOCASE, id
+        LIMIT ${profilePageSize} OFFSET (SELECT MIN(?, (n-1)/${profilePageSize}) * ${profilePageSize} FROM tally)
+      )
+      SELECT d.id, d.title, d.author, d.format, d.completion_tag, p.percent, (SELECT n FROM tally) AS matches,
+        (SELECT COUNT(*) ${bookmarksForBook}) AS bookmarks, (SELECT COUNT(*) ${highlightsForBook}) AS highlights,
+        (SELECT COUNT(*) ${notesForBook}) AS notes
+      FROM page JOIN documents d ON page.id=d.id
+      LEFT JOIN reading_progress p ON d.id=p.document_id AND p.deleted_at IS NULL
+      ORDER BY d.title COLLATE NOCASE, d.id`, format ? [format, index] : [index]);
+    const total = Math.ceil((rows[0]?.matches ?? 0) / profilePageSize);
+    return { rows, total, index: Math.min(index, Math.max(0, total - 1)) };
   },
 
   async readingStats(): Promise<ReadingStats> {
@@ -280,13 +305,15 @@ export const documents = {
        WHERE d.deleted_at IS NULL ${libraryOrderClause(opts)}`);
   },
 
-  async listLauncherRows(opts: ListDocumentsOptions, hasPlacements: boolean) {
+  async listLauncherRows(opts: ListDocumentsOptions, orderedIds?: string[]) {
     const db = await getDb();
-    // Manual slots can pull a book from beyond the first three positions.
+    // Resolve manual slots using only IDs, then load metadata for the three visible titles.
+    const slots = orderedIds ? 'JOIN json_each(?) slot ON d.id=slot.value' : '';
+    const order = orderedIds ? 'ORDER BY slot.key' : libraryOrderClause(opts);
     return db.getAllAsync<LibrarySortEntry>(
-      `SELECT d.id, p.percent, d.title, d.author, d.format, d.cover_uri FROM documents d
+      `SELECT d.id, p.percent, d.title, d.author, d.format, d.cover_uri FROM documents d ${slots}
        LEFT JOIN reading_progress p ON p.document_id = d.id AND p.deleted_at IS NULL
-       WHERE d.deleted_at IS NULL ${libraryOrderClause(opts)} ${hasPlacements ? '' : 'LIMIT 3'}`);
+       WHERE d.deleted_at IS NULL ${order} LIMIT 3`, orderedIds ? [JSON.stringify(orderedIds.slice(0, 3))] : []);
   },
 
   async listHistory(): Promise<HistoryDocument[]> {
@@ -304,17 +331,20 @@ export const documents = {
   },
 
   async clearHistory(ids: string[], resetReadingData: boolean) {
+    if (!ids.length) return;
     const db = await getDb();
+    const selected = JSON.stringify(ids);
     const now = new Date().toISOString();
     await db.withExclusiveTransactionAsync(async tx => {
-      for (const id of ids) {
-        await tx.runAsync('UPDATE documents SET history_hidden_at=(SELECT last_read_at FROM reading_progress WHERE document_id=?) WHERE id=?', id, id);
-        if (resetReadingData) {
-          await tx.runAsync('UPDATE documents SET completion_tag=NULL, completion_at=? WHERE id=?', now, id);
-          for (const table of ['reading_progress', 'bookmarks', 'highlights']) {
-            await tx.runAsync(`UPDATE ${table} SET deleted_at=?, updated_at=?, dirty=1 WHERE document_id=? AND deleted_at IS NULL`, now, now, id);
-          }
-        }
+      // Capture each visit before resetting progress. One bound array also works above SQLite's parameter limit.
+      await tx.runAsync(`UPDATE documents SET history_hidden_at=(
+        SELECT last_read_at FROM reading_progress WHERE document_id=documents.id)
+        ${resetReadingData ? ', completion_tag=NULL, completion_at=?' : ''}
+        WHERE id IN (SELECT value FROM json_each(?))`, resetReadingData ? [now, selected] : [selected]);
+      if (!resetReadingData) return;
+      for (const table of ['reading_progress', 'bookmarks', 'highlights']) {
+        await tx.runAsync(`UPDATE ${table} SET deleted_at=?, updated_at=?, dirty=1
+          WHERE document_id IN (SELECT value FROM json_each(?)) AND deleted_at IS NULL`, now, now, selected);
       }
     });
   },
@@ -400,17 +430,14 @@ export const documents = {
   },
 
   async setRemoved(ids: string[], removed: boolean, purgeFiles = false) {
+    if (!ids.length) return;
     const db = await getDb();
     const now = new Date().toISOString();
-    await db.withExclusiveTransactionAsync(async tx => {
-      for (const id of ids) {
-        if (purgeFiles && removed) {
-          await tx.runAsync('UPDATE documents SET device_files_erased=1, local_uri=NULL, text_dir=NULL, cover_uri=NULL, cover_width=NULL, cover_height=NULL WHERE id=?', id);
-        }
-        await tx.runAsync('UPDATE documents SET deleted_at=?, updated_at=?, dirty=1 WHERE id=? AND (? OR device_files_erased=0)',
-          removed ? now : null, now, id, removed ? 1 : 0);
-      }
-    });
+    const purge = removed && purgeFiles
+      ? ', device_files_erased=1, local_uri=NULL, text_dir=NULL, cover_uri=NULL, cover_width=NULL, cover_height=NULL' : '';
+    await db.runAsync(`UPDATE documents SET deleted_at=?, updated_at=?, dirty=1${purge}
+      WHERE id IN (SELECT value FROM json_each(?)) ${removed ? '' : 'AND device_files_erased=0'}`,
+      removed ? now : null, now, JSON.stringify(ids));
   },
 
   async softDelete(id: string): Promise<void> {

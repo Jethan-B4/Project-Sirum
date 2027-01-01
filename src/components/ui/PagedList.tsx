@@ -10,15 +10,26 @@ import { useMotion } from './useMotion';
 
 /** Only mount the current rows, even for large libraries. Leave vertical drags to the parent. */
 export function PagedList<T>({ items, renderItem }: { items: readonly T[]; renderItem(item: T): ReactNode }) {
-  const t = useTranslate();
-  const { width } = useWindowDimensions();
-  const { duration } = useMotion();
   const [page, setPage] = useState({ index: 0, step: 0 });
   const { index, total, rows } = listPage(items, page.index);
   if (index !== page.index) setPage({ index, step: 0 });
-  function turn(step: number) {
-    const next = index + step;
-    if (next >= 0 && next < total) setPage({ index: next, step });
+  return <PageFrame index={index} total={total} step={page.step} onChange={setPage}>
+    {rows.map(renderItem)}
+  </PageFrame>;
+}
+
+/** Shared controls for in-memory lists and pages fetched from SQLite. */
+export function PageFrame({ index, total, step, onChange, children }: {
+  index: number; total: number; step: number;
+  onChange(page: { index: number; step: number }): void;
+  children: ReactNode;
+}) {
+  const t = useTranslate();
+  const { width } = useWindowDimensions();
+  const { duration } = useMotion();
+  function turn(direction: number) {
+    const next = index + direction;
+    if (next >= 0 && next < total) onChange({ index: next, step: direction });
   }
   const swipe = usePanGesture({
     enabled: total > 1, activeOffsetX: [-14, 14], failOffsetY: [-12, 12], maxPointers: 1, runOnJS: true,
@@ -34,7 +45,7 @@ export function PagedList<T>({ items, renderItem }: { items: readonly T[]; rende
       <Icon name={step < 0 ? 'chevron-back' : 'chevron-forward'} tone={disabled ? 'muted' : 'accent'} size={21} />
     </IconPressable>;
   }
-  if (total < 2) return <>{rows.map(renderItem)}</>;
+  if (total < 2) return <>{children}</>;
   return <GestureHandlerRootView style={{ flexGrow: 0 }}>
     <GestureDetector gesture={swipe} touchAction="pan-y">
       <View collapsable={false} className="overflow-hidden">
@@ -46,9 +57,9 @@ export function PagedList<T>({ items, renderItem }: { items: readonly T[]; rende
           </Text>
           {arrow(1)}
         </View>
-        <Animated.View key={index} entering={duration && page.step
-          ? (page.step > 0 ? FadeInRight : FadeInLeft).duration(Math.round(duration * 0.7)) : undefined}>
-          {rows.map(renderItem)}
+        <Animated.View key={index} entering={duration && step
+          ? (step > 0 ? FadeInRight : FadeInLeft).duration(Math.round(duration * 0.7)) : undefined}>
+          {children}
         </Animated.View>
       </View>
     </GestureDetector>

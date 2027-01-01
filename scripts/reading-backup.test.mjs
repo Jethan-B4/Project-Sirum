@@ -275,7 +275,7 @@ test('legacy EPUB restore skips empty sections and stops at the last annotation'
   } finally { hook.deregister(); target.db.close(); }
 });
 
-test('restore batches per-book preferences and skips unchanged remapped settings on repeat', async () => {
+test('restore batches completion changes and skips unchanged remapped settings on repeat', async () => {
   const source = await library('phone');
   const target = await library('tablet');
   try {
@@ -289,13 +289,18 @@ test('restore batches per-book preferences and skips unchanged remapped settings
     }
     source.runAsync('INSERT INTO settings(key,value,updated_at) VALUES (?,?,?)',
       'device.libraryPlacements', JSON.stringify([{id: 'phone1', slot: 3}]), '2026');
+    source.db.exec("UPDATE documents SET completion_tag='finished',completion_at='2026-12-20'");
     const data = await snapshot(source);
     let writes = 0;
+    let bookWrites = 0;
     const counted = { ...target, runAsync(sql, ...args) {
       if (sql.startsWith('INSERT INTO settings')) writes++;
+      if (sql.includes('UPDATE documents')) bookWrites++;
       return target.runAsync(sql, ...args);
     } };
     await mergeSnapshot(counted, data, () => 'unused');
+    assert.equal(bookWrites, 3);
+    assert.equal(target.getFirstAsync("SELECT COUNT(*) n FROM documents WHERE completion_tag='finished'").n, 161);
     assert.equal(writes, 3);
     assert.equal(target.getFirstAsync('SELECT count(*) AS n FROM settings WHERE dirty=1').n, 160);
     assert.equal(target.getFirstAsync('SELECT value FROM settings WHERE dirty=0').value,
@@ -330,4 +335,57 @@ test('completion tags and clears follow their own timestamp across reimports and
     await mergeSnapshot(target, parseSnapshot(JSON.stringify(remote)), () => 'unused');
     assert.equal((await snapshot(target)).books[0].completion_at, '2026-12-14');
   } finally { source.db.close(); target.db.close(); }
+});
+
+test('manual endpoints use the receiving index while older labels keep their exact passage', async () => {
+  const a = await library('source'), b = await library('dest');
+  try {
+    a.db.exec(`UPDATE documents SET format='epub', completion_tag='finished', completion_at='2026-12-15';
+      INSERT INTO document_chapters VALUES('source',1,'Old','old.xhtml',100,40);
+      INSERT INTO reading_progress(document_id,char_offset,chapter_index,chapter_char_offset,percent,last_read_at,created_at,updated_at)
+        VALUES('source',140,1,40,1,'2026-12-01','2026-12-01','2026-12-15');`);
+    b.db.exec(`UPDATE documents SET format='epub';
+      INSERT INTO document_chapters VALUES ('dest',0,'First','cover.xhtml',0,20),
+        ('dest',1,'Same','old.xhtml',20,70),('dest',2,'New','end.xhtml',90,700);`);
+    const position = () => Object.values(b.getFirstAsync(
+      'SELECT chapter_index,chapter_char_offset,char_offset,percent,last_read_at FROM reading_progress'));
+    const restore = async () => mergeSnapshot(b, await snapshot(a), () => 'unused', await snapshot(b));
+    await restore();
+    assert.deepEqual(position(), [2,700,790,1,'2026-12-01']);
+    const before = b.getFirstAsync('SELECT total_changes() AS n').n;
+    await restore();
+    assert.equal(b.getFirstAsync('SELECT total_changes() AS n').n, before);
+    a.db.exec("UPDATE documents SET completion_at='2026-12-16'");
+    await restore();
+    assert.deepEqual(position(), [1,40,60,1,'2026-12-01']);
+    a.db.exec(`UPDATE documents SET completion_tag='unfinished';
+      UPDATE reading_progress SET chapter_index=0,chapter_char_offset=0,char_offset=0,percent=0,updated_at='2026-12-16';`);
+    await restore();
+    assert.deepEqual(position(), [0,0,0,0,'2026-12-01']);
+    b.db.exec("UPDATE documents SET format='pdf'");
+    a.db.exec("UPDATE documents SET completion_tag='finished'; UPDATE reading_progress SET percent=1");
+    await restore();
+    assert.deepEqual(position(), [2,0,90,1,'2026-12-01']);
+  } finally { a.db.close(); b.db.close(); }
+});
+
+test('later reading on another device wins over a manual endpoint in either sync direction', async () => {
+  const a = await library('phone'), b = await library('tablet');
+  try {
+    a.db.exec(`UPDATE documents SET completion_tag='finished',completion_at='2026-12-15';
+      INSERT INTO reading_progress(document_id,char_offset,percent,last_read_at,created_at,updated_at)
+        VALUES('phone',100,1,'2026-12-01','2026-12-01','2026-12-15');`);
+    b.db.exec(`INSERT INTO reading_progress(document_id,char_offset,percent,last_read_at,created_at,updated_at)
+      VALUES('tablet',40,0.4,'2026-12-16','2026-12-01','2026-12-16');`);
+    const phone = await snapshot(a), tablet = await snapshot(b);
+    for (const [from, to] of [[phone, tablet], [tablet, phone]]) {
+      const merged = combineReadingData(from, to, 'cloud');
+      assert.equal(merged.books[0].completion_tag, null);
+      assert.equal(merged.books[0].completion_at, '2026-12-16');
+      assert.equal(merged.reading_progress[0].percent, 0.4);
+      assert.deepEqual(combineReadingData(from, merged, 'cloud'), merged);
+    }
+    phone.books[0].completion_at = '2026-12-14';
+    assert.equal(combineReadingData(phone, tablet, 'local').books[0].completion_tag, 'finished');
+  } finally { a.db.close(); b.db.close(); }
 });

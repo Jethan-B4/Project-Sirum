@@ -5,7 +5,7 @@ import { ReadingDimmer } from '@/components/ui/ReadingDimmer';
 import { useMotion } from './useMotion';
 import { useScrollIndicator } from '@/features/settings/SettingsProvider';
 import React, { useLayoutEffect, useRef, useState } from 'react';
-import { Animated as Native, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Animated as Native, KeyboardAvoidingView, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { GestureDetector, GestureHandlerRootView, useCompetingGestures, usePanGesture, useTapGesture } from 'react-native-gesture-handler';
 import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -24,13 +24,13 @@ interface SheetProps {
 export function BottomSheet({ visible, ...props }: SheetProps) {
   return <MotionModal motion="sheet" supportedOrientations={['portrait', 'landscape']} visible={visible}
     onRequestClose={props.onClose} statusBarTranslucent navigationBarTranslucent>
-    <GestureHandlerRootView style={{ flex: 1 }}><KeyboardAvoidingView style={{ flex: 1 }} enabled={props.avoidKeyboard && Platform.OS === 'ios'} behavior="padding">
+    <GestureHandlerRootView style={{ flex: 1 }}><KeyboardAvoidingView style={{ flex: 1 }} enabled={!!props.avoidKeyboard} behavior="padding">
       <SheetPanel {...props} />
     </KeyboardAvoidingView></GestureHandlerRootView>
   </MotionModal>;
 }
 
-function SheetPanel({ onClose, title, children, footer, scrollEnabled = true }: Omit<SheetProps, 'visible'>) {
+function SheetPanel({ onClose, title, children, footer, avoidKeyboard, scrollEnabled = true }: Omit<SheetProps, 'visible'>) {
   const t = useTranslate();
   const showScrollbar = useScrollIndicator('main');
   const { duration } = useMotion();
@@ -43,7 +43,9 @@ function SheetPanel({ onClose, title, children, footer, scrollEnabled = true }: 
   const [expanded, setExpanded] = useState(false);
   const padding = Math.max(12, insets.bottom + 8);
   const maximum = Math.max(1, available - insets.top - 12);
-  const compact = Math.min(maximum * 0.68, bodyHeight ? bodyHeight + 44 + footerHeight + padding : maximum * 0.68);
+  // Let a form use the space left above the keyboard, including its action row.
+  const limit = avoidKeyboard && available < 600 ? maximum : maximum * 0.68;
+  const compact = Math.min(limit, bodyHeight ? bodyHeight + 44 + footerHeight + padding : limit);
   const height = useSharedValue(compact);
   const start = useSharedValue(0);
   const dragging = useSharedValue(false);

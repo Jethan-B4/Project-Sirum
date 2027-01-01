@@ -7,10 +7,11 @@ import test from 'node:test';
 // Exercise the repository SQL against the shipped migrations without a native bridge.
 const sqlite = new DatabaseSync(':memory:');
 export const uuid = randomUUID;
+let writes = 0;
 export const getDb = () => ({
   getAllAsync: (sql, ...params) => sqlite.prepare(sql).all(...params.flat()),
   getFirstAsync: (sql, ...params) => sqlite.prepare(sql).get(...params.flat()) ?? null,
-  runAsync: (sql, ...params) => sqlite.prepare(sql).run(...params.flat()),
+  runAsync: (sql, ...params) => { writes++; return sqlite.prepare(sql).run(...params.flat()); },
   async withExclusiveTransactionAsync(write) {
     sqlite.exec('BEGIN');
     try {
@@ -93,10 +94,11 @@ test('launcher limits unpinned results and keeps distant placement candidates av
     sqlite.exec("UPDATE documents SET deleted_at='2026' WHERE id='z2'");
     const sort = { orderMode: 'fixed', sort: 'title', sortDirection: 'asc' };
     const ids = rows => rows.map(row => row.id);
-    assert.deepEqual(ids(await documents.listLauncherRows(sort, false)), ['z1','z3','z4']);
-    const all = await documents.listLauncherRows(sort, true);
-    assert.deepEqual(ids(await documents.listOrderIds(sort)), ids(all));
-    assert.deepEqual(applyLibraryPlacements(ids(all), [{ id: 'z5', slot: 0 }]).slice(0, 3), ['z5','z1','z3']);
+    assert.deepEqual(ids(await documents.listLauncherRows(sort)), ['z1','z3','z4']);
+    const order = ids(await documents.listOrderIds(sort));
+    const manual = applyLibraryPlacements(order, [{ id: 'z5', slot: 0 }]);
+    assert.deepEqual(ids(await documents.listLauncherRows(sort, manual)), ['z5','z1','z3']);
+    assert.deepEqual(ids(await documents.listLauncherRows(sort, ['z2','z5'])), ['z5']);
   } finally { sqlite.exec('ROLLBACK TO launcher; RELEASE launcher'); }
 });
 
@@ -196,7 +198,14 @@ test('PDF completion uses page indexes and profile totals ignore deleted books a
   assert.equal(after.notes, before.notes + 1);
   assert.equal(after.highlights, before.highlights + 2);
   assert.equal(after.bookmarks, before.bookmarks + 1);
-  const listed = async metric => (await documents.profileBooks(metric)).filter(row => row.id === 'pdf');
+  const listed = async metric => {
+    const { total } = await documents.profileBooks(metric);
+    for (let i = 0; i < total; i++) {
+      const rows = (await documents.profileBooks(metric, i)).rows.filter(row => row.id === 'pdf');
+      if (rows.length) return rows;
+    }
+    return [];
+  };
   for (const metric of ['all', 'finished', 'pdf', 'bookmarks', 'notes', 'highlights']) {
     const rows = await listed(metric);
     assert.equal(rows.length, 1);
@@ -226,4 +235,102 @@ test('select all completion handles multiple batches and a book removed during c
   assert.equal(await documents.markFinished(books, true), 301);
   assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM reading_progress WHERE document_id LIKE 'qa-%' AND percent=1 AND char_offset=99").get().n, 301);
   assert.equal((await documents.listHistory()).some(book => book.id.startsWith('qa-')), false);
+});
+
+test('organizing selected books creates and assigns together, protects All and checks stale selections', async () => {
+  const { categories, categoryNameError } = await import('../src/db/repositories/categories.ts');
+  sqlite.exec(`INSERT INTO documents(id,title,content_hash,created_at,updated_at)
+    VALUES ('cat1','North','north','2026','2026'), ('cat2','South','south','2026','2026')`);
+  const both = ['cat1', 'cat2'];
+  const groups = () => categories.destinations(both);
+  const memberships = async id => (await categories.memberships()).filter(m => m.document_id === id).map(m => m.category_id).sort();
+  await categories.assignBooks({ name: '  Atlas ' }, both);
+  const atlas = (await groups()).find(g => g.name === 'Atlas');
+  assert.deepEqual([atlas.total, atlas.included], [2, 2]);
+  for (const name of ['  ', ' aLL ', 'ATLas', 'A'.repeat(81)]) {
+    assert.ok(categoryNameError(name, await groups()));
+    await assert.rejects(categories.assignBooks({ name }, both));
+  }
+  await categories.assignBooks({ name: 'Field' }, ['cat1']);
+  const field = (await groups()).find(g => g.name === 'Field');
+  assert.deepEqual(await memberships('cat1'), [atlas.id, field.id].sort());
+  assert.equal(field.included, 1);
+  await assert.rejects(categories.assignBooks({ id: field.id }, both, 'all'));
+  await assert.rejects(categories.assignBooks({ id: atlas.id }, both, atlas.id));
+  await assert.rejects(categories.assignBooks({ id: 'missing' }, both, atlas.id));
+  await assert.rejects(categories.assignBooks({ name: 'Rollback' }, both, field.id));
+  await assert.rejects(categories.assignBooks({ name: 'Rollback' }, ['cat1', 'missing']));
+  assert.equal((await groups()).some(g => g.name === 'Rollback'), false);
+  assert.deepEqual(await memberships('cat1'), [atlas.id, field.id].sort());
+  await categories.assignBooks({ id: field.id }, both, atlas.id);
+  assert.deepEqual(await memberships('cat1'), [field.id]);
+  assert.deepEqual(await memberships('cat2'), [field.id]);
+  await categories.assignBooks({ name: 'Trips' }, both, field.id);
+  const trips = (await groups()).find(g => g.name === 'Trips');
+  assert.deepEqual(await memberships('cat2'), [trips.id]);
+  assert.equal((await categories.destinations(['cat1'])).find(g => g.id === trips.id).included, 1);
+});
+
+test('category reorder keeps All first, ignores stale IDs and retains newly added categories', async () => {
+  const { categories } = await import('../src/db/repositories/categories.ts');
+  await categories.create('First custom');
+  await categories.create('Second custom');
+  const before = (await categories.list()).slice(1).map(g => g.id);
+  await categories.create('Added later');
+  const order = before.reverse();
+  await categories.reorder(['missing', ...order, 'all', order[0]]);
+  const after = await categories.list();
+  assert.deepEqual(after.slice(0, -1).map(g => g.id), ['all', ...order]);
+  assert.equal(after.at(-1).name, 'Added later');
+});
+
+test('profile pages count unique books and clamp after the last note is removed', async () => {
+  const { documents } = await import('../src/db/repositories/documents.ts');
+  sqlite.exec(`WITH RECURSIVE seq(i) AS (VALUES(0) UNION ALL SELECT i+1 FROM seq WHERE i<10)
+    INSERT INTO documents(id,title,content_hash,created_at,updated_at)
+      SELECT printf('page-%02d',i),'Same title','page-'||i,'2026','2026' FROM seq;
+    INSERT INTO highlights(id,document_id,start_offset,end_offset,note,created_at,updated_at)
+      SELECT id,id,1,2,'Note','2026','2026' FROM documents WHERE id LIKE 'page-%';
+    INSERT INTO highlights(id,document_id,start_offset,end_offset,note,created_at,updated_at)
+      VALUES ('extra','page-00',3,4,'Another','2026','2026')`);
+  const pages = await Promise.all([0,1,2].map(i => documents.profileBooks('notes', i)));
+  assert.deepEqual(pages.map(p => [p.index,p.total,p.rows.length]), [[0,3,5],[1,3,5],[2,3,1]]);
+  assert.equal(pages[0].rows[0].notes, 2);
+  assert.equal(new Set(pages.flatMap(p => p.rows.map(b => b.id))).size, 11);
+  sqlite.exec("UPDATE highlights SET note='  ' WHERE id='page-10'");
+  const last = await documents.profileBooks('notes', 2);
+  assert.deepEqual([last.index,last.total,last.rows[4].id], [1,2,'page-09']);
+  await documents.setRemoved(pages.flatMap(p => p.rows.map(b => b.id)), true);
+  assert.deepEqual(await documents.profileBooks('notes', 2), { index: 0, total: 0, rows: [] });
+});
+
+test('1,001 selections use bounded writes and restoring skips purged files', async () => {
+  const { documents } = await import('../src/db/repositories/documents.ts');
+  const { categories } = await import('../src/db/repositories/categories.ts');
+  const ids = Array.from({length: 1001}, (_, i) => 'bulk-' + i);
+  sqlite.exec(`WITH RECURSIVE seq(i) AS (VALUES(0) UNION ALL SELECT i+1 FROM seq WHERE i<1000)
+    INSERT INTO documents(id,title,content_hash,local_uri,created_at,updated_at)
+      SELECT 'bulk-'||i,'Book','bulk-'||i,'file:///book','2026','2026' FROM seq;
+    INSERT INTO reading_progress(document_id,char_offset,percent,last_read_at,created_at,updated_at)
+      SELECT id,1,0.1,id,'2026','2026' FROM documents WHERE id LIKE 'bulk-%';
+    INSERT INTO library_categories VALUES ('bulk','Bulk group',99);
+    INSERT INTO category_books SELECT 'bulk',id FROM documents WHERE id LIKE 'bulk-%';`);
+  writes = 0;
+  await categories.removeBooks('bulk', ids);
+  assert.equal(writes, 1);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM category_books WHERE category_id='bulk'").get().n, 0);
+  await documents.clearHistory(ids, false);
+  assert.equal(writes, 2);
+  const count = condition => sqlite.prepare("SELECT COUNT(*) n FROM documents WHERE id LIKE 'bulk-%' AND " + condition).get().n;
+  assert.equal(count('history_hidden_at=id'), ids.length);
+  await documents.clearHistory(ids, true);
+  assert.equal(writes, 6);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM reading_progress WHERE document_id LIKE 'bulk-%' AND deleted_at IS NOT NULL").get().n, ids.length);
+  await documents.setRemoved(ids, true);
+  assert.equal(count('deleted_at IS NOT NULL AND local_uri IS NOT NULL'), ids.length);
+  await documents.setRemoved([ids[1]], true, true);
+  await documents.setRemoved(ids, false);
+  assert.equal(writes, 9);
+  assert.equal(count('deleted_at IS NOT NULL AND device_files_erased=1 AND local_uri IS NULL'), 1);
+  assert.equal(count('deleted_at IS NULL'), ids.length - 1);
 });

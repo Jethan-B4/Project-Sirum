@@ -28,8 +28,9 @@ export function SelectionButton({ icon, label, crossed, disabled, onPress }: {
 
 type Action = { label: string; icon: IconName; disabled?: boolean; onPress(): void };
 
-export function MoreMenu({ children, trigger, triggerLabel }: {
+export function MoreMenu({ children, trigger, triggerLabel, triggerFrame }: {
   triggerLabel?: string;
+  triggerFrame?: React.ComponentProps<typeof RippleButton>['rippleFrame'];
   children(close: () => void): React.ReactNode;
   trigger?: React.ReactNode;
 }) {
@@ -44,7 +45,7 @@ export function MoreMenu({ children, trigger, triggerLabel }: {
   const close = () => setPosition(undefined);
   return <>
     <View ref={anchor} collapsable={false}>
-      {trigger ? <RippleButton accessibilityRole="button" accessibilityLabel={triggerLabel}
+      {trigger ? <RippleButton accessibilityRole="button" accessibilityLabel={triggerLabel} rippleFrame={triggerFrame}
         className="w-11 h-12 items-center justify-center" onPress={open}>{trigger}</RippleButton> : <SelectionButton icon="ellipsis-vertical" label="More" onPress={open} />}
     </View>
     <Modal visible={position != null} transparent statusBarTranslucent navigationBarTranslucent animationType={reduced ? 'none' : 'fade'} onRequestClose={close}>

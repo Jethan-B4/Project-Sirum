@@ -164,30 +164,37 @@ const batchSize = 80;
 const placeholders = (count: number, width: number) =>
   Array(count).fill('(' + Array(width).fill('?').join(',') + ')').join(',');
 
+// New marks write the label and position together. Older releases allowed independent labels.
+export function manualEndpoint(book: Row | undefined, progress: Row) {
+  if (!book?.completion_at || book.completion_at !== progress.updated_at) return;
+  if (book.completion_tag === 'finished' && progress.percent === 1) return 'finished';
+  if (book.completion_tag === 'unfinished' && progress.percent === 0) return 'unfinished';
+}
+
 /** Import inside one exclusive transaction. Keep local-only files and unrelated records. */
 export async function mergeSnapshot(tx: SQLiteDatabase, data: Snapshot, newId: () => string, current?: Snapshot) {
   const library = current?.books ?? await tx.getAllAsync<{id: string; content_hash: string}>('SELECT id,content_hash FROM documents WHERE deleted_at IS NULL');
   const byHash = new Map(library.map(book => [String(book.content_hash).toLowerCase(), String(book.id)]));
   const ids = new Map<string, string>();
+  const tagged = new Map<Row[string], Row>();
   const existingBooks = new Map(current?.books.map(row => [row.id, row]));
   const updates: Row[string][][] = [];
   for (const book of data.books) {
     const local = byHash.get(String(book.content_hash).toLowerCase());
     if (!local) continue;
     ids.set(String(book.id), local);
+    if (book.completion_tag) tagged.set(book.id, book);
     const existing = existingBooks.get(local);
-    if (book.completion_at && existing?.completion_at !== book.completion_at) {
-      await tx.runAsync('UPDATE documents SET completion_tag=?, completion_at=? WHERE id=?',
-        book.completion_tag ?? null, book.completion_at, local);
-    }
-    if (existing && existing.last_opened_at === book.last_opened_at && existing.history_hidden_at === book.history_hidden_at) continue;
-    updates.push([local, book.last_opened_at, book.history_hidden_at]);
+    const changed = book.completion_at && (existing?.completion_at !== book.completion_at || existing.completion_tag !== book.completion_tag);
+    if (!changed && existing && existing.last_opened_at === book.last_opened_at && existing.history_hidden_at === book.history_hidden_at) continue;
+    updates.push([local, book.last_opened_at, book.history_hidden_at, book.completion_at ?? null, book.completion_tag ?? null]);
   }
   for (let i = 0; i < updates.length; i += batchSize) {
     const batch = updates.slice(i, i + batchSize);
-    await tx.runAsync('WITH edits(id,opened,hidden) AS (VALUES ' + placeholders(batch.length, 3) + ') ' +
-      'UPDATE documents SET last_opened_at=COALESCE((SELECT opened FROM edits WHERE edits.id=documents.id),last_opened_at),' +
-      'history_hidden_at=(SELECT hidden FROM edits WHERE edits.id=documents.id) WHERE id IN (SELECT id FROM edits)', batch.flat());
+    await tx.runAsync('WITH edits(id,opened,hidden,marked,tag) AS (VALUES ' + placeholders(batch.length, 5) + ') ' +
+      'UPDATE documents SET last_opened_at=COALESCE(opened,last_opened_at), history_hidden_at=hidden, ' +
+      'completion_at=COALESCE(marked,completion_at), completion_tag=CASE WHEN marked IS NULL THEN completion_tag ELSE tag END ' +
+      'FROM edits WHERE edits.id=documents.id', batch.flat());
   }
 
   type Chapter = { index: number; start: number; href: string | null };
@@ -271,12 +278,22 @@ export async function mergeSnapshot(tx: SQLiteDatabase, data: Snapshot, newId: (
       ' WHERE document_id=excluded.document_id OR (SELECT content_hash FROM documents WHERE id=' +
       table + '.document_id)=(SELECT content_hash FROM documents WHERE id=excluded.document_id)';
     const existing = new Map(current?.[table].map(row => [row[key], row]));
-    const pending: { id: string; row: Row; old?: Row }[] = [];
+    const pending: { id: string; row: Row; old?: Row; endpoint?: ReturnType<typeof manualEndpoint> }[] = [];
     const equal = (old: Row | undefined, row: Row) => !!old &&
       fields.every(field => field === 'document_id' || old[field] === row[field]);
     async function flush() {
       if (!pending.length) return;
-      const queries = pending.filter(item => item.row.chapter_base != null);
+      // Reimported EPUBs can reserve different lengths or include a different final image.
+      // A deliberate endpoint is relative to the receiving book, independent of the source href.
+      const finished = pending.filter(item => item.endpoint === 'finished');
+      const ends = finished.length ? await tx.getAllAsync<{ id: string; idx: number; start: number; offset: number }>(
+        `SELECT d.id, COALESCE(c.chapter_index,0) AS idx, COALESCE(c.start_offset,0) AS start,
+          CASE WHEN d.format='pdf' THEN 0 ELSE COALESCE(c.char_count,0) END AS offset
+         FROM documents d LEFT JOIN document_chapters c ON c.document_id=d.id AND c.chapter_index=(
+           SELECT MAX(chapter_index) FROM document_chapters WHERE document_id=d.id)
+         WHERE d.id IN (SELECT value FROM json_each(?))`, JSON.stringify(finished.map(item => item.id))) : [];
+      const last = new Map(ends.map(end => [end.id, end]));
+      const queries = pending.filter(item => !item.endpoint && item.row.chapter_base != null);
       const matches = queries.length ? await tx.getAllAsync<Chapter & { n: number }>(
         'WITH wanted(n,doc,idx) AS (VALUES ' + placeholders(queries.length, 3) + ') ' +
         'SELECT n,chapter_index AS "index",start_offset AS start,source_href AS href FROM wanted ' +
@@ -285,7 +302,13 @@ export async function mergeSnapshot(tx: SQLiteDatabase, data: Snapshot, newId: (
       const exact = new Map(matches.map(match => [queries[match.n], match]));
       const values: Row[string][][] = [];
       for (const item of pending) {
-        const local = await relocate(item.id, item.row, exact.get(item));
+        let local: Row;
+        if (item.endpoint) {
+          const end = item.endpoint === 'finished' ? last.get(item.id) : undefined;
+          check(item.endpoint === 'unfinished' || end);
+          local = { ...item.row, chapter_index: end?.idx ?? 0, chapter_char_offset: end?.offset ?? 0,
+            char_offset: end ? end.start + end.offset : 0 };
+        } else local = await relocate(item.id, item.row, exact.get(item));
         if (equal(item.old, local)) continue;
         values.push(fields.map(k => k === 'document_id' ? item.id : local[k]));
       }
@@ -302,7 +325,8 @@ export async function mergeSnapshot(tx: SQLiteDatabase, data: Snapshot, newId: (
       const old = existing.get(key === 'id' ? row.id : id);
       const same = old?.document_id === id ? old : undefined;
       if (same && same.chapter_href === row.chapter_href && same.chapter_base === row.chapter_base && equal(same, row)) continue;
-      pending.push({ id, row, old: same });
+      const endpoint = table === 'reading_progress' ? manualEndpoint(tagged.get(row.document_id), row) : undefined;
+      pending.push({ id, row, old: same, endpoint });
       if (pending.length === batchSize) await flush();
     }
     await flush();

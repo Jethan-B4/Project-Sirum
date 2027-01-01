@@ -10,7 +10,7 @@ export function createLibraryBrowse(
 ) {
   let index: ReturnType<typeof loadIndex> | undefined;
   function loadIndex(order: Promise<{ id: string }[]>) {
-    return Promise.all([groups.list(), groups.memberships(), order]);
+    return Promise.all([groups.list(), groups.memberships().then(indexMemberships), order]);
   }
   return {
     reset() { index = undefined; },
@@ -30,16 +30,19 @@ export function createLibraryBrowse(
   };
 }
 
-// Share the ordered book objects across categories. Only the membership references repeat.
-export function categoryPages<T extends { id: string }>(rows: T[], order: string[],
-  memberships: { category_id: string; document_id: string }[]) {
-  const byId = new Map(rows.map(book => [book.id, book]));
+export function indexMemberships(memberships: { category_id: string; document_id: string }[]) {
   const groups = new Map<string, string[]>();
   for (const { category_id, document_id } of memberships) {
     const list = groups.get(document_id) ?? [];
     list.push(category_id);
     groups.set(document_id, list);
   }
+  return groups;
+}
+
+// Share the ordered book objects across categories and reuse the membership index during searches.
+export function categoryPages<T extends { id: string }>(rows: T[], order: string[], groups: ReadonlyMap<string, string[]>) {
+  const byId = new Map(rows.map(book => [book.id, book]));
   const all: T[] = [];
   const pages = new Map<string, T[]>([['all', all]]);
   for (const id of order) {

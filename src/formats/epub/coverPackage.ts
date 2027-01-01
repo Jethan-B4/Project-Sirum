@@ -8,7 +8,7 @@ function children(node: Node) { return node[tag(node)] as Node[]; }
 function named(node: Node, name: string) { return tag(node).split(':').pop() === name; }
 function attrs(node: Node) { return (node[':@'] ??= {}) as Record<string, string>; }
 
-export function coverPackage(xml: string, unique: string) {
+export function coverPackage(xml: string, unique: string, png = false) {
   assertNoXmlDoctype(xml);
   const options = { preserveOrder: true, ignoreAttributes: false, trimValues: false, parseTagValue: false,
     processEntities: true, commentPropName: '#comment', cdataPropName: '#cdata' };
@@ -36,24 +36,24 @@ export function coverPackage(xml: string, unique: string) {
   }
   const prefix = tag(manifest).replace(/manifest$/, '');
   const id = 'sirum-cover-' + unique;
-  const href = id + '.jpg';
+  const href = id + (png ? '.png' : '.jpg');
   for (const item of items) {
     const a = attrs(item);
     if (a['@_properties']) a['@_properties'] = a['@_properties'].split(/\s+/).filter(p => p !== 'cover-image').join(' ');
   }
   const modern = parseFloat(attrs(pkg)['@_version']) >= 3;
-  children(manifest).push({ [prefix + 'item']: [], ':@': { '@_id': id, '@_href': href, '@_media-type': 'image/jpeg',
+  children(manifest).push({ [prefix + 'item']: [], ':@': { '@_id': id, '@_href': href, '@_media-type': png ? 'image/png' : 'image/jpeg',
     ...(modern && { '@_properties': 'cover-image' }) } });
   if (metas.length) for (const meta of metas) attrs(meta)['@_content'] = id;
   else children(metadata).push({ [prefix + 'meta']: [], ':@': { '@_name': 'cover', '@_content': id } });
-  return { xml: new XMLBuilder(options).build(tree) as string, href, png: false };
+  return { xml: new XMLBuilder(options).build(tree) as string, href, png };
 }
 
 function escapeXml(value: string) {
   return value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-export function textBookEntries(title: string, body: string, id: string) {
+export function textBookEntries(title: string, body: string, id: string, png = false) {
   const name = escapeXml(title);
   const xhtml = (content: string) => '<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>' +
     name + '</title></head><body>' + content + '</body></html>';
@@ -69,7 +69,7 @@ export function textBookEntries(title: string, body: string, id: string) {
         <meta property="dcterms:modified">${modified}</meta>
       </metadata>
       <manifest>
-        <item id="cover" href="cover.jpg" properties="cover-image" media-type="image/jpeg"/>
+        <item id="cover" href="cover.${png ? 'png' : 'jpg'}" properties="cover-image" media-type="${png ? 'image/png' : 'image/jpeg'}"/>
         <item id="text" href="text.xhtml" media-type="application/xhtml+xml"/>
         <item id="nav" href="nav.xhtml" properties="nav" media-type="application/xhtml+xml"/>
       </manifest>
