@@ -1,3 +1,4 @@
+import { ThemeSymbol } from '@/theme/ThemeArt';
 import { Backdrop } from '@/theme/Backdrop';
 import { useMotion } from '@/components/ui/useMotion';
 import { useTranslate } from '@/features/settings/useTranslate';
@@ -99,7 +100,7 @@ const NAV_ITEMS: Record<string, { label: string; icon: IconName }> = {
 function NavButton({ label, icon, selected, onPress }: {
   label: string; icon: IconName; selected: boolean; onPress(): void;
 }) {
-  const { accent } = useAppTheme();
+  const { accent, personal } = useAppTheme();
   const t = useTranslate();
   const active = useSharedValue(selected ? 1 : 0);
   const scale = useSharedValue(1);
@@ -122,6 +123,9 @@ function NavButton({ label, icon, selected, onPress }: {
       <Animated.View style={[{ alignItems: 'center', maxWidth: '100%' }, pressStyle]} pointerEvents="none">
         <View className="px-5 py-1 mb-0.5 items-center justify-center">
           <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: 18, backgroundColor: accent.acb }, pillStyle]} />
+          {selected && <View style={{ position: 'absolute', right: 3, top: 2 }}>
+            <ThemeSymbol look={personal.look} color={accent.hex} size={13} />
+          </View>}
           <Icon name={icon} size={22} tone={selected ? contrastText(accent.acb) : 'muted'} />
         </View>
         <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} className={`font-ui text-[12px] ${selected ? '' : 'text-mu'}`}

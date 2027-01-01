@@ -71,7 +71,7 @@ import { ReaderOptionsPopup } from './ReaderOptionsPopup';
 import { DisplayPopup } from './DisplayPopup';
 import { BASE_FONT_SIZE, readingFontFamily } from './ReadingStyleEditor';
 import { prepareReadingFont, useReadingFont } from './useReadingFont';
-import { resumePosition } from './resume';
+import { resumePosition, savedPassage } from './resume';
 import { openSelectionApp, searchSelection, type SelectionAction } from './selectionApps';
 import { SelectionMagnifier } from './SelectionMagnifier';
 import { ReaderSelectionPopup } from './ReaderSelectionPopup';
@@ -117,15 +117,15 @@ const PassageSlot = React.memo(BookPassage, (prev, next) => !!prev.preview && !!
   prev.style.tx === next.style.tx && !!prev.footer === !!next.footer);
 
 export default function ReaderScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, passage } = useLocalSearchParams<{ id: string; passage?: string }>();
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <BookReader key={id} id={id} />
+      <BookReader key={id} id={id} passage={typeof passage === 'string' ? passage : undefined} />
     </GestureHandlerRootView>
   );
 }
 
-function BookReader({ id }: { id: string }) {
+function BookReader({ id, passage }: { id: string; passage?: string }) {
   const t = useTranslate();
   const router = useRouter();
   const { width: winWidth, height: winHeight } = useWindowDimensions();
@@ -235,6 +235,7 @@ function BookReader({ id }: { id: string }) {
   const charCount = doc?.char_count ?? 0;
   const markedPosition = useRef<Pick<ProgressInput, 'chapterIndex' | 'chapterCharOffset'> | null>(null);
   const pending = useRef<ProgressInput | null>(null);
+  const openingPassage = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const lastOffset = useRef(0);
   const flush = useCallback(() => {
@@ -279,7 +280,7 @@ function BookReader({ id }: { id: string }) {
       const opening = Promise.all([documents.getById(id), progressRepo.get(id)]).then(async ([d, saved]) => {
         const index = saved?.chapter_index ?? 0;
         let page: LoadedChapter | null = null;
-        if (d?.text_dir && d.local_uri && !fromSource(d.text_dir) && index >= 0) {
+        if (!passage && d?.text_dir && d.local_uri && !fromSource(d.text_dir) && index >= 0) {
           const dir = d.text_dir + '/';
           try {
             const [text, nav] = await Promise.all([
@@ -296,8 +297,11 @@ function BookReader({ id }: { id: string }) {
 
       if (cancelled) return;
       if (!d) throw new Error('Book could not be found.');
-      const { row, index, offset } = resumePosition(rows, saved);
-      if (d.completion_tag && saved) markedPosition.current = { chapterIndex: index, chapterCharOffset: offset };
+      const prior = resumePosition(rows, saved);
+      const target = savedPassage(passage, bm, hl, rows);
+      const { row, index, offset } = target ?? prior;
+      openingPassage.current = !!target;
+      if (d.completion_tag && saved) markedPosition.current = { chapterIndex: prior.index, chapterCharOffset: prior.offset };
       lastOffset.current = (row?.start_offset ?? 0) + offset;
       setFrac(row?.char_count ? offset / row.char_count : 0);
       setActiveChapter({ index, page: page?.index === index ? page : null });
@@ -308,7 +312,7 @@ function BookReader({ id }: { id: string }) {
       setReady(true);
     })().catch((e) => { if (!cancelled) setLoadError({ message: String(e) }); });
     return () => { cancelled = true; };
-  }, [id]);
+  }, [id, passage]);
 
   const readChapter = useCallback((index: number) => {
     if (source) return source.read(chs[index].source_href, false).then(section => section.text);
@@ -379,7 +383,11 @@ function BookReader({ id }: { id: string }) {
     loadChapter(chIdx).then((page) => {
       if (!cancelled) {
         setLoadError(null);
-        if (source) {
+        if (openingPassage.current) {
+          const local = Math.min(page.text.length, Math.max(0, lastOffset.current - ch.start_offset));
+          lastOffset.current = ch.start_offset + local;
+          setFrac(page.text.length ? local / page.text.length : 0);
+        } else if (source) {
           // Spine imports can use estimated chapter lengths until the text is decoded.
           const mark = markedPosition.current;
           if (mark && mark.chapterIndex === chIdx && mark.chapterCharOffset === ch.char_count && ch.char_count > 0) {
@@ -428,6 +436,18 @@ function BookReader({ id }: { id: string }) {
     clearTimeout(timer.current);
     timer.current = setTimeout(flush, 750);
   }, [chs, chIdx, loaded, charCount, flush, showPosition, activeText, pdf]);
+
+  // Browsing a profile never writes progress. Only commit a jump after its text loads.
+  useEffect(() => {
+    if (!openingPassage.current || !loaded || !ch || loaded.index !== chIdx) return;
+    openingPassage.current = false;
+    if (pdf) return;
+    const offset = lastOffset.current - ch.start_offset;
+    const within = loaded.text.length ? offset / loaded.text.length : 0;
+    pending.current = { charOffset: lastOffset.current, chapterIndex: chIdx, chapterCharOffset: offset,
+      percent: bookPercent(ch.start_offset + within * ch.char_count, charCount), snippet: loaded.text.slice(offset, offset + 100) };
+    flush();
+  }, [pdf, loaded, ch, chIdx, charCount, flush]);
 
   // A fixed page has no moving text offset. Record the first page as well.
   useEffect(() => {

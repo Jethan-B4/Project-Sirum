@@ -5,6 +5,7 @@ import React from 'react';
 import { ChoiceDropdown, type ChoiceProps } from './ChoiceDropdown';
 import { Switch, Text, View, useWindowDimensions } from 'react-native';
 
+import { scenic, ThemeSymbol } from '@/theme/ThemeArt';
 import { contrastText } from '@/lib/color';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { Icon, IconButton, type IconName } from './icon';
@@ -230,7 +231,8 @@ export function PrimaryButton({
   ghost?: boolean;
 }) {
   const t = useTranslate();
-  const { accent, colors } = useAppTheme();
+  const { accent, colors, personal } = useAppTheme();
+  const decorated = !ghost && !disabled && !destructive && scenic(personal.look);
   const size = useButtonSize();
   const fill = destructive ? '#b3261e' : accent.hex;
   return (
@@ -243,12 +245,16 @@ export function PrimaryButton({
       className="max-w-full justify-center self-start my-1 py-1 rounded-lg"
       rippleColor={ghost ? undefined : contrastText(fill)}
       style={{ minHeight: size.height, paddingHorizontal: ghost ? 8 : size.padding,
+        ...(decorated && { paddingRight: size.padding + 13, borderRadius: personal.look === 'robotic' ? 3 : 11 }),
         backgroundColor: ghost ? 'transparent' : disabled ? colors.sf2 : fill }}>
       <Text
         className={ghost && !disabled ? 'font-ui font-semibold underline' : 'font-ui font-semibold'}
         style={{ color: disabled ? colors.mu : ghost ? accent.hex : contrastText(fill) }}>
         {literal ? label : t(label)}
       </Text>
+      {decorated && <View pointerEvents="none" style={{ position: 'absolute', right: 4, top: 3, opacity: 0.85 }}>
+        <ThemeSymbol look={personal.look} color={contrastText(fill)} size={13} />
+      </View>}
     </RippleButton>
   );
 }

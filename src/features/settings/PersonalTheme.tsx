@@ -9,13 +9,16 @@ import { RippleButton } from '@/components/ui/RippleButton';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { Motif } from '@/theme/Backdrop';
 import { looks, themeKey, tones, type Look, type Preferences } from '@/theme/personal';
+import { usePhotoCrop } from '@/theme/usePhotoCrop';
+import { SettingKeys } from '@/lib/settingsKeys';
 import { discardPhoto, photoUri, replacePhoto } from '@/theme/photos';
 import { ColorChannels } from '../reader/ColorChannels';
 import { useSettings } from './SettingsProvider';
 
 export function PersonalTheme({ title }: { title: string }) {
   const { personal, accent, colors, isDark } = useAppTheme();
-  const { setJson } = useSettings();
+  const { setJson, get, set } = useSettings();
+  const { frame, editor } = usePhotoCrop();
   const [editing, setEditing] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [draft, setDraft] = useState(personal.custom);
@@ -60,6 +63,9 @@ export function PersonalTheme({ title }: { title: string }) {
         </RippleButton>;
       })}
     </ScrollView>
+    {editor}
+    <ToggleRow label="Animate themes" value={get(SettingKeys.deviceThemeMotion)}
+      onChange={value => set(SettingKeys.deviceThemeMotion, value)} />
     <View className="flex-row items-center gap-2">
       <View style={{ width: 22, height: 22, backgroundColor: personal.custom, borderRadius: 11, borderColor: colors.ln, borderWidth: 1 }} />
       <PrimaryButton ghost disabled={busy} label="Pick a custom color" onPress={() => {
@@ -74,7 +80,7 @@ export function PersonalTheme({ title }: { title: string }) {
         <PrimaryButton disabled={busy} label={importing ? 'Saving…' : photo ? 'Replace image' : 'Use image from device'}
           onPress={() => run(async () => {
             setImporting(true);
-            try { await replacePhoto('wallpaper', photo, value => save({ photo: value, main: photo ? personal.main : true })); }
+            try { await replacePhoto('wallpaper', photo, frame, value => save({ photo: value, main: photo ? personal.main : true })); }
             finally { setImporting(false); }
           })} />
         {photo && <PrimaryButton ghost disabled={busy} label="Remove image" onPress={() => confirm('Remove picture?',

@@ -3,7 +3,7 @@ import { SlideReveal } from '@/components/ui/SlideReveal';
 import { NoteDisclosure } from './Disclosure';
 import { RippleButton } from '@/components/ui/RippleButton';
 import { useTranslate } from '@/features/settings/useTranslate';
-import { ThemedScrollView as ScrollView, renderThemedScroll } from '@/components/ui/ThemedScrollView';
+import { renderThemedScroll } from '@/components/ui/ThemedScrollView';
 import { contentsWidth } from './useContentsEdge';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { SettingKeys } from '@/lib/settingsKeys';
@@ -46,7 +46,7 @@ const TABS: readonly (readonly [Tab, IconName, string])[] = [
  * Bookmarks tabs. Tapping an item jumps to that position in the book.
  */
 export function ContentsPanel({
-  visible, drag, panelWidth, onSaveWidth, fixedPages, passageStyle, pageColor,
+  savedOnly, visible, drag, panelWidth, onSaveWidth, fixedPages, passageStyle, pageColor,
   onClose,
   chapters,
   currentIndex,
@@ -59,6 +59,7 @@ export function ContentsPanel({
   onDeleteHighlight,
   onUpdateHighlightNote,
 }: {
+  savedOnly?: { title: string; initial: 'ann' | 'bm'; open(passage: string): void };
   fixedPages?: boolean;
   passageStyle: TextStyle;
   pageColor: string;
@@ -70,9 +71,9 @@ export function ContentsPanel({
   highlights: HighlightRow[];
   readChapter(index: number): Promise<string>;
   /** Jump to a chapter index, optionally at a 0–1 fraction of that chapter. */
-  onJumpChapter(index: number, fraction?: number): void;
+  onJumpChapter?(index: number, fraction?: number): void;
   /** Jump to a global UTF-16 offset. */
-  onJumpOffset(offset: number, index: number): void;
+  onJumpOffset?(offset: number, index: number): void;
   onDeleteBookmark(id: string): void;
   onDeleteHighlight(id: string): void;
   onUpdateHighlightNote(id: string, note: string): Promise<boolean>;
@@ -99,7 +100,7 @@ export function ContentsPanel({
   const t = useTranslate();
   const panelRoot = useRef<React.ComponentRef<typeof View>>(null);
   const rowHeight = Math.max(52, Math.ceil(42 * fontScale + 12));
-  const [tab, setTab] = useState<Tab>('toc');
+  const [tab, setTab] = useState<Tab>(savedOnly?.initial ?? 'toc');
   const [menu, setMenu] = useState<{ row: HighlightRow; x: number; y: number; bottom: number }>();
   const [frame, setFrame] = useState({ width, height });
   if (frame.width !== width || frame.height !== height) {
@@ -204,9 +205,16 @@ export function ContentsPanel({
           className="bg-surface h-full"
           style={{ width: displayedWidth, transform: [{ translateX: drag ? drag.interpolate({ inputRange: [0, 1], outputRange: [panelWidth, 0] }) : 0 }], paddingTop: insets.top, paddingRight: insets.right, paddingBottom: insets.bottom }}>
           <View {...swipe} className="flex-1">
+          {savedOnly && <View className="px-4 flex-row items-center">
+            <Text numberOfLines={2} className="font-ui text-tx font-semibold flex-1">{savedOnly.title}</Text>
+            <IconPressable accessibilityRole="button" accessibilityLabel="Close passages" onPress={close} className="w-11 h-11 items-center justify-center">
+              <Icon name="close" />
+            </IconPressable>
+          </View>}
           {/* Tab bar */}
           <View className="flex-row border-b border-line pt-3">
             {TABS.map(([key, icon, label]) => {
+              if (savedOnly && key === 'toc') return null;
               const on = tab === key;
               return (
                 <RippleButton
@@ -224,6 +232,7 @@ export function ContentsPanel({
                   className="flex-1 items-center pb-2 border-b-[3px]"
                   style={{ borderBottomColor: on ? accent.hex : 'transparent' }}>
                   <Icon name={icon} size={20} tone={on ? 'default' : 'muted'} />
+                  {savedOnly && <Text className="text-center text-xs font-ui text-tx">{t(label)} · {key === 'ann' ? highlights.length : bookmarks.length}</Text>}
                 </RippleButton>
               );
             })}
@@ -278,7 +287,7 @@ export function ContentsPanel({
                     key={ch.chapter_index}
                     onPress={() => {
                       close();
-                      onJumpChapter(i);
+                      onJumpChapter?.(i);
                     }}
                     className="px-6 justify-center"
                     style={{ height: rowHeight, backgroundColor: on ? accent.hexStrong : undefined }}>
@@ -305,7 +314,11 @@ export function ContentsPanel({
                   const { color } = decodeHighlightStyle(h.color);
                   const showHighlight = expanded[h.id + '/highlight'] ?? get(SettingKeys.expandHighlight);
                   const showNote = expanded[h.id + '/note'] ?? get(SettingKeys.expandNote);
-                  const jump = () => { close(); onJumpOffset(h.start_offset, h.chapter_index); };
+                  const jump = () => {
+                    close();
+                    if (savedOnly) savedOnly.open('ann:' + h.id);
+                    else onJumpOffset?.(h.start_offset, h.chapter_index);
+                  };
                   return (
                     <View className="px-4 pb-3 border-b border-line">
                       <View className="flex-row items-center min-h-11 gap-2">
@@ -348,15 +361,12 @@ export function ContentsPanel({
                   );
               }} />
           ) : (
-          <ScrollView showsVerticalScrollIndicator={showScrollbar} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingVertical: 8 }}>
-            {bookmarks.length === 0 ? (
-                <Text className="font-ui text-mu px-6 py-8">
-                  No bookmarks yet. Use the menu, then Add bookmark.
-                </Text>
-              ) : bmItems.length === 0 ? (
-                <Text className="font-ui text-mu px-6 py-8">{t('No matching bookmarks.')}</Text>
-              ) : (
-                bmItems.map((b) => {
+          <FlatList key="bookmarks" data={bmItems} renderScrollComponent={renderThemedScroll}
+            showsVerticalScrollIndicator={showScrollbar} keyboardShouldPersistTaps="handled" keyExtractor={item => item.id}
+            contentContainerStyle={{ paddingVertical: 8 }}
+            ListEmptyComponent={<Text className="font-ui text-mu px-6 py-8">{bookmarks.length ? t('No matching bookmarks.')
+              : 'No bookmarks yet. Use the reader menu, then Add bookmark.'}</Text>}
+            renderItem={({ item: b }) => {
                   const frac = bookmarkFraction(b);
                   return (
                     <View key={b.id} className="flex-row items-center">
@@ -364,7 +374,8 @@ export function ContentsPanel({
                         className="flex-1 px-6 py-3.5"
                         onPress={() => {
                           close();
-                          onJumpChapter(b.chapter_index, frac);
+                          if (savedOnly) savedOnly.open('bm:' + b.id);
+                          else onJumpChapter?.(b.chapter_index, frac);
                         }}>
                         <Text numberOfLines={1} className="font-ui text-tx text-[15px]">
                           {chapterTitle(b.chapter_index)}
@@ -382,9 +393,7 @@ export function ContentsPanel({
                       </RippleButton>
                     </View>
                   );
-                })
-              )}
-          </ScrollView>)}
+                }} />)}
           </View>
           <GestureDetector gesture={resize}><View collapsable={false} accessible accessibilityRole="adjustable"
             accessibilityLabel="Contents panel width" accessibilityHint="Hold and drag the left edge to resize"

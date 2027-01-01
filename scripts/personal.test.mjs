@@ -1,7 +1,35 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { coverSize, cropRect } from '../src/theme/crop.ts';
+import { savedPassage } from '../src/features/reader/resume.ts';
 import { identity } from '../src/features/profile/identity.ts';
 import { averageColor, contrast, mainTones, mix, preferences, tones, validPhoto } from '../src/theme/personal.ts';
+
+test('crop is the visible portion of the centered cover, including pan, zoom and extreme aspect ratios', () => {
+  const original = { width: 1200, height: 800 };
+  const square = { width: 200, height: 200 };
+  assert.deepEqual(coverSize(original, square), { width: 300, height: 200 });
+  assert.deepEqual(cropRect(original, square, 1, 0, 0), { originX: 200, originY: 0, width: 800, height: 800 });
+  assert.deepEqual(cropRect(original, square, 2, -100, 50), { originX: 600, originY: 100, width: 400, height: 400 });
+  for (const [w, h] of [[11, 733], [1151, 321], [7, 1], [1, 1]]) {
+    for (const zoom of [1, 1.75, 6]) for (const move of [-1000, 0, 725]) {
+      const r = cropRect({ width: w, height: h }, { width: 168, height: 335 }, zoom, move, -move);
+      assert.ok(r.originX >= 0 && r.originY >= 0 && r.width >= 1 && r.height >= 1);
+      assert.ok(r.originX + r.width <= w && r.originY + r.height <= h);
+    }
+  }
+});
+
+test('the profile opens only a live passage from this book, respecting shared chapter boundaries', () => {
+  const rows = [{ start_offset: 0, char_count: 25 }, { start_offset: 25, char_count: 10 }];
+  const bm = [{ id: 'saved', chapter_index: 1, char_offset: 25 }];
+  const hl = [{ id: 'note', chapter_index: 1, start_offset: 33 }];
+  assert.deepEqual(savedPassage('bm:saved', bm, hl, rows), { row: rows[1], index: 1, offset: 0 });
+  assert.equal(savedPassage('ann:note', bm, hl, rows).offset, 8);
+  assert.equal(savedPassage('ann:saved', bm, hl, rows), undefined);
+  assert.equal(savedPassage('bm:saved', bm, hl, []), undefined);
+  assert.equal(savedPassage('ann:note', bm, [], rows), undefined);
+});
 
 test('Google display data is optional, HTTPS only and isolated from Guest overrides', () => {
   const guest = identity();
@@ -24,6 +52,8 @@ test('wallpaper targets are independent and restored preferences cannot point ou
     assert.deepEqual(settings.photo, photo);
   }
   assert.equal(validPhoto(photo, 'avatar'), undefined);
+  const transparent = { file: 'avatar-f00d.png', color: '#eecc88' };
+  assert.deepEqual(validPhoto(transparent, 'avatar'), transparent);
   assert.equal(validPhoto({ ...photo, file: 'wallpaper-../../private.jpg' }, 'wallpaper'), undefined);
   assert.deepEqual(preferences({ look: 'unknown', custom: 'NaN', reader: true }), preferences());
 });

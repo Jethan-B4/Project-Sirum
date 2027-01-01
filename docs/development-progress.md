@@ -1,6 +1,22 @@
 # Sirum development progress
 
-*Last updated December 31, 2026* · [Development plan](./offline-reader-dev-plan.md) · [Reader Guide](../guide/reader-guide.md)
+*Last updated January 1, 2027* · [Development plan](./offline-reader-dev-plan.md) · [Reader Guide](../guide/reader-guide.md)
+
+## Photo cropping, profile books and animated themes
+
+Development on `testing` from `52a07ea` · January 1, 2027 · No release version change.
+
+- The new [Expo SDK 58 ImagePicker](https://docs.expo.dev/versions/v58.0.0/sdk/imagepicker/) opens the image library for a single photo. The [Android system picker](https://developer.android.com/training/data-storage/shared/photopicker) may fall back to a document provider. Book import stays separate. Rebuild the development client. The picker needs no camera or microphone. The merged debug manifest keeps the scanner's legacy read permission capped at API 28 and excludes storage write.
+- PNG imports keep transparency so a logo keeps its background. JPEG photos keep the existing compressed format. The default silhouette only appears when the account has no usable picture. The shared viewer uses the [Reanimated methods for React Compiler](https://docs.swmansion.com/react-native-reanimated/docs/core/useSharedValue/).
+- The editor uses one bounded [ImageManipulator](https://docs.expo.dev/versions/v58.0.0/sdk/imagemanipulator/) bitmap for preview and crop. The avatar overlay matches its frame, including Robotic corners. Background framing follows the current window aspect. Zoom and pan stay inside the source. The color sample comes from the finished crop. Canceling or failing to save keeps the old image.
+- The profile picture and reader share pinch, drag, [double tap](https://docs.swmansion.com/react-native-gesture-handler/docs/gestures/use-tap-gesture/) and zoom buttons. Profile actions belong in the viewer. Appearance → Layout can hide the header shortcut without hiding the Settings row.
+- Profile statistics expand one at a time. Only the active section requests book summaries. Group bookmarks and highlights independently before joining so counts stay accurate. The existing five-row pager keeps the screen compact. Opening a book row reuses the Contents panel with Annotations and Bookmarks, including search, sort, note edits, undo and resizing. A passage ID is resolved against the selected book's current rows. Previewing a list does not move the reading position.
+- A library tab tap highlights the destination directly. A finger drag changes the selection at the page threshold and returns it on cancellation. The selected pill, title and count agree even when a distant jump animates through just one viewport.
+- Nature, Halloween, Ocean, Robotic, Space and Snowy have original symbols on controls. [React Native native-driver animations](https://reactnative.dev/docs/animated) share a timeline per visible menu. Backgrounding, leaving the screen, disabling theme motion and reduced motion stop the effects. The reading surface stays still. See [W3C guidance on stopping motion](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html).
+- The x86_64 Android debug build succeeded. On a read-only API 37 emulator at 360 dp and 140% text, tested gallery selection, crop positioning and zoom, avatar replacement and transparent PNG display, background framing and saving, Nature animation and the hidden profile shortcut. A tap from All to Coast crossed two other categories. A short canceled swipe stayed on Coast, then a full swipe selected Sea.
+- A seven-book fixture showed five titles on page one and two on page two. Expanded and edited a note, removed a bookmark and exercised the highlight removal and undo controls. Opening a bookmark reached Part 3 at 40%. The annotation reached Part 2 at character 10. The EPUB cover and avatar both responded to double-tap zoom. Rechecked the viewer after updating Reanimated calls.
+- Expo lint, TypeScript, 180 Node tests, all seven migrations and the whitespace check passed. Physical-device frame pacing, iOS, the other five illustrated looks and release package size remain separate checks.
+- Always check primary web references and optimize each integration in preparation for the next release build. See the [release checklist](./building-and-packaging.md#during-development).
 
 ## Profiles, appearance and reading progress after v1.10.0
 

@@ -19,7 +19,7 @@ export type Preferences = { look: Look; custom: string; photo?: Photo; main: boo
 const validColor = (value: unknown): value is string => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
 export function validPhoto(value: Photo | undefined, kind: 'avatar' | 'wallpaper') {
   return value && validColor(value.color) && typeof value.file === 'string' &&
-    value.file.startsWith(kind + '-') && /^(avatar|wallpaper)-[a-f0-9-]+\.jpg$/i.test(value.file) ? value : undefined;
+    value.file.startsWith(kind + '-') && /^(avatar|wallpaper)-[a-f0-9-]+\.(jpg|png)$/i.test(value.file) ? value : undefined;
 }
 export function preferences(raw?: Partial<Preferences>): Preferences {
   const photo = validPhoto(raw?.photo, 'wallpaper');

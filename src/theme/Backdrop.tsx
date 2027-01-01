@@ -4,6 +4,7 @@ import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { looks, type Look } from './personal';
+import { scenic, Scenery } from './ThemeArt';
 import { photoUri } from './photos';
 import { useAppTheme } from './ThemeProvider';
 
@@ -39,5 +40,6 @@ export const Backdrop = memo(function Backdrop({ reader = false }: { reader?: bo
         <Motif look={look} color={accent.hex} />
       </View>
     </>}
+    {!reader && scenic(look) && <Scenery color={accent.hex} look={look} />}
   </View>;
 });

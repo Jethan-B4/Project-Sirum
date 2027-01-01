@@ -141,7 +141,11 @@ Enable **Settings → Library → Order → Show book shortcuts and widget title
 
 Tap the picture next to **Library**, **History** or **Import**, then choose **Profile**. In **Settings**, tap your name or picture above **Reading and appearance**. The separate **Login** and **Logout** buttons manage your Google session. Signing in does not start a sync.
 
-You appear as **Guest** when signed out. Sirum uses your Google account picture when available. **Change picture** sets a local override for this profile. **Reset picture** brings back the account picture or the default silhouette. Guest and each account have separate pictures.
+You appear as **Guest** when signed out. Sirum uses your Google account picture when available. Tap the large picture on Profile to open the viewer. **Change picture** opens the photo library. Drag to position the picture, pinch to zoom and check the outline before tapping **Use crop**. **Reset picture** brings back the account picture or the default silhouette. Double-tap a picture in the viewer or reader to zoom in or reset. Guest and each account have separate pictures.
+
+Tap a progress, saved passage or format row to see the books it counts. **Average progress** lists the whole library. Use the arrows or swipe across the list for another page. Tap a title for **Annotations** and **Bookmarks**. Tap the active tab again to search or sort. You can expand notes, edit a note, remove a saved item or choose **Undo**. Opening a list keeps your place. Tap a passage to open the book there.
+
+In **Settings → Appearance → Layout → Navigation layout**, switch **Show profile icon in headers** off to hide the shortcut. You can still open Profile from Settings.
 
 The counts describe the current device library, which stays available when you sign out. Average progress includes unread books as zero and gives each book the same weight. Notes count highlights with a saved note.
 
@@ -149,7 +153,9 @@ The counts describe the current device library, which stays available when you s
 
 Open **Settings → Appearance → Theme → Personalize**. Swipe through Nature, Halloween, Ocean, Robotic, Space and Snowy, or tap **Pick a custom color**. Preview the color with the square, RGB sliders or hex input and tap **Use color**. Sirum adjusts the accent for contrast. The **Custom** tile remembers the last color you saved.
 
-**Use image from device** saves a smaller copy and starts with the main menu. Switch **Main menu** and **Reader** independently. Turn both off to keep the image for later. The reader temporarily uses matching page and text colors. Turn **Reader** off to see the saved colors for each book again. PDF artwork stays intact. **Remove image** leaves the original alone.
+The six illustrated looks add details to buttons and motion to menus. Switch off **Animate themes** for static artwork. System reduced motion also pauses the effects. Reading pages stay still.
+
+**Use image from device** opens the photo library. Some devices offer an image file picker instead. Choose an image up to 32 MB and position it inside the background grid. The frame follows the current screen shape. Rotating the device later can trim the edges. **Use crop** saves a smaller copy and starts with the main menu. Cancel to keep your previous picture. Switch **Main menu** and **Reader** independently. Turn both off to keep the image for later. The reader temporarily uses matching page and text colors. Turn **Reader** off to see the saved colors for each book again. PDF artwork stays intact. **Remove image** leaves the original alone.
 
 For the standard colors, choose **Classic** and turn off the main picture. Custom looks, backgrounds and profile pictures stay on the device and are excluded from Sirum’s reading backups and cloud sync.
 

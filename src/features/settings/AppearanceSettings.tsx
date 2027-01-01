@@ -4,7 +4,7 @@ import { PersonalTheme } from './PersonalTheme';
 import { ThemeOptions } from './ThemeOptions';
 import React from 'react';
 
-import { Section, SectionLabel, SegmentedControl } from '@/components/ui/controls';
+import { Section, SectionLabel, SegmentedControl, ToggleRow } from '@/components/ui/controls';
 import { useSettings } from './SettingsProvider';
 import { appFontFamily } from '@/theme/palette';
 import { SettingKeys, screenTransitions, loadingChoices } from '@/lib/settingsKeys';
@@ -25,6 +25,8 @@ export default function AppearanceSettings() {
         <SegmentedControl options={[[ 'auto','Auto'], ['bottom','Bottom bar'], ['side','Side drawer']]}
           value={getJson<'auto' | 'bottom' | 'side'>(SettingKeys.deviceNavMode) ?? 'bottom'}
           onChange={v => set(SettingKeys.deviceNavMode, v)} />
+        <ToggleRow label="Show profile icon in headers" value={get(SettingKeys.deviceProfileIcon)}
+          onChange={v => set(SettingKeys.deviceProfileIcon, v)} />
       </Section>
       <Section title="Button size" description="Adjust action buttons and toolbar icons.">
         <SegmentedControl options={[[ 'compact','Compact'], ['standard','Standard'], ['large','Large']]}

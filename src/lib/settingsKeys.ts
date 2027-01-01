@@ -73,6 +73,8 @@ export const SettingKeys = {
   deviceTheme: 'device.theme',
   deviceAccent: 'device.accent',
   deviceAppFont: 'device.appFont',
+  deviceProfileIcon: 'device.profileIcon',
+  deviceThemeMotion: 'device.themeMotion',
   deviceShowBadges: 'device.showBadges',
   deviceShowFormatBadge: 'device.showFormatBadge',
   deviceShowProgressBadge: 'device.showProgressBadge',
@@ -248,6 +250,8 @@ export interface SettingValues {
   [SettingKeys.deviceTheme]: AppThemeChoice;
   [SettingKeys.deviceAccent]: AccentChoice;
   [SettingKeys.deviceAppFont]: AppFontChoice;
+  [SettingKeys.deviceProfileIcon]: boolean;
+  [SettingKeys.deviceThemeMotion]: boolean;
   [SettingKeys.deviceShowBadges]: boolean;
   [SettingKeys.deviceShowFormatBadge]: boolean;
   [SettingKeys.deviceShowProgressBadge]: boolean;
@@ -349,6 +353,8 @@ export const SettingDefaults: SettingValues = {
   [SettingKeys.deviceTheme]: 'system',
   [SettingKeys.deviceAccent]: 'green',
   [SettingKeys.deviceAppFont]: 'system',
+  [SettingKeys.deviceProfileIcon]: true,
+  [SettingKeys.deviceThemeMotion]: true,
   [SettingKeys.deviceShowBadges]: true,
   [SettingKeys.deviceShowFormatBadge]: true,
   [SettingKeys.deviceShowProgressBadge]: true,

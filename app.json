@@ -16,6 +16,7 @@
     },
     "android": {
       "versionCode": 17,
+      "blockedPermissions": ["android.permission.WRITE_EXTERNAL_STORAGE"],
       "permissions": ["android.permission.REQUEST_INSTALL_PACKAGES"],
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
@@ -62,6 +63,12 @@
           }
         }
       ],
+      ["expo-image-picker", {
+        "cameraPermission": false,
+        "microphonePermission": false,
+        "photosPermission": "Choose a profile picture or a background for Sirum."
+      }],
+      "./scripts/with-scan-permission",
       "expo-image",
       "expo-status-bar"
     ],

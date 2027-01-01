@@ -196,9 +196,21 @@ test('PDF completion uses page indexes and profile totals ignore deleted books a
   assert.equal(after.notes, before.notes + 1);
   assert.equal(after.highlights, before.highlights + 2);
   assert.equal(after.bookmarks, before.bookmarks + 1);
+  const listed = async metric => (await documents.profileBooks(metric)).filter(row => row.id === 'pdf');
+  for (const metric of ['all', 'finished', 'pdf', 'bookmarks', 'notes', 'highlights']) {
+    const rows = await listed(metric);
+    assert.equal(rows.length, 1);
+    assert.deepEqual([rows[0].bookmarks, rows[0].highlights, rows[0].notes], [1, 2, 1]);
+  }
+  for (const metric of ['epub', 'unread', 'reading']) assert.deepEqual(await listed(metric), []);
+  sqlite.exec("UPDATE highlights SET deleted_at='2027' WHERE id='pdfnote'");
+  assert.deepEqual(await listed('notes'), []);
+  assert.equal((await listed('highlights'))[0].highlights, 1);
   await documents.markFinished(await pdf(), false);
   assert.equal((await progress.get('pdf')).chapter_index, 0);
+  assert.equal((await listed('unread')).length, 1);
   await documents.setRemoved(['pdf'], true);
+  assert.deepEqual(await listed('all'), []);
   assert.deepEqual(await documents.readingStats(), before);
 });
 

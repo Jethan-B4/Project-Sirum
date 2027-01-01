@@ -10,6 +10,12 @@ export function useCategoryTurn(ids: string[], active: string, width: number, en
   const [jump, setJump] = useState<{ from: string; to: string }>();
   const settling = useRef(false);
   const [destination, setDestination] = useState<string>();
+  const preview = useRef<string | undefined>(undefined);
+  function highlight(id?: string) {
+    if (preview.current === id) return;
+    preview.current = id;
+    setDestination(id);
+  }
   // Keep a single native transform. Neighboring pages retain their coordinates across a turn.
   const origin = -Math.max(0, index) * width;
   const [x] = useState(() => new Animated.Value(origin));
@@ -17,6 +23,7 @@ export function useCategoryTurn(ids: string[], active: string, width: number, en
   if (jump && (jump.from !== active || !enabled || !ids.includes(jump.to))) setJump(undefined);
   useLayoutEffect(() => {
     settling.current = false;
+    preview.current = undefined;
     x.setValue(origin);
     return () => x.stopAnimation();
   }, [x, origin, active, enabled, ids]);
@@ -24,18 +31,20 @@ export function useCategoryTurn(ids: string[], active: string, width: number, en
   function settle(target: string | undefined, distance: number) {
     if (settling.current || !enabled) return;
     const step = target ? Math.sign(ids.indexOf(target) - index) : 0;
+    highlight(target);
     if (!duration) { if (target) select(target); return; }
     settling.current = true;
-    setDestination(target);
     const toValue = -step * width;
     Animated.timing(x, { toValue: origin + toValue, duration: Math.round(duration * Math.min(1, Math.abs(toValue - distance) / width)),
       easing: Easing.out(Easing.cubic), useNativeDriver: true, isInteraction: false }).start(({ finished }) => {
         if (finished && target) select(target);
-        else { settling.current = false; setDestination(undefined); }
+        else { settling.current = false; highlight(); }
       });
   }
   function drag(distance: number) {
     if (!duration || settling.current) return;
+    // Change the pill once at the swipe threshold, never on every animation frame.
+    highlight(shouldTurn(width, distance, 0, 0, false) ? ids[index + (distance < 0 ? 1 : -1)] : undefined);
     x.setValue(origin + Math.max(index < ids.length - 1 ? -width : 0, Math.min(index > 0 ? width : 0, distance)));
   }
   const options = {
@@ -51,7 +60,7 @@ export function useCategoryTurn(ids: string[], active: string, width: number, en
   const headerSwipe = usePanGesture(options);
   function go(id: string) {
     if (id === active || settling.current) return;
-    if (!enabled || !duration) { select(id); return; }
+    if (!enabled || !duration) { highlight(id); select(id); return; }
     if (Math.abs(ids.indexOf(id) - index) > 1) setJump({ from: active, to: id });
     settle(id, 0);
   }
@@ -59,13 +68,6 @@ export function useCategoryTurn(ids: string[], active: string, width: number, en
   const pages = (enabled && duration && index >= 0 ? neighbors : [active]).map(id => ({
     id, offset: Math.sign(ids.indexOf(id) - index) * width - origin,
   }));
-  // The pill follows the same native value as the page, including canceled drags.
-  function indicator(id: string) {
-    if (!enabled || !duration || index < 0 || !width) return id === active ? 1 : 0;
-    const page = pages.find(item => item.id === id);
-    if (!page) return 0;
-    const center = -page.offset;
-    return x.interpolate({ inputRange: [center - width, center, center + width], outputRange: [0, 1, 0], extrapolate: 'clamp' });
-  }
-  return { categorySwipe, headerSwipe, go, pages, x, indicator, indicated: destination ?? active };
+  // A distant jump only moves one viewport. Never infer the selected tab from x.
+  return { categorySwipe, headerSwipe, go, pages, x, indicated: destination ?? active };
 }

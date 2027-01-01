@@ -128,7 +128,33 @@ export interface ReadingStats {
   formats: { format: string; total: number }[];
 }
 
+export type ReadingMetric = 'all' | 'finished' | 'reading' | 'unread' | 'bookmarks' | 'highlights' | 'notes' | DocumentFormat;
+export type ProfileBook = Pick<LibraryDocument, 'id' | 'title' | 'author' | 'format' | 'percent' | 'completion_tag'> & {
+  bookmarks: number; highlights: number; notes: number;
+};
+
 export const documents = {
+  async profileBooks(metric: ReadingMetric): Promise<ProfileBook[]> {
+    const db = await getDb();
+    const filters = {
+      all: '1', finished: finishedSql,
+      reading: `p.percent > 0 AND NOT ${finishedSql}`,
+      unread: `COALESCE(p.percent, 0) = 0 AND NOT ${finishedSql}`,
+      bookmarks: 'b.count > 0', highlights: 'h.count > 0', notes: 'h.notes > 0',
+    };
+    const format = documentFormats.find(f => f === metric);
+    const where = format ? 'd.format = ?' : filters[metric as keyof typeof filters];
+    // Group each collection first so bookmarks and highlights never multiply each other.
+    return db.getAllAsync<ProfileBook>(`SELECT d.id, d.title, d.author, d.format, d.completion_tag, p.percent,
+      COALESCE(b.count,0) AS bookmarks, COALESCE(h.count,0) AS highlights, COALESCE(h.notes,0) AS notes
+      FROM documents d LEFT JOIN reading_progress p ON d.id=p.document_id AND p.deleted_at IS NULL
+      LEFT JOIN (SELECT document_id, COUNT(*) AS count FROM bookmarks
+        WHERE deleted_at IS NULL GROUP BY document_id) b ON b.document_id=d.id
+      LEFT JOIN (SELECT document_id, COUNT(*) AS count, COUNT(NULLIF(TRIM(note), '')) AS notes FROM highlights
+        WHERE deleted_at IS NULL GROUP BY document_id) h ON h.document_id=d.id
+      WHERE d.deleted_at IS NULL AND ${where} ORDER BY d.title COLLATE NOCASE, d.id`, format ? [format] : []);
+  },
+
   async readingStats(): Promise<ReadingStats> {
     const db = await getDb();
     // Aggregate on demand. Never load book contents, note text or covers into the profile.

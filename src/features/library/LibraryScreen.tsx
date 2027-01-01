@@ -1,7 +1,7 @@
 import { SearchField, SearchHeader } from '@/components/ui/SearchTransition';
 import { ClearPlacements } from '@/features/library/LibraryActions';
 import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
-import { useReducedMotion } from 'react-native-reanimated';
+import { useMotion } from '@/components/ui/useMotion';
 import { categoryPages, createLibraryBrowse } from './categoryPages';
 import { useCategoryTurn } from './useCategoryTurn';
 import { MotionModal } from '@/components/ui/MotionModal';
@@ -184,12 +184,16 @@ export default function LibraryScreen() {
 
   const tabStrip = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const tabCenters = useRef(new Map<string, number>());
-  const reduced = useReducedMotion();
+  const { reduced } = useMotion();
+  const lastCenter = useRef(0);
   const revealTab = useCallback(() => {
     const center = tabCenters.current.get(turn.indicated);
-    if (center != null) tabStrip.current?.scrollTo({ x: Math.max(0, center - contentWidth / 2), animated: !reduced });
+    if (center == null) return;
+    const far = Math.abs(lastCenter.current - center) > contentWidth * 0.7;
+    lastCenter.current = center;
+    tabStrip.current?.scrollTo({ x: Math.max(0, center - contentWidth / 2), animated: !reduced && !far });
   }, [contentWidth, reduced, turn.indicated]);
-  React.useEffect(revealTab, [revealTab, selecting]);
+  React.useLayoutEffect(revealTab, [revealTab, selecting]);
 
   const sideCategory = navMode === 'side' && currentTab !== 'all';
   const count = sideCategory
@@ -236,8 +240,7 @@ export default function LibraryScreen() {
                 accessibilityRole="tab"
                 accessibilityState={{ selected: on }}
                 onPress={() => turn.go(key)}
-                style={styles.tabButton}>
-                <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.tabButtonActive, { opacity: turn.indicator(key) }]} />
+                style={[styles.tabButton, on && styles.tabButtonActive]}>
                 <Text style={[styles.tabButtonText, on && styles.tabButtonTextActive]}>{key === 'all' ? t(label) : label}</Text>
                 {countVisible(get(SettingKeys.categoryCount), on) && <View style={[styles.tabCountBadge, on && styles.tabCountBadgeActive]}>
                   <Text style={[styles.tabCountText, on && styles.tabCountTextActive]}>{count}</Text>

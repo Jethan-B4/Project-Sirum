@@ -2,6 +2,7 @@ import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useState, useSyncExternalStore } from 'react';
 import { Platform, Text, View } from 'react-native';
+import { SettingKeys } from '@/lib/settingsKeys';
 import { signInWithGoogle } from '@/auth/google';
 import { useAuth } from '@/auth/session';
 import { useChrome } from '@/components/chrome/app-bar';
@@ -29,9 +30,9 @@ export function Avatar({ size, uri }: { size: number; uri?: string }) {
   return <View style={{ width: size, height: size, borderRadius: personal.look === 'robotic' ? size / 5 : size / 2,
     backgroundColor: colors.sf2, borderColor: accent.hex, borderWidth: size > 60 ? 3 : 1.5,
     overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
-    <Icon name="person" tone="accent" size={size * 0.56} />
-    {uri && failed !== uri && <Image key={uri} source={{ uri }} contentFit="cover" cachePolicy="memory"
-      style={{ position: 'absolute', width: '100%', height: '100%' }} onError={() => setFailed(uri)} />}
+    {uri && failed !== uri ? <Image key={uri} source={{ uri }} contentFit="cover" cachePolicy="memory"
+      style={{ width: '100%', height: '100%' }} onError={() => setFailed(uri)} /> :
+      <Icon name="person" tone="accent" size={size * 0.56} />}
   </View>;
 }
 
@@ -63,6 +64,10 @@ function AccountAction({ close }: { close?: () => void }) {
 }
 
 export function ProfileButton() {
+  return useSettings().get(SettingKeys.deviceProfileIcon) ? <ProfileMenu /> : null;
+}
+
+function ProfileMenu() {
   const { name, uri } = useProfile();
   const router = useRouter();
   return <MoreMenu triggerLabel={'Profile menu, ' + name} trigger={<Avatar uri={uri} size={32} />}>
