@@ -2,6 +2,18 @@
 
 *Last updated January 2, 2027* · [Development plan](./offline-reader-dev-plan.md) · [Reader Guide](../guide/reader-guide.md)
 
+## v1.11.0 release checks
+
+January 2, 2027 · `testing` at `0c0ae40` plus release changes · [Reader release notes](./changelog-v1.11.0.md) · [Android package and upgrade test](./android-releases.md#v1110-signed-android-build)
+
+- Set [Android version code](https://docs.expo.dev/build-reference/app-versions/) 18 and version 1.11.0. Updated both npm manifests, the in-app guide, public instructions and offline changelog. A release test now checks for the versioned guide entry and rejects a development preview banner.
+- Installed the locked dependencies and applied both existing patches in `C:/sr1110`. Compared 303 build inputs to the working tree. The generated project's package manifest differed only in its npm scripts. The four-ABI release build finished in 15 minutes 41 seconds. R8 retained the WorkManager constructor, haptics and SQLite enums and all five image-picker enums.
+- The signing check now compares the embedded application ID with the native package and reads the signing configuration only after package validation. The [offline updater check](../scripts/check-android-update.mjs) verifies both bundles, the universal library set, version codes, release notes and Reader Guide before offering the asset to the previous version. The test with both real APKs offered the update only to v1.10.0.
+- Compared all application files to Gradle after compression and alignment, and again after signing. Verified the original certificate, v2/v3 signatures and ZIP and ELF alignment. Follow [Android's signing order](https://developer.android.com/tools/apksigner) and [16 KB page-size checks](https://developer.android.com/guide/practices/page-sizes) when repeating this work.
+- Imported four linked files into the signed v1.10.0 app, restored their saved reading data, marked the EPUB finished at 20% and exported a fresh backup. The signed upgrade preserved every reading record. Only the new export time changed. On v1.11.0, opened the installed release notes, expanded Finished in the Guest profile, opened the saved note and selected, cropped and saved a local profile photo.
+- Verified 100% and 0% completion actions, persistence of the 100% position and Guest photo across a cold restart, and chapter turns in both directions after changing the animation. The emulator logs showed no Sirum crashes, app hangs or JavaScript errors during these checks.
+- Expo Doctor passed 20/20 checks. Dependency alignment, TypeScript, Expo lint, 189 Node tests and seven migrations passed. The 45.79 MB download measured 80.7 MB installed on the x86-64 emulator. The 50 MB installation target remains open. Keep real-device ARM performance, live multi-device sync, TalkBack and the post-publication download check on the [release checklist](./building-and-packaging.md#check-installation-and-distribute).
+
 ## Pre-build review after v1.10.0
 
 January 2, 2027 on `testing` · Compared release `5ab1d01`, the two subsequent commits and the pending category and press-feedback changes. The project stays at v1.10.0, code 17. This review adds no dependencies, migrations or new backup format.

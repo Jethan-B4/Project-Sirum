@@ -1,8 +1,6 @@
 # Sirum Reader Guide
 
-*Android v1.10.0*
-
-> **Development preview** · Profiles, custom menu themes, background pictures and the new completion actions are in development after v1.10.0. The signed v1.10.0 build keeps your reading position when you change a completion label.
+*Android v1.11.0*
 
 [First book](#open-your-first-book) · [Find text](#find-a-passage-and-return) · [Notes](#highlights-and-notes) · [Library](#importing-and-organizing-books) · [Profile](#reading-profile) · [Appearance](#appearance) · [Reading style](#reading-display) · [Storage](#check-storage) · [Backups](#back-up-your-reading-data) · [Sync](#sync-with-google) · [Updates](#updating-on-android)
 
@@ -259,6 +257,12 @@ Open **Settings → Help** to replay the tour, search this guide or browse commo
 In the Reader Guide, scroll past the opening illustration and tap the up arrow at the bottom right to return to the top.
 
 ## Release history
+
+### Changes in v1.11.0
+
+Check your [reading profile](#reading-profile), open a saved passage from a book’s statistics or [personalize Sirum](#appearance) with a theme or picture. Choose a cover from your photos, create categories while organizing books and drag custom tabs to reorder them.
+
+**Mark as finished** now moves your place to 100%. **Mark as unfinished** returns it to 0%. Bookmark your current place first if you want to return. Updating alone keeps your saved positions.
 
 ### Changes in v1.10.0
 

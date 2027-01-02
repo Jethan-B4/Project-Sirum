@@ -18,7 +18,7 @@ const release = { tag_name: 'v1.10.0', assets: [asset] };
 
 test('Android releases update the original Sirum installation', () => {
   assert.equal(applicationId, 'com.jethan44.sirum');
-  assert.ok(config.expo.android.versionCode > 16);
+  assert.ok(config.expo.android.versionCode > 17);
   const version = config.expo.version;
   const filename = 'sirum-' + version + '.apk';
   const download = 'https://github.com/Jethan-B4/Project-Sirum/releases/download/v' + version + '/' + filename;
@@ -30,6 +30,7 @@ test('Android releases update the original Sirum installation', () => {
   assert.equal(availableApk(candidate, '1.8.3')?.version, version);
   assert.equal(availableApk(candidate, '1.9.0')?.version, version);
   assert.equal(availableApk(candidate, '1.9.1')?.version, version);
+  assert.equal(availableApk(candidate, '1.10.0')?.version, version);
   assert.equal(availableApk(candidate, version), null);
 });
 
@@ -41,6 +42,8 @@ test('release metadata and the offline changelog agree with the installed versio
   assert.equal(lock.version, version);
   assert.equal(lock.packages[''].version, version);
   assert.equal(extra.readerGuide.split(/\r?\n/)[2], '*Android v' + version + '*');
+  assert.ok(extra.readerGuide.includes('### Changes in v' + version));
+  assert.doesNotMatch(extra.readerGuide, /\*\*Development preview\*\*/);
   assert.equal(extra.releaseNotes, read('docs/changelog-v' + version + '.md').trim());
   assert.equal(extra.releaseNotes.split(/\r?\n/, 1)[0], '# Sirum v' + version);
 });
@@ -87,16 +90,11 @@ test('the update preserves the complete GitHub Markdown body', () => {
   assert.equal(availableApk({ ...release, body: '  ' }, '1.0.0').notes, undefined);
 });
 
-test('the installed release includes its complete changelog offline', async () => {
-  const { readFile } = await import('node:fs/promises');
-  const { default: configure } = await import('../app.config.js');
-  const { expo } = JSON.parse(await readFile(new URL('../app.json', import.meta.url), 'utf8'));
-  const pkg = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
-  const lock = JSON.parse(await readFile(new URL('../package-lock.json', import.meta.url), 'utf8'));
-  for (const version of [pkg.version, lock.version, lock.packages[''].version]) assert.equal(version, expo.version);
-  const markdown = await readFile(new URL('../docs/changelog-v' + expo.version + '.md', import.meta.url), 'utf8');
-  assert.equal(markdown.split(/\r?\n/, 1)[0], '# Sirum v' + expo.version);
-  assert.equal(configure({ config: expo }).extra.releaseNotes, markdown.trim());
+test('photo library selection keeps camera, microphone and storage write permissions disabled', () => {
+  const picker = config.expo.plugins.find(plugin => plugin[0] === 'expo-image-picker');
+  assert.equal(picker?.[1].cameraPermission, false);
+  assert.equal(picker?.[1].microphonePermission, false);
+  assert.ok(config.expo.android.blockedPermissions.includes('android.permission.WRITE_EXTERNAL_STORAGE'));
 });
 
 test('the updater always requires the signed universal asset, even for releases with legacy variants', () => {

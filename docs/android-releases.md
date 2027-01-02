@@ -6,6 +6,35 @@ Sirum distributes Android releases as signed APKs. Each release record includes 
 
 Distribute **one universal APK per version**. [Packaging and installation size](./building-and-packaging.md#universal-apk-and-installed-size)
 
+## v1.11.0 signed Android build
+
+**Version code 18** · Original package `com.jethan44.sirum` · [Release notes](./changelog-v1.11.0.md) · [Upgrade instructions](../guide/reader-guide.md#updating-on-android)
+
+The signed universal APK is **`releases/android/sirum-1.11.0.apk`**. It weighs **45,788,686 bytes**, up 148,055 bytes from v1.10.0. SHA-256 is `baf030cbad301c23f401cdd487e711b6b100a5ed627893f0cf6ac4141c270410`.
+
+Keep Sirum installed and choose **Update**. Export and verify a folder backup first. Keep original books separately. Migration 007 remains current. Earlier completion labels keep their positions. Choosing a new completion action explicitly moves the position to the end or the start.
+
+- Built locally on January 2, 2027 from `testing` at `0c0ae40` plus the release changes. Expo 58.1.5, React Native 0.88.2, compile SDK 37, minimum API 24 and target API 36. Publication requires separate authorization.
+- Compared with v1.10.0, storage write access was removed and the legacy read permission is limited to API 28. The photo picker adds no camera, microphone or broad media read permission. Device scanning retains the existing all-files option. The manifest still declares Open with, the Library widget, notification support and the background service.
+- R8 preserved the WorkManager database class and Expo haptics, SQLite and picker enums. Resource shrinking, native library compression and JavaScript compression are enabled. All four ABIs contain the same 27 native libraries.
+- Reusing verified compressed streams and using Zopfli before [alignment](https://developer.android.com/tools/zipalign) saved 1,717,442 compressed bytes across 94 entries. All 1,107 application entries matched the decompressed bytes and compression methods from Gradle before and after signing. ZIP integrity, 16 KB ZIP and 64-bit ELF alignment, the original certificate and v2/v3 signatures passed verification.
+- The signed package contains the public sync configuration, Reader Guide and release notes. The [offline update check](../scripts/check-android-update.mjs) offered this APK to v1.10.0 and skipped it on v1.11.0.
+
+### Upgrade test from v1.10.0
+
+The signed update preserved the app ID, first installation time, notification permission and backup folder on a disposable API 37 x86-64 emulator. The installed APK matched the signed SHA-256. These readings include only the four linked test titles and vary by device.
+
+| Same emulator and linked books | APK download | App installation | Data excluding cache | Cache | Installed total |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| v1.10.0 | 45.64 MB | 80.4 MB | 1.1 MB | 4.0 MB | 85.5 MB |
+| v1.11.0 | 45.79 MB | 80.7 MB | 1.1 MB | 4.5 MB | 86.3 MB |
+
+**The 50 MB installation goal remains open.** Before Android compilation, the APK and extracted native libraries alone total 71.79 MB on ARM64 and 73.44 MB on x86-64.
+
+The EPUB was marked finished at 20% in v1.10.0. After the update it retained the label, percentage and Part 2 position. The existing backup stayed byte-for-byte intact until the next export. Comparing the two exports showed identical reading records, including all four book formats, the bookmark, highlight, attached note and preferences. Only the backup creation time changed.
+
+In v1.11.0, choosing **Mark as finished** moved the EPUB to 100%. Both that position and a newly cropped Guest photo survived a cold restart. **Mark as unfinished** returned the book to 0%. After switching from **Fade** to **Slide with turn**, swiping forward and back displayed Parts 2, 1, 2 and 3 in order. The saved highlight and note marker remained visible in Part 2.
+
 ## v1.10.0 signed Android build
 
 **Version code 17** · Original package `com.jethan44.sirum` · [Release notes](./changelog-v1.10.0.md) · [Upgrade instructions](../guide/reader-guide.md#updating-on-android)
@@ -408,14 +437,14 @@ Follow the [build and packaging guide](./building-and-packaging.md) for the Wind
 
 ## Publish through GitHub
 
-1. Push the reviewed release commit and its version tag (for example `v1.10.0`).
-2. Create a GitHub Release for that tag. Attach only the universal signed APK, use the versioned Markdown changelog as the description, and mark the stable release **Latest**. The update prompt and **About → App updates** display the same formatted notes. To publish v1.10.0 with an authenticated GitHub CLI, run
+1. Push the reviewed release commit and its version tag (for example `v1.11.0`).
+2. Create a GitHub Release for that tag. Attach only the universal signed APK, use the versioned Markdown changelog as the description, and mark the stable release **Latest**. The update prompt and **About → App updates** display the same formatted notes. To publish v1.11.0 with an authenticated GitHub CLI, run
 
    ```sh
-   gh release create v1.10.0 releases/android/sirum-1.10.0.apk --repo Jethan-B4/Project-Sirum --verify-tag --latest --notes-file docs/changelog-v1.10.0.md
+   gh release create v1.11.0 releases/android/sirum-1.11.0.apk --repo Jethan-B4/Project-Sirum --verify-tag --latest --notes-file docs/changelog-v1.11.0.md
    ```
 
    The updater matches the APK by filename and tagged download URL, and verifies its digest. Verify the sole APK’s name, size and SHA-256 against this record. [GitHub Releases API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)
-3. From v1.9.1, install the offered update. Check that Android updated the existing installation and reopen a book to verify its saved position and bookmark.
+3. From v1.10.0, install the offered update. Check that Android updated the existing installation and reopen a book to verify its saved position and bookmark.
 
 Checks run when the standalone Android app starts and when the user taps the settings button. Users can dismiss the prompt, continue reading offline, or retry an interrupted download. The updater only opens files matching the expected GitHub asset URL, size and SHA-256. Android verifies the package signature before replacing the installed app. To roll back a faulty release for devices that already installed it, publish a corrected build with higher version numbers.

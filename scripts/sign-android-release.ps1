@@ -4,7 +4,6 @@ $apkPath = (Resolve-Path -LiteralPath $Apk).Path
 $root = Split-Path $PSScriptRoot -Parent
 $config = (Get-Content -Raw -LiteralPath (Join-Path $root 'app.json') | ConvertFrom-Json).expo
 $asset = "sirum-$($config.version).apk"
-$key = (Get-Content -Raw -LiteralPath (Join-Path $root 'credentials.json') | ConvertFrom-Json).android.keystore
 $buildTools = Join-Path $env:ANDROID_HOME 'build-tools/37.0.0'
 $signer = Join-Path $buildTools 'apksigner.bat'
 $fingerprint = '893c815a2c48cbce163841a998d536d691637849dc5674f68f6a2ca8e8e9fe77'
@@ -29,7 +28,8 @@ try {
   try { $embedded = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
   $notes = [IO.File]::ReadAllText((Join-Path $root "docs/changelog-v$($config.version).md"))
   $guide = [IO.File]::ReadAllText((Join-Path $root "guide/reader-guide.md"))
-  if ($embedded.version -ne $config.version -or $embedded.android.versionCode -ne $config.android.versionCode -or
+  if ($embedded.android.package -cne $config.android.package -or
+      $embedded.version -ne $config.version -or $embedded.android.versionCode -ne $config.android.versionCode -or
       ($embedded.extra.readerGuide.Trim() -replace "\r\n", [char]10) -cne ($guide.Trim() -replace "\r\n", [char]10) -or
       ($embedded.extra.releaseNotes.Trim() -replace "\r\n", [char]10) -cne ($notes.Trim() -replace "\r\n", [char]10) -or
       !$archive.GetEntry('assets/index.android.bundle').Length) {
@@ -42,6 +42,7 @@ $directory = Join-Path $root 'releases/android'
 $output = Join-Path $directory $asset
 if (Test-Path -LiteralPath $output) { throw "A signed APK already exists at $output." }
 $pending = Join-Path $directory ("." + [Guid]::NewGuid() + ".apk")
+$key = (Get-Content -Raw -LiteralPath (Join-Path $root 'credentials.json') | ConvertFrom-Json).android.keystore
 $keyPath = (Resolve-Path -LiteralPath (Join-Path $root $key.keystorePath)).Path
 try {
   $env:SIRUM_SIGN_STORE_PASS = $key.keystorePassword
